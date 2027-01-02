@@ -5,7 +5,7 @@ title: "Модуль ConfigModule"
 description: "Загружайте источники конфигурации, валидируйте их значения и управляйте изменениями с помощью встроенного модуля ConfigModule."
 locale: "ru"
 canonicalId: "titan/modules/config"
-canonicalSha256: "22164926f211842f"
+canonicalSha256: "8857b1c3e13d4596"
 ---
 
 # Модуль ConfigModule {#configmodule}
@@ -133,13 +133,13 @@ class UsersService {
 
 ## Декораторы {#decorators}
 
-:::warning{title="Декораторы только с метаданными в `v0.4.46`"}
+:::warning{title="Декораторы только с метаданными в `v0.4.47`"}
 Используйте `@Inject(CONFIG_SERVICE_TOKEN)` или `@InjectConfig()` (внедрение
 `ConfigService` через параметр или свойство) вместе с `config.onChange(...)` для
 актуального чтения и подписок на горячую перезагрузку. `@Configuration`, `@ConfigWatch`,
 `@ConfigDefaults` и `@ConfigProvider` (декоратор **метода**) записывают только
 метаданные Reflect и не имеют обработчика DI/наблюдателя во время выполнения в
-`v0.4.46`; аналогично, `@Config(path)` читает токены `this.__configService` /
+`v0.4.47`; аналогично, `@Config(path)` читает токены `this.__configService` /
 `Config:<path>`, которые не связываются автоматически через `ConfigModule.forRoot`
 (см. [Конфигурация / Обзор](../configuration/overview.md)).
 :::
@@ -151,7 +151,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| Декоратор                  | Цель                | Эффект в `v0.4.46`                                                                       |
+| Декоратор                  | Цель                | Эффект в `v0.4.47`                                                                       |
 | -------------------------- | ------------------- | ---------------------------------------------------------------------------------------- |
 | `@InjectConfig()`          | параметр / свойство | Внедряет `ConfigService` (`CONFIG_SERVICE_TOKEN`)                                        |
 | `@Config(path, default?)`  | свойство / параметр | Метаданные / геттер, читающий `this.__configService` (не связывается автоматически)      |

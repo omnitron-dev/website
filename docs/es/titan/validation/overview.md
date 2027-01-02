@@ -6,7 +6,7 @@ title: "Validación"
 description: "Validación de entradas basada en esquemas en el límite del servicio."
 locale: "es"
 canonicalId: "titan/validation/overview"
-canonicalSha256: "7c3b1fb5a1c2706a"
+canonicalSha256: "9a2e8d464d062b81"
 ---
 
 # Validación {#validation}
@@ -78,7 +78,7 @@ con el código `INVALID_ARGUMENT` (`400`, con los detalles de los campos incluid
 Los decoradores de método `@Validate({ input?, output?, options? })`,
 `@ValidateInput(schema, options?)` y `@ValidateOutput(schema, options?)`
 registran metadatos de validación en el método, pero **el despacho RPC de Netron
-no invoca `ValidationMiddleware` automáticamente en `v0.4.46`**. Para aplicar
+no invoca `ValidationMiddleware` automáticamente en `v0.4.47`**. Para aplicar
 `@Validate`, `@ValidateInput`, `@ValidateOutput` o la validación de `output` /
 `stream` del contrato (que lanza `ValidationError`, estado `422`), instancia
 `new ValidationMiddleware(new ValidationEngine())` desde
@@ -188,7 +188,7 @@ desconocidas:
 ```
 
 Otros campos activos de `ValidationOptions` incluyen `abortEarly`, `coerce` y
-`errorFormat` (`'simple' | 'detailed'`). En `v0.4.46`, `cacheValidators`,
+`errorFormat` (`'simple' | 'detailed'`). En `v0.4.47`, `cacheValidators`,
 `lazyCompilation` y `errorMap` por llamada existen en el tipo, pero no tienen
 efecto en tiempo de ejecución: los validadores compilados se almacenan en caché
 incondicionalmente y los mapas de errores personalizados deben registrarse de

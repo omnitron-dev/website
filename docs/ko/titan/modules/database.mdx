@@ -5,7 +5,7 @@ title: "Titan 데이터베이스"
 description: "Titan 애플리케이션에서 데이터베이스 접근, 마이그레이션 및 트랜잭션 경계를 구성합니다."
 locale: "ko"
 canonicalId: "titan/modules/database"
-canonicalSha256: "36b0ef7393b1e11d"
+canonicalSha256: "41d2d292ace42a35"
 ---
 
 # Titan 데이터베이스 {#titan-database}
@@ -282,12 +282,12 @@ PostgreSQL 불변성을 증명하지는 않습니다.
 | `defaultSchema`         | `string` — 기본 스키마 접두사                                        |
 | `circuitBreaker` / `healthCheck` / `logger` | 선택적 복원력, 상태 검사 및 로거 훅            |
 
-:::note{title="`v0.4.46`에서 선언되었으나 구현되지 않은 옵션"}
+:::note{title="`v0.4.47`에서 선언되었으나 구현되지 않은 옵션"}
 `migrations`, `autoMigrate`, `failOnMigrationError`, `queryTimeout`,
 `statementTimeout`, `defaultIsolationLevel`을 제외한 모든 `transactionOptions` 필드,
 그리고 `max`, `idleTimeoutMillis` 및 `acquireTimeoutMillis`(PostgreSQL
 `connectionTimeoutMillis`에 매핑됨) 이외의 `PoolConfig` 필드는 TypeScript 인터페이스에
-`NOT IMPLEMENTED`로 선언되어 있으며 `v0.4.46`에서 런타임 효과가 없습니다.
+`NOT IMPLEMENTED`로 선언되어 있으며 `v0.4.47`에서 런타임 효과가 없습니다.
 :::
 
 ## `DatabaseConnection` {#databaseconnection}

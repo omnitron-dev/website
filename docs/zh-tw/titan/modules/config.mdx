@@ -5,7 +5,7 @@ title: "ConfigModule 設定模組"
 description: "使用內建的 ConfigModule 載入設定來源、驗證其值並管理變更。"
 locale: "zh-tw"
 canonicalId: "titan/modules/config"
-canonicalSha256: "22164926f211842f"
+canonicalSha256: "8857b1c3e13d4596"
 ---
 
 # ConfigModule 設定模組 {#configmodule}
@@ -129,8 +129,8 @@ class UsersService {
 
 ## 裝飾器 {#decorators}
 
-:::warning{title="`v0.4.46` 中的僅限中繼資料裝飾器"}
-請使用 `@Inject(CONFIG_SERVICE_TOKEN)` 或 `@InjectConfig()`（對 `ConfigService` 進行參數或屬性注入），搭配 `config.onChange(...)` 來進行即時讀取與熱重載訂閱。`@Configuration`、`@ConfigWatch`、`@ConfigDefaults` 與 `@ConfigProvider`（一個**方法**裝飾器）僅會記錄 Reflect 中繼資料，在 `v0.4.46` 中並沒有對應的執行時期 DI 或監看器取用者；同樣地，`@Config(path)` 讀取的 `this.__configService` / `Config:<path>` 權杖也不會由 `ConfigModule.forRoot` 自動接線（詳見 [設定 / 概觀](../configuration/overview.md)）。
+:::warning{title="`v0.4.47` 中的僅限中繼資料裝飾器"}
+請使用 `@Inject(CONFIG_SERVICE_TOKEN)` 或 `@InjectConfig()`（對 `ConfigService` 進行參數或屬性注入），搭配 `config.onChange(...)` 來進行即時讀取與熱重載訂閱。`@Configuration`、`@ConfigWatch`、`@ConfigDefaults` 與 `@ConfigProvider`（一個**方法**裝飾器）僅會記錄 Reflect 中繼資料，在 `v0.4.47` 中並沒有對應的執行時期 DI 或監看器取用者；同樣地，`@Config(path)` 讀取的 `this.__configService` / `Config:<path>` 權杖也不會由 `ConfigModule.forRoot` 自動接線（詳見 [設定 / 概觀](../configuration/overview.md)）。
 :::
 
 ```typescript
@@ -140,7 +140,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| 裝飾器                     | 目標        | 在 `v0.4.46` 中的作用                                      |
+| 裝飾器                     | 目標        | 在 `v0.4.47` 中的作用                                      |
 | -------------------------- | ----------- | ---------------------------------------------------------- |
 | `@InjectConfig()`          | 參數 / 屬性 | 注入 `ConfigService`（`CONFIG_SERVICE_TOKEN`）             |
 | `@Config(path, default?)`  | 屬性 / 參數 | 讀取 `this.__configService` 的中繼資料 / getter（未自動接線） |

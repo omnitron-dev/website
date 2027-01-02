@@ -6,88 +6,101 @@ title: "Hata kataloğu"
 description: "Her modülün fırlattığı hatalar, hata kodları ve işleme kalıpları."
 locale: "tr"
 canonicalId: "titan/modules/errors-catalog"
-canonicalSha256: "b89e5984b3d386f7"
+canonicalSha256: "3c144890d6d15b09"
 ---
 
 # Hata kataloğu {#errors-catalog}
 
-Bir Titan servisinin üretebileceği hataların, ağ üzerinden taşıdıkları kodların ve önerilen işleme kalıplarının modül bazlı kataloğu. Hata işleme ara yazılımı tasarlarken veya yeniden deneme / geri dönüş mantığı yazarken kullanışlıdır.
+Bir Titan servisinin üretebileceği hataların, ağ üzerinden taşıdıkları
+kodların ve önerilen işleme kalıplarının modül bazlı kataloğu.
+Hata işleme ara katmanı (middleware) tasarlarken veya yeniden deneme /
+geri dönüş (fallback) mantığı yazarken faydalıdır.
 
-Buradaki tüm bilgiler modül kaynak kodlarıyla doğrulanmıştır (`packages/titan-*/src` içinde `Errors.X(`, `throw new XError` ve sınıf bildirimleri için yapılan aramalarla).
+Buradaki tüm ifadeler modül kaynak koduna göre doğrulanmıştır
+(`packages/titan-*/src` içinde `Errors.X(`, `throw new XError` ve
+sınıf bildirimleri için yapılan aramalar).
 
-## İki hata türü {#two-flavours-of-error}
+## İki farklı hata türü {#two-flavours-of-error}
 
-| Kaynak                                            | Yapı                                                          | Ağ dostu |
-| ------------------------------------------------- | ------------------------------------------------------------- | :------: |
-| `@omnitron-dev/titan/errors` içinden `Errors.X(...)` | `code: ErrorCode` enum'ına sahip `TitanError`              |    ✓     |
-| Modül başına özel alt sınıf                       | `class FooError extends Error` (bazen `TitanError`)           | değişken |
+| Kaynak                              | Yapı                                                      | Ağ uyumlu     |
+| ----------------------------------- | --------------------------------------------------------- | :-----------: |
+| `@omnitron-dev/titan/errors` içinden `Errors.X(...)` | `code: ErrorCode` enum'ına sahip `TitanError` |       ✓       |
+| Modüle özel alt sınıf               | `class FooError extends Error` (bazen `TitanError`)       |   değişken    |
 
-Framework `Errors` ad alanını tercih eder — bu hatalar Netron aktarım katmanları üzerinden sınıf adı ve kodu korunarak serileştirilir. Özel alt sınıflar ise ek alanların (örneğin `RateLimitExceededError` üzerindeki `retryAfter`) API'yi daha net hale getirdiği durumlar için ayrılmıştır.
+Çatı `Errors` ad alanını tercih eder — bu hatalar sınıf adı ve
+kodu korunarak Netron aktarımları üzerinden serileştirilir. Özel alt
+sınıflar ise ek alanların (örneğin `RateLimitExceededError` üzerindeki
+`retryAfter`) API'yi daha net hale getirdiği durumlar için ayrılmıştır.
 
-## `ErrorCode` başvuru tablosu {#errorcode-cheat-sheet}
+## `ErrorCode` özet tablosu {#errorcode-cheat-sheet}
 
-Tüm modüllerde en yaygın fırlatılan kodlar:
+Tüm modüller genelinde en sık fırlatılan kodlar:
 
-| Kod                           | Sayısal | Kullanım durumu                                     |
-| ----------------------------- | :-----: | --------------------------------------------------- |
-| `BAD_REQUEST`                 |   400   | Çağıran tarafından sağlanan girdi geçersiz          |
-| `UNAUTHORIZED`                |   401   | Kimlik bilgileri eksik veya geçersiz                |
-| `FORBIDDEN`                   |   403   | Kimlik doğrulandı ancak yetki yok                   |
-| `NOT_FOUND`                   |   404   | Hedef tanımlayıcı mevcut değil                      |
-| `CONFLICT`                    |   409   | Kaynak durumu istekle çelişiyor                     |
-| `TOO_MANY_REQUESTS`           |   429   | Hız sınırı / kota aşıldı                            |
-| `INTERNAL_ERROR`              |   500   | Beklenmeyen durum; inceleyin                        |
-| `NOT_IMPLEMENTED`             |   501   | Özellik bayrağı kapalı / varyant eksik              |
-| `SERVICE_UNAVAILABLE`         |   503   | Geçici — alt bağımlılık başarısız oldu              |
-| `REQUEST_TIMEOUT`             |   408   | İşlem yapılandırılan zaman aşımını aştı             |
-| `VALIDATION_ERROR`            |   422   | Şema doğrulaması başarısız oldu                     |
+| Kod                           | Sayısal | Ne zaman kullanılır                        |
+| ----------------------------- | :-----: | ------------------------------------------ |
+| `BAD_REQUEST`                 |   400   | Çağıran tarafından sağlanan girdi geçersiz |
+| `UNAUTHORIZED`                |   401   | Eksik veya geçersiz kimlik bilgileri       |
+| `FORBIDDEN`                   |   403   | Kimlik doğrulandı ancak yetki yok          |
+| `NOT_FOUND`                   |   404   | Hedef tanımlayıcı mevcut değil             |
+| `CONFLICT`                    |   409   | Kaynak durumu istekle çelişiyor            |
+| `TOO_MANY_REQUESTS`           |   429   | Hız sınırı / kota aşıldı                   |
+| `INTERNAL_ERROR`              |   500   | Beklenmeyen hata; inceleme gerektirir      |
+| `NOT_IMPLEMENTED`             |   501   | Özellik bayrağı kapalı / varyant eksik     |
+| `SERVICE_UNAVAILABLE`         |   503   | Geçici durum — alt akış bağımlılığı başarısız oldu |
+| `REQUEST_TIMEOUT`             |   408   | İşlem yapılandırılan zaman aşımını aştı    |
+| `VALIDATION_ERROR`            |   422   | Şema doğrulaması başarısız oldu            |
 
-Bunlar ağ üzerinde HTTP durum kodları gibi davranır ancak aktarım katmanından bağımsızdır — aynı kodlar TCP / Unix / WS / HTTP üzerinden iletilir.
+Bunlar ağ üzerinde HTTP durum kodları gibi davranır ancak aktarım
+katmanından bağımsızdır — aynı kodlar TCP / Unix / WS / HTTP üzerinden iletilir.
 
-## Modül başına toplam sayılar {#aggregate-count-per-module}
+## Modül başına toplam sayı {#aggregate-count-per-module}
 
-Her modülün en sık fırlattığı hatalar:
+Her modülün en sık ürettiği hatalar:
 
 <span class="module-badge">official · @omnitron-dev/titan-*</span>
 
-| Modül                 | En sık fırlatılan hatalar                                                                 | Sayı* |
-| --------------------- | ----------------------------------------------------------------------------------------- | :---: |
-| `titan-pm`            | conflict (19), timeout (9), notFound (9), internal (5), badRequest (5), unavailable (3)   |  50   |
-| `titan-database`      | badRequest (8), notFound (6), unavailable (4), timeout (1)                                |  19   |
-| `titan-scheduler`     | notFound (7), badRequest (3), timeout (2), conflict (2)                                   |  14   |
-| `titan-events`        | timeout (3), badRequest (3), notFound (2), internal (2), tooManyRequests (1)              |  11   |
-| `titan-redis`         | notFound (5), tooManyRequests (2), timeout (2), conflict (1), badRequest (1)              |  11   |
-| `titan-health`        | internal (6), notFound (1), conflict (1), badRequest (1)                                  |   9   |
-| `titan-discovery`     | conflict (1), badRequest (1)                                                              |   2   |
-| `titan-notifications` | notFound (1)                                                                              |   1   |
-| `titan-auth`          | — (aşağıda özel alt sınıflar kullanır)                                                    |   0   |
-| `titan-cache`         | — (aşağıda özel alt sınıflar kullanır)                                                    |   0   |
-| `titan-lock`          | — (`skipOnLockFailure: false` olduğunda `withLock` bir `Error` fırlatır; `FailureTracker` ile takip edilir) |   0   |
-| `titan-mailer`        | — (özel `MailDeliveryError`)                                                              |   0   |
-| `titan-metrics`       | — (kaydeder ve devam eder, hata fırlatmaz)                                                |   0   |
-| `titan-ratelimit`     | — (özel `RateLimitExceededError`)                                                         |   0   |
-| `titan-storage`       | — (özel `S3PutOutcomeUnknownError`, `S3PutAcknowledgementError`)                          |   0   |
-| `titan-telemetry-relay` | — (gözlemlenebilirlik verilerini iletir; kullanıcıya görünür hata fırlatmaz)            |   0   |
+| Modül                 | En sık üretilen hatalar                                 | Sayı*  |
+| --------------------- | ------------------------------------------------------- | :----: |
+| `titan-pm`            | conflict (19), timeout (9), notFound (9), internal (5), badRequest (5), unavailable (3) |   50   |
+| `titan-database`      | badRequest (8), notFound (6), unavailable (4), timeout (1)                              |   19   |
+| `titan-scheduler`     | notFound (7), badRequest (3), timeout (2), conflict (2)                                 |   14   |
+| `titan-events`        | timeout (3), badRequest (3), notFound (2), internal (2), tooManyRequests (1)            |   11   |
+| `titan-redis`         | notFound (5), tooManyRequests (2), timeout (2), conflict (1), badRequest (1)            |   11   |
+| `titan-health`        | internal (6), notFound (1), conflict (1), badRequest (1)                                |    9   |
+| `titan-discovery`     | conflict (1), badRequest (1)                                                            |    2   |
+| `titan-notifications` | notFound (1)                                                                            |    1   |
+| `titan-auth`          | — (aşağıdaki özel alt sınıfları kullanır)                                               |    0   |
+| `titan-cache`         | — (aşağıdaki özel alt sınıfları kullanır)                                               |    0   |
+| `titan-lock`          | — (`skipOnLockFailure: false` olduğunda `withLock`, `Error` fırlatır; `FailureTracker` üzerinden takip eder) |    0   |
+| `titan-mailer`        | — (özel `MailDeliveryError`)                                                            |    0   |
+| `titan-metrics`       | — (kaydeder ve devam eder, hata fırlatmaz)                                              |    0   |
+| `titan-ratelimit`     | — (özel `RateLimitExceededError`)                                                       |    0   |
+| `titan-storage`       | — (özel `S3PutOutcomeUnknownError`, `S3PutAcknowledgementError`, `S3DeleteVersionOutcomeUnknownError`) |    0   |
+| `titan-telemetry-relay` | — (gözlemlenebilirlik verilerini iletir; kullanıcıya görünür hata fırlatmaz)          |    0   |
 
-*Sayılar kaynak koddaki statik `throw Errors.X(...)` çağrı noktalarıdır; istek başına hata oranı tamamen girdiye bağlıdır.
+*Sayılar kaynak koddaki statik `throw Errors.X(...)` çağrı noktalarıdır;
+istek başına hata oranı tamamen girdiye bağlıdır.
 
 ## Modül başına özel hata sınıfları {#bespoke-error-classes-per-module}
 
-Bazı modüller, ek alanların programatik hata işlemeye yardımcı olduğu durumlar için özel `Error` alt sınıfları dışa aktarır.
+Bazı modüller, ek alanların programatik hata işlemeyi kolaylaştırdığı
+durumlar için özel `Error` alt sınıfları dışa aktarır.
 
 ### `titan-auth` {#titan-auth}
 
 <span class="module-badge">official · @omnitron-dev/titan-auth</span>
 
-| Sınıf                          | Üst sınıf           | Ne zaman fırlatılır                                              |
-| ------------------------------ | ------------------- | ---------------------------------------------------------------- |
-| `InvalidTokenError`            | `Error`             | JWT doğrulaması başarısız olduğunda (geçersiz imza, bozuk biçim) |
-| `TokenExpiredError`            | `InvalidTokenError` | Token'ın `exp` değeri geçmişte kaldığında                        |
-| `UnauthorizedError`            | `Error`             | Ara yazılım çalıştı ancak kimlik bilgisi sunulmadığında          |
-| `SessionRevokedAuthError`†     | `Error`             | Paylaşımlı oturum ön ayarı iptal tespit ettiğinde                |
-| `InvalidTokenClaimError`†      | `Error`             | Token çözümlendi ancak claim'ler beklenen yapıyla eşleşmediğinde |
+| Sınıf                          | Üst sınıf         | Ne zaman fırlatılır                                      |
+| ------------------------------ | ----------------- | -------------------------------------------------------- |
+| `InvalidTokenError`            | `Error`           | JWT doğrulaması başarısız olduğunda (geçersiz imza, bozuk biçim) |
+| `TokenExpiredError`            | `InvalidTokenError` | Token'ın `exp` değeri geçmişte olduğunda                |
+| `UnauthorizedError`            | `Error`           | Ara katman çalıştı ancak kimlik bilgisi sunulmadığında   |
+| `SessionRevokedAuthError`†     | `Error`           | Paylaşılan oturum ön ayarı iptal tespit ettiğinde        |
+| `InvalidTokenClaimError`†      | `Error`           | Token çözümlendi ancak claim'ler beklenen yapıya uymadığında |
 
-† `SessionRevokedAuthError` ve `InvalidTokenClaimError` paket kökünden değil, `@omnitron-dev/titan-auth/preset/shared-session` alt yolundan dışa aktarılır. Diğer üçü kök dışa aktarımlardır.
+† `SessionRevokedAuthError` ve `InvalidTokenClaimError`, paket kökünden
+değil `@omnitron-dev/titan-auth/preset/shared-session` alt yolundan dışa
+aktarılır. Diğer üçü kök dışa aktarımlardır.
 
 ```typescript
 import { InvalidTokenError, TokenExpiredError, UnauthorizedError }
@@ -106,30 +119,34 @@ try {
 
 <span class="module-badge">official · @omnitron-dev/titan-database</span>
 
-| Sınıf                    | Ne zaman fırlatılır                                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `MigrationLockError`     | Migrasyonlar danışma kilidini (advisory lock) alamadığında (başka bir pod çalışıyor)                          |
-| `MigrationChecksumError` | Bir migrasyon dosyasının sağlama toplamı uygulananla eşleşmediğinde                                           |
-| `MigrationHookError`     | Çevrimiçi `afterMigration` / `afterMigrationPrefix` kancası başarısız olduğunda (`@omnitron-dev/titan-database/migration`) |
-| `SchemaReadinessError`   | `requirePostgresSchema` eksik tablo/sütun/FK tespit ettiğinde (`@omnitron-dev/titan-database/readiness`)      |
-| `LeaseLostError`         | `PostgresLeaseStore` kiralama süresinin dolduğunu veya kesintiye uğradığını gözlemlediğinde (`@omnitron-dev/titan-database/coordination`) |
-| `PluginValidationError`  | Kysera eklenti yapılandırması veya yürütmesi reddedildiğinde (`@omnitron-dev/titan-database/plugins`)         |
+| Sınıf                          | Ne zaman fırlatılır                                               |
+| ------------------------------ | ----------------------------------------------------------------- |
+| `MigrationLockError`           | Migration'lar danışma kilidini (advisory lock) alamadığında (başka bir pod çalışıyor) |
+| `MigrationChecksumError`       | Bir migration dosyasının sağlama toplamı uygulanan ile eşleşmediğinde |
+| `MigrationHookError`           | Çevrimiçi bir `afterMigration` / `afterMigrationPrefix` kancası başarısız olduğunda (`@omnitron-dev/titan-database/migration`) |
+| `SchemaReadinessError`         | `requirePostgresSchema` eksik tablo/sütun/FK tespit ettiğinde (`@omnitron-dev/titan-database/readiness`) |
+| `LeaseLostError`               | `PostgresLeaseStore` kira süresinin dolduğunu veya el değiştirdiğini (preemption) gözlemlediğinde (`@omnitron-dev/titan-database/coordination`) |
+| `PluginValidationError`        | Kysera eklenti yapılandırması veya çalıştırması reddedildiğinde (`@omnitron-dev/titan-database/plugins`) |
 
-Migrasyon hataları "dağıtıma devam etmeyin" sinyali verir — operatör yeniden denemeden önce durumu incelemelidir.
+Migration hataları "dağıtıma devam etme" sinyali verir — operatörün
+yeniden denemeden önce durumu incelemesi gerekir.
 
 ### `titan-pm` {#titan-pm}
 
 <span class="module-badge">official · @omnitron-dev/titan-pm</span>
 
-| Sınıf                         | Ne zaman fırlatılır                                              |
-| ----------------------------- | ---------------------------------------------------------------- |
-| `PoolBackpressureError`       | Havuz kuyruğu dolu; çağıran geri çekilmelidir                    |
-| `ControllerFencedError`       | Yerleşik sahip eski bir denetleyici dönemini (epoch) reddetti    |
-| `HandoffBusyError`            | Başka bir yürütme-sahibi devri zaten sürüyor                     |
-| `LifecyclePreempted`          | Kuyruktaki bir süreç yaşam döngüsü geçişi kesintiye uğratıldı    |
-| `WorkflowStageUncertainError` | Bir iş akışı aşaması belirsiz bir dış etkiyle başarısız oldu     |
+| Sınıf                          | Ne zaman fırlatılır                                               |
+| ------------------------------ | ----------------------------------------------------------------- |
+| `PoolBackpressureError`        | Havuz kuyruğu dolu olduğunda; çağıran geri çekilmelidir (back off) |
+| `ControllerFencedError`        | Yerleşik sahip (resident owner) eski bir denetleyici dönemini (epoch) reddettiğinde |
+| `HandoffBusyError`             | Başka bir yürütme sahibi devri zaten devam ettiğinde              |
+| `LifecyclePreempted`           | Kuyruktaki bir süreç yaşam döngüsü geçişi kesintiye uğratıldığında (preempted) |
+| `WorkflowStageUncertainError`  | Bir iş akışı aşaması belirsiz bir harici etkiyle başarısız olduğunda |
 
-> `PoolBackpressureError`, `@omnitron-dev/titan-pm` barrel dosyasından **yeniden dışa aktarılmaz**; bu nedenle paket kökünden `instanceof` ile kontrol edemezsiniz — bunun yerine `error.name === 'PoolBackpressureError'` üzerinden tür daraltması yapın.
+> `PoolBackpressureError`, `@omnitron-dev/titan-pm` barrel dosyasından
+> **yeniden dışa aktarılmaz**; bu nedenle paket kökünden `instanceof`
+> kullanamazsınız — bunun yerine `error.name === 'PoolBackpressureError'`
+> üzerinden daraltma yapın.
 
 ```typescript
 try {
@@ -143,39 +160,41 @@ try {
 }
 ```
 
-### Diğer özel hata sınıfları {#additional-bespoke-error-classes}
+### Ek özel hata sınıfları {#additional-bespoke-error-classes}
 
 | Paket / alt yol | Hata sınıfı | Anlamı |
 | --- | --- | --- |
-| `@omnitron-dev/titan/lifecycle` | `LifecycleTimeoutError` | Kapatma veya yaşam döngüsü aşaması süre sınırını aştı |
+| `@omnitron-dev/titan/lifecycle` | `LifecycleTimeoutError` | Kapatma veya yaşam döngüsü aşaması zaman sınırını aştı |
 | `@omnitron-dev/titan/netron/auth` | `AuthenticationUnavailableError` | Yetkili oturum veya kimlik deposuna ulaşılamıyor (`503`) |
-| `@omnitron-dev/titan/module/rls` | `RlsGuardError` | Satır düzeyinde güvenlik (RLS) kiracı bağlamı eksik veya geçersiz |
-| `@omnitron-dev/titan/nexus` | `DependencyGraphError` | Döngüsel veya çözümlenemez DI bağımlılık grafiği |
-| `@omnitron-dev/titan-mailer` | `MailDeliveryError` | Sınıflandırılmış SMTP/outbox hatası (`retryable` boolean; maskelenmiş ayrıntılar) |
+| `@omnitron-dev/titan/module/rls` | `RlsGuardError` | Eksik veya geçersiz satır düzeyinde güvenlik (RLS) kiracı bağlamı |
+| `@omnitron-dev/titan/nexus` | `DependencyGraphError` | Döngüsel veya karşılanamayan DI bağımlılık grafiği |
+| `@omnitron-dev/titan-mailer` | `MailDeliveryError` | Sınıflandırılmış SMTP/outbox hatası (`retryable` boolean; sansürlenmiş ayrıntılar) |
 | `@omnitron-dev/titan-notifications` | `DiagnosticDeliveryError` | Tanılama uyarısı teslimi yapılandırılmış kanallarda başarısız oldu |
-| `@omnitron-dev/titan-storage` | `S3PutOutcomeUnknownError` / `S3PutAcknowledgementError` | Belirsiz veya onaylanmamış S3 nesne yazma sonucu; yeniden denemeden önce nesne durumunu doğrulayın |
+| `@omnitron-dev/titan-storage` | `S3PutOutcomeUnknownError` / `S3PutAcknowledgementError` / `S3DeleteVersionOutcomeUnknownError` | Belirsiz veya onaylanmamış tek denemeli S3 PUT ya da sürümlü DELETE sonucu; yeniden denemeden veya kotayı serbest bırakmadan önce nesne/sürüm durumunu mutabık kılın |
 | `@omnitron-dev/netron-browser` | `LeaderElectionUnavailableError` | Tarayıcıda çoklu sekme seçimi için Web Locks / BroadcastChannel desteği yok |
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
 <span class="module-badge">official · @omnitron-dev/titan-ratelimit</span>
 
-| Sınıf                    | Ne zaman fırlatılır                               |
-| ------------------------ | ------------------------------------------------- |
-| `RateLimitExceededError` | `enforce(key)` reddedildi — çağıran sınırı aştı   |
+| Sınıf                          | Ne zaman fırlatılır                                               |
+| ------------------------------ | ----------------------------------------------------------------- |
+| `RateLimitExceededError`       | `enforce(key)` reddedildiğinde — çağıran sınırı aştı              |
 
-`.result` özelliği üzerinde bir `IRateLimitResult` taşır (alanlar doğrudan hata nesnesi üzerinde değil, `error.result` altında yer alır):
+`.result` özelliği üzerinde bir `IRateLimitResult` taşır (alanlar
+doğrudan hata nesnesinin üzerinde değil, `error.result` altında iç içedir):
 
-| `error.result` alanı | Tür               | Anlamı                                                |
-| -------------------- | ----------------- | ----------------------------------------------------- |
-| `retryAfter`         | `number` (saniye) | Bir sonraki denemeden önce önerilen bekleme süresi    |
-| `remaining`          | `number`          | Hata anındaki kalan kapasite                          |
-| `limit`              | `number`          | Pencere içinde izin verilen maksimum istek sayısı     |
-| `resetAt`            | `number`          | Pencerenin sıfırlandığı Unix ms zaman damgası         |
+| `error.result` alanı | Tür              | Anlamı                                      |
+| -------------------- | ---------------- | ------------------------------------------- |
+| `retryAfter`         | `number` (saniye)| Bir sonraki denemeden önce önerilen bekleme süresi |
+| `remaining`          | `number`         | Hata anındaki kalan kapasite                |
+| `limit`              | `number`         | Pencere içinde izin verilen maksimum istek sayısı |
+| `resetAt`            | `number`         | Pencerenin sıfırlandığı Unix ms zamanı      |
 
-Bunu istemcilere `Retry-After` başlığı (`error.result.retryAfter`) ile birlikte 429 durum kodu olarak yansıtın.
+Bunu istemcilere `Retry-After` başlığı (`error.result.retryAfter`)
+içeren bir 429 yanıtı olarak yansıtın.
 
-## Hata türüne göre yaygın örüntüler {#common-patterns-per-error-kind}
+## Hata türüne göre yaygın desenler {#common-patterns-per-error-kind}
 
 ### `notFound` (404 / `NOT_FOUND`) {#notfound-404--not_found}
 
@@ -198,21 +217,21 @@ Bu hatayı fırlatan modüller: `titan-pm` (süreç bulunamadı), `titan-schedul
 
 ### `conflict` (409 / `CONFLICT`) {#conflict-409--conflict}
 
-Bir kaynak zaten mevcut olduğu veya uyumsuz bir durumda bulunduğu için durum değişikliği reddedildi. Çakışma çözülmeden yeniden denenemez.
+Bir şey zaten mevcut olduğundan veya uyumsuz bir durumda bulunduğundan durum değişikliği reddedilir. Çakışma çözülmeden yeniden denenemez.
 
 Tipik kaynaklar: `titan-pm` (süreç zaten çalışıyor), `titan-discovery` (yaşam döngüsü ihlali — `Cannot start a stopped DiscoveryService`), `titan-health` (gösterge adı çakışması), `titan-scheduler` (iş zaten kayıtlı), `titan-redis` (adlandırılmış istemci zaten mevcut).
 
 ### `timeout` (408 / `REQUEST_TIMEOUT`) {#timeout-408--request_timeout}
 
-İşlem yapılandırılan zaman aşımı süresini aştı. **Bazen yeniden denenebilir** (iş idempotent ise) — genellikle çağırana iletilir.
+İşlem yapılandırılan zaman aşımı süresini aştı. **Bazen yeniden denenebilir** (işlem idempotent ise) — genellikle çağırana iletilir.
 
 Kaynaklar: `titan-pm` (`exec()` zaman aşımı, sağlık kontrolü zaman aşımı), `titan-events` (işleyici zaman aşımı), `titan-scheduler` (iş zaman aşımı), `titan-redis` (betik zaman aşımı).
 
 ### `unavailable` (503 / `SERVICE_UNAVAILABLE`) {#unavailable-503--service_unavailable}
 
-Geçici bağımlılık hatası. Üstel geri çekilme (exponential backoff) ile yeniden deneyin.
+Geçici bağımlılık hatasıdır. Üstel geri çekilme ile yeniden deneyin.
 
-Kaynaklar: `titan-database` (havuz tükendi / bağlantı koptu), `titan-pm` (sınıf için worker havuzu boş).
+Kaynaklar: `titan-database` (havuz tükendi / bağlantı koptu), `titan-pm` (sınıf için işçi havuzu boş).
 
 ### `tooManyRequests` (429 / `TOO_MANY_REQUESTS`) {#toomanyrequests-429--too_many_requests}
 
@@ -222,19 +241,19 @@ Kaynaklar: `titan-events` (abonelik kotası), `titan-redis` (bağlantı geri çe
 
 ### `internal` (500 / `INTERNAL_ERROR`) {#internal-500--internal_error}
 
-Beklenmeyen durum — genellikle bir hata (bug) veya ortamsal bir anomalidir. Ayrıntılı şekilde günlükleyin, 500 olarak dışa yansıtın.
+Beklenmeyen durum — genellikle bir yazılım hatası veya ortam anomalisidir. Belirgin şekilde günlükleyin ve 500 olarak yansıtın.
 
-Kaynaklar: `titan-health` (gösterge çıktısı ayrıştırma — örn. `df` / `wmic` çıktısı), `titan-pm` (denetleyici iç durumu), `titan-events` (işleyici dağıtımı iç hatası).
+Kaynaklar: `titan-health` (gösterge çıktısı ayrıştırma — örn. `df` / `wmic` çıktısı), `titan-pm` (süpervizör iç durumu), `titan-events` (işleyici dağıtımında iç hata).
 
 ### `badRequest` (400 / `BAD_REQUEST`) {#badrequest-400--bad_request}
 
-Çağıran taraftan kaynaklanan hata. Asla yeniden denemeyin; çağırandaki hatayı düzeltin.
+Çağıran taraftan kaynaklanan hata. Asla yeniden denemeyin; çağıran tarafı düzeltin.
 
-Kaynaklar: tüm modüller — en yaygın olarak `titan-database` (geçersiz diyalekt, hatalı şema adı), `titan-pm` (hatalı başlatma seçenekleri), `titan-scheduler` (geçersiz cron ifadesi).
+Kaynaklar: her modül — en yaygın olarak `titan-database` (geçersiz lehçe, hatalı şema adı), `titan-pm` (hatalı başlatma seçenekleri), `titan-scheduler` (geçersiz cron ifadesi).
 
 ## Hataları genel olarak ele alma {#handling-errors-generically}
 
-`TitanError` sınıfı birleştirici yapıdır:
+`TitanError` sınıfı birleştirici temel yapıdır:
 
 ```typescript
 import { TitanError, ErrorCode, Errors } from '@omnitron-dev/titan/errors';
@@ -256,7 +275,7 @@ try {
 }
 ```
 
-Çağrıya özgü hata üst verileri `e.details` içinde taşınır:
+Çağrıya özgü hata üstverileri `e.details` içinde taşınır:
 
 ```typescript
 catch (e) {
@@ -278,41 +297,41 @@ if (user.locked) throw Errors.conflict('user account is locked');
 if (input.amount <= 0) throw Errors.badRequest('amount must be > 0');
 ```
 
-Ağ üzerinden serileştirme, sınıf kimliği ve koda dayalı yönlendirme ek yapılandırma gerektirmeden doğrudan çalışır.
+Ağ üzerinden serileştirme, sınıf kimliği ve kod tabanlı yönlendirme herhangi bir ek yapılandırma gerektirmeden çalışır.
 
 ## Yeniden denenebilirlik matrisi {#retryability-matrix}
 
-Yeniden deneme (retry) ara katmanınız için saha rehberi:
+Yeniden deneme ara katmanınız için saha rehberi:
 
-| Kod                           | Yeniden denenebilir mi? | Geri çekilme                   |
-| ----------------------------- | :---------------------: | ------------------------------ |
-| `BAD_REQUEST`                 |            ✗            | —                              |
-| `UNAUTHORIZED`                |            ✗            | —                              |
-| `FORBIDDEN`                   |            ✗            | —                              |
-| `NOT_FOUND`                   |            ✗            | —                              |
-| `CONFLICT`                    |            ✗            | önce durumu çözün              |
-| `VALIDATION_ERROR`            |            ✗            | —                              |
-| `TOO_MANY_REQUESTS`           |            ✓            | `retryAfter` değerine uyun     |
-| `REQUEST_TIMEOUT`             |            ⚠            | yalnızca idempotent ise        |
-| `SERVICE_UNAVAILABLE`         |            ✓            | üstel                          |
-| `INTERNAL_ERROR`              |            ⚠            | bütçe dahilinde                |
-| `NOT_IMPLEMENTED`             |            ✗            | —                              |
+| Kod                   | Yeniden denenebilir mi? | Geri çekilme               |
+| --------------------- | :---------------------: | -------------------------- |
+| `BAD_REQUEST`         |            ✗            | —                          |
+| `UNAUTHORIZED`        |            ✗            | —                          |
+| `FORBIDDEN`           |            ✗            | —                          |
+| `NOT_FOUND`           |            ✗            | —                          |
+| `CONFLICT`            |            ✗            | önce durumu çözün          |
+| `VALIDATION_ERROR`    |            ✗            | —                          |
+| `TOO_MANY_REQUESTS`   |            ✓            | `retryAfter` değerine uyun |
+| `REQUEST_TIMEOUT`     |            ⚠            | yalnızca idempotent ise    |
+| `SERVICE_UNAVAILABLE` |            ✓            | üstel                      |
+| `INTERNAL_ERROR`      |            ⚠            | bütçe dahilinde            |
+| `NOT_IMPLEMENTED`     |            ✗            | —                          |
 
-`@omnitron-dev/titan/utils`, bu matrisi halihazırda içinde barındıran hazır [yeniden deneme](../resilience/retry.md) ve [devre kesici](../resilience/circuit-breaker.md) yapı taşlarıyla (`retry()`, `CircuitBreaker`, `withTimeout()`) gelir — kendi çözümünüzü sıfırdan yazmak yerine bunlardan birini bağlayın.
+`@omnitron-dev/titan/utils`, bu matrisi halihazırda içinde barındıran hazır [yeniden deneme](../resilience/retry.md) ve [devre kesici](../resilience/circuit-breaker.md) yapı taşlarıyla (`retry()`, `CircuitBreaker`, `withTimeout()`) birlikte gelir — kendi çözümünüzü sıfırdan yazmak yerine bunlardan birini bağlayın.
 
-## Kaçınılması gereken örüntüler {#anti-patterns}
+## Anti-desenler {#anti-patterns}
 
-- **`Error` yakalayıp yutmak.** Tiplenmiş hata kimliğini kaybettirir. Her zaman `TitanError` türüne daraltın ve `code` alanını inceleyin.
-- **Her hatayı 500'e eşlemek.** Tiplenmiş kodların temel amacı istemcinin eyleme geçirilebilir bir durum almasıdır. `code` değerini iletin.
+- **`Error` yakalayıp yutmak.** Tipli hata kimliğini kaybettirir. Her zaman `TitanError` türüne daraltın ve `code` alanını inceleyin.
+- **Her hatayı 500 durum koduna eşlemek.** Tipli kodların tüm amacı istemcinin eyleme geçirilebilir bir durum bilgisi almasıdır. `code` değerini iletin.
 - **Kullanıcı hataları için `Errors.internal` fırlatmak.** Hatalı bir girdi `internal` değil, `badRequest` veya `validation` olmalıdır. `internal`, *geliştiricinin beklemediği bir durum* anlamına gelmelidir.
-- **`InvalidTokenError` içinde tam belirteci (token) günlüklemek.** Yalnızca `kid` / `code` bilgisini günlükleyin; belirteç başka bir yerde yeniden kullanılabilir olabilir.
-- **`MigrationLockError` hatasını geçici olarak ele almak.** Genellikle başka bir dağıtımın (deploy) devam ettiği anlamına gelir; manuel olarak çözün, yeniden denemeyin.
+- **`InvalidTokenError` içinde belirtecin tamamını günlüklemek.** Yalnızca `kid` / `code` bilgisini günlükleyin; belirteç başka bir yerde yeniden kullanılabilir olabilir.
+- **`MigrationLockError` hatasını geçici olarak ele almak.** Bu durum genellikle başka bir dağıtımın devam ettiği anlamına gelir; manuel olarak çözün, yeniden denemeyin.
 
 ## Ayrıca bakınız {#see-also}
 
-- [Hatalar / Genel Bakış](../errors/overview.md) — çatı düzeyinde rehber
+- [Hatalar / Genel Bakış](../errors/overview.md) — çerçeve düzeyinde rehber
 - [Hatalar / Hiyerarşi](../errors/hierarchy.md) — sınıf grafiği
-- [Hatalar / Fabrikalar](../errors/factories.md) — tam `Errors.*` referansı
-- [Hatalar / Sınıflandırma](../errors/classification.md) — yeniden denenebilir ve denenemez ayrımı
-- [Dayanıklılık / Yeniden Deneme](../resilience/retry.md) — otomatik hata yönetimi
-- [Gözlemlenebilirlik matrisi](./observability-matrix.mdx) — hataların olay olarak nasıl dışa yansıdığı
+- [Hatalar / Fabrikalar](../errors/factories.md) — eksiksiz `Errors.*` referansı
+- [Hatalar / Sınıflandırma](../errors/classification.md) — yeniden denenebilir ve denenemez hatalar
+- [Dayanıklılık / Yeniden Deneme](../resilience/retry.md) — otomatik ele alma
+- [Gözlemlenebilirlik matrisi](./observability-matrix.mdx) — hataların olaylar olarak nasıl yüzeye çıktığı

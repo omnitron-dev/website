@@ -6,7 +6,7 @@ title: "1. Szkielet projektu"
 description: "Pusty katalog → działające monorepo → aplikacja „hello world” w Titan."
 locale: "pl"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "46d1173c3387be0b"
+canonicalSha256: "5595f5c3a6c04b26"
 ---
 
 # Krok 1 — Szkielet projektu {#step-1-scaffold}
@@ -107,7 +107,7 @@ cd apps/api
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@omnitron-dev/titan": "0.4.46"
+    "@omnitron-dev/titan": "0.4.47"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
@@ -186,7 +186,7 @@ Polecenie deweloperskie kompiluje dekoratory wraz z ich metadanymi przed uruchom
 W kolejnym terminalu, w katalogu głównym workspace:
 
 ```bash
-pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.46
+pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.47
 node --input-type=module <<'JS'
 import { createClient } from '@omnitron-dev/netron-browser';
 const client = createClient({ url: 'http://127.0.0.1:3001' });

@@ -5,7 +5,7 @@ title: "Migraciones de bases de datos"
 description: "Define, inspecciona y ejecuta migraciones de bases de datos mediante la API y la CLI compartidas de Omnitron."
 locale: "es"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "13cea7bfdb82a90d"
+canonicalSha256: "edef310be0c79c85"
 ---
 
 # Migraciones de bases de datos {#database-migrations}
@@ -382,7 +382,7 @@ Una revisión exitosa del código fuente aún deja pendiente la compatibilidad d
 Ejecuta el Pipeline de calificación de recuperación en un entorno de QA aislado, ejercita las nuevas
 escrituras y comprueba la versión de retorno frente a esas filas. Conserva el ID de ejecución
 exitoso y el commit de sonda. Consulta los
-[requisitos de evidencia de versión](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/README.md#check-three-issued-releases-offline).
+[requisitos de evidencia de versión](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Migraciones aditivas revisadas de PostgreSQL y propietario de datos {#reviewed-additive-postgres-migrations}
 
@@ -445,7 +445,7 @@ un socket Unix privado `0600` en `$OMNITRON_HOME/migration-owner/owner.sock`):
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | Ejecutan transiciones revisadas de migración preservada y calculan digests canónicos SHA-256 de revisión |
 | `reviewRegistryCliRelease` | Verifica programas históricos de migración emitidos desde el registro frente al código fuente, el SDK y los fijados del lockfile (`RegistryCliReleaseRequest`) |
 
-Consulta el [contrato del propietario de datos instalado](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/PRESERVED-MIGRATIONS.md)
+Consulta el [contrato del propietario de datos instalado](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/PRESERVED-MIGRATIONS.md)
 para conocer los modos de fallo, las reglas de reconciliación y los límites de recuperación.
 
 ## Uso programático y límites de responsabilidad {#programmatic-use-and-responsibility-boundaries}

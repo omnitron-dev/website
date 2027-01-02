@@ -5,7 +5,7 @@ title: "Протокол и HTTP-примитивы"
 description: "Общие сетевые контракты и HTTP-механизмы, используемые сервером и браузерными клиентами."
 locale: "ru"
 canonicalId: "reference/protocol"
-canonicalSha256: "5058269f56c5825e"
+canonicalSha256: "24f0ed378fda1819"
 ---
 
 # Протокол и HTTP-примитивы {#protocol-and-http-primitives}
@@ -81,7 +81,7 @@ export const decoded = decodeHttpError(404, { code: 404, message: 'Not found' })
 К сопутствующим типам относятся `CacheOptions`, `CacheStats`, `RetryOptions`,
 `RetryStats`, `CircuitBreakerOptions` и `QueryOptions` (обратите внимание, что
 `QueryOptions.customMiddleware` объявлено в типе, но не реализовано во
-время выполнения в `v0.4.46`).
+время выполнения в `v0.4.47`).
 Эта точка входа не экспортирует `RequestBatcher`.
 
 Отдавайте предпочтение [HTTP-интерфейсу браузерного клиента](../frontend/netron/browser.md),

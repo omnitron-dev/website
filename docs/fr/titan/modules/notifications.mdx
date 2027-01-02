@@ -5,7 +5,7 @@ title: "Module titan-notifications"
 description: "Sélectionnez les canaux de notification, distribuez des messages et inspectez le résultat de la livraison."
 locale: "fr"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "818619ce8a22565f"
+canonicalSha256: "63e5abefe8d3f978"
 ---
 
 # titan-notifications {#titan-notifications}
@@ -267,7 +267,7 @@ de cycle de vie sur `titan-events` et ne sont pas automatiquement republiés ver
 la politique de déduplication du transport, et non des effets de bord externes exactement une fois.
 Notez que `SubscribeOptions.autoAck` et `prefetchCount` sont `NOT IMPLEMENTED` (ignorés par
 `RotifTransport.subscribe`), et que les préférences utilisateur `DigestConfig` / `digest` sont
-uniquement destinées au stockage dans `v0.4.46` (persistées par `RedisPreferenceStore` sans
+uniquement destinées au stockage dans `v0.4.47` (persistées par `RedisPreferenceStore` sans
 planificateur de résumés intégré).
 
 ## Indicateur de santé {#health-indicator}

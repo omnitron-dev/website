@@ -5,7 +5,7 @@ title: "Modul titan-redis"
 description: "Konfigurasikan koneksi Redis dan kelola siklus hidupnya di dalam aplikasi Titan."
 locale: "id"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "9be0376790e35876"
+canonicalSha256: "ae539589f4349188"
 ---
 
 # titan-redis {#titan-redis}
@@ -130,7 +130,7 @@ token klien bernama yang dipilih dengan `TitanRedisModule.forFeature(['cache', '
 | `onClientDestroyed` | `(namespace) => void`                                           |
 | `healthCheck`     | `{ enabled?, timeout?, interval? }`                               |
 | `scripts`         | `Array<{ name, path?, content? }>` — skrip Lua untuk dimuat sebelumnya |
-| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (dideklarasikan/dicadangkan; tidak digunakan di `v0.4.46`) |
+| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (dideklarasikan/dicadangkan; tidak digunakan di `v0.4.47`) |
 | `isGlobal`        | `boolean`                                                         |
 
 ## `IRedisClientOptions` {#iredisclientoptions}
@@ -161,7 +161,7 @@ token klien bernama yang dipilih dengan `TitanRedisModule.forFeature(['cache', '
 | `sentinelName`          | `string`                                                          | —             |
 | `tls`                   | `IRedisTlsOptions`                                                | —             |
 
-(`protocol?: 2 | 3` dideklarasikan pada `IRedisClientOptions` tetapi ditandai `NOT IMPLEMENTED` di `v0.4.46`.)
+(`protocol?: 2 | 3` dideklarasikan pada `IRedisClientOptions` tetapi ditandai `NOT IMPLEMENTED` di `v0.4.47`.)
 
 Penerusan opsi menghilangkan field yang tidak diisi (kompatibel dengan `exactOptionalPropertyTypes`)
 sehingga opsi yang tidak diisi tidak pernah menimpa `commonOptions` atau bawaan driver, sementara

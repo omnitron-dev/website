@@ -6,7 +6,7 @@ title: "6. Despliegue"
 description: "Empaqueta la API y el portal del tutorial, aplica las migraciones de la base de datos y sirve ambos bajo un único origen HTTPS."
 locale: "es"
 canonicalId: "tutorial/deploy"
-canonicalSha256: "1ab3fedec6e05e0e"
+canonicalSha256: "401698645b2b3ef3"
 ---
 
 # Paso 6 — Despliegue {#step-6-deploy}
@@ -18,7 +18,7 @@ Ejecuta la API y el portal en un único host. Caddy termina el cifrado TLS y enr
 Conserva el gestor de paquetes del [paso 1](./01-scaffold.md#create-the-monorepo). Configura `injectWorkspacePackages: true` en `pnpm-workspace.yaml`. Instala la CLI de migración como una dependencia de tiempo de ejecución de la API para que llegue al directorio de despliegue.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.46
+pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.47
 pnpm install
 ```
 

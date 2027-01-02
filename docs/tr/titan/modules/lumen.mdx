@@ -2,38 +2,38 @@
 sidebar_position: 10
 id: "tr/titan/modules/lumen"
 slug: "/tr/docs/titan/modules/lumen"
-title: "titan-lumen Modülü"
+title: "titan-lumen modülü"
 description: "Titan uygulamaları için Netron üzerinden sunulan belge servisleri, erişim projeksiyonu, kalıcı revizyon denetimli düzenleme ve HTTP MCP entegrasyonu."
 locale: "tr"
 canonicalId: "titan/modules/lumen"
-canonicalSha256: "3a6623d0f8369236"
+canonicalSha256: "d91f8a17f98bc0fe"
 ---
 
 # titan-lumen {#titan-lumen}
 
-<span class="module-badge">resmî · @omnitron-dev/titan-lumen</span>
+<span class="module-badge">resmi · @omnitron-dev/titan-lumen</span>
 
-`@omnitron-dev/titan-lumen`, Lumen belge servislerini bir Titan uygulamasının
-içinde barındırır. Çağıran kişiye göre projeksiyonu yapılmış belge okuma ve
-arama işlemleri, TypeScript sembol sözleşmeleri, teorem grafiği çıkarımı,
-açıkça yetkilendirilmiş QuickJS playground yürütmesi, veritabanı destekli
-revizyon denetimli canlı düzenleme ve Netron tabanlı bir HTTP MCP bağdaştırıcısı
-sağlar.
+`@omnitron-dev/titan-lumen`, Lumen belge servislerini bir Titan uygulaması içinde
+barındırır. Çağırana göre projekte edilmiş belge okuma ve arama, TypeScript
+sembol sözleşmeleri, teorem grafiği çıkarımı, açıkça yetkilendirilmiş QuickJS
+playground çalıştırma, veritabanı destekli revizyon denetimli canlı düzenleme ve
+Netron tabanlı bir HTTP MCP adaptörü sunar.
 
 ## Kurulum {#installation}
 
 ```bash
-pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.46
+pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.47
 ```
 
 Eş bağımlılık (peer dependency): `@omnitron-dev/titan`. Kalıcı `liveEdit`
-özelliğini etkinleştirirken `@omnitron-dev/titan-database` (PostgreSQL veya
-dosya tabanlı SQLite ile birlikte) ekleyin.
+özelliğini etkinleştirirken `@omnitron-dev/titan-database` paketini (PostgreSQL
+veya dosya tabanlı SQLite ile) ekleyin.
 
 ## Modülün kaydedilmesi {#registering-the-module}
 
 `LumenModule` modülünü `forRoot` veya `forRootAsync` ile kaydedin, ardından
-çözümlenen `LumenService` örneğini uygulamanızın Netron eşine (peer) sunun:
+çözümlenen `LumenService` servisini uygulamanızın Netron eşinde (peer) dışa
+açın:
 
 ```typescript
 import { Application, Module } from '@omnitron-dev/titan';
@@ -56,51 +56,51 @@ if (peer) {
 }
 ```
 
-Konak (host) uygulama kendi HTTP/WebSocket dinleyicilerine ve kimlik doğrulama
-sağlayıcısına sahiptir. `LumenService`, çağıranın rollerini ve kimliğini etkin
+Konak (host) uygulama, kendi HTTP/WebSocket dinleyicilerinin ve kimlik doğrulama
+sağlayıcısının sahibidir. `LumenService`, çağıranın rollerini ve kimliğini etkin
 Netron çağrı bağlamından (`getCurrentInvocationContext`) okur; kabul edilmiş bir
 çağrı dışındaki doğrudan süreç içi okumalar anonim olarak çalışır. Boş bir
-derlem (corpus) boş sonuçlar döndürür; yapılandırılmış bir dizinin eksik
-olması ise açıkça hata verir.
+derlem (corpus) boş sonuçlar döndürür; yapılandırılmış bir dizinin eksik olması
+ise açıkça hata verir.
 
 ## Seçenekler {#options}
 
-`LumenModuleOptions`, derlem kök dizinlerini, erişim politikasını, playground
-yürütmesini ve isteğe bağlı kalıcı düzenlemeyi yapılandırır:
+`LumenModuleOptions`, derlem kök dizinlerini, erişim ilkesini, playground
+çalıştırmayı ve isteğe bağlı kalıcı düzenlemeyi yapılandırır:
 
 | Seçenek | Varsayılan | Etki |
 | --- | --- | --- |
 | `docsDir` | `'docs'` (`DEFAULT_DOCS_DIR`) | `.md`, `.mdx` ve `.pdx` derlem dosyalarının kök dizini |
 | `sourceDir` | — | `getSymbolContract` tarafından taranan isteğe bağlı TypeScript kaynak kök dizini |
-| `sourceAccess` | `'internal'` | `getSymbolContract` için gereken minimum erişim düzeyi; dosya düzeyindeki kurallar bunu yalnızca sıkılaştırabilir |
-| `knowledgeBaseAccess` | — | Ekli bir `KnowledgeBase` sorgulanırken uygulanan isteğe bağlı erişim tabanı |
+| `sourceAccess` | `'internal'` | `getSymbolContract` için gereken minimum erişim düzeyi; dosya düzeyindeki kurallar bu düzeyi yalnızca daraltabilir |
+| `knowledgeBaseAccess` | — | Bağlı bir `KnowledgeBase` sorgulanırken uygulanan isteğe bağlı erişim alt sınırı |
 | `corpusLimits` | — | Tam derlem taramalarında `{ maxEntries?, maxBytes?, maxDepth? }` sınırlarını belirler; bir sınırın aşılması kısmi çıktı döndürmek yerine hata verir |
 | `knowledgeBase` / `kbEnabled` | — | `search` içine entegre edilen isteğe bağlı `@omnitron-dev/kb` örneği |
-| `enablePlayground` | `false` | QuickJS WASM çalıştıran sınırlandırılmış bir worker iş parçacığı içinde `executePlayground` yöntemini etkinleştirir |
-| `accessFilter` | — | `AccessFilterService` servisine geçirilen `DocumentAccessOptions` |
-| `liveEdit` | — | `LiveEditService` servisini etkinleştirir (`{ corpusId, connectionName?, maxPatchBytes?, maxDocumentBytes? }`) |
+| `enablePlayground` | `false` | QuickJS WASM çalıştıran sınırlandırılmış bir worker iş parçacığı içinde `executePlayground`'u etkinleştirir |
+| `accessFilter` | — | `AccessFilterService`'e aktarılan `DocumentAccessOptions` |
+| `liveEdit` | — | `LiveEditService`'i etkinleştirir (`{ corpusId, connectionName?, maxPatchBytes?, maxDocumentBytes?, bus?, workflow?, shareSelections?, resolveMentionTargets? }`) |
 | `global` | `false` | Modül dışa aktarımlarını global olarak kaydeder |
 
 ## Netron RPC yüzeyi (`Lumen`) {#netron-rpc-surface}
 
 `LumenService`, `Lumen` Netron servis adı altında kaydolur ve
-`LumenServiceContract` sözleşmesini uygulayan **38** adet `@Public` RPC yöntemi
-sunar:
+`LumenServiceContract` sözleşmesini uygulayan **38** adet `@Public` RPC
+yöntemini dışa açar:
 
 | Grup | Yöntemler | Yetkilendirme |
 | --- | --- | --- |
-| **Okuma, arama ve sözleşmeler** | `search`, `getDocument`, `getPublishedDocument`, `getSymbolContract`, `getTheoremGraph` | Kabul edilmiş çağıran (anonim erişime izin verilir; `getSymbolContract` yöntemi `sourceAccess` kuralını zorunlu kılar) |
+| **Okuma, arama ve sözleşmeler** | `search`, `getDocument`, `getPublishedDocument`, `getSymbolContract`, `getTheoremGraph` | Kabul edilmiş çağıran (anonim erişime izin verilir; `getSymbolContract`, `sourceAccess` ilkesini zorunlu kılar) |
 | **Playground** | `executePlayground` | `lumen.playground.execute` + `enablePlayground: true` |
-| **Canlı düzenlemeler ve seçim durumu** | `getEditableDocument`, `saveLiveEdit`, `readLiveEdits`, `subscribeLiveEdits` (WS), `updateLiveSelection` (WS), `unsubscribeLiveEdits` (WS) | `lumen.documents.write` |
+| **Canlı düzenlemeler ve seçim görünürlüğü** | `getEditableDocument`, `saveLiveEdit`, `readLiveEdits`, `subscribeLiveEdits` (WS), `updateLiveSelection` (WS), `unsubscribeLiveEdits` (WS) | `lumen.documents.write` |
 | **Revizyon geçmişi** | `listLiveRevisions`, `getLiveRevision`, `restoreLiveRevision` | `lumen.documents.write` |
 | **Tartışmalar ve bahsetmeler** | `listLiveDiscussions`, `getLiveDiscussion`, `writeLiveDiscussion`, `listLiveMentionTargets` | `lumen.documents.write` |
 | **Öneriler** | `listLiveSuggestions`, `writeLiveSuggestion` | `lumen.documents.write` |
 | **İnceleme iş akışları, rotalar ve analitik** | `getLiveWorkflow`, `listLiveWorkflow`, `writeLiveWorkflow`, `createLiveReviewTemplate`, `listLiveReviewers`, `suggestLiveReviewers`, `getLiveReviewOverview`, `subscribeLiveReviewOverview` (WS), `unsubscribeLiveReviewOverview` (WS), `getLiveReviewAnalytics` | `lumen.documents.write` |
 | **Bildirimler ve kişisel gelen kutusu** | `listLiveNotifications`, `markLiveNotificationRead`, `listLiveInbox`, `markLiveInboxRead`, `markLiveInboxReadThrough`, `subscribeLiveInbox` (WS), `unsubscribeLiveInbox` (WS) | `lumen.documents.write` |
 
-`saveLiveEdit` yöntemi `'append'`, `'replace'`, `'line-range'` ve `'range'`
-(`LiveRangeEdit`; sıfır tabanlı yarı açık UTF-16 `from`/`to` konumları ve
-idempotent bir `operationId` ile) kiplerini destekler ve `readLiveEdits`
+`saveLiveEdit`; `'append'`, `'replace'`, `'line-range'` ve `'range'` (sıfır
+tabanlı yarı açık UTF-16 `from`/`to` ofsetleri ve eşgüçlü (idempotent)
+`operationId` içeren `LiveRangeEdit`) kiplerini destekler ve `readLiveEdits`
 üzerinden devam ettirilebilir imleç (cursor) sayfaları döndürür. Çağıran
 tarafından sağlanan roller veya ek argümanlar hiçbir zaman
 `lumen.documents.write` ya da `lumen.playground.execute` yetkisi vermez; kimlik
@@ -115,11 +115,11 @@ arasında kalıcı olarak saklamak için:
 
 1. `TitanDatabaseModule` modülünü PostgreSQL veya dosya tabanlı SQLite ile yapılandırın.
 2. Dışa aktarılan şema geçişlerini (migration) uygulamanızın geçiş iş akışı
-   üzerinden sırayla uygulayın (`LiveEditService` çalışma zamanında hiçbir
-   zaman DDL çalıştırmaz):
-   - Temel yazım ve ortak çalışma: `lumenAuthoringMigration` (`lumen_001_durable_authoring`), `lumenCollaborationMigration` (`lumen_002_collaboration`), `lumenRevisionHistoryMigration` (`lumen_003_revision_history`), `lumenDiscussionMigration` (`lumen_004_discussions`), `lumenSuggestionMigration` (`lumen_005_suggestions`), `lumenNotificationMigration` (`lumen_006_notifications`).
+   üzerinden sırayla uygulayın (`LiveEditService` çalışma zamanında hiçbir zaman
+   DDL çalıştırmaz):
+   - Çekirdek yazım ve ortak çalışma: `lumenAuthoringMigration` (`lumen_001_durable_authoring`), `lumenCollaborationMigration` (`lumen_002_collaboration`), `lumenRevisionHistoryMigration` (`lumen_003_revision_history`), `lumenDiscussionMigration` (`lumen_004_discussions`), `lumenSuggestionMigration` (`lumen_005_suggestions`), `lumenNotificationMigration` (`lumen_006_notifications`).
    - İnceleme iş akışları, rotalar, hatırlatıcılar ve gelen kutusu: `lumenWorkflowMigration` (`lumen_007_workflow`), `lumenInboxMigration` (`lumen_008_inbox`), `lumenStageMigration` (`lumen_009_stages`), `lumenReminderMigration` (`lumen_010_reminders`), `lumenEscalationMigration` (`lumen_011_escalations`), `lumenRouteMigration` (`lumen_012_review_routes`), `lumenReviewerLoadMigration` (`lumen_013_reviewer_load`), `lumenRebalanceMigration` (`lumen_014_review_rebalance`).
-3. `liveEdit` seçeneğini `LumenModule.forRoot` yöntemine geçirin:
+3. `liveEdit` seçeneğini `LumenModule.forRoot` çağrısına aktarın:
 
 ```typescript
 import { LumenModule, DEFAULT_MAX_PATCH_BYTES, DEFAULT_MAX_DOCUMENT_BYTES } from '@omnitron-dev/titan-lumen';
@@ -135,45 +135,44 @@ const docs = LumenModule.forRoot({
 });
 ```
 
-`corpusId`, aynı derlemi sunan her örnek tarafından paylaşılan kararlı bir
-tanımlayıcı olmalıdır (`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$` kalıbıyla eşleşen
-1–128 karakter). Kullanılamayan bir veritabanı veya eksik bir geçiş tablosu,
-eski disk dosyalarına geri dönmek yerine açıkça hata verir.
+`corpusId`, aynı derleme hizmet veren her örnek tarafından paylaşılan kararlı
+bir tanımlayıcı (`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$` desenine uyan 1–128
+karakter) olmalıdır. Erişilemeyen bir veritabanı veya eksik bir geçiş tablosu,
+güncel olmayan disk dosyalarına geri dönmek yerine açıkça hata verir.
 
-Çoklu örnek (multi-instance) dağıtımlar için canlı düzenlemeleri, seçim
-durumunu ve inceleme özeti güncellemelerini Netron örnekleri arasında
-`createRedisLiveEditBus` (ve `liveEditChannels` kanal adlandırması) ile
-senkronize edin. İstemciler `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK` ve
+Çoklu örnek (multi-instance) dağıtımlarda, canlı düzenlemeleri, seçim
+görünürlüğünü (`shareSelections`) ve inceleme özeti güncellemelerini Netron
+örnekleri arasında senkronize etmek için `liveEdit.bus` üzerinden
+`createRedisLiveEditBus(...)` aktarın (kanal adlandırması `liveEditChannels`
+üzerinden sağlanır). İstemciler `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK` ve
 `LIVE_REVIEW_OVERVIEW_TASK` Netron itme (push) görevlerini dinler.
 `LiveEditService.getLiveReviewOverview`, servis kapatma sinyaliyle birleştirilen
-isteğe bağlı bir `readSignal?: AbortSignal` parametresi kabul eder: bir istemci
-aboneliği sonlandırdığında, bağlantısı kesildiğinde, inceleme erişimini
-kaybettiğinde veya sunucu durduğunda tarama işlemi SQL sayfa ve satır
-sınırlarında temiz bir şekilde iptal edilir; kısmi raporlar yayımlanmaz ve
-`onVisible`/`onDeadline` tetiklenmez. Bu sayede yeni bir abonelik,
-yürütülmekte olan tek SQL deyimi tamamlanırken aynı görünüm kimliğini (view ID)
-yeniden kullanabilir.
-`titan-scheduler` kayıtlı olduğunda `LumenModule`, incelemeci başına kalıcı
-inceleme hatırlatıcıları ve aşama yükseltmeleri (escalation) zamanlamak üzere
-isteğe bağlı `ReminderScheduler` bileşenini otomatik olarak çözümler.
+isteğe bağlı bir `readSignal?: AbortSignal` kabul eder: bir istemci aboneliği
+sonlandırdığında, bağlantısı koptuğunda, inceleme erişimini kaybettiğinde veya
+sunucu durduğunda tarama işlemi kısmi raporlar yaymadan ya da
+`onVisible`/`onDeadline` tetiklemeden SQL sayfa ve satır sınırlarında temiz bir
+şekilde iptal edilir; böylece yürütülmekte olan tek SQL deyimi tamamlanırken
+yeni bir aboneliğin aynı görünüm kimliğini (view ID) yeniden kullanmasına olanak
+tanır. `titan-scheduler` kayıtlı olduğunda `LumenModule`, incelemeci başına
+kalıcı inceleme hatırlatıcıları ve aşama eskalasyonları planlamak için isteğe
+bağlı `ReminderScheduler` bağımlılığını otomatik olarak çözümler.
 
 `getEditableDocument` tarafından döndürülen özgün `content` değerini Prism'in
 [`ResearchEditor` / `CollaborativeResearchEditor`](../../frontend/prism/research.md)
-bileşenine (`initialSource`) geçirin, ardından `snapshot.getSource()` çıktısını
-(veya `createNetronResearchTransport` üzerinden aralık yamalarını) tam
-`baseRevision` ve SHA-256 `baseHash` değerleriyle `saveLiveEdit` yöntemine
-gönderin. Bir uyuşmazlık durumunda daha yeni düzenlemelerin üzerine yazmak
-yerine `{ success: false, conflict: true }` döndürülür. `getDocument`
-tarafından döndürülen projeksiyonu yapılmış Markdown yalnızca okuma veya dışa
-aktarma içindir; hiçbir zaman kaynak belgelerin üzerine yazmak için
-kullanılmamalıdır.
+(`initialSource`) bileşenine aktarın, ardından `snapshot.getSource()` çıktısını
+(veya `createNetronResearchTransport` üzerinden aralık yamalarını) birebir aynı
+`baseRevision` ve SHA-256 `baseHash` değerleriyle `saveLiveEdit`'e gönderin. Bir
+uyuşmazlık durumunda daha yeni düzenlemelerin üzerine yazmak yerine
+`{ success: false, conflict: true }` döndürülür. `getDocument` tarafından
+projekte edilen Markdown yalnızca okuma veya dışa aktarma içindir; kaynak
+belgelerin üzerine yazmak için hiçbir zaman kullanılmamalıdır.
 
-## HTTP MCP bağdaştırıcısı {#http-mcp-adapter}
+## HTTP MCP adaptörü {#http-mcp-adapter}
 
 `LumenMcpAdapter`, her isteği doğrudan konak uygulamanın yerel Netron HTTP
 işleyicisine (`rpcPath`, varsayılan `'/netron/invoke'`) yönlendirerek
-Streamable HTTP MCP (yalnızca `POST`) üzerinden `search_corpus` ve
-`get_document` araçlarını sunar:
+`search_corpus` ve `get_document` araçlarını Streamable HTTP MCP (yalnızca
+`POST`) üzerinden dışa açar:
 
 ```typescript
 import { LumenMcpAdapter } from '@omnitron-dev/titan-lumen';
@@ -189,12 +188,12 @@ function createMcpAdapter(http: HttpNativeServer) {
 }
 ```
 
-Bağdaştırıcı ikinci bir HTTP dinleyicisi veya ayrı bir kimlik doğrulama yığını
-oluşturmaz: gelen yetkilendirme başlıkları `http.handleRequest` üzerinden geçer;
-böylece Netron'un kabul mekanizması ve `AccessFilterService` doğrudan RPC
-çağrılarıyla aynı politikayı uygular. Varsayılan olarak `allowedHostnames` ve
-`allowedOriginHostnames` istekleri `localhost`, `127.0.0.1` ve `[::1]`
-adresleriyle sınırlar.
+Adaptör ikinci bir HTTP dinleyicisi veya ayrı bir kimlik doğrulama yığını
+oluşturmaz: gelen yetkilendirme üstbilgileri `http.handleRequest` üzerinden geçer,
+dolayısıyla Netron'un kabul mekanizması ve `AccessFilterService`, doğrudan RPC
+çağrılarıyla aynı ilkeyi uygular. Varsayılan olarak `allowedHostnames` ve
+`allowedOriginHostnames` istekleri `localhost`, `127.0.0.1` ve `[::1]` ile
+sınırlar.
 
 ## DI belirteçleri ve dışa aktarımlar {#di-tokens}
 
@@ -208,12 +207,12 @@ adresleriyle sınırlar.
 | `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK`, `LIVE_REVIEW_OVERVIEW_TASK` | Sabitler | Canlı düzenlemeler, gelen kutusu güncellemeleri ve inceleme özetleri için Netron WebSocket itme görevi adları |
 | `createRedisLiveEditBus`, `liveEditChannels` | İşlevler | Seçimler ve canlı yazım olayları için çoklu örnek Redis pub/sub köprüsü |
 | `ReminderScheduler` | Tür | `SCHEDULER_SERVICE` üzerinden otomatik bağlanan isteğe bağlı zamanlayıcı portu |
-| `LumenMcpAdapter` | Sınıf | Netron HTTP'ye yetki devreden Streamable HTTP MCP bağdaştırıcısı |
+| `LumenMcpAdapter` | Sınıf | Netron HTTP'ye devreden Streamable HTTP MCP adaptörü |
 | `DEFAULT_DOCS_DIR`, `DEFAULT_MAX_PATCH_BYTES`, `DEFAULT_MAX_DOCUMENT_BYTES` | Sabitler | Varsayılan yollar ve bayt üst sınırları |
 
 ## Ayrıca bakınız {#see-also}
 
-- [Lumen genel bakış](../../lumen/overview.md) — statik derlemeler, CLI ve yerel MCP
-- [Lumen mimarisi](../../lumen/architecture.md) — ayrıştırma, projeksiyon ve doğrulama geçitleri
+- [Lumen genel bakışı](../../lumen/overview.md) — statik derlemeler, CLI ve yerel MCP
+- [Lumen mimarisi](../../lumen/architecture.md) — ayrıştırma, projeksiyon ve doğrulama kapıları
 - [Araştırma çalışma alanları](../../frontend/prism/research.md) — `ResearchDocument`, `ResearchEditor` ve `KnowledgeGraph`
 - [Belirteçler ve RPC referansı](./tokens-reference.mdx) — DI belirteçleri ve ağ üzerinden sunulan Titan servisleri

@@ -19,7 +19,7 @@ Netron-backed HTTP MCP adapter.
 ## Installation {#installation}
 
 ```bash
-pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.46
+pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.47
 ```
 
 Peer dependency: `@omnitron-dev/titan`. Add `@omnitron-dev/titan-database` (with
@@ -72,7 +72,7 @@ execution and optional durable editing:
 | `knowledgeBase` / `kbEnabled` | — | Optional `@omnitron-dev/kb` instance integrated into `search` |
 | `enablePlayground` | `false` | Enables `executePlayground` inside a bounded worker thread running QuickJS WASM |
 | `accessFilter` | — | `DocumentAccessOptions` passed to `AccessFilterService` |
-| `liveEdit` | — | Enables `LiveEditService` (`{ corpusId, connectionName?, maxPatchBytes?, maxDocumentBytes? }`) |
+| `liveEdit` | — | Enables `LiveEditService` (`{ corpusId, connectionName?, maxPatchBytes?, maxDocumentBytes?, bus?, workflow?, shareSelections?, resolveMentionTargets? }`) |
 | `global` | `false` | Registers module exports globally |
 
 ## Netron RPC surface (`Lumen`) {#netron-rpc-surface}
@@ -130,10 +130,11 @@ const docs = LumenModule.forRoot({
 corpus. An unavailable database or missing migration table fails explicitly
 instead of falling back to stale disk files.
 
-For multi-instance deployments, synchronize live edits, selection presence and
-review-overview updates across Netron instances with `createRedisLiveEditBus`
-(and channel naming from `liveEditChannels`). Clients listen on Netron push
-tasks `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK` and `LIVE_REVIEW_OVERVIEW_TASK`.
+For multi-instance deployments, pass `createRedisLiveEditBus(...)` via
+`liveEdit.bus` (with channel naming from `liveEditChannels`) to synchronize
+live edits, selection presence (`shareSelections`), and review-overview updates
+across Netron instances. Clients listen on Netron push tasks `LIVE_EDIT_TASK`,
+`LIVE_INBOX_TASK` and `LIVE_REVIEW_OVERVIEW_TASK`.
 `LiveEditService.getLiveReviewOverview` accepts an optional `readSignal?: AbortSignal`
 combined with the service shutdown signal: when a client unsubscribes,
 disconnects, loses review access or the server stops, scanning aborts cleanly at

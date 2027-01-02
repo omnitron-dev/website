@@ -6,7 +6,7 @@ title: "유효성 검사"
 description: "서비스 경계에서의 스키마 기반 입력 유효성 검사."
 locale: "ko"
 canonicalId: "titan/validation/overview"
-canonicalSha256: "7c3b1fb5a1c2706a"
+canonicalSha256: "9a2e8d464d062b81"
 ---
 
 # 유효성 검사 {#validation}
@@ -63,7 +63,7 @@ Netron RPC 호출에서 자동 `@Contract` 입력 유효성 검사에 실패하�
 
 ### 메서드 수준 `@Validate`와 `ValidationMiddleware` {#method-level-validate-and-validationmiddleware}
 
-메서드 데코레이터 `@Validate({ input?, output?, options? })`, `@ValidateInput(schema, options?)`, `@ValidateOutput(schema, options?)`는 메서드에 유효성 검사 메타데이터를 기록하지만, **Netron RPC 디스패치는 `v0.4.46`에서 `ValidationMiddleware`를 자동으로 호출하지 않습니다**. `@Validate`, `@ValidateInput`, `@ValidateOutput` 또는 계약의 `output` / `stream` 유효성 검사(실패 시 상태 코드 `422`인 `ValidationError` 발생)를 적용하려면, `@omnitron-dev/titan/validation`에서 `new ValidationMiddleware(new ValidationEngine())`을 생성하고 `applyToInstance(instance)` / `wrapService(instance, contract)`(또는 `@Validate`만 사용하는 메서드의 경우 `wrapMethod(instance, method, middleware.getMethodContract(instance, method))`)를 호출합니다:
+메서드 데코레이터 `@Validate({ input?, output?, options? })`, `@ValidateInput(schema, options?)`, `@ValidateOutput(schema, options?)`는 메서드에 유효성 검사 메타데이터를 기록하지만, **Netron RPC 디스패치는 `v0.4.47`에서 `ValidationMiddleware`를 자동으로 호출하지 않습니다**. `@Validate`, `@ValidateInput`, `@ValidateOutput` 또는 계약의 `output` / `stream` 유효성 검사(실패 시 상태 코드 `422`인 `ValidationError` 발생)를 적용하려면, `@omnitron-dev/titan/validation`에서 `new ValidationMiddleware(new ValidationEngine())`을 생성하고 `applyToInstance(instance)` / `wrapService(instance, contract)`(또는 `@Validate`만 사용하는 메서드의 경우 `wrapMethod(instance, method, middleware.getMethodContract(instance, method))`)를 호출합니다:
 
 ```typescript
 import {
@@ -155,7 +155,7 @@ TypeScript 타입 `z.infer<typeof OrderSchema>`가 바로 메서드 본문에서
 @Validate({ input: Schema, options: { mode: 'strict' } })       // unknown keys rejected
 ```
 
-다른 활성 `ValidationOptions` 필드에는 `abortEarly`, `coerce`, `errorFormat`(`'simple' | 'detailed'`)이 포함됩니다. `v0.4.46`에서 `cacheValidators`, `lazyCompilation`, 호출별 `errorMap`은 타입에는 존재하지만 런타임에서는 아무 작업도 수행하지 않습니다(no-op). 컴파일된 유효성 검사기는 무조건 캐싱되며, 사용자 정의 오류 맵은 `z.setErrorMap(...)`을 사용해 전역으로 등록해야 합니다. 알 수 없는 키에 대한 정확한 기본 동작은 스키마에 따라 달라지므로(일반 `z.object`는 `.strict()` / `.passthrough()`를 적용하지 않으면 알 수 없는 키를 제거함), 프로덕션 API에서는 명시적으로 지정하는 것이 좋습니다.
+다른 활성 `ValidationOptions` 필드에는 `abortEarly`, `coerce`, `errorFormat`(`'simple' | 'detailed'`)이 포함됩니다. `v0.4.47`에서 `cacheValidators`, `lazyCompilation`, 호출별 `errorMap`은 타입에는 존재하지만 런타임에서는 아무 작업도 수행하지 않습니다(no-op). 컴파일된 유효성 검사기는 무조건 캐싱되며, 사용자 정의 오류 맵은 `z.setErrorMap(...)`을 사용해 전역으로 등록해야 합니다. 알 수 없는 키에 대한 정확한 기본 동작은 스키마에 따라 달라지므로(일반 `z.object`는 `.strict()` / `.passthrough()`를 적용하지 않으면 알 수 없는 키를 제거함), 프로덕션 API에서는 명시적으로 지정하는 것이 좋습니다.
 
 ## 더 읽어보기 {#read-on}
 

@@ -17,7 +17,7 @@ Console is running, open the URL in that report and sign in. The shortcut
 `omnitron webapp open` can also start a temporary Console if it is stopped.
 Use the status command for a read-only check.
 
-This guide follows the [0.4.46 Console](https://github.com/omnitron-dev/omni/tree/v0.4.46/apps/omnitron/webapp).
+This guide follows the [0.4.47 Console](https://github.com/omnitron-dev/omni/tree/v0.4.47/apps/omnitron/webapp).
 It uses the same Netron RPC services as the CLI. The selected workspace
 and your permissions determine which data and actions are available.
 
@@ -330,7 +330,16 @@ maintenance window. If the candidate's declarations are missing or stale, an
 administrator can choose **Update declarations…** for that release and stack.
 The dialog checks admission again after capture. **Inspect stack** opens the
 target when its current processes must stop.
-After a confirmed stop, **Deploy** starts the selected code. **Use working tree…**
+After a confirmed stop, **Deploy** starts the selected code. To prevent duplicate
+starts or accidental retries while a start is in flight, the release deployment
+dialog combines a synchronous dispatch ref with a per-tab, per-operator
+`sessionStorage` marker (`omnitron.submitted.*`) and displays a live elapsed
+timer (`role="timer"` with `aria-live="off"`, announcing uncertain stages via
+`aria-valuetext`). When a start returns `outcome.state === 'unconfirmed'`, the
+dialog records a `DeploymentObservation` bound to the 64-hex `review.digest`,
+`nodeId`, `releaseId`, `rollbackRelease`, `recoveryRunId` and `manifestSha256`,
+polls stack status every 5 seconds, and offers **Check launch status** to verify
+the running stack without re-sending start. **Use working tree…**
 appears on stopped local stacks that permit source launches. It starts the stack
 from its registered directory and changes the choice for future restarts.
 
@@ -576,7 +585,7 @@ remain in view while scrolling long inventories.
 
 ### Pipelines {#pipelines}
 
-Open **Pipelines** to edit definitions and **Runs** to inspect the steps of a recorded run. The selected workspace filters definitions by their current targets and runs by the targets saved at admission; you can search runs directly and inspect each run's original automation name alongside its target scope. A definition with targets in several stacks appears in each matching workspace. A legacy receipt with only a project appears under **All stacks** for that project. From an interrupted run, use **Inspect remote receipts** to check the target or **Continue remaining steps** to resume the reviewed work.
+Open **Pipelines** to edit definitions and **Runs** to inspect the steps of a recorded run. The selected workspace filters definitions by their current targets and runs by the targets saved at admission; you can search runs directly and inspect each run's original automation name alongside its target scope. A definition with targets in several stacks appears in each matching workspace. A legacy receipt with only a project appears under **All stacks** for that project. Failed reads on later pages preserve the current `page` in `AdminDataTable` so **Previous page** stays reachable. From an interrupted run, use **Inspect remote receipts** to check the target or **Continue remaining steps** to resume the reviewed work.
 
 ### Traces {#traces}
 
@@ -584,17 +593,18 @@ Open **Pipelines** to edit definitions and **Runs** to inspect the steps of a re
 `OmnitronTraces.queryTraces`, `OmnitronTraces.getTrace` and
 `OmnitronTraces.getServiceMap`. Navigating from a log entry's `traceId` opens
 and loads matching traces directly in one query while preserving navigation
-context. Both list and service-map RPCs run in parallel via `Promise.allSettled`
-on a 15-second poll (with manual refresh via the toolbar button or `R`), so a
-failure in one endpoint surfaces a warning without blanking the other view.
+context. The trace list polls `queryTraces` every 15 seconds (pausing while the
+trace detail dialog is open, with manual refresh via the toolbar button or `R`).
 
-Filter the recent trace list (up to 50 matching traces, paginated through
-`AdminDataTable`) by **Service**, **Operation** and **Min duration (ms)**, or
-reset all filters in one click. Expanding a trace row opens its **SpanWaterfall**
-hierarchy showing each span's service, operation, relative timeline bar,
-duration and `ok` / `error` status chip. Beside the list, **Service Map**
-tabulates source-to-target call counts, average latency and error percentage
-(highlighted when error rate exceeds 5%).
+Filter the recent trace list (up to 50 matching traces, paginated 10 rows per
+page through `AdminDataTable`) by **Service**, **Operation** and
+**Min duration (ms)**, or reset all filters in one click. Selecting a trace row
+opens a modal **Trace details** dialog rendering **`TraceTimeline`**, showing
+each span's service, operation, relative timeline bar, duration and
+`ok` / `error` status chip. Above the list, **Service map** is collapsed by
+default behind its toggle; when expanded, it runs its own 15-second
+`getServiceMap` poll and tabulates source-to-target call counts, average latency
+and error percentage (highlighted whenever `row.errorRate > 0`).
 
 ### Nodes {#nodes}
 
@@ -611,9 +621,17 @@ tabulates source-to-target call counts, average latency and error percentage
 In **Nodes → Managed backend updates**, an administrator chooses the build and
 server order. **Stage from controller catalog** distributes a matching sealed runtime
 to each server. Preparation returns a link immediately and shows qualification
-progress. Review each server's candidate, owner and rollback target before choosing
-**Apply reviewed plan**. Viewers can reopen the receipt to see what completed and
-where execution stopped. See [fleet handoff](./backend-handoff.md#upgrade-a-fleet-of-managed-backends)
+progress, a live elapsed timer, **Current at preflight** chips, and
+`preflightSelectionRevision` under **Owner and rollback details**. Review each
+server's candidate, owner and rollback target before choosing
+**Apply reviewed plan**. Repeated or blank `?rollout=` URL parameters are
+rejected with a **Latest rollout** reset; a per-tab `sessionStorage` +
+in-flight guard blocks duplicate plan/apply clicks while reconciling, discards
+stale or regressive receipts (`discardSuperseded`), offers **Check status** and
+**Follow request** controls, and refreshes the node table automatically once a
+rollout reaches a terminal state. Viewers can reopen the receipt to see what
+completed and where execution stopped. See
+[fleet handoff](./backend-handoff.md#upgrade-a-fleet-of-managed-backends)
 for artifact staging, CLI commands and recovery.
 
 ### Backups {#backups}

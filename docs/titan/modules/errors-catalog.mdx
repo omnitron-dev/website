@@ -74,7 +74,7 @@ What each module raises most often:
 | `titan-mailer`        | — (bespoke `MailDeliveryError`)                                                         |    0   |
 | `titan-metrics`       | — (records and continues, doesn't throw)                                                |    0   |
 | `titan-ratelimit`     | — (bespoke `RateLimitExceededError`)                                                    |    0   |
-| `titan-storage`       | — (bespoke `S3PutOutcomeUnknownError`, `S3PutAcknowledgementError`)                     |    0   |
+| `titan-storage`       | — (bespoke `S3PutOutcomeUnknownError`, `S3PutAcknowledgementError`, `S3DeleteVersionOutcomeUnknownError`) |    0   |
 | `titan-telemetry-relay` | — (relays observability; doesn't throw user-visible)                                  |    0   |
 
 *Counts are static `throw Errors.X(...)` callsites in source; per-
@@ -169,7 +169,7 @@ try {
 | `@omnitron-dev/titan/nexus` | `DependencyGraphError` | Circular or unsatisfiable DI dependency graph |
 | `@omnitron-dev/titan-mailer` | `MailDeliveryError` | Classified SMTP/outbox failure (`retryable` boolean; redacted details) |
 | `@omnitron-dev/titan-notifications` | `DiagnosticDeliveryError` | Diagnostic alert delivery failed across configured channels |
-| `@omnitron-dev/titan-storage` | `S3PutOutcomeUnknownError` / `S3PutAcknowledgementError` | Ambiguous or unacknowledged S3 object write outcome; verify object state before retrying |
+| `@omnitron-dev/titan-storage` | `S3PutOutcomeUnknownError` / `S3PutAcknowledgementError` / `S3DeleteVersionOutcomeUnknownError` | Ambiguous or unacknowledged single-attempt S3 PUT or versioned DELETE outcome; reconcile object/version state before retrying or releasing quota |
 | `@omnitron-dev/netron-browser` | `LeaderElectionUnavailableError` | Browser lacks Web Locks / BroadcastChannel for multi-tab election |
 
 ### `titan-ratelimit` {#titan-ratelimit}

@@ -54,7 +54,7 @@ module mocking remain Node/Vitest-specific.)
 
 **Fake timers caveat:** `fakeTimers` works on Node/Vitest and Deno
 (`FakeTime`), but on **Bun** `fakeTimers` delegates to `timerUtils` and acts as
-a silent no-op in `v0.4.46` (check `supportsFakeTimers()` /
+a silent no-op in `v0.4.47` (check `supportsFakeTimers()` /
 `skipIfNoFakeTimers()`). Root runtime exports also include `isNode`, `isBun`,
 `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`,
 `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`,
@@ -64,20 +64,24 @@ a silent no-op in `v0.4.46` (check `supportsFakeTimers()` /
 ## Typed mock function {#typed-mock-function}
 
 ```typescript
-import type { MockFunction } from '@omnitron-dev/testing';
+import { vi } from 'vitest';
 
-const fetchMock: MockFunction<typeof fetch> = vi.fn();
+const fetchMock = vi.fn<typeof fetch>();
 
 fetchMock.mockResolvedValue(new Response('hello'));
 await someCode(fetchMock);
 
 expect(fetchMock).toHaveBeenCalledWith('/api/foo');
 expect(fetchMock.mock.calls).toHaveLength(1);
-expect(fetchMock.mock.lastCall()).toEqual(['/api/foo']);
+expect(fetchMock.mock.calls.at(-1)).toEqual(['/api/foo']);
 ```
 
-`MockFunction<T>` preserves `T`'s type so `mock.calls[0]` is the
-inferred parameter tuple, not `any[]`.
+Prefer `mock.calls.at(-1)` for portable last-call assertions across Node, Bun,
+and Deno. Note that the exported `MockFunction<T>` interface types
+`mock.lastCall` as a function (`() => Parameters<T> | undefined`, matching the
+Deno adapter), whereas Vitest's `vi.fn()` exposes `mock.lastCall` as an array
+property (`Parameters<T> | undefined`), so assigning `vi.fn()` directly to
+`MockFunction<T>` or invoking `mock.lastCall()` fails on Vitest.
 
 ## Async helpers — `@omnitron-dev/testing/async` {#async-helpers--omnitron-devtestingasync}
 
@@ -239,7 +243,7 @@ await assertRejects(service.load('missing'), NotFoundError);
 ```
 
 Always pass an expected string, RegExp, or error constructor as the second
-argument (omitting `expectedError` has a `v0.4.46` bug where a resolved promise's
+argument (omitting `expectedError` has a `v0.4.47` bug where a resolved promise's
 assertion error is caught and swallowed).
 
 ## Generic helpers — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
@@ -273,21 +277,27 @@ trace receipt.
 
 ### `createTestModule(options)` / `testModule()` {#createtestmoduleoptions--testmodule}
 
-Builds a container with your modules, providers and mocks, and can
-create an `Application` from it:
+Builds a `TestContainer` with plain Nexus `IModule` objects, providers, and
+mocks for fast container-level unit tests:
 
 ```typescript
-import { createTestModule } from '@omnitron-dev/testing/titan';
-import { AppModule } from '../src/app.module.js';
+import { createModule } from '@omnitron-dev/titan/nexus';
+import { createTestModule, type TestModule } from '@omnitron-dev/testing/titan';
+
+const UsersNexusModule = createModule({
+  name: 'UsersModule',
+  providers: [UsersService],
+});
 
 describe('users service', () => {
   let mod: TestModule;
 
   beforeEach(() => {
-    // `modules` expects `IModule` instances (e.g. `new AppModule()`), not bare
-    // `@Module` class constructors.
+    // `modules` expects plain Nexus `IModule` objects (with own `name` and
+    // `providers` properties, such as `createModule(...)`), NOT `@Module`-decorated
+    // class instances (`new AppModule()`) or `DynamicModule` objects without `.name`.
     mod = createTestModule({
-      modules: [new AppModule()],
+      modules: [UsersNexusModule],
       providers: [[MAILER_TOKEN, { useClass: FakeMailer }]],
       mocks: [{ token: CLOCK_TOKEN, mock: fixedClock, spy: true }],
       config: { name: 'test-app' },
@@ -309,13 +319,21 @@ describe('users service', () => {
 `override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
 `resetMocks()`, `clearMocks()`, and `restore()`.
 
-:::warning{title="`TestModule.createApplication()` in `v0.4.46`"}
-`createApplication()` does **not** start the application, and in `v0.4.46` it
-attempts to reassign `Application`'s getter-only `container` property (throwing
-`TypeError: Cannot set property container of #<Application> which has only a getter`
-in ESM strict mode). Reserve `createTestModule` for container-level tests via
-`mod.getContainer()`, and use `Application.create({ modules, providers, disableGracefulShutdown: true })`
-when a test needs the full `Application` lifecycle.
+:::warning{title="`createTestModule` and `TestModule.createApplication()` in `v0.4.47`"}
+- `createTestModule({ modules })` calls `Container.loadModule` directly, which
+  reads only own `module.name` / `module.providers` / `module.imports` fields
+  and ignores `@Module(...)` decorator metadata. Passing `new AppModule()` for
+  a `@Module`-decorated class registers zero providers, and passing
+  `DynamicModule` descriptors without `.name` (such as
+  `DatabaseTestingModule.forTest(...)` or `TitanDatabaseModule.forRoot(...)`)
+  fails TypeScript and throws `Circular module dependency detected: undefined -> undefined`
+  at runtime. Load `@Module` classes and `DynamicModule`s via
+  `Application.create({ modules: [...], processHandlers: false, disableGracefulShutdown: true })`
+  (or `new Application(...)` + `app.registerModule(...)` + `app.register(..., { override: true })`).
+- `TestModule.createApplication()` does **not** start the application, and in
+  `v0.4.47` it attempts to reassign `Application`'s getter-only `container`
+  property (`TypeError` in ESM strict mode). Reserve `createTestModule` for
+  container-level tests via `mod.getContainer()`.
 :::
 
 `testModule()` is the same thing with a fluent builder (`withModule`,
@@ -323,7 +341,7 @@ when a test needs the full `Application` lifecycle.
 
 ```typescript
 const mod = testModule()
-  .withModule(new AppModule())
+  .withModule(UsersNexusModule)
   .withConfig({ name: 'test-app' })
   .withAutoMock()
   .build();
@@ -345,11 +363,13 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Note two `v0.4.46` caveats on `TestApplication`: `bootstrap()` passes
+Note two `v0.4.47` caveats on `TestApplication`: `bootstrap()` passes
 `gracefulShutdown: false` (which `Application` ignores in favour of
 `disableGracefulShutdown` / `processHandlers`), and `override()` touches a
-nonexistent `container.bindings` map (`TypeError`); pass overrides via
-`Application.create({ modules, providers })` instead.
+nonexistent `container.bindings` map (`TypeError`); to override module
+providers cleanly, use `new Application({ processHandlers: false, disableGracefulShutdown: true })`
+with `app.registerModule(...)` and `app.register(token, def, { override: true })`
+before `app.start()`.
 
 ### Fixtures {#fixtures}
 

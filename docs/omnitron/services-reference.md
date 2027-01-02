@@ -42,7 +42,7 @@ The check reads each service class and its own `@Public` methods from the daemon
 | `infrastructure.rpc-service.ts` | `OmnitronInfra` | 27 | Viewer inventory & storage observations, operator container control, control-plane storage admission, restricted host and gateway actions |
 | `kubernetes.rpc-service.ts` | `OmnitronKubernetes` | 9 | admin |
 | `log-collector.rpc-service.ts` | `OmnitronLogs` | 5 | viewer for log queries and statistics, `service_role` for `readLocalLaunchLogs` |
-| `node-manager.rpc-service.ts` | `OmnitronNodes` | 49 | Viewer inventory, operator bundle operations, admin repair, drills and system transitions |
+| `node-manager.rpc-service.ts` | `OmnitronNodes` | 53 | Viewer inventory, operator bundle operations, admin repair, drills, system transitions and Linux user-manager pair updates |
 | `owner-recovery/rpc-service.ts` | `OmnitronOwnerRecovery` | 9 | Each operation checks its enrolled identity, signature or ceremony-specific proof. [Owner recovery](./auth-rbac.md#installation-owner-recovery) |
 | `pipeline.rpc-service.ts` | `OmnitronPipelines` | 15 | admin + live human session / trusted local CLI |
 | `project.rpc-service.ts` | `OmnitronProject` | 91 | Viewer reads and stop reviews; operator lifecycle, start reviews and release checks; administrator manages registrations, host/migration/placement reviews, local gateway reloads, prepared release migrations, reviewed additive PostgreSQL migrations and machine-credential recipient protocol |
@@ -318,8 +318,8 @@ Provisioned infrastructure inventory, container control and host-owned ingress.
 | `applyHostIngress` / `removeHostIngress` | Publish or remove an owner’s ingress with generation checks |
 | `restoreHostIngressOwner` / `rollbackHostIngressTakeover` | Restore an owner or reverse a takeover using the expected generation |
 | `recoverHostIngress` | Recover an interrupted ingress publication |
-| `observeStorage` / `storageActivity` | Read local storage margins, mount limits and active/paused storage batch reservations (`CONTROL_PLANE_READ_ROLES`) |
-| `storageStatus` / `reserveStorage` / `submitStorage` / `settleStorage` | Inspect, reserve, submit and settle bounded controller storage batch tickets (`CONTROL_PLANE_ROLES`); supports `observedSettlement: true` on `StorageBatch`/`StorageReservation` and fresh post-write settlement via `settleStorage({ ticket, outcome, snapshot? })` |
+| `observeStorage` / `storageActivity` | Read local storage margins, mount limits (`readyDecline?`) and active/paused storage batch reservations (`CONTROL_PLANE_READ_ROLES`) |
+| `storageStatus` / `reserveStorage` / `submitStorage` / `settleStorage` | Inspect, reserve, submit and settle bounded controller storage batch tickets (`CONTROL_PLANE_ROLES`); supports `observedSettlement: true`, `jobVersion` / `withdrawalDigest` binding (`outstandingVersionDigest`, `outstandingTopology`, `declined`, `recovered`), fresh post-write `settleStorage({ ticket, outcome, snapshot?, recovery? })`, and unclaimed withdrawal via `settleStorage({ outcome: 'declined-ready', key, proof, snapshot, submitted, ticket? })` |
 
 Viewers can read inventory and logs. Starting, stopping and removing containers
 requires an operator or administrator. Connection details, provisioning, host
@@ -355,7 +355,7 @@ Log query + streaming.
 | `getLogStats()` | Per-app log size + rotation stats |
 | `getIngestionStats()` | Ingested / dropped totals and buffer depth |
 | `streamLogs({app?, appPrefixes?, nodeId?, labels?, level?, search?, tail?, since?})` | Last `tail` entries, oldest-first (default 100) |
-| `readLocalLaunchLogs({app, ...})` | Read local stdout/stderr launch files (`service_role`) |
+| `readLocalLaunchLogs({handles, ...})` | Page recipient-local `logs` database rows (`nodeId IS NULL`) for confirmed handles and launch window (`service_role`) |
 
 `omnitron logs` calls `queryLogs` or `streamLogs`. Note the
 full-text filter is `search`, not `grep`, and `streamLogs` is a
@@ -378,9 +378,10 @@ Use `OmnitronNodes` to check a registered machine, inspect its health history or
 | Bundle operations | `installBundleOnNode`, `activateBundleOnNode`, `recoverBundleOnNode`, `publishStaticAssets` |
 | [Alert delivery drill](./observability.md#alert-drill) | `startAlertDrill`, `inspectAlertDrill` |
 | Passive stage recovery | `inspectLegacyStageFence`, `recoverLegacyStageFence` |
-| System delivery and activation | `getSystemDeliveryRecipient`, `deliverSystemReceiver`, `deliverSystemInputs`, `previewSystemPair`, `transitionSystemPair` (`prepare`/`apply`/`recover`/`observe-prepare`/`observe`) |
+| System delivery and activation | `getSystemDeliveryRecipient`, `deliverSystemReceiver`, `deliverSystemInputs`, `previewSystemPair`, `transitionSystemPair` (`prepare`/`apply`/`recover`/`observe-prepare`/`observe`/`observe-external`) |
+| User-manager pair updates (admin) | `prepareUserPair`, `placeUserOperator`, `importUserPair`, `transitionUserPair` |
 | Upgrades | `planUpgrade`, `upgradeNode`, `upgradeNodes`, `getUpgradeProgress`, `cancelUpgrade` |
-| Managed backend rollout | `listKernelBuilds`, `planKernelRollout`, `startKernelRollout`, `getKernelRollout`, `reconcileKernelRollout`, `reconcileSupersededKernelRollout` |
+| Managed backend rollout | `listKernelBuilds`, `planKernelRollout`, `startKernelRollout`, `getKernelRollout`, `reconcileKernelRollout`, `reconcileSupersededKernelRollout` (exposing `preflightSelectionRevision` on `KernelRolloutTarget`) |
 
 Includes the uptime-bar machinery the webapp uses to draw
 green/yellow/red availability bars.
@@ -446,7 +447,7 @@ The project and stack registry exposes release checks, account operations, infra
 | Migration and recovery | `reviewStackMigrations`, `migrateStack`, `getStackMigration`, `reviewReleaseMigrations`, `migrateRelease`, `planRecoveryQualification`, `inspectFirstWrite`, `prepareRehearsal`, `rehearseMigrations`, `planPreservedMigration`, `preservedMigrationEnrollment`, `reviewPreservedMigration`, `applyPreservedMigration`, `preservedMigrationStatus`, `receivePreservedMigration` |
 | Deployment | `checkRelease`, `deployReviewedRelease`, `dispatchReviewedRelease`, `getDeployProgress`, `getReleaseLaunchAttempts`, `getReleaseStartupLogs`, `confirmServingRelease` |
 
-`reviewReleaseMigrations` and `migrateRelease` (admin-only) review and run prepared local release migrations against retained PostgreSQL bindings with per-program ledgers (rejected by `reviewStackMigrations`/`migrateStack`/`getStackMigration`). `dispatchReviewedRelease` (admin-only) binds single-use controller attempt counters for resumable release dispatch, and `checkRelease`/`deployReviewedRelease` accept `applicationChange` (`{ add }` or `{ returnOf }`) under `infrastructure: 'preserve'`.
+`reviewReleaseMigrations` and `migrateRelease` (admin-only) review and run prepared local release migrations against retained PostgreSQL bindings with per-program ledgers (rejected by `reviewStackMigrations`/`migrateStack`/`getStackMigration`). `dispatchReviewedRelease` (admin-only) binds single-use controller attempt counters for resumable release dispatch, `checkRelease`/`deployReviewedRelease` accept `applicationChange` (`{ add }` or `{ returnOf }`) under `infrastructure: 'preserve'`, and `stackMaintenance` additionally supports reviewed user-pair maintenance actions `'review' | 'hold' | 'verify' | 'release'` with `userHold` (returning `UserMaintenanceReceipt` and `holdReview`).
 
 `reloadCheckoutGateway({ project, stack, sourceCommit, targetCommit, retainedStop?, review? })`
 is admin-only. Without `review`, it previews a local working-tree gateway reload

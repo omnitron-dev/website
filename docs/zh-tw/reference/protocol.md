@@ -5,7 +5,7 @@ title: "協定與 HTTP 基礎元件"
 description: "伺服器與瀏覽器用戶端共用的傳輸合約與 HTTP 機制。"
 locale: "zh-tw"
 canonicalId: "reference/protocol"
-canonicalSha256: "5058269f56c5825e"
+canonicalSha256: "24f0ed378fda1819"
 ---
 
 # 協定與 HTTP 基礎元件 {#protocol-and-http-primitives}
@@ -68,7 +68,7 @@ export const decoded = decodeHttpError(404, { code: 404, message: 'Not found' })
 | `HttpRequestContext`, `HttpRequestHints`, `HttpRequestMessage` | 供轉接器共用的請求型別 |
 | `HttpCoreLogger` | 最小化日誌記錄合約 |
 
-搭配使用的型別包括 `CacheOptions`、`CacheStats`、`RetryOptions`、`RetryStats`、`CircuitBreakerOptions` 與 `QueryOptions`（請注意，`QueryOptions.customMiddleware` 雖已宣告於型別上，但在 `v0.4.46` 的執行時期中尚未實作）。此進入點並未匯出 `RequestBatcher`。
+搭配使用的型別包括 `CacheOptions`、`CacheStats`、`RetryOptions`、`RetryStats`、`CircuitBreakerOptions` 與 `QueryOptions`（請注意，`QueryOptions.customMiddleware` 雖已宣告於型別上，但在 `v0.4.47` 的執行時期中尚未實作）。此進入點並未匯出 `RequestBatcher`。
 
 除非您正在實作執行器，否則請優先使用[瀏覽器用戶端的 HTTP 介面](../frontend/netron/browser.md)。請明確定義快取失效、取消與釋放資源的權責歸屬。僅在操作的冪等性合約允許時，才重試會產生副作用的請求。
 

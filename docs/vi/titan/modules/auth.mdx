@@ -5,7 +5,7 @@ title: "Mô-đun xác thực titan-auth"
 description: "Cấu hình xác minh JWT và kết nối danh tính đã xác thực vào các lệnh gọi dịch vụ Titan."
 locale: "vi"
 canonicalId: "titan/modules/auth"
-canonicalSha256: "3a26e1d94b9bfedf"
+canonicalSha256: "8f8cd582d0eec675"
 ---
 
 # titan-auth {#titan-auth}
@@ -81,7 +81,7 @@ export function verifyPairedGrant(
 | `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | Ký và xác minh Ed25519 tách biệt theo miền trên các giá trị `RecoveryDomain` (`'grant'`, `'receipt'`, `'begin'`, `'claim'`, `'cancel'`, `'pair'`, v.v.) |
 | `parseRecoveryReceipt(value, intent)` | Xác minh một `RecoveryReceipt` bền vững ở trạng thái `'applied' \| 'fenced'` đối chiếu với `RecoveryIntent` khởi tạo của nó |
 
-Giữ việc cập nhật thông tin xác thực, thu hồi phiên và biên nhận cuối cùng trong cùng một giao dịch cơ sở dữ liệu dùng chung cho tất cả các bản sao (replica) của ứng dụng. Khi phản hồi bị thất lạc, hãy tra cứu biên nhận bằng thao tác gốc. Netron lược bỏ các payload khôi phục khỏi nhật ký kiểm toán của nó. Các handler hướng trình duyệt có thể sử dụng `readRequestOrigin` từ `@omnitron-dev/titan/netron/auth` để kiểm tra nguồn gốc (origin) thực tế của yêu cầu. [Quy trình cho chủ sở hữu](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Giao thức và tiêu chí nghiệm thu](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+Giữ việc cập nhật thông tin xác thực, thu hồi phiên và biên nhận cuối cùng trong cùng một giao dịch cơ sở dữ liệu dùng chung cho tất cả các bản sao (replica) của ứng dụng. Khi phản hồi bị thất lạc, hãy tra cứu biên nhận bằng thao tác gốc. Netron lược bỏ các payload khôi phục khỏi nhật ký kiểm toán của nó. Các handler hướng trình duyệt có thể sử dụng `readRequestOrigin` từ `@omnitron-dev/titan/netron/auth` để kiểm tra nguồn gốc (origin) thực tế của yêu cầu. [Quy trình cho chủ sở hữu](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Giao thức và tiêu chí nghiệm thu](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Đọc HTTP giữa các máy chủ {#server-to-server-http-reads}
 

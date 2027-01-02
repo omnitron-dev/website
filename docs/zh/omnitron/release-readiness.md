@@ -5,7 +5,7 @@ title: "发布就绪"
 description: "控制平面、执行层、安全性、Console 及软件包集成的有序实施与验收计划。"
 locale: "zh"
 canonicalId: "omnitron/release-readiness"
-canonicalSha256: "6595ba32a8c892a9"
+canonicalSha256: "05c065ab86797f86"
 ---
 
 # 发布就绪 {#release-readiness}
@@ -109,7 +109,7 @@ pnpm check:reproducibility --revision <full-commit> --out /absolute/new/qualific
 
 ## 当前实现证据 {#current-implementation-evidence}
 
-CI 会对比来自两个独立检出副本的发布产物。Omnitron 0.4.46 使用已发布的 Xec `^0.13.11` 契约来进行持久化执行资源检查与终止、保留发布产物生成，以及独立的 `@xec-sh/ssh` API（同时由 `scripts/ci/workspace-build.mjs` 验证 Turbo 任务图和输入哈希，并由 Xec 验证打包发布归档内的自包含源码映射）。已提交的锁文件记录了解析后的版本和完整性校验信息。发布准备阶段会在更改版本或构建之前，同时检查声明版本与实际安装版本。资质验证会检查实际归档文件及已安装的依赖图；早期版本的回执不能作为变更候选版本的资质依据。npm 交付路径如下：
+CI 会对比来自两个独立检出副本的发布产物。Omnitron 0.4.47 使用已发布的 Xec `^0.13.11` 契约来进行持久化执行资源检查与终止、保留发布产物生成，以及独立的 `@xec-sh/ssh` API（同时由 `scripts/ci/workspace-build.mjs` 验证 Turbo 任务图和输入哈希，并由 Xec 验证打包发布归档内的自包含源码映射）。已提交的锁文件记录了解析后的版本和完整性校验信息。发布准备阶段会在更改版本或构建之前，同时检查声明版本与实际安装版本。资质验证会检查实际归档文件及已安装的依赖图；早期版本的回执不能作为变更候选版本的资质依据。npm 交付路径如下：
 
 1. 发布并验证提供这些契约的 Xec 包。
 2. 生成真实的注册表锁文件并验证冻结的 Omnitron 安装。隔离测试中使用的源码别名无法满足此关口要求。

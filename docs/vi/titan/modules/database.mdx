@@ -5,7 +5,7 @@ title: "Mô-đun titan-database"
 description: "Cấu hình truy cập cơ sở dữ liệu, migration và ranh giới transaction trong ứng dụng Titan."
 locale: "vi"
 canonicalId: "titan/modules/database"
-canonicalSha256: "36b0ef7393b1e11d"
+canonicalSha256: "41d2d292ace42a35"
 ---
 
 # Mô-đun titan-database {#titan-database}
@@ -299,13 +299,13 @@ không áp dụng bất kỳ DDL nào, không ghi nhật ký migration và khôn
 | `defaultSchema`         | `string` — tiền tố lược đồ mặc định                                  |
 | `circuitBreaker` / `healthCheck` / `logger` | Các hook tùy chọn cho phục hồi lỗi, kiểm tra sức khỏe và ghi nhật ký |
 
-:::note{title="Các tùy chọn đã khai báo nhưng chưa được triển khai trong `v0.4.46`"}
+:::note{title="Các tùy chọn đã khai báo nhưng chưa được triển khai trong `v0.4.47`"}
 `migrations`, `autoMigrate`, `failOnMigrationError`, `queryTimeout`,
 `statementTimeout`, tất cả các trường của `transactionOptions` ngoại trừ
 `defaultIsolationLevel`, và các trường của `PoolConfig` ngoài `max`,
 `idleTimeoutMillis` và `acquireTimeoutMillis` (được ánh xạ sang
 `connectionTimeoutMillis` của PostgreSQL) đều được khai báo trên các interface
-TypeScript là `NOT IMPLEMENTED` và không có tác dụng khi chạy trong `v0.4.46`.
+TypeScript là `NOT IMPLEMENTED` và không có tác dụng khi chạy trong `v0.4.47`.
 :::
 
 ## `DatabaseConnection` {#databaseconnection}

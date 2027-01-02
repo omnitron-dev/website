@@ -492,7 +492,7 @@ Unix socket alone cannot establish this identity.
    `ApplicationOwnerRecovery@1` service (`cancel` only closes unclaimed
    operations; retrying cannot reissue authority from an operation ID alone).
 
-[Application integration](../titan/modules/auth.mdx#owner-recovery-protocol) · [Commissioning and recovery protocol](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+[Application integration](../titan/modules/auth.mdx#owner-recovery-protocol) · [Commissioning and recovery protocol](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Auth in WebSockets {#auth-in-websockets}
 

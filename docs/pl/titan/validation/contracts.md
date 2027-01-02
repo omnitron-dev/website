@@ -6,7 +6,7 @@ title: "Kontrakty"
 description: "Kontrakty metod — powiązanie schematów wejścia i wyjścia w ramach jednej deklaracji."
 locale: "pl"
 canonicalId: "titan/validation/contracts"
-canonicalSha256: "f54ad809f9515db2"
+canonicalSha256: "391ed45abf57e69c"
 ---
 
 # Kontrakty {#contracts}
@@ -57,7 +57,7 @@ Każdy `MethodContract` może deklarować pola `input`, `output`,
 `errors` (typu `Record<httpStatus, ZodSchema>`), `stream`, `options`
 (`ValidationOptions`) oraz rozszerzenie `http`
 (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`).
-Egzekwowanie w czasie wykonywania w wersji `v0.4.46` dzieli się na dwie warstwy:
+Egzekwowanie w czasie wykonywania w wersji `v0.4.47` dzieli się na dwie warstwy:
 
 1. **Automatyczna walidacja danych wejściowych RPC w Netron (`validateMethodInput`).**
    Przy każdym przychodzącym wywołaniu RPC przez HTTP, WebSocket, TCP i Unix
@@ -229,7 +229,7 @@ schematem powoduje błąd na etapie kompilacji.
 
 Oba dekoratory przechowują **ten sam kształt `MethodContract`** — `@Validate`
 przyjmuje pojedynczy `MethodContract`, a `@Contract` przyjmuje ich mapę. W wersji
-`v0.4.46` automatycznie przez mechanizm dyspozycji Netron RPC egzekwowany jest
+`v0.4.47` automatycznie przez mechanizm dyspozycji Netron RPC egzekwowany jest
 jednak wyłącznie dekorator klasowy **`@Contract`** (tylko dla `input`);
 dekoratory metod **`@Validate`**, `@ValidateInput`, `@ValidateOutput` oraz
 sprawdzanie `output`/`stream` wymagają opakowania za pomocą

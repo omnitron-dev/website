@@ -6,7 +6,7 @@ title: "Bloklar"
 description: "Tam sayfa bileşimler — birini ekleyin, yuvaları doldurun, ekranı yayınlayın."
 locale: "tr"
 canonicalId: "frontend/prism/blocks"
-canonicalSha256: "7796e8c166eaf1fb"
+canonicalSha256: "560ad2d168602b21"
 ---
 
 # Bloklar {#blocks}
@@ -346,7 +346,7 @@ Varsayılan olarak tüm araç çubuğu kontrolleri (`quickFilter`, `columnVisibi
 `densitySelector`, `export.csv`, `export.print`), `selection.enabled` ve
 `disableRowSelectionOnClick` `true` değerindedir; `height` ise varsayılan olarak `500` olur.
 `export.excel`, `export.fileName` ve `columnVisibility.defaultModel`, ileriye dönük uyumluluk için
-`DataGridToolbarConfig` üzerinde tanımlanmıştır ancak `v0.4.46` sürümünde MUI X `DataGrid`
+`DataGridToolbarConfig` üzerinde tanımlanmıştır ancak `v0.4.47` sürümünde MUI X `DataGrid`
 içine bağlanmamıştır; özel başlangıç görünürlüğü veya dışa aktarma seçeneklerine ihtiyacınız olduğunda
 doğrudan `<DataGridBlock>` üzerinde `columnVisibilityModel` veya `slotProps` geçirin.
 Ek `<DataGridBlock>` prop'ları arasında `error`, `errorMessage`, `onRetry`, `density`,

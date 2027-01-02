@@ -5,7 +5,7 @@ title: "Titan 스케줄러"
 description: "크론(cron), 인터벌(interval) 및 일회성 작업을 예약하고 실행과 중지 방식을 확인합니다."
 locale: "ko"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "83fa9ae5ccb85a6c"
+canonicalSha256: "9d5d0e8ca48d5213"
 ---
 
 # Titan 스케줄러 {#titan-scheduler}
@@ -116,7 +116,7 @@ SchedulerModule.forRootAsync({
 | `queueTimeout`      | `number` (ms)                                                                 | —             |
 | `observerTimeout`   | `number` (ms) — 작업 리스너와 `onSuccess`/`onError`에 대한 단계별 공유 제한 시간 (`1..2_147_483_647`, 범위 밖이면 `BadRequest` 발생) | `5_000` |
 | `maxPendingObservers` | `number` — 실행기당 미완료 비동기 옵저버 콜백의 최대 개수 (양의 안전 정수, 그 외에는 `BadRequest` 발생; `SchedulerExecutor.getPendingObserverCount()`로 확인 가능) | `100` |
-| `debug`             | `boolean` (`NOT IMPLEMENTED` — `v0.4.46`에서는 이 값을 읽는 코드가 없음)     | `false`       |
+| `debug`             | `boolean` (`NOT IMPLEMENTED` — `v0.4.47`에서는 이 값을 읽는 코드가 없음)     | `false`       |
 | `shutdownTimeout`   | `number` (ms) — 종료 유예 기간                                                | `30_000`      |
 | `healthCheck`       | `{ enabled, path? }`                                                          | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — 전역 리스너                                                | —             |

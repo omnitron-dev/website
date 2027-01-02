@@ -3,29 +3,29 @@ sidebar_position: 10
 id: "ja/titan/modules/lumen"
 slug: "/ja/docs/titan/modules/lumen"
 title: "titan-lumen モジュール"
-description: "Titan アプリケーション向けの Netron 公開ドキュメントサービス、アクセス射影、永続的なリビジョン検証付き編集、および HTTP MCP 統合。"
+description: "Titan アプリケーション向けの Netron 公開ドキュメントサービス、アクセス射影、永続的なリビジョン検証付き編集、および HTTP MCP 統合を提供します。"
 locale: "ja"
 canonicalId: "titan/modules/lumen"
-canonicalSha256: "3a6623d0f8369236"
+canonicalSha256: "d91f8a17f98bc0fe"
 ---
 
 # titan-lumen {#titan-lumen}
 
-<span class="module-badge">official · @omnitron-dev/titan-lumen</span>
+<span class="module-badge">公式 · @omnitron-dev/titan-lumen</span>
 
-`@omnitron-dev/titan-lumen` は、Titan アプリケーション内で Lumen ドキュメントサービスをホストします。呼び出し元に応じて射影されたドキュメントの読み取りと検索、TypeScript シンボルコントラクト、定理グラフの抽出、明示的に認可された QuickJS プレイグラウンドの実行、データベースをバックエンドとしたリビジョン検証付きライブ編集、および Netron ベースの HTTP MCP アダプターを提供します。
+`@omnitron-dev/titan-lumen` は、Titan アプリケーション内で Lumen ドキュメントサービスをホストします。呼び出し元に応じて射影されたドキュメントの読み取りと検索、TypeScript シンボルコントラクト、定理グラフの抽出、明示的に認可された QuickJS プレイグラウンド実行、データベースをバックエンドとするリビジョン検証付きライブ編集、および Netron ベースの HTTP MCP アダプターを提供します。
 
 ## インストール {#installation}
 
 ```bash
-pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.46
+pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.47
 ```
 
-ピア依存関係: `@omnitron-dev/titan`。永続的な `liveEdit` を有効にする場合は、`@omnitron-dev/titan-database`（PostgreSQL またはファイルベースの SQLite を使用）を追加してください。
+ピア依存関係: `@omnitron-dev/titan`。永続的な `liveEdit` を有効にする場合は、`@omnitron-dev/titan-database`（PostgreSQL またはファイルバックエンドの SQLite）を追加してください。
 
 ## モジュールの登録 {#registering-the-module}
 
-`forRoot` または `forRootAsync` を使用して `LumenModule` を登録し、解決された `LumenService` をアプリケーションの Netron ピア上で公開します。
+`forRoot` または `forRootAsync` を使用して `LumenModule` を登録し、解決された `LumenService` をアプリケーションの Netron ピアに公開します。
 
 ```typescript
 import { Application, Module } from '@omnitron-dev/titan';
@@ -48,50 +48,50 @@ if (peer) {
 }
 ```
 
-ホストアプリケーションが HTTP/WebSocket リスナーおよび認証プロバイダーを所有します。`LumenService` は、アクティブな Netron 呼び出しコンテキスト（`getCurrentInvocationContext`）から呼び出し元のロールと ID を読み取ります。認可済みの呼び出し外部からの直接的なインプロセス読み取りは、匿名として実行されます。空のコーパスは空の結果を返し、設定されたディレクトリが存在しない場合は明示的に失敗します。
+ホストアプリケーションは、HTTP/WebSocket リスナーおよび認証プロバイダーを所有します。`LumenService` は、アクティブな Netron 呼び出しコンテキスト（`getCurrentInvocationContext`）から呼び出し元のロールと ID を読み取ります。認可された呼び出しの外部で行われるインプロセスの直接読み取りは匿名として実行されます。空のコーパスは空の結果を返し、設定されたディレクトリが存在しない場合は明示的に失敗します。
 
 ## オプション {#options}
 
-`LumenModuleOptions` は、コーパスルート、アクセスポリシー、プレイグラウンドの実行、およびオプションの永続編集を構成します。
+`LumenModuleOptions` は、コーパスルート、アクセスポリシー、プレイグラウンド実行、およびオプションの永続編集を設定します。
 
 | オプション | デフォルト | 効果 |
 | --- | --- | --- |
 | `docsDir` | `'docs'` (`DEFAULT_DOCS_DIR`) | `.md`、`.mdx`、および `.pdx` コーパスファイルのルートディレクトリ |
 | `sourceDir` | — | `getSymbolContract` によってスキャンされるオプションの TypeScript ソースルート |
-| `sourceAccess` | `'internal'` | `getSymbolContract` に必要な最小アクセスレベル。ファイル単位のルールではより厳しくすることのみ可能 |
-| `knowledgeBaseAccess` | — | アタッチされた `KnowledgeBase` をクエリする際に適用されるオプションのアクセス下限 |
-| `corpusLimits` | — | 完全なコーパススキャンに対する `{ maxEntries?, maxBytes?, maxDepth? }` の上限。上限を超えると部分的な出力を返さずに失敗する |
+| `sourceAccess` | `'internal'` | `getSymbolContract` に必要な最小アクセスレベル。ファイル単位のルールではこれを厳格化することのみ可能 |
+| `knowledgeBaseAccess` | — | 接続された `KnowledgeBase` へのクエリ時に適用されるオプションのアクセス下限 |
+| `corpusLimits` | — | コーパス全体のスキャンに対する上限 `{ maxEntries?, maxBytes?, maxDepth? }`。上限を超えると部分的な出力を返さず失敗します |
 | `knowledgeBase` / `kbEnabled` | — | `search` に統合されるオプションの `@omnitron-dev/kb` インスタンス |
 | `enablePlayground` | `false` | QuickJS WASM を実行する境界付きワーカースレッド内で `executePlayground` を有効化 |
 | `accessFilter` | — | `AccessFilterService` に渡される `DocumentAccessOptions` |
-| `liveEdit` | — | `LiveEditService` を有効化（`{ corpusId, connectionName?, maxPatchBytes?, maxDocumentBytes? }`） |
+| `liveEdit` | — | `LiveEditService` を有効化（`{ corpusId, connectionName?, maxPatchBytes?, maxDocumentBytes?, bus?, workflow?, shareSelections?, resolveMentionTargets? }`） |
 | `global` | `false` | モジュールのエクスポートをグローバルに登録 |
 
-## Netron RPC サーフェス (`Lumen`) {#netron-rpc-surface}
+## Netron RPC サーフェス（`Lumen`） {#netron-rpc-surface}
 
 `LumenService` は Netron サービス名 `Lumen` として登録され、`LumenServiceContract` を実装する **38** 個の `@Public` RPC メソッドを公開します。
 
 | グループ | メソッド | 認可 |
 | --- | --- | --- |
-| **読み取り、検索、コントラクト** | `search`, `getDocument`, `getPublishedDocument`, `getSymbolContract`, `getTheoremGraph` | 認可済みの呼び出し元（匿名も許可、`getSymbolContract` は `sourceAccess` を強制） |
+| **読み取り、検索、コントラクト** | `search`, `getDocument`, `getPublishedDocument`, `getSymbolContract`, `getTheoremGraph` | 認可された呼び出し元（匿名可。`getSymbolContract` は `sourceAccess` を強制） |
 | **プレイグラウンド** | `executePlayground` | `lumen.playground.execute` + `enablePlayground: true` |
 | **ライブ編集と選択プレゼンス** | `getEditableDocument`, `saveLiveEdit`, `readLiveEdits`, `subscribeLiveEdits` (WS), `updateLiveSelection` (WS), `unsubscribeLiveEdits` (WS) | `lumen.documents.write` |
 | **リビジョン履歴** | `listLiveRevisions`, `getLiveRevision`, `restoreLiveRevision` | `lumen.documents.write` |
 | **ディスカッションとメンション** | `listLiveDiscussions`, `getLiveDiscussion`, `writeLiveDiscussion`, `listLiveMentionTargets` | `lumen.documents.write` |
 | **提案** | `listLiveSuggestions`, `writeLiveSuggestion` | `lumen.documents.write` |
 | **レビューワークフロー、ルート、分析** | `getLiveWorkflow`, `listLiveWorkflow`, `writeLiveWorkflow`, `createLiveReviewTemplate`, `listLiveReviewers`, `suggestLiveReviewers`, `getLiveReviewOverview`, `subscribeLiveReviewOverview` (WS), `unsubscribeLiveReviewOverview` (WS), `getLiveReviewAnalytics` | `lumen.documents.write` |
-| **通知と個人受信箱** | `listLiveNotifications`, `markLiveNotificationRead`, `listLiveInbox`, `markLiveInboxRead`, `markLiveInboxReadThrough`, `subscribeLiveInbox` (WS), `unsubscribeLiveInbox` (WS) | `lumen.documents.write` |
+| **通知と個人受信トレイ** | `listLiveNotifications`, `markLiveNotificationRead`, `listLiveInbox`, `markLiveInboxRead`, `markLiveInboxReadThrough`, `subscribeLiveInbox` (WS), `unsubscribeLiveInbox` (WS) | `lumen.documents.write` |
 
-`saveLiveEdit` は `'append'`、`'replace'`、`'line-range'`、および `'range'`（0 始まりの半開 UTF-16 `from`/`to` オフセットと冪等な `operationId` を持つ `LiveRangeEdit`）をサポートし、`readLiveEdits` を通じて再開可能なカーソルページを返します。呼び出し元が渡したロールや追加の引数が `lumen.documents.write` や `lumen.playground.execute` を付与することは決してありません。ID は Netron の認可済み呼び出しコンテキストのみから取得されます。
+`saveLiveEdit` は `'append'`、`'replace'`、`'line-range'`、および `'range'`（0 始まりの半開区間 UTF-16 `from`/`to` オフセットと冪等な `operationId` を持つ `LiveRangeEdit`）をサポートし、`readLiveEdits` を通じて再開可能なカーソルページを返します。呼び出し元が渡したロールや追加引数によって `lumen.documents.write` や `lumen.playground.execute` が付与されることはなく、ID は Netron の認可済み呼び出しコンテキストのみから取得されます。
 
-## 永続的なライブ編集と共同ワークフロー {#durable-live-editing}
+## 永続的なライブ編集と共同作業ワークフロー {#durable-live-editing}
 
-`liveEdit` を設定しない場合、`LumenService` は `docsDir` から読み取り専用ファイルを提供し、書き込みを拒否します。再起動をまたいで編集、ディスカッション、提案、レビューワークフロー、および個人受信箱の状態を永続化するには、次の手順に従ってください。
+`liveEdit` がない場合、`LumenService` は `docsDir` から読み取り専用のファイルを提供し、書き込みを拒否します。編集、ディスカッション、提案、レビューワークフロー、および個人受信トレイの状態を再起動をまたいで永続化するには、次の手順を実行します。
 
-1. PostgreSQL またはファイルベースの SQLite を使用して `TitanDatabaseModule` を構成します。
+1. PostgreSQL またはファイルバックエンドの SQLite を使用して `TitanDatabaseModule` を設定します。
 2. アプリケーションのマイグレーションワークフローを通じて、エクスポートされたスキーママイグレーションを順番に適用します（`LiveEditService` は実行時に DDL を実行しません）。
-   - コアオーサリングとコラボレーション: `lumenAuthoringMigration` (`lumen_001_durable_authoring`)、`lumenCollaborationMigration` (`lumen_002_collaboration`)、`lumenRevisionHistoryMigration` (`lumen_003_revision_history`)、`lumenDiscussionMigration` (`lumen_004_discussions`)、`lumenSuggestionMigration` (`lumen_005_suggestions`)、`lumenNotificationMigration` (`lumen_006_notifications`)。
-   - レビューワークフロー、ルート、リマインダー、受信箱: `lumenWorkflowMigration` (`lumen_007_workflow`)、`lumenInboxMigration` (`lumen_008_inbox`)、`lumenStageMigration` (`lumen_009_stages`)、`lumenReminderMigration` (`lumen_010_reminders`)、`lumenEscalationMigration` (`lumen_011_escalations`)、`lumenRouteMigration` (`lumen_012_review_routes`)、`lumenReviewerLoadMigration` (`lumen_013_reviewer_load`)、`lumenRebalanceMigration` (`lumen_014_review_rebalance`)。
+   - コアのオーサリングとコラボレーション: `lumenAuthoringMigration` (`lumen_001_durable_authoring`)、`lumenCollaborationMigration` (`lumen_002_collaboration`)、`lumenRevisionHistoryMigration` (`lumen_003_revision_history`)、`lumenDiscussionMigration` (`lumen_004_discussions`)、`lumenSuggestionMigration` (`lumen_005_suggestions`)、`lumenNotificationMigration` (`lumen_006_notifications`)。
+   - レビューワークフロー、ルート、リマインダー、および受信トレイ: `lumenWorkflowMigration` (`lumen_007_workflow`)、`lumenInboxMigration` (`lumen_008_inbox`)、`lumenStageMigration` (`lumen_009_stages`)、`lumenReminderMigration` (`lumen_010_reminders`)、`lumenEscalationMigration` (`lumen_011_escalations`)、`lumenRouteMigration` (`lumen_012_review_routes`)、`lumenReviewerLoadMigration` (`lumen_013_reviewer_load`)、`lumenRebalanceMigration` (`lumen_014_review_rebalance`)。
 3. `LumenModule.forRoot` に `liveEdit` を渡します。
 
 ```typescript
@@ -108,17 +108,17 @@ const docs = LumenModule.forRoot({
 });
 ```
 
-`corpusId` は、同じコーパスを提供するすべてのインスタンスで共有される安定した識別子（`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$` に一致する 1〜128 文字）である必要があります。利用できないデータベースや不足しているマイグレーションテーブルは、古いディスクファイルにフォールバックするのではなく明示的に失敗します。
+`corpusId` は、同じコーパスを提供するすべてのインスタンスで共有される安定した識別子（`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$` に一致する 1〜128 文字）である必要があります。利用できないデータベースやマイグレーションテーブルの欠落は、古いディスクファイルにフォールバックする代わりに明示的に失敗します。
 
-マルチインスタンス構成では、`createRedisLiveEditBus`（および `liveEditChannels` によるチャネル命名）を使用して、ライブ編集、選択プレゼンス、およびレビュー概要の更新を Netron インスタンス間で同期します。クライアントは Netron プッシュタスク `LIVE_EDIT_TASK`、`LIVE_INBOX_TASK`、および `LIVE_REVIEW_OVERVIEW_TASK` をリッスンします。
-`LiveEditService.getLiveReviewOverview` は、サービスのシャットダウンシグナルと結合されるオプションの `readSignal?: AbortSignal` を受け取ります。クライアントが購読を解除したとき、切断したとき、レビューアクセス権を失ったとき、またはサーバーが停止したとき、スキャンは SQL ページおよび行境界でクリーンに中断され、部分的なレポートを送信したり `onVisible`/`onDeadline` を発火したりすることはありません。これにより、実行中の単一の SQL ステートメントが完了する間、新しいサブスクリプションで同じビュー ID を再利用できます。
-`titan-scheduler` が登録されている場合、`LumenModule` はオプションの `ReminderScheduler` を自動的に解決し、レビュアーごとの永続的なレビューリマインダーとステージのエスカレーションをスケジュールします。
+マルチインスタンス構成では、`liveEdit.bus` 経由で `createRedisLiveEditBus(...)`（`liveEditChannels` によるチャネル命名を使用）を渡し、Netron インスタンス間でライブ編集、選択プレゼンス（`shareSelections`）、およびレビュー概要の更新を同期します。クライアントは Netron プッシュタスク `LIVE_EDIT_TASK`、`LIVE_INBOX_TASK`、および `LIVE_REVIEW_OVERVIEW_TASK` をリッスンします。
+`LiveEditService.getLiveReviewOverview` はサービスのシャットダウンシグナルと結合されるオプションの `readSignal?: AbortSignal` を受け取ります。クライアントが購読解除、切断、レビューアクセス権の喪失をした場合、またはサーバーが停止した場合、スキャンは SQL ページおよび行の境界でクリーンに中断され、部分的なレポートの出力や `onVisible`/`onDeadline` の発火を防ぎます。これにより、単一の実行中 SQL ステートメントが完了する間でも、新しい購読で同じビュー ID を再利用できます。
+`titan-scheduler` が登録されている場合、`LumenModule` はオプションの `ReminderScheduler` を自動的に解決し、レビュアーごとの永続的なレビューリマインダーとステージエスカレーションをスケジュールします。
 
-`getEditableDocument` によって返された元の `content` を Prism の [`ResearchEditor` / `CollaborativeResearchEditor`](../../frontend/prism/research.md)（`initialSource`）に渡し、その後、正確な `baseRevision` と SHA-256 `baseHash` とともに `snapshot.getSource()`（または `createNetronResearchTransport` 経由の範囲パッチ）を `saveLiveEdit` に送信してください。不一致が発生した場合、新しい編集を上書きするのではなく `{ success: false, conflict: true }` が返されます。`getDocument` から返される射影済み Markdown は読み取りまたはエクスポート専用であり、ソースドキュメントの上書きには決して使用しないでください。
+`getEditableDocument` が返した元の `content` を Prism の [`ResearchEditor` / `CollaborativeResearchEditor`](../../frontend/prism/research.md)（`initialSource`）に渡し、その後 `snapshot.getSource()`（または `createNetronResearchTransport` 経由の範囲パッチ）を正確な `baseRevision` および SHA-256 `baseHash` とともに `saveLiveEdit` に送信します。一致しない場合、新しい編集を上書きせずに `{ success: false, conflict: true }` を返します。`getDocument` から返される射影済み Markdown は読み取りまたはエクスポート専用であり、ソースドキュメントの上書きには決して使用しないでください。
 
 ## HTTP MCP アダプター {#http-mcp-adapter}
 
-`LumenMcpAdapter` は、すべてのリクエストをホストのネイティブ Netron HTTP ハンドラー（`rpcPath`、デフォルトは `'/netron/invoke'`）に直接転送することで、Streamable HTTP MCP（`POST` のみ）経由で `search_corpus` および `get_document` を公開します。
+`LumenMcpAdapter` は、すべてのリクエストをホストのネイティブ Netron HTTP ハンドラー（`rpcPath`、デフォルトは `'/netron/invoke'`）に直接転送することで、Streamable HTTP MCP（`POST` のみ）経由で `search_corpus` と `get_document` を公開します。
 
 ```typescript
 import { LumenMcpAdapter } from '@omnitron-dev/titan-lumen';
@@ -134,26 +134,26 @@ function createMcpAdapter(http: HttpNativeServer) {
 }
 ```
 
-このアダプターは、2 つ目の HTTP リスナーや独立した認証スタックを作成しません。受信した認可ヘッダーは `http.handleRequest` を通過するため、Netron のアドミッションと `AccessFilterService` が直接的な RPC 呼び出しと同じポリシーを適用します。デフォルトでは、`allowedHostnames` と `allowedOriginHostnames` により、リクエストは `localhost`、`127.0.0.1`、および `[::1]` に制限されます。
+このアダプターは、2 つ目の HTTP リスナーや独立した認証スタックを作成しません。受信した認可ヘッダーは `http.handleRequest` を通過するため、Netron のアドミッションおよび `AccessFilterService` が直接 RPC 呼び出しと同じポリシーを適用します。デフォルトでは、`allowedHostnames` と `allowedOriginHostnames` により、リクエストは `localhost`、`127.0.0.1`、および `[::1]` に制限されます。
 
 ## DI トークンとエクスポート {#di-tokens}
 
-| エクスポート | 種類 | 目的 |
+| エクスポート | 種別 | 目的 |
 | --- | --- | --- |
-| `LUMEN_OPTIONS_TOKEN` | DI トークン | 解決済み `LumenModuleOptions` |
+| `LUMEN_OPTIONS_TOKEN` | DI トークン | 解決された `LumenModuleOptions` |
 | `LumenService` | サービス | Netron `@Service({ name: 'Lumen' })` 実装 |
 | `AccessFilterService` | サービス | ドキュメントおよびセクションのアクセス射影 |
-| `LiveEditService` | サービス | 編集に対するリビジョン検証付きデータベース永続化 |
-| `lumenAuthoringMigration` … `lumenRebalanceMigration` | マイグレーション (14) | 追加的なデータベーススキーマコントラクト（`lumen_001`–`lumen_014`） |
-| `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK`, `LIVE_REVIEW_OVERVIEW_TASK` | 定数 | ライブ編集、受信箱更新、レビュー概要用の Netron WebSocket プッシュタスク名 |
-| `createRedisLiveEditBus`, `liveEditChannels` | 関数 | 選択とライブオーサリングイベント用のマルチインスタンス Redis pub/sub ブリッジ |
-| `ReminderScheduler` | 型 | `SCHEDULER_SERVICE` から自動的にワイヤリングされるオプションのスケジューラーポート |
+| `LiveEditService` | サービス | 編集内容のリビジョン検証付きデータベース永続化 |
+| `lumenAuthoringMigration` … `lumenRebalanceMigration` | マイグレーション (14) | 追加型のデータベーススキーマコントラクト（`lumen_001`–`lumen_014`） |
+| `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK`, `LIVE_REVIEW_OVERVIEW_TASK` | 定数 | ライブ編集、受信トレイ更新、レビュー概要用の Netron WebSocket プッシュタスク名 |
+| `createRedisLiveEditBus`, `liveEditChannels` | 関数 | 選択状態およびライブオーサリングイベント用のマルチインスタンス Redis pub/sub ブリッジ |
+| `ReminderScheduler` | 型 | `SCHEDULER_SERVICE` から自動的にワイヤリングされるオプションのスケジューラポート |
 | `LumenMcpAdapter` | クラス | Netron HTTP に委譲する Streamable HTTP MCP アダプター |
-| `DEFAULT_DOCS_DIR`, `DEFAULT_MAX_PATCH_BYTES`, `DEFAULT_MAX_DOCUMENT_BYTES` | 定数 | デフォルトのパスおよびバイト上限 |
+| `DEFAULT_DOCS_DIR`, `DEFAULT_MAX_PATCH_BYTES`, `DEFAULT_MAX_DOCUMENT_BYTES` | 定数 | デフォルトパスとバイト上限 |
 
 ## 関連項目 {#see-also}
 
-- [Lumen 概要](../../lumen/overview.md) — 静的ビルド、CLI、ローカル MCP
-- [Lumen アーキテクチャ](../../lumen/architecture.md) — 解析、射影、検証ゲート
+- [Lumen の概要](../../lumen/overview.md) — 静的ビルド、CLI、ローカル MCP
+- [Lumen アーキテクチャ](../../lumen/architecture.md) — パース、射影、検証ゲート
 - [リサーチワークスペース](../../frontend/prism/research.md) — `ResearchDocument`、`ResearchEditor`、`KnowledgeGraph`
-- [トークンと RPC リファレンス](./tokens-reference.mdx) — DI トークンとネットワーク公開される Titan サービス
+- [トークンおよび RPC リファレンス](./tokens-reference.mdx) — DI トークンとワイヤ公開される Titan サービス

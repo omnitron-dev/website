@@ -6,7 +6,7 @@ title: "Contribuir"
 description: "Configura el repositorio de código fuente o de documentación y verifica un cambio concreto."
 locale: "es"
 canonicalId: "community/contributing"
-canonicalSha256: "75059636a3de361a"
+canonicalSha256: "c4cce922706936e8"
 ---
 
 # Contribuir {#contributing}
@@ -202,7 +202,7 @@ una vez, añade su procedencia exacta del código fuente, lo valida (incluidos l
 source maps autónomos dentro de los archivos empaquetados) y conserva el lote
 inmutable resultante antes de la aceptación del consumidor. Las comprobaciones del consumidor leen esos mismos
 bytes de archivo; nunca empaquetan un reemplazo. Este contrato requiere Xec Ops
-publicado. Para Omnitron 0.4.46, el espacio de trabajo y la CLI fijan paquetes Xec
+publicado. Para Omnitron 0.4.47, el espacio de trabajo y la CLI fijan paquetes Xec
 compatibles en `^0.13.11`. Conserva el lockfile incluido en el repositorio.
 
 Si la aceptación falla, repite `--prepare` desde el mismo commit limpio y con las mismas entradas.

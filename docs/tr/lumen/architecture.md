@@ -5,7 +5,7 @@ title: "Lumen mimarisi"
 description: "Bir belgeyi ayrıştırma, erişim projeksiyonu, statik işleme, yerel arama ve tarayıcı etkinleştirme aşamaları boyunca takip edin."
 locale: "tr"
 canonicalId: "lumen/architecture"
-canonicalSha256: "98d9a7d962b085a7"
+canonicalSha256: "908e48c4c3f6220b"
 ---
 
 # Lumen mimarisi {#lumen-architecture}
@@ -119,7 +119,7 @@ başlangıç parçasında (`$initial`) bir arada tutarken tembel etkileşimli
 örnekler isteğe bağlı olarak bölünmeye devam eder. Programatik tüketiciler;
 korpus yükleme, denetimler ve işlemeyi `withLumenProject(root, async ({ config, build }) => { ... })`
 içine sarar.
-[Statik işleyici](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/lumen/src/ssg/ssg-engine.ts)
+[Statik işleyici](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Biçimler ve çalışma zamanı giriş noktaları {#formats-and-runtime-entry-points}
 

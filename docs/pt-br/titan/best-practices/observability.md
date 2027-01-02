@@ -6,7 +6,7 @@ title: "Observabilidade"
 description: "Logs, métricas, traces — os três pilares e como usar cada um."
 locale: "pt-br"
 canonicalId: "titan/best-practices/observability"
-canonicalSha256: "95dce026dfa349d4"
+canonicalSha256: "140733a4a7b4eb24"
 ---
 
 # Observabilidade {#observability}
@@ -86,7 +86,7 @@ Não crie spans para toda chamada de função. Crie spans para:
 
 - Chamadas RPC / HTTP de entrada (conecte `extractTraceparent(req.headers)` +
   `withTrace` no seu middleware de entrada — o Netron não extrai automaticamente
-  `traceparent` na `v0.4.46`).
+  `traceparent` na `v0.4.47`).
 - Chamadas HTTP / DB / RPC de saída (injete `formatTraceparent(currentTrace())`
   explicitamente).
 - Unidades longas de trabalho que podem falhar.

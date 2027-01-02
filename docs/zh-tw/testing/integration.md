@@ -3,47 +3,44 @@ sidebar_position: 3
 id: "zh-tw/testing/integration"
 slug: "/zh-tw/docs/testing/integration"
 title: "整合測試模式"
-description: "真實的 Application、模擬的邊界——可擴充的測試實戰配方。"
+description: "真實的 Application、模擬的邊界——可擴展的實作配方。"
 locale: "zh-tw"
 canonicalId: "testing/integration"
-canonicalSha256: "9e09319977dc1322"
+canonicalSha256: "b628d40c5a78e59e"
 ---
 
 # 整合測試模式 {#integration-patterns}
 
-整合測試層是約 70% 臭蟲潛伏的地方。模組之間透過真實的 DI 串接，但外部服務（資料庫、郵件服務、金流服務、S3）則以模擬（fake）取代。這一層擁有最高的訊噪比。
+大約 70% 的程式錯誤都藏在整合層。模組之間透過真實的 DI 串接，但外部服務（資料庫、郵件發送器、金流服務供應商、S3）則採用模擬替身（fake）。這是訊噪比最高的一層。
 
-## 基本模式 {#the-base-pattern}
+## 基礎模式 {#the-base-pattern}
 
 ```typescript
 import { describe, beforeEach, afterEach, it, expect } from 'vitest';
-import { createTestModule, type TestModule } from '@omnitron-dev/testing/titan';
+import { Application } from '@omnitron-dev/titan';
 import { AppModule } from '../src/app.module.js';
 
 describe('user invite flow', () => {
-  let mod: TestModule;
+  let app: Application;
 
-  beforeEach(() => {
-    // `TestModuleOptions.modules` expects `IModule` instances (for example
-    // `new AppModule()` or an object implementing `IModule`), not bare `@Module`
-    // class constructors.
-    mod = createTestModule({
-      modules: [new AppModule()],
-      providers: [
-        [MAILER_TOKEN, { useClass: FakeMailer }],
-        [PAYMENT_PROVIDER, { useClass: FakeProvider }],
-      ],
+  beforeEach(async () => {
+    app = new Application({
+      processHandlers: false,
+      disableGracefulShutdown: true,
     });
+    await app.registerModule(AppModule);
+    app.register(MAILER_TOKEN, { useClass: FakeMailer }, { override: true });
+    app.register(PAYMENT_PROVIDER, { useClass: FakeProvider }, { override: true });
+    await app.start();
   });
 
   afterEach(async () => {
-    await mod.cleanup();
+    await app.stop();
   });
 
   it('happy path', async () => {
-    const container = mod.getContainer();
-    const users = container.resolve(UsersService);
-    const mailer = container.resolve(MAILER_TOKEN) as FakeMailer;
+    const users = app.resolve(UsersService);
+    const mailer = app.resolve(MAILER_TOKEN) as FakeMailer;
 
     await users.invite({ email: 'a@b.c' });
 
@@ -54,16 +51,17 @@ describe('user invite flow', () => {
 
 組成要素：
 
-- **`createTestModule`** 會根據你的模組、provider 覆寫與模擬物件組裝出一個 DI 容器，供你透過 `mod.getContainer()` 進行容器層級的測試。當測試需要完整的 `Application` 生命週期（`start()` / `stop()`、模組 hook、Netron 監聽器）時，請直接使用 `Application.create({ modules, providers, disableGracefulShutdown: true })` 建立（參閱 [`TestModule.createApplication()` 注意事項](./testing-package.md#createtestmoduleoptions--testmodule)）。
-- **`providers`** 接收 `[token, definition]` 配對，用於將外部邊界服務替換為模擬實作（fake）。當你想提供模擬物件而非類別時，`mocks` 則接收 `{ token, mock, spy? }` 項目。
-- **`getContainer().resolve(...)`** 可以取出任何相依項目，包括模擬實作，讓測試能檢查哪些方法曾被呼叫。
-- **`cleanup()`** 會釋放容器及其啟動的所有資源。
+- **搭配 `registerModule` + `app.register(..., { override: true })` 的 `Application`**
+  能以完整的 DI 與生命週期鉤子（lifecycle hooks）串接帶有 `@Module` 裝飾器的類別與 `DynamicModule` 工廠（`forRoot`、`forTest`）。來自 `@omnitron-dev/testing/titan` 的 `createTestModule` 僅適用於純粹的 Nexus `IModule` 物件（例如 `createModule({ name, providers, imports })`）以及僅限容器層級的提供者（provider）覆寫——`createTestModule` 會直接呼叫 `Container.loadModule`，並不會讀取 `@Module` 裝飾器中繼資料，或是不具備 `.name` 屬性的 `DynamicModule` 描述子（詳見 [`createTestModule` 注意事項](./testing-package.md#createtestmoduleoptions--testmodule)）。
+- **`app.register(token, definition, { override: true })`** 會在 `app.start()` 之前替換外部邊界服務。（將 `providers` 傳入 `Application.create({ modules, providers })` 會在不帶 `{ override: true }` 的情況下註冊額外的根提供者，若已有模組註冊該 token，則會擲出 `DuplicateRegistrationError`。）
+- **`app.resolve(...)`** 可取出任何提供者（包含模擬替身），讓測試能夠檢查哪些內容曾被呼叫。
+- **`app.stop()`** 會釋放容器資源並乾淨地執行清理鉤子（teardown hooks）。
 
-交易隔離（transaction isolation）並不包含在此 API 中——請自行在 `beforeEach`/`afterEach` 中針對模組解析出的連線進行處理，或是為每個 worker 配置獨立的資料庫（見下文）。
+交易隔離（transaction isolation）並不屬於此 API 的一部分——請在您自己的 `beforeEach`/`afterEach` 中，針對模組解析出的連線進行配置，或為每個 worker 分配獨立的資料庫（見下文）。
 
-## 模擬模式 {#fake-patterns}
+## 模擬替身模式 {#fake-patterns}
 
-### 模擬郵件服務 {#fake-mailer}
+### 模擬郵件發送器 {#fake-mailer}
 
 ```typescript
 class FakeMailer implements IMailer {
@@ -75,7 +73,7 @@ class FakeMailer implements IMailer {
 }
 ```
 
-僅記錄呼叫內容。在執行操作後對 `sent` 進行斷言即可。
+只記錄呼叫內容。執行動作後再對 `sent` 進行斷言。
 
 ### 模擬時鐘 {#fake-clock}
 
@@ -93,9 +91,9 @@ it('respects backoff', async () => {
 });
 ```
 
-對於**任何與時間相關的邏輯**——例如退避（backoff）、TTL、cron、防抖（debounce）——都應使用模擬計時器。真實時鐘會讓測試變慢且不穩定。
+對於**任何與時間相關的邏輯**——如退避（backoff）、TTL、排程（cron）、防抖（debounce）——都應使用模擬計時器。真實時鐘會讓測試變慢且不穩定。
 
-### 虛設外部 HTTP {#stubbed-external-http}
+### 存根化外部 HTTP {#stubbed-external-http}
 
 ```typescript
 import { setupServer } from 'msw/node';
@@ -111,41 +109,45 @@ afterEach(() => server.resetHandlers());
 afterAll(()  => server.close());
 ```
 
-[`msw`](https://mswjs.io/) 會在網路層進行攔截，無需修改應用程式程式碼。
+[`msw`](https://mswjs.io/) 會在網路層進行攔截，無須修改應用程式碼。
 
 ## 資料庫隔離與清理 {#transaction-rollback-in-detail}
 
-當測試套件需要可重複的 schema 清理、資料填充（seeding）或每個套件獨立隔離的 schema 時，請使用來自 `@omnitron-dev/testing/titan` 的 `DatabaseTestingModule.forTest(...)` 與 `DatabaseTestingService`：
+當測試套件需要可重複執行的結構描述（schema）清理、植入初始資料（seeding），或為每個套件建立隔離的結構描述時，請使用來自 `@omnitron-dev/testing/titan` 的 `DatabaseTestingModule.forTest(...)` 與 `DatabaseTestingService`：
 
 ```typescript
+import { Application } from '@omnitron-dev/titan';
 import {
-  createTestModule,
   DatabaseTestingModule,
   DATABASE_TESTING_SERVICE,
   type DatabaseTestingService,
 } from '@omnitron-dev/testing/titan';
 import { AppModule } from '../src/app.module.js';
 
-const mod = createTestModule({
+// Load DynamicModules (`forTest` / `forRoot`) and `@Module` classes through
+// `Application.create(...)`, not `createTestModule(...)`.
+const app = await Application.create({
   modules: [
     DatabaseTestingModule.forTest({
       connection: { dialect: 'postgres', connection: process.env.TEST_POSTGRES_URL! },
       autoClean: true,
       preserveTables: ['migrations'],
     }),
-    new AppModule(),
+    AppModule,
   ],
+  processHandlers: false,
+  disableGracefulShutdown: true,
 });
 
 // DATABASE_TESTING_SERVICE is registered with an async factory — resolve with resolveAsync()
 // (synchronous `resolve()` throws AsyncResolutionError).
-const dbTesting = await mod.getContainer().resolveAsync(DATABASE_TESTING_SERVICE) as DatabaseTestingService;
+const dbTesting = await app.container.resolveAsync(DATABASE_TESTING_SERVICE) as DatabaseTestingService;
 await dbTesting.initialize();
 ```
 
-在測試 hook 中呼叫 `await dbTesting.beforeEach()` 與 `await dbTesting.afterEach()`，即可在各個測試之間清理並選擇性地重新填充資料表，並在清理階段呼叫 `await dbTesting.afterAll()`。當測試將自己的 PostgreSQL 查詢包裹在交易中時，`dbTesting.createSavepoint('sp1')` 與 `dbTesting.rollbackToSavepoint('sp1')` 可以回滾巢狀變更，而不需清空整個資料庫。`assertDatabaseHas`、`assertDatabaseMissing` 與 `assertDatabaseCount` 會回傳 `Promise<boolean>`，且本身不會拋出錯誤——請務必將它們包裹在 `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)` 中。
+在您的測試鉤子中呼叫 `await dbTesting.beforeEach()` 與 `await dbTesting.afterEach()`，即可在測試之間清理資料表並選擇性地重新植入初始資料；並在結束清理階段呼叫 `await dbTesting.afterAll()`。當測試將自己的 PostgreSQL 查詢包裝在交易（transaction）中時，`dbTesting.createSavepoint('sp1')` 與 `dbTesting.rollbackToSavepoint('sp1')` 能回滾巢狀變更，而不必清空（truncate）整個資料庫。`assertDatabaseHas`、`assertDatabaseMissing` 與 `assertDatabaseCount` 會回傳 `Promise<boolean>` 且本身不會擲出例外——請務必將它們包在 `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)` 中使用。
 
-**注意事項**：交易範圍的隔離僅涵蓋同一條連線上的查詢；跨越多條連線的測試無法跨交易看到未提交的寫入。請將這類測試移至 E2E，或是 await `DatabaseTestingModule.createIsolatedModule()`，它會回傳 `Promise<{ module, service?, cleanup }>`。
+**注意事項**：交易範圍的隔離僅涵蓋同一條連線上的查詢；跨越多條連線的測試無法跨交易看到未提交的寫入。請將這類測試移至 E2E，或是 `await` 呼叫回傳 `Promise<{ module, service?, cleanup }>` 的 `DatabaseTestingModule.createIsolatedModule()`。
 
 ## 生命週期測試 {#lifecycle-test}
 
@@ -184,60 +186,70 @@ it('runs lifecycle hooks in module order', async () => {
 });
 ```
 
-斷言生命週期順序、hook 觸發以及清理釋放流程。
+斷言生命週期順序、鉤子觸發與資源釋放清理。
 
 ## 資料庫整合 {#database-integration}
 
 ### 記憶體內 SQLite {#in-memory-sqlite}
 
-當你想要快速、無外部相依性的記憶體內 SQLite 時，請搭配 `forceSqlite: true` 使用來自 `@omnitron-dev/testing/titan` 的 `createTestDatabase` 或 `withTestDatabase`：
+當您需要快速且無相依性的記憶體內 SQLite 時，請搭配 `forceSqlite: true` 使用來自 `@omnitron-dev/testing/titan` 的 `createTestDatabase` 或 `withTestDatabase`：
 
 ```typescript
-import { withTestDatabase, DatabaseTestingModule, createTestModule } from '@omnitron-dev/testing/titan';
+import { Application } from '@omnitron-dev/titan';
+import { withTestDatabase, DatabaseTestingModule } from '@omnitron-dev/testing/titan';
 import { AppModule } from '../src/app.module.js';
 
 await withTestDatabase({ dialect: 'sqlite', forceSqlite: true }, async (ctx) => {
-  const mod = createTestModule({
+  const app = await Application.create({
     modules: [
       DatabaseTestingModule.forTest({ connection: ctx.connection, autoClean: true }),
-      new AppModule(),
+      AppModule,
     ],
+    processHandlers: false,
+    disableGracefulShutdown: true,
   });
+  await app.start();
   try {
     // Run assertions against ctx.connection
   } finally {
-    await mod.cleanup();
+    await app.stop();
   }
 });
 ```
 
 適用時機：
-- 測試以讀取為主，且未使用 Postgres 特有功能。
+- 測試以讀取為主，且未用到 Postgres 專屬功能。
 - 速度優先於擬真度。
 
-若未設定 `forceSqlite: true`，`createTestDatabase({ dialect: 'postgres' })` 會在 Docker 可用時自動啟動 Docker 容器，否則退回使用記憶體內 SQLite（傳入 `requireDocker: true` 可改為直接失敗而非退回）。
+若未設定 `forceSqlite: true`，`createTestDatabase({ dialect: 'postgres' })` 會在 Docker 可用時自動啟動 Docker 容器，否則退回使用記憶體內 SQLite（可傳入 `requireDocker: true`，在無法使用時直接失敗而非退回）。
 
 ### 真實 Postgres {#real-postgres}
 
-當 RLS、觸發程序（trigger）、諮詢鎖（advisory lock）或 jsonb 查詢很重要，或者 schema 為 Postgres 專用時，請使用真實的 Postgres。共用測試堆疊可透過環境變數輔助函式存取：
+當 RLS、觸發器（triggers）、諮詢鎖（advisory locks）或 `jsonb` 查詢很重要，或結構描述為 Postgres 專屬時，請使用真實的 Postgres。可透過環境輔助函式存取共享的測試堆疊：
 
 ```typescript
+import { Application } from '@omnitron-dev/titan';
 import { TEST_POSTGRES_URL } from '@omnitron-dev/testing/env';
 
-mod = createTestModule({
-  modules: [new AppModule()],
-  providers: [[DATABASE_URL_TOKEN, { useValue: TEST_POSTGRES_URL }]],
+const app = new Application({
+  processHandlers: false,
+  disableGracefulShutdown: true,
 });
+await app.registerModule(AppModule);
+app.register(DATABASE_URL_TOKEN, { useValue: TEST_POSTGRES_URL }, { override: true });
+await app.start();
 ```
 
-### Docker 託管的測試資料庫 {#docker-managed-test-db}
+### Docker 管理的測試資料庫 {#docker-managed-test-db}
 
-當測試套件需要獨立執行個體而非共用堆疊時：
+當測試套件需要自己的資料庫執行個體而非共享堆疊時：
 
 ```typescript
+import { Application } from '@omnitron-dev/titan';
 import { DatabaseTestManager, type DockerContainer } from '@omnitron-dev/testing/docker';
 
 let postgres: DockerContainer;
+let app: Application;
 
 beforeAll(async () => {
   postgres = await DatabaseTestManager.createPostgresContainer({ port: 'auto' });
@@ -247,17 +259,24 @@ afterAll(async () => {
   await postgres.cleanup();
 });
 
-beforeEach(() => {
+beforeEach(async () => {
   const port = postgres.ports.get(5432);
   // Default createPostgresContainer credentials are testuser / testpass / testdb
-  mod = createTestModule({
-    modules: [new AppModule()],
-    providers: [[DATABASE_URL_TOKEN, { useValue: `postgresql://testuser:testpass@localhost:${port}/testdb` }]],
+  app = new Application({
+    processHandlers: false,
+    disableGracefulShutdown: true,
   });
+  await app.registerModule(AppModule);
+  app.register(
+    DATABASE_URL_TOKEN,
+    { useValue: `postgresql://testuser:testpass@localhost:${port}/testdb` },
+    { override: true },
+  );
+  await app.start();
 });
 ```
 
-`port: 'auto'` 會向作業系統請求空閒連接埠，這讓多個測試套件能夠並行執行——固定連接埠會導致衝突，而且失敗訊息中顯示的連接埠會是測試從未選擇過的值。
+`port: 'auto'` 會向作業系統請求空閒連接埠，這讓多個測試套件能夠平行執行——固定連接埠會導致彼此衝突，且失敗訊息所指出的連接埠往往不是該測試主動選擇的。
 
 ## Netron 整合測試 {#netron-integration-tests}
 
@@ -298,7 +317,7 @@ describe('end-to-end users service', () => {
 });
 ```
 
-這是價值最高的整合測試——涵蓋實際的傳輸格式、實際的序列化、實際的身份驗證與實際的中介軟體。它能捕捉到模擬 RPC 測試所遺漏的一大類臭蟲。
+這是最具價值的整合測試——採用真實的傳輸格式、真實的序列化、真實的驗證與真實的中介軟體，能捕捉到模擬 RPC 測試會漏掉的大批錯誤。
 
 ## 事件驅動斷言 {#event-driven-assertions}
 
@@ -306,9 +325,8 @@ describe('end-to-end users service', () => {
 import { waitForEvents } from '@omnitron-dev/testing';
 
 it('fires user.created after invite', async () => {
-  const container = mod.getContainer();
-  const bus = container.resolve(EVENT_BUS_TOKEN);
-  const users = container.resolve(UsersService);
+  const bus = app.resolve(EVENT_BUS_TOKEN);
+  const users = app.resolve(UsersService);
 
   const eventPromise = waitForEvents(bus, ['user.created'], 2_000);
   await users.invite({ email: 'a@b.c' });
@@ -318,11 +336,11 @@ it('fires user.created after invite', async () => {
 });
 ```
 
-`waitForEvents` 會依照請求的順序，為每個事件名稱解析出一個 payload。請**在觸發操作之前**先設定等待——這樣可以避免競爭條件。當你想檢查所有發出的事件而非只等待第一個事件時，可以改用 `createEventSpy(bus, 'user.created')`。
+`waitForEvents` 會依照請求的順序，為每個事件名稱解析出一個酬載（payload）。請務必在觸發動作**之前**設定等待，以避免競爭條件（race condition）。如果您想檢查所有已發出的事件，而不只是等待第一個事件，則可改用 `createEventSpy(bus, 'user.created')`。
 
 ## 自訂路由 {#custom-routes}
 
-與 RPC 並存的自訂路由需要各自獨立的測試：
+除了 RPC 之外的自訂路由也需要各自的測試：
 
 ```typescript
 it('serves images via /render/image/*', async () => {
@@ -335,49 +353,49 @@ it('serves images via /render/image/*', async () => {
 });
 ```
 
-使用普通的 `fetch` 呼叫該路由；針對狀態碼、標頭與回應主體進行斷言。
+直接使用純粹的 `fetch` 呼叫該路由，並對狀態碼、標頭與回應主體進行斷言。
 
 ## 速度預算 {#speed-budget}
 
-為了讓整合測試套件保持快速：
+為了讓整合測試套件維持快速執行：
 
-| 層級 | 每個測試的時間預算 |
-| ---- | ------------------ |
-| 純模組 | <50 ms |
+| 層級 | 每個測試的預算 |
+| ---- | --------------- |
+| 僅有模組（Bare module） | <50 ms |
 | 搭配記憶體內資料庫 | <100 ms |
 | 搭配 Postgres 回滾 | <200 ms |
 | 搭配真實 HTTP 往返 | <500 ms |
 | 搭配 Docker 啟動 | 不納入一般測試套件 |
 
-如果你超過了這些預算，代表單一測試可能涵蓋過多內容——請拆分測試或將其移至 E2E。
+如果您超出了這些預算，代表單一測試可能涵蓋了過多內容——請將測試拆分，或移至 E2E 測試。
 
 ## CI 注意事項 {#ci-considerations}
 
-- **並行處理**：Vitest 會為每個檔案建立獨立的 fork 程序。同一個檔案內的測試共用一個程序；不同檔案之間的測試則不共用。請將檔案層級的狀態維持在最低限度。
-- **資料庫連線**：在測試設定中限制連線池大小；大量並行 worker 加上過大的連線池會導致連線耗盡。
-- **容器重複使用**：在 CI 中，建議跨次執行重複使用 Docker 容器（以已知名稱標記且不自動停止）。
-- **快照更新**：必須透過明確的 `pnpm test --update` 來觸發——切勿在 CI 中自動更新。
+- **平行處理（Parallelism）**：Vitest 會為每個檔案建立子程序（fork）。同一檔案內的測試共用一個程序；跨檔案的測試則否。請盡量減少檔案層級的狀態。
+- **資料庫連線**：在測試設定中限制連線池大小；過多的平行 worker 加上過大的連線池會導致連線耗盡。
+- **容器重用**：在 CI 中，建議在多次執行間重用 Docker 容器（以已知名稱標記且不自動停止）。
+- **快照更新**：必須透過明確的 `pnpm test --update` 指令觸發——切勿在 CI 中自動更新快照。
 
 ## 最佳實務 {#best-practices}
 
-- **一個測試，一個行為。** 失敗的測試應該只指向單一變更。
-- **在整合測試中使用真實 DI**，而非 stub。DI 的 stub 會掩蓋組裝接線上的臭蟲。
-- **使用真實的 Application 生命週期**，而非模擬的 hook。
-- **僅在邊界處覆寫**：郵件服務、金流服務、第三方 API。切勿覆寫內部服務。
-- **模擬時鐘**，絕不使用 sleep。
+- **一個測試，一種行為。** 失敗的測試應能指向單一變更。
+- **在整合測試中使用真實 DI**，而非存根（stubs）。存根化的 DI 會掩蓋接線錯誤。
+- **使用真實 `Application` 生命週期**，而非模擬鉤子（mocked hooks）。
+- **在邊界進行覆寫**：如郵件發送器、金流服務供應商、第三方 API。切勿覆寫內部服務。
+- **模擬時鐘**，絕不使用 sleep 等待。
 
 ## 反模式 {#anti-patterns}
 
-- **對日誌輸出進行斷言。** 日誌內容會變動；應對可觀察的狀態進行斷言。
-- **對私有狀態進行斷言。** 請使用公開 API 進行檢視。
-- **耦合測試執行順序。** 每個測試都必須能夠獨立運作。
-- **在未妥善重設的情況下跨測試共用 app。** 跨測試的狀態洩漏非常難以察覺。
-- **對非確定性輸出進行快照測試。** 時間戳記、ID、雜湊值等——請予以排除或淨化。
+- **對日誌輸出進行斷言。** 日誌會變動；應對可觀察的狀態進行斷言。
+- **對私有狀態進行斷言。** 請使用公開 API 來進行內省檢查。
+- **耦合測試順序。** 每個測試都必須能夠獨立運作。
+- **跨測試共用 app** 而未妥善重設。測試間的狀態洩漏極為隱蔽且難以察覺。
+- **對非確定性輸出進行快照測試。** 時間戳記、ID、雜湊值——請加以排除或淨化（sanitise）。
 
 ## 延伸閱讀 {#see-also}
 
 - [測試概覽](./index.md)
-- [測試套件](./testing-package.md) — `createTestModule` 與資料庫測試 API
+- [Testing 套件](./testing-package.md) — `createTestModule` 與資料庫測試 API
 - [React 元件測試](./react.md)
 - [跨執行時期測試](./cross-runtime.md)
 - [Titan / 測試 / DI 覆寫](../titan/testing/di-overrides.md)

@@ -934,8 +934,7 @@ the verified predecessor under `retainedIngress`. A full `stack stop` can now
 finish removing the original project after its routes have been withdrawn,
 verifying the later serving generation, active host proxy and retired
 predecessor identity while blocking automatic recreation during an incomplete
-stop. See
-[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/HOST-INGRESS.md).
+stop. See [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/HOST-INGRESS.md).
 
 ## Storage roots and batch reservations {#storage-roots-and-batch-reservations}
 
@@ -953,7 +952,9 @@ roots also activate [controller metrics reserve protection](./observability.md#m
 Two public subpaths expose the shared admission and budget helpers:
 
 - **`@omnitron-dev/omnitron/storage-batch`** (`runStorageBatch`,
-  `bindStorageJob`, `openStorageJournal`, `StorageJournalFullError`) — reserves
+  `bindStorageJob`, `openStorageJournal`, `StorageJournalFullError`, plus types
+  `StorageDeclineOptions`, `StorageRecoveryOptions`, `StorageJobKey`,
+  `StorageRecovery`) — reserves
   peak growth across shared devices, per-mount limits and VM/backing/scratch
   roots (accounting for `2x` growth on `minio-data`), submits each batch against
   a fresh observation (`OmnitronInfra.observeStorage`, `reserveStorage`,
@@ -965,8 +966,15 @@ Two public subpaths expose the shared admission and budget helpers:
   controller omits `observedSettlement: true` on the returned lease,
   `runStorageBatch` cancels the unsubmitted reservation and returns
   `{ state: 'reconcile', batch }` instead of falling back to an unprotected
-  write). After a lost reply, reconcile via `OmnitronInfra.storageStatus` before
-  settling or submitting again.
+  write). Versioned batches send 64-hex `jobVersion` and `withdrawalDigest` on
+  `reserveStorage` (requiring `snapshot.readyDecline === true` when
+  `withdrawalDigest` is set) and verify `outstandingVersionDigest`,
+  `withdrawalDigest`, and `outstandingTopology` via `storageStatus` after both
+  `reserveStorage` and `submitStorage` before claiming/executing or settling.
+  Before runtime restart preparation, rollback hold, or backend handoff,
+  `OmnitronDaemon` calls `StorageAdmission.assertDrained()` and refuses handoff
+  while any storage hold remains unsettled. After a lost reply, reconcile via
+  `OmnitronInfra.storageStatus` before settling or submitting again.
 - **`@omnitron-dev/omnitron/runtime-space`** (`runtimeReserveBytes`,
   `minioHeadroom`, `storageMargin`) — computes the per-filesystem reserve
   (1/64 capacity clamped to 1–8 GiB) and MinIO write headroom (1% floor plus
@@ -978,7 +986,7 @@ Two public subpaths expose the shared admission and budget helpers:
 For trusted schedulers that must survive worker crashes without double-executing
 or releasing reserved capacity prematurely, pair `openStorageJournal` with
 `bindStorageJob` (see
-[storage-jobs.md](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/docs/storage-jobs.md)):
+[storage-jobs.md](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/docs/storage-jobs.md)):
 
 - **Policy pinning (`StorageJobPolicy`)**: pins `project`, `stack`, `job`,
   `expectedOwner`, up to `32` unique `(service, role)` destinations (`role` in
@@ -1006,16 +1014,30 @@ or releasing reserved capacity prematurely, pair `openStorageJournal` with
   `quotaBytes` is `25.75 MiB`. Exhausting the ID budget or filesystem quota
   throws `StorageJournalFullError` (`code: 'STORAGE_JOURNAL_FULL'`,
   `reason: 'limit' | 'storage'`).
-- **Execution versus recovery**: call `store.approve(approval)` only for a
-  previously unseen authorized operation, persist the returned `StorageJobKey`,
-  and run `jobs.run(key.id)`. `run(id)` uses `observedSettlement: true`,
-  verifies the current owner and receipt before consuming the single durable
-  settlement claim (preserving settlement eligibility if access expires during
-  the final receipt read), and returns `{ state: 'reconcile', batch }` on any
-  uncertain outcome. After a restart, reopen the journal without `create: true`,
-  verify `store.matchesApproval(reconstructed, savedKey)`, and call
+- **Execution, withdrawal, and fenced recovery**: call `store.approve(approval)`
+  only for a previously unseen authorized operation, persist the returned
+  `StorageJobKey`, and run `jobs.run(key.id)`. `run(id)` uses
+  `observedSettlement: true`, verifies the current owner, persisted job version,
+  withdrawal proof, and storage topology before execution, and returns
+  `{ state: 'reconcile', batch }` on any uncertain outcome. After a restart,
+  reopen the journal without `create: true`, verify
+  `store.matchesApproval(reconstructed, savedKey)`, and call
   `jobs.reconcile(savedKey.id)` — `reconcile` never reserves, submits or
   executes new work and never calls `approve()`.
+  - **`store.declineReady(options: StorageDeclineOptions)`**: atomically
+    transitions an unclaimed `'ready'` entry to `'withdrawn'` (`StorageJobEntry['state']`),
+    submits `settleStorage({ outcome: 'declined-ready', key, proof, snapshot, submitted, ticket? })`,
+    and returns `true` only after confirming the controller recorded `declined`
+    at `revision + 1` with no application receipt (`StorageJobJournal.withdrawalDigest?`
+    supplies the proof digest). A missing acknowledgement keeps the obligation open.
+  - **`store.recoverCommitted(options: StorageRecoveryOptions)`**: emergency
+    single-attempt settlement for a proven committed, expired, submitted,
+    versioned job after an unexpected owner loss under a strictly newer
+    `successor` execution grant (higher epoch and identical root policy digest).
+    Requires `readFence(key)` returning a `StorageRecovery`
+    (`outcome: 'committed'`, `successor`, 64-hex `fenceDigest`), two fresh
+    observations after ticket expiry under `successor`, unchanged storage
+    topology, and records a durable `minimumEpoch` floor in the ledger.
 
 ```ts
 import { createHash } from 'node:crypto';

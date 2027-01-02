@@ -5,7 +5,7 @@ title: "元件 CLI"
 description: "使用隨附的 CLI 初始化、檢查、複製與維護 Prism 元件。"
 locale: "zh-tw"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "b369b4af994aba3e"
+canonicalSha256: "8ff8f914da53fd41"
 ---
 
 # 元件 CLI {#component-cli}
@@ -45,7 +45,7 @@ pnpm exec prism doctor
 - **`add`** 會在您的專案中產生入門元件／區塊檔案，且除非傳入 `-o, --overwrite`，否則會拒絕取代現有目錄。傳入 `-i, --install` 或 `-y, --yes` 會自動安裝所選項目的 npm 相依套件——請一併檢視套件與鎖定檔差異以及產生的原始碼。
 - **`diff`** 會檢查 `prism.lock.json` 中記錄的版本，以及每個項目目錄中缺少或多餘的檔案（這並非逐行比對的修補差異）。
 - **`update`** 會重新產生鎖定檔版本與 CLI 登錄檔不同的項目。若未加上 `--overwrite`，現有檔案會先複製到 `.prism-backup/`；傳入 `--overwrite` 則會跳過建立該備份。
-- **`remove`** 會無條件刪除目標項目目錄——在 `v0.4.46` 中，即使未加上 `--force` 或 `--yes`，也**不會**提示或檢查本機編輯。
+- **`remove`** 會無條件刪除目標項目目錄——在 `v0.4.47` 中，即使未加上 `--force` 或 `--yes`，也**不會**提示或檢查本機編輯。
 
 ## 程式化使用 {#programmatic-use}
 

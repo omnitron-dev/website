@@ -50,7 +50,7 @@ The Omnitron daemon runs on Node.js. Some library packages also test selected AP
 
 ### How does pricing / licensing work? {#how-does-pricing--licensing-work}
 
-The public Omnitron repository is MIT-licensed. Its license grants the terms for using and distributing the code. Hosting, domains and any external services you enable are separate costs. [License](https://github.com/omnitron-dev/omni/blob/v0.4.46/LICENSE)
+The public Omnitron repository is MIT-licensed. Its license grants the terms for using and distributing the code. Hosting, domains and any external services you enable are separate costs. [License](https://github.com/omnitron-dev/omni/blob/v0.4.47/LICENSE)
 
 ### When should I NOT use this stack? {#when-should-i-not-use-this-stack}
 
@@ -194,9 +194,9 @@ Fixes (combine both):
 
 ### Host ingress stuck in `recoveryPending` or generation conflict {#host-ingress-recovery-pending}
 
-An interrupted `omnitron infra ingress apply`, `remove` or `takeover` leaves a
-durable publication journal, or another operator advanced the host ingress
-generation before your apply ran.
+An interrupted `omnitron infra ingress configure`, `apply`, `restore`,
+`rollback-takeover`, or `remove` leaves a durable publication journal, or
+another operator advanced the host ingress generation before your apply ran.
 
 - Inspect state first: `omnitron --json infra ingress status` (`generation`,
   `observedGeneration`, `ownerRevisions`, `recoveryPending`).

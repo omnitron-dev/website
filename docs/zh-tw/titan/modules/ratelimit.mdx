@@ -5,7 +5,7 @@ title: "titan-ratelimit 速率限制"
 description: "選擇速率限制策略與儲存後端、檢視判斷結果，並處理配額耗盡的情況。"
 locale: "zh-tw"
 canonicalId: "titan/modules/ratelimit"
-canonicalSha256: "918e16950ed69386"
+canonicalSha256: "35c8b997e5e345a5"
 ---
 
 # titan-ratelimit 速率限制 {#titan-ratelimit}
@@ -235,7 +235,7 @@ import {
 const algo = createAlgorithm('sliding-window');
 ```
 
-`createRateLimitMiddleware` 支援 `globalLimit`、`whitelist`（CIDR/glob）、`onRateLimited` 與 `getTier`。請注意，在 `v0.4.46` 中，HTTP 中介軟體選項上的 `skipSuccessfulRequests`、`skipFailedRequests` 與 `globalMaxRequests` 雖已宣告但尚未實作（目前為無作用 no-op）。
+`createRateLimitMiddleware` 支援 `globalLimit`、`whitelist`（CIDR/glob）、`onRateLimited` 與 `getTier`。請注意，在 `v0.4.47` 中，HTTP 中介軟體選項上的 `skipSuccessfulRequests`、`skipFailedRequests` 與 `globalMaxRequests` 雖已宣告但尚未實作（目前為無作用 no-op）。
 
 ### `@Throttle(rps, options?)` — 便利裝飾器 {#throttlerps--convenience}
 

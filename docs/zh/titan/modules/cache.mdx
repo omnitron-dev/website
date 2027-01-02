@@ -5,7 +5,7 @@ title: "Titan 缓存"
 description: "在 Titan 中选择缓存存储，并检查键过期、逐出与失效机制。"
 locale: "zh"
 canonicalId: "titan/modules/cache"
-canonicalSha256: "78cf2cb0ae45ba5b"
+canonicalSha256: "3d183723f97ca382"
 ---
 
 # Titan 缓存 {#titan-cache}
@@ -90,7 +90,7 @@ TitanCacheModule.forRootAsync({
 | `maxSize`               | `number`（必须 `> 0`；否则 `LRUCache`/`LFUCache` 会抛出 `RangeError`）                                                      | `1_000`   |
 | `evictionPolicy`        | 已实现 `'lru' \| 'lfu'`；声明的其他值将选择 LRU                                                                             | `'lru'`   |
 | `enableStats`           | `boolean`                                                                                                                   | `true`    |
-| `statsInterval`         | `number`（毫秒 —— 在 `v0.4.46` 中声明为 `NOT IMPLEMENTED`）                                                                 | —         |
+| `statsInterval`         | `number`（毫秒 —— 在 `v0.4.47` 中声明为 `NOT IMPLEMENTED`）                                                                 | —         |
 | `partitions`            | `ICachePartition[]`                                                                                                         | —         |
 | `warmingStrategies`     | `ICacheWarmingStrategy[]` —— 已声明的选项；不会自动运行                                                                     | —         |
 | `useWeakRef`            | `boolean`                                                                                                                   | `false`   |

@@ -5,27 +5,28 @@ title: "日志模块（LoggerModule）"
 description: "配置结构化应用日志、子上下文以及接收日志记录的传输器。"
 locale: "zh"
 canonicalId: "titan/modules/logger"
-canonicalSha256: "6cccc09d381f46ee"
+canonicalSha256: "eac64a736ecddb0e"
 ---
 
 # 日志模块（LoggerModule） {#loggermodule}
 
 <span class="module-badge">内置 · @omnitron-dev/titan · /module/logger</span>
 
-基于 pino 的结构化日志系统，提供六个日志级别、绑定上下文的子日志器、处理器流水线（转换 / 丢弃）、pino 原生脱敏、原始流与 `ITransport` 扇出分发、可选的格式化美化输出、按服务自动绑定、基于装饰器的属性注入以及方法级自动埋点。作为核心模块由每个 Titan 应用**自动加载**（除非设置了 `disableCoreModules: true`）。无需额外安装 —— 已内置于 `@omnitron-dev/titan` 中。
+基于 pino 的结构化日志模块，提供六个日志级别、带绑定上下文的子日志器（child logger）、处理器（processor）管道（转换 / 丢弃）、pino 原生脱敏（redaction）、原始流与 `ITransport` 扇出、可选 TTY 美化输出（pretty-print）、通过 `@Logger()` 实现的延迟类名绑定，以及方法级自动插桩（auto-instrumentation）。
+每个 Titan 应用都会作为核心模块**自动加载**该模块（除非设置了 `disableCoreModules: true`）。无需额外安装——它直接随 `@omnitron-dev/titan` 提供。
 
-默认情况下，日志器将**结构化 JSON**（每行一条记录）写入异步 stdout 目标（或者在 stdout 以及你提供的任意额外 `destinations`/`transports` 之上构建 pino `multistream`）。在开发环境中设置 `prettyPrint` 可获得带颜色的易读输出。它基于 [pino](https://getpino.io) 构建，其输出的 JSON 格式可直接对接日志收集器（Loki、ELK、Datadog）。
+默认情况下，日志器将**结构化 JSON**（每行一条记录）写入异步 stdout 目标（或基于 stdout 及你提供的任意额外 `destinations`/`transports` 的 pino `multistream`）。美化输出（`prettyPrint`）仅在 `process.stdout.isTTY === true` 时激活（且在 `development` 环境的 TTY 中默认自动启用，除非设置 `prettyPrint: false`）；非 TTY 的 stdout（管道、不带 TTY 的 Docker、Omnitron 守护进程）会拒绝美化输出，仅发出一行一次性警告，并保持单行 JSON 输出。它基于 [pino](https://getpino.io) 构建，其输出的 JSON 格式正是日志采集器（Loki、ELK、Datadog）所期望的标准格式。
 
 ## 适用场景 {#when-you-need-it}
 
-- **每个后端服务。** 生产环境中结构化日志是不可或缺的。
-- **按调用传播上下文。** 通过子日志器自动将追踪 ID、请求 ID、用户 ID 附加到每一行日志中。
-- **多目标输出。** 使用异步 stdout 进行日志采集，并可额外配置 `destinations` 原始流和/或 `ITransport` 接收端（文件、套接字、ClickHouse / Loki / OTLP 接收端）。
-- **转换 / 丢弃流水线。** 通过 `processors` 流水线丰富每行日志或丢弃噪声记录（运行在热路径上，并会被子日志器继承）。
-- **选择性脱敏。** 在输出前通过 pino 原生的 `redact`（或 `RedactionProcessor`）剥离鉴权请求头和个人身份信息（PII）。
-- **开发环境美化输出。** 本地使用 `prettyPrint` 输出带颜色的易读日志行；生产环境输出结构化 JSON。
+- **所有后端服务。** 结构化日志器是生产环境不可或缺的基础设施。
+- **按调用传播上下文。** 通过子日志器自动将 Trace ID、Request ID、User ID 附加到每一行日志中。
+- **多目标输出。** 使用异步 stdout 进行日志采集，同时叠加额外的 `destinations` 原始流和/或 `ITransport` 接收端（文件、Socket、ClickHouse / Loki / OTLP 接收端）。
+- **转换 / 丢弃管道。** 通过 `processors` 管道丰富每一行日志内容或丢弃冗余记录（运行在热路径上，并由子日志器继承）。
+- **选择性脱敏。** 在输出之前通过 pino 原生 `redact`（或 `RedactionProcessor`）剥离鉴权请求头和敏感个人信息（PII）。
+- **开发环境美化输出。** 本地使用 `prettyPrint` 输出带颜色、易读的日志行；生产环境输出结构化 JSON。
 
-## 快速开始 {#quickstart}
+## 快速入门 {#quickstart}
 
 ```typescript
 import { createWriteStream } from 'node:fs';
@@ -55,11 +56,11 @@ import { LoggerModule, RedactionProcessor } from '@omnitron-dev/titan/module/log
 class AppModule {}
 ```
 
-> **美化输出、处理器和传输器均可协同工作。** 设置 `prettyPrint` 可在开发环境中启用带颜色的输出（通过 pino-pretty）；生产环境中请将其关闭以输出结构化 JSON。`processors` 会在每行日志上运行，可以转换或丢弃记录；`transports` 会在热路径之外接收每条已解析的记录。上述示例中的 `RedactionProcessor` 确实会执行脱敏 —— 不过对于简单的路径脱敏，`redact` 选项更简洁且经过 pino 优化。详见下文的[处理器](#redaction-and-enrichment)以及[额外接收端](#extra-sinks-destinations-and-transports)。
+> **美化输出、处理器和传输器均可协同工作。** 设置 `prettyPrint` 可获得带颜色的开发环境输出（通过 pino-pretty）；生产环境中保持关闭即可输出结构化 JSON。`processors` 会在每一行日志上运行，可用于转换或丢弃记录；`transports` 则在热路径之外接收每条已解析的记录。上方示例中的 `RedactionProcessor` 会切实执行脱敏——不过对于简单的路径脱敏，使用 `redact` 选项会更简洁且经过 pino 优化。详见下方的[处理器](#redaction-and-enrichment)与[额外接收端](#extra-sinks-destinations-and-transports)。
 
 ## `ILogger` 接口 {#the-ilogger-interface}
 
-采用 Pino 风格的**对象优先**签名（绑定对象作为第一个参数，随后是可选的消息字符串）。提供六个日志级别，以及级别自省和计时辅助方法：
+采用 Pino 风格的**对象优先（object-first）**签名（先传绑定对象，再传可选消息）。包含六个日志级别，以及级别自省和计时辅助方法：
 
 ```typescript
 interface ILogger {
@@ -92,11 +93,12 @@ interface ILogger {
 }
 ```
 
-> **对象优先的调用方式。** 由于签名采用 Pino 风格，请将结构化上下文作为第一个参数传入，消息作为第二个参数：`logger.error({ err, userId }, 'repo failed')`。单参数字符串形式 `logger.info('done')` 同样适用。
+> **对象优先调用约定。** 由于方法签名采用 Pino 风格，请将结构化上下文作为第一个参数传入，消息作为第二个参数传入：
+> `logger.error({ err, userId }, 'repo failed')`。单参数字符串形式 `logger.info('done')` 同样适用。
 
 ## 在服务中使用 {#usage-in-a-service}
 
-通过 `LOGGER_TOKEN`（该模块从根日志器派生的便捷别名）注入 **`ILogger`** —— 或者使用下文介绍的 `@Logger()` 属性装饰器。通过 DI 注入的 `LoggerService` 是*模块管理对象*（`ILoggerModule`：`create` / `child` / `setLevel` / …），而非 `ILogger` 实例；请通过 `loggerService.logger` 或 `loggerService.create(name)` 获取日志器。
+通过 `LOGGER_TOKEN`（模块从根日志器派生的便捷别名）注入 **`ILogger`**——或者使用下方的 `@Logger()` 属性装饰器。通过 DI 注入的 `LoggerService` 是*模块本身*（`ILoggerModule`：`create` / `child` / `setLevel` / …），而非 `ILogger`；你可以通过 `loggerService.logger` 或 `loggerService.create(name)` 获取日志器。
 
 ```typescript
 import { Service, Inject } from '@omnitron-dev/titan';
@@ -120,11 +122,11 @@ class UsersService {
 }
 ```
 
-如需添加按服务区分的标签，请使用子日志器绑定（`this.logger.child({ service: 'UsersService' })`）—— 系统不会自动绑定类名。
+直接注入 `LOGGER_TOKEN` 时，你获得的是根 `ILogger`——可使用 `this.logger.child({ service: 'UsersService' })` 绑定按服务区分的标签（或使用下方的 `@Logger(name?)` 属性装饰器，它会通过 `LoggerService.create(...)` 延迟绑定 `name || this.constructor?.name`）。
 
 ## 按请求作用域的子日志器 {#per-request-child-loggers}
 
-对于请求作用域的上下文（追踪 ID、用户 ID、请求 ID），可从 `@omnitron-dev/titan/netron` 读取 `getCurrentInvocationContext()`，并从 `@omnitron-dev/titan/tracing` 读取 `currentTrace()`：
+对于请求作用域的上下文（Trace ID、User ID、Request ID），请从 `@omnitron-dev/titan/netron` 读取 `getCurrentInvocationContext()`，并从 `@omnitron-dev/titan/tracing` 读取 `currentTrace()`：
 
 ```typescript
 import { getCurrentInvocationContext } from '@omnitron-dev/titan/netron';
@@ -142,7 +144,7 @@ export function requestChildLogger(logger: ILogger): ILogger {
 }
 ```
 
-→ 完整参考请参见[日志 / 子日志器](../logging/child-loggers.md)。
+→ 完整参考请见 [日志 / 子日志器](../logging/child-loggers.md)。
 
 ## 装饰器 {#decorators}
 
@@ -164,21 +166,23 @@ class UsersService {
 }
 ```
 
-### `@Log()` — 方法自动日志记录 {#log--method-auto-logging}
+`@Logger(name?)` 在首次访问属性时通过容器反向引用延迟解析 `LOGGER_SERVICE_TOKEN`，并绑定 `name || this.constructor?.name || 'Logger'`。如果在容器挂载*之前*的构造函数内部访问该属性，它会返回一个共享的空日志器（null logger）且不进行缓存，从而确保构造完成后的访问能够解析到真正的日志器。
+
+### `@Log()` — 方法自动记录 {#log--method-auto-logging}
 
 ```typescript
 @Public()
-@Log()                                  // logs entry + exit at debug
+@Log()                                  // logs entry + exit at info (default)
 async findById(id: string) { /* … */ }
 
 @Public()
-@Log({ level: 'info', includeArgs: true, includeResult: false })
+@Log({ level: 'debug', includeArgs: true, includeResult: false })
 async create(input: CreateInput) { /* … */ }
 ```
 
-选项：`level`（`'trace'|'debug'|'info'|'warn'|'error'`）、`includeArgs`、`includeResult`、`message`。方法所属实例必须暴露一个日志器（`logger` / `_logger` / `log` 属性），否则该装饰器将静默空操作。
+可选项包括：`level`（`'trace'|'debug'|'info'|'warn'|'error'`，默认为 `'info'`；`@Monitor()` 会以 `'debug'` 级别记录成功完成的调用）、`includeArgs`、`includeResult`、`message`。方法所属的实例必须暴露日志器（`logger` / `_logger` / `log` 属性），否则该装饰器会静默无操作（no-op）。
 
-### `@Monitor()` — 性能监控埋点 {#monitor--performance-instrumentation}
+### `@Monitor()` — 性能插桩 {#monitor--performance-instrumentation}
 
 ```typescript
 @Public()
@@ -188,19 +192,19 @@ async heavyComputation(input: Input) { /* … */ }
 
 ## 服务与辅助工具 {#services-and-helpers}
 
-| 符号 | 用途 |
-| --- | --- |
-| `LoggerService` | 通过 DI 注入的日志管理器（`ILoggerModule`）：`create` / `child` / `setLevel` / `logger` getter |
-| `ConsoleTransport` | 内置示例 `ITransport`；构造函数接受一个可选的 `ILogger`（位置参数）。通过 `transports` 注册后，其 `write()` 会在热路径之外接收每条已解析的记录 |
-| `RedactionProcessor` | 内置 `ILogProcessor`；对点分路径执行脱敏（位置参数 `string[]`）。与任何处理器一样运行在热路径上；对于简单的路径脱敏，`redact` 选项更简洁且经过 pino 优化 |
-| `createNullLogger()` | 返回一个丢弃所有日志的 `ILogger`（用于测试） |
-| `isLogger(value)` | 类型守卫 |
+| 符号                  | 用途                                                   |
+| --------------------- | ------------------------------------------------------ |
+| `LoggerService`       | 通过 DI 注入的日志管理器（`ILoggerModule`）：`create` / `child` / `setLevel` / `logger` getter |
+| `ConsoleTransport`    | 内置示例 `ITransport`；构造函数接受一个可选的 `ILogger`（位置参数）。通过 `transports` 注册后，其 `write()` 会在热路径之外接收每条已解析的记录 |
+| `RedactionProcessor`  | 内置 `ILogProcessor`；对点分路径进行脱敏（位置参数 `string[]`）。与其他处理器一样运行在热路径上；对于简单的路径脱敏，`redact` 选项更简洁且经过 pino 优化 |
+| `createNullLogger()`  | 返回一个丢弃所有日志的 `ILogger`（用于测试） |
+| `isLogger(value)`     | 类型守卫（Type guard）                                 |
 
 ## 额外接收端：`destinations` 与 `transports` {#extra-sinks-destinations-and-transports}
 
-除了 stdout 之外，还有两种互补的方式用于将记录扇出分发。
+将日志记录扇出到 stdout 之外的两种互补方式。
 
-**`destinations` — 原始 Pino 流。** 每个流都会以数据块的形式接收序列化后的 JSON 行，并直接接入 Pino 的 `multistream`。stdout 始终作为第一个流，而每个用户流都会被异步包装，以确保慢速消费者不会阻塞热路径（详见 `LoggerService.initialize` 中的流选择分支以及 `wrapAsyncStream`）：
+**`destinations` — 原始 Pino 流。** 每个流接收序列化后的 JSON 行数据块，直接接入 Pino 的 `multistream`。stdout 始终是第一个流，而每个用户流都会被包装在 `LogSinkGuard`（`packages/titan/src/modules/logger/sink-guard.ts`）中，从而将慢速或故障消费者的队列限制在 1 MiB 以内，并将其与热路径及其他兄弟流隔离开来：
 
 ```typescript
 import { Writable } from 'node:stream';
@@ -219,7 +223,7 @@ LoggerModule.forRoot({
 })
 ```
 
-**`transports` — 接收对象的接收端。** 已注册 `ITransport` 的 `write(record)` **会在每条日志行触发时被调用**，接收经处理器流水线处理且通过级别过滤后、完全序列化并**重新解析回对象**的日志记录。投递会延迟一个宏任务（位于 Pino 热路径之外），且每个传输器都隔离在 try/catch 中，因此慢速或抛出异常的传输器不会阻塞或破坏日志记录。`LoggerService.flush()` 会等待 `flush()` 完成（`LoggerService.createTransportFanout` 和 `LoggerService.flush`）：
+**`transports` — 接收对象的接收端。** 已注册的 `ITransport` 的 `write(record)` **会在每一行日志上被调用**，接收经由处理器管道处理且通过级别过滤后、**重新解析为对象**的完整序列化记录。投递会延迟一个宏任务（脱离 Pino 的热路径），并且每个传输器都在 try/catch 中隔离执行，因此慢速或抛出异常的传输器不会阻塞或破坏日志记录。`flush()` 会被 `LoggerService.flush()`（`LoggerService.createTransportFanout` 与 `LoggerService.flush`）等待：
 
 ```typescript
 import type { ITransport } from '@omnitron-dev/titan/module/logger';
@@ -243,23 +247,23 @@ LoggerModule.forRoot({
 })
 ```
 
-> **在 `forRoot` 中配置传输器。** 驱动 `ITransport.write()` 的扇出流在初始化时创建，并且仅在初始化时至少注册了一个传输器的情况下才会创建（详见 `LoggerService.initialize` 的 multistream 分支）。因此，初始化之后调用 `addTransport()` **仅当**日志器在启动时已包含 ≥1 个传输器时才会投递记录；如果初始化时传输器数量为零，则不存在扇出流，之后调用 `addTransport()` 的 `write()` 将不会收到记录（其 `flush()` 仍会执行）。请提前注册传输器以确保可靠投递。
+> **请在 `forRoot` 中配置传输器。** 驱动 `ITransport.write()` 的扇出流是在初始化时创建的，且仅当初始化时至少注册了一个传输器才会创建（`LoggerService.initialize` 的 multistream 分支）。因此，初始化之后再调用 `addTransport()`，**仅当**日志器启动时已有 ≥1 个传输器才会投递记录；如果初始化时传输器为零，则不存在扇出流，后续通过 `addTransport()` 添加的传输器其 `write()` 不会收到记录（不过其 `flush()` 仍会运行）。请预先注册传输器以确保可靠投递。
 
-对于原始字节接收端（文件、套接字、OS 级日志收集器），请使用 **`destinations`**；而当你需要已解析的记录对象、热路径隔离或 `flush()` 生命周期时，请使用 **`transports`**。系统**没有提供 `FileTransport`**，也没有内置日志轮转 —— 请使用支持轮转的 `destinations` 流，或通过 OS 级日志收集器采集 stdout。
+对于原始字节接收端（文件、Socket、操作系统级日志采集器），请使用 **`destinations`**；当你需要解析后的记录对象、热路径隔离或 `flush()` 生命周期时，请使用 **`transports`**。系统没有提供 **`FileTransport`**，也没有内置日志轮转（rotation）——请使用支持轮转的 `destinations` 流，或通过操作系统级日志采集器转发 stdout。
 
-→ 参见[日志 / 传输器](../logging/transports.md)。
+→ 详见 [日志 / 传输器](../logging/transports.md)。
 
 ## 投递失败与有界输出 {#delivery-failures-and-bounded-output}
 
-每个原始目标（包括 stdout）都拥有独立的失败边界。`ENOSPC`、同步写入异常、回调错误或触发的流错误都不会中止向健康目标的投递，也不会逸出日志调用本身。即使同时配置了持久化日志，JSON stdout 仍使用 Pino 的异步目标。每个转发队列的容量上限为 1 MiB；stdout 的原生缓冲区同样独立限制为 1 MiB。超出容量时系统会进行溢出计数，而不会让不可用的输出目标无限制地消耗进程内存。
+每个原始目标（包括 stdout）都拥有独立的故障边界。`ENOSPC`、同步写入异常、回调错误或流触发的错误都不会中止向健康目标的投递，也不会逃逸出日志调用之外。即使同时配置了持久化日志（durable journal），JSON stdout 仍然使用 Pino 的异步目标。每个转发队列的上限均为 1 MiB；stdout 的原生缓冲区也单独限制在 1 MiB。容量溢出时会被计数，而不会放任不可用的输出消耗无限的进程内存。
 
-`LoggerService.getSinkHealth()` 会返回每个接收端的待处理字节数、失败写入次数、未确认字节数、丢弃字节数以及当前错误。后续记录的重试退避时间从 1 秒到 30 秒不等。如果在 30 秒内未收到写入确认，该写入将保持不确定状态；在原操作结算之前，不会向该底层接收端继续准入新的写入。已关闭的目标必须由其拥有者负责替换。`ITransport` 调用拥有 5 秒的观察预算；超时的调用会继续在后台执行而不会被重复触发。其他传输器仍会独立接收该记录。
+`LoggerService.getSinkHealth()` 返回每个接收端的待处理字节数、失败写入次数、未确认字节数、丢弃字节数以及当前错误。针对后续记录的重试会在 1 秒到 30 秒之间退避。若某次写入在 30 秒内未收到确认，则会保持不确定状态；在原操作结算之前，不会向该底层接收端准入更多写入。已关闭的目标必须由其持有者进行替换。`ITransport` 调用拥有 5 秒的观察预算；超时的调用仍会保持在途状态（in flight）且不会被重复执行。其他传输器仍会独立接收该记录。
 
-该防护机制不会重放部分投递状态未知的记录。恢复后的接收端可以接收后续记录，同时保留其历史缺口计数。`flush()` 会等待所有健康目标完成并聚合投递失败信息；当任何接收端存在未解决或历史未确认/丢弃缺口时，`flush()` 会拒绝。这提供的是投递证据，并不代表每个可写流都执行了 `fsync`。同步持久化日志目标会在日志调用返回前被调用；即便该接收端失败，失败隔离机制仍允许应用继续运行。在需要确认投递的场景下，请检查投递证据并等待 `flush()` 完成。关闭流程代码绝不能将拒绝的 flush 误解为已成功持久化。
+保护机制不会重放部分投递状态未知的记录。恢复后的接收端可以接收后续记录，同时保留其历史缺口计数器。`flush()` 会等待健康目标完成并聚合投递失败；当任意接收端存在未解决或历史的未确认/丢弃缺口时，它会拒绝（reject）。这提供的是投递证据，并不代表每个可写流都执行了 `fsync`。同步持久化日志目标会在日志调用返回前被调用；当该接收端失败时，故障隔离仍可让应用继续运行。在需要确认的场景下，请检查投递证据并 await `flush()`。关闭逻辑绝不能将 rejected 的 flush 误判为已成功持久化。
 
-## 脱敏与丰富 {#redaction-and-enrichment}
+## 脱敏与丰富化 {#redaction-and-enrichment}
 
-脱敏有两条可用路径。对于**简单的路径脱敏**，建议优先使用 **pino 原生的 `redact` 选项** —— `LoggerService` 在构建根日志器时会将其直接透传给 pino（`LoggerService.initialize` 中的 `redact: config.redact || []`）。它在 pino 的序列化过程中、在热路径上针对包含子日志器在内的每一行运行；它经过 pino 优化，支持 pino 路径语法（`*` 通配符、方括号表示法）以及用于自定义掩码字符的对象形式：
+脱敏有两条可行路径。对于**简单路径脱敏**，优先使用 **pino 原生的 `redact` 选项**——`LoggerService` 会在构建根日志器时将其直接透传给 pino（`LoggerService.initialize` 中的 `redact: config.redact || []`）。它运行在 pino 的序列化阶段、处于热路径上，并对包括子日志器在内的每一行生效；`ILoggerModuleOptions.redact` 接受由 pino 路径组成的 `string[]`（支持 `*` 通配符、方括号表示法）——如需自定义脱敏替换字符串或条件脱敏，请使用 `ILogProcessor`：
 
 ```typescript
 LoggerModule.forRoot({
@@ -267,9 +271,9 @@ LoggerModule.forRoot({
 })
 ```
 
-该列表也可以从 `ConfigService` 的 `logger.redact` 下读取（在启动时的 `getConfiguration` 中读取）。Titan 默认不脱敏任何字段（`redact: config.redact || []`）—— 请按应用需求自行配置列表。
+该列表也可以来自 `ConfigService` 中的 `logger.redact`（在 `getConfiguration` 启动时读取）。Titan 默认不进行任何脱敏（`redact: config.redact || []`）——请按应用自行配置该列表。
 
-对于**任意转换/丢弃逻辑**（条件脱敏、跨字段规则、计算值或丢弃记录），请使用 `processors` 流水线 —— 它运行在热路径上，并会被子日志器继承。内置的 `RedactionProcessor` 覆盖了简单的点分路径场景，并在注册后执行实际的脱敏处理：
+对于**任意转换/丢弃逻辑**（条件脱敏、跨字段规则、计算值或丢弃某条记录），请使用 `processors` 管道——它运行在热路径上并由子日志器继承。内置的 `RedactionProcessor` 覆盖了简单的点分路径场景，并在注册后切实执行脱敏：
 
 ```typescript
 import { RedactionProcessor } from '@omnitron-dev/titan/module/logger';
@@ -277,16 +281,16 @@ import { RedactionProcessor } from '@omnitron-dev/titan/module/logger';
 LoggerModule.forRoot({ processors: [new RedactionProcessor(['ssn', 'creditCard'])] });
 ```
 
-对于其他字段塑形需求：
+对于其他日志塑形需求：
 
-- **每行都包含的静态字段** → 使用 `base`（`forRoot({ base: { region, version } })`）或 `setContext(...)`，两者都会写入 pino 的 bindings（比处理器更轻量）。
-- **按请求作用域的上下文**（追踪 ID、用户 ID）→ 使用**子日志器** —— 参见[按请求作用域的子日志器](#per-request-child-loggers)。这是附加作用域字段的惯用方式。
+- **每行上的静态字段** → 使用 `base`（`forRoot({ base: { region, version } })`）或 `setContext(...)`，二者都会直接进入 pino 的 bindings（比处理器更轻量）。
+- **按请求上下文**（Trace ID、User ID）→ 使用**子日志器**——参见[按请求作用域的子日志器](#per-request-child-loggers)。这是附加按作用域字段的惯用方式。
 - **逐行转换或丢弃** → 使用 `processors` 条目。每个处理器在每次日志调用时运行，返回修改后的记录，或返回 `null`/`undefined` 以丢弃该记录（`LoggerService.runProcessors`）。
-- **按级别过滤** → 设置日志级别（`forRoot({ level })` 或 `setLevel`）；pino 会在序列化之前丢弃低于阈值的记录（对于纯级别过滤，这比用处理器丢弃记录开销更低）。
+- **按级别过滤** → 设置日志级别（`forRoot({ level })` 或 `setLevel`）；pino 会在序列化之前丢弃低于阈值的记录（对于纯级别过滤，这比丢弃型处理器开销更低）。
 
-→ 参见[日志 / 处理器](../logging/processors.md)。
+→ 详见 [日志 / 处理器](../logging/processors.md)。
 
-## 处理流水线 {#pipeline}
+## 管道 {#pipeline}
 
 ```mermaid
 flowchart LR
@@ -301,28 +305,28 @@ flowchart LR
   Fan --> T1[ITransport.write parsed record]
 ```
 
-`processors` 流水线首先运行（通过 pino 的 `logMethod` 钩子，会被子日志器继承），并可丢弃记录。扇出层是 pino 在 stdout 之上的 `multistream`——输出 JSON，或在设置 `prettyPrint` 时通过 pino-pretty 输出——再加上任意 `destinations` 流以及一个在热路径之外驱动 `ITransport` 接收端的扇出流。脱敏发生在 pino 的序列化阶段（`redact`）和/或作为处理器运行。
+`processors` 管道最先运行（通过 pino 的 `logMethod` 钩子，并由子日志器继承），且可以丢弃记录。扇出阶段是 pino 在 stdout 上的 `multistream`——输出 JSON，或在设置了 `prettyPrint` 时使用 pino-pretty——外加任意 `destinations` 流，以及一个在热路径之外驱动 `ITransport` 接收端的扇出流。脱敏则在 pino 序列化内部（`redact`）和/或作为处理器执行。
 
-## 注入令牌 {#tokens}
+## 令牌 {#tokens}
 
 | 令牌 | 用途 |
-| --- | --- |
+| --------------------------- | ------------------------------------ |
 | `LOGGER_TOKEN` | 默认 `ILogger` |
 | `LOGGER_SERVICE_TOKEN` | `LoggerService` 包装器 |
-| `LOGGER_OPTIONS_TOKEN` | 已解析的配置选项 |
+| `LOGGER_OPTIONS_TOKEN` | 解析后的选项 |
 | `LOGGER_TRANSPORTS_TOKEN` | 已注册的传输器 |
 | `LOGGER_PROCESSORS_TOKEN` | 已注册的处理器 |
 
-## 通过配置或在运行时设置日志级别 {#setting-the-level-from-config--at-runtime}
+## 从配置或运行时设置日志级别 {#setting-the-level-from-config--at-runtime}
 
-当加载 ConfigModule 时，日志记录器会在**构造时仅读取一次**来自 `logger.*` 命名空间的初始设置——包括 `logger.level`、`logger.prettyPrint`、`logger.redact`、`logger.base` 等（`LoggerService.getConfiguration`）：
+加载 ConfigModule 后，日志记录器会在**构造时一次性**从 `logger.*` 命名空间读取其初始设置——包括 `logger.level`、`logger.prettyPrint`、`logger.redact`、`logger.base` 等（`LoggerService.getConfiguration`）：
 
 ```yaml
 logger:
   level: debug
 ```
 
-不存在**实时的 `config:changed` 订阅**——在运行时编辑文件不会重新调整已构造日志记录器的级别。要在运行中的进程上更改级别，请在 `LoggerService`（或任意 `ILogger`）上显式调用 `setLevel()`：
+框架**不会实时订阅 `config:changed` 事件**——在运行时修改配置文件不会更改已构造日志记录器的级别。要在运行中的进程里修改日志级别，请在 `LoggerService`（或任意 `ILogger`）上命令式地调用 `setLevel()`：
 
 ```typescript
 loggerService.setLevel('debug');   // or: logger.setLevel('debug')
@@ -330,17 +334,17 @@ loggerService.setLevel('debug');   // or: logger.setLevel('debug')
 
 ## 反模式 {#anti-patterns}
 
-- **在服务中使用 `console.log`。** 会绕过框架——没有按服务区分的上下文、没有日志级别，也没有 JSON 格式化。请始终使用注入的日志记录器。
-- **在紧密循环中记录日志。** 在 10 万次迭代的循环内部记录 `debug` 日志，即使被过滤掉也会导致输出泛滥。请将日志提取到循环外部，或提高日志级别。
-- **日志中包含未经脱敏的个人身份信息（PII）。** 对于任何会发送到主机之外的数据，请设置 `redact` 选项（pino 原生支持，路径脱敏最简单）——或者在需要条件逻辑时使用 `RedactionProcessor` / 自定义处理器。
-- **在初始化之后才添加第一个 `ITransport`。** 扇出（fan-out）流仅在 `forRoot` 阶段且当时已注册了至少 1 个传输器时才会创建；在最初没有任何传输器的日志记录器上，之后再调用 `addTransport()` 不会触发 `write()` 投递。请预先注册传输器。
-- **在 `processor.process()` 中执行繁重工作。** 它会在每一行日志上运行（在级别过滤之后）。请保持其轻量级；将开销较大的发送操作卸载到热路径之外运行的 `ITransport`。
-- **同步的 `destinations` 流阻塞事件循环。** 每个用户流都会被异步包装，但在 `_write` 中执行阻塞系统调用的流仍然会导致停顿；请确保额外的接收端保持异步和非阻塞。
+- **在服务中使用 `console.log`。** 这会绕过框架——没有按服务划分的上下文、没有日志级别、也没有 JSON 格式化。请始终使用注入的日志记录器。
+- **在紧凑循环中记录日志。** 在包含 10 万次迭代的循环中输出 `debug` 日志，即使最终被过滤掉也会造成大量开销并刷屏。请将日志移至循环外部，或提高日志级别。
+- **日志中包含未经脱敏的个人身份信息（PII）。** 对于任何会发送到主机外部的日志，请设置 `redact` 选项（pino 原生支持，最适合按路径脱敏），或使用 `RedactionProcessor` / 自定义处理器处理条件脱敏逻辑。
+- **在初始化之后才添加第一个 `ITransport`。** 扇出流（fan-out stream）仅在调用 `forRoot` 且当时已注册 ≥1 个传输器时才会创建；如果日志记录器启动时没有任何传输器，之后再调用 `addTransport()` 将无法传递 `write()`。请在初始化时预先注册传输器。
+- **在 `processor.process()` 中执行繁重操作。** 它会在每条日志上执行（位于级别过滤之后）。请保持其轻量高效；将耗时较长的日志发送操作转移到在热路径之外运行的 `ITransport` 中。
+- **同步的 `destinations` 流阻塞事件循环。** 虽然每个用户流都经过了异步封装，但在 `_write` 中执行阻塞系统调用的流仍然会导致停顿；请确保额外的输出目标保持异步和非阻塞。
 
 ## 另请参阅 {#see-also}
 
-- [日志 / 概述](../logging/overview.md) — 概念指南
-- [日志 / 传输器](../logging/transports.md) — 异步 stdout、`destinations`、`ITransport` 接收端
-- [日志 / 处理器](../logging/processors.md) — 转换 / 丢弃管道与脱敏
-- [日志 / 子日志记录器](../logging/child-loggers.md) — 绑定上下文
+- [日志记录 / 概览](../logging/overview.md) — 概念指南
+- [日志记录 / 传输器](../logging/transports.md) — 异步标准输出、`destinations`、`ITransport` 输出目标
+- [日志记录 / 处理器](../logging/processors.md) — 转换 / 丢弃管道与脱敏处理
+- [日志记录 / 子日志记录器](../logging/child-loggers.md) — 绑定上下文
 - [链路追踪](../tracing.md) — 与日志行的自动关联

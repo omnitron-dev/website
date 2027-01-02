@@ -6,7 +6,7 @@ title: "Usługi"
 description: "@Service, @Public, deskryptory usług i peery."
 locale: "pl"
 canonicalId: "titan/netron/services"
-canonicalSha256: "786eb59d2b697944"
+canonicalSha256: "835fd8d8734cee5f"
 ---
 
 # Usługi {#services}
@@ -227,7 +227,7 @@ nadrzędnej. Rdzeniowe zadania sieciowe Netron (`CORE_TASK_*`) są rejestrowane
 z jawnymi nazwami sieciowymi (`TaskManager.addTask(fn, wireName)`), dzięki
 czemu minifikacja nigdy nie psuje routingu.
 
-`@Auth(...)` jest w `v0.4.46` **wyłącznie dekoratorem na poziomie metody** —
+`@Auth(...)` jest w `v0.4.47` **wyłącznie dekoratorem na poziomie metody** —
 nie kompiluje się na deklaracji klasy, a autoryzator metod Netron nigdy nie
 odczytuje metadanych `@Auth` z poziomu klasy (ani `AuthConfig.inherit` /
 `override`). Deklaruj `@Auth(...)` (lub `@Public({ auth: ... })`) na każdej

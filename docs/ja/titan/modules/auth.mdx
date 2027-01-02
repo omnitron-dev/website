@@ -5,7 +5,7 @@ title: "titan-auth 認証モジュール"
 description: "JWT 検証を設定し、認証済みアイデンティティを Titan のサービス呼び出しに接続します。"
 locale: "ja"
 canonicalId: "titan/modules/auth"
-canonicalSha256: "3a26e1d94b9bfedf"
+canonicalSha256: "8f8cd582d0eec675"
 ---
 
 # titan-auth {#titan-auth}
@@ -70,7 +70,7 @@ export function verifyPairedGrant(
 | `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | `RecoveryDomain` の値（`'grant'`、`'receipt'`、`'begin'`、`'claim'`、`'cancel'`、`'pair'` など）に対するドメイン分離された Ed25519 署名および検証を行います |
 | `parseRecoveryReceipt(value, intent)` | 永続的な `'applied' \| 'fenced'` の `RecoveryReceipt` を、元の `RecoveryIntent` に対して検証します |
 
-認証情報の更新、セッションの失効、および最終レシートの記録は、すべてのアプリケーションレプリカで共有される単一のデータベーストランザクション内にまとめてください。応答が失われた場合は、元の操作を使用してレシートを参照します。Netron は監査証跡からリカバリペイロードを除外します。ブラウザ向けハンドラーでは、`@omnitron-dev/titan/netron/auth` の `readRequestOrigin` を使用して実際のリクエストオリジンを確認できます。[オーナーワークフロー](../../omnitron/auth-rbac.md#installation-owner-recovery) · [プロトコルおよび受け入れ基準](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+認証情報の更新、セッションの失効、および最終レシートの記録は、すべてのアプリケーションレプリカで共有される単一のデータベーストランザクション内にまとめてください。応答が失われた場合は、元の操作を使用してレシートを参照します。Netron は監査証跡からリカバリペイロードを除外します。ブラウザ向けハンドラーでは、`@omnitron-dev/titan/netron/auth` の `readRequestOrigin` を使用して実際のリクエストオリジンを確認できます。[オーナーワークフロー](../../omnitron/auth-rbac.md#installation-owner-recovery) · [プロトコルおよび受け入れ基準](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## サーバー間の HTTP 読み取り {#server-to-server-http-reads}
 

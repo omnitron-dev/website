@@ -199,17 +199,17 @@ importers:
   .:
     dependencies:
       '@omnitron-dev/lumen':
-        specifier: 0.4.46
-        version: 0.4.46(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(apexcharts@8.10.2)(highlight.js@11.11.2)(react-apexcharts@2.2.1(apexcharts@8.10.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
+        specifier: 0.4.47
+        version: 0.4.47(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(apexcharts@8.10.2)(highlight.js@11.11.2)(react-apexcharts@2.2.1(apexcharts@8.10.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
       '@omnitron-dev/lumen-ast':
-        specifier: 0.4.46
-        version: 0.4.46
+        specifier: 0.4.47
+        version: 0.4.47
       '@omnitron-dev/lumen-ui':
-        specifier: 0.4.46
-        version: 0.4.46(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(apexcharts@8.10.2)(highlight.js@11.11.2)(react-apexcharts@2.2.1(apexcharts@8.10.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
+        specifier: 0.4.47
+        version: 0.4.47(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(apexcharts@8.10.2)(highlight.js@11.11.2)(react-apexcharts@2.2.1(apexcharts@8.10.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
       '@omnitron-dev/prism':
-        specifier: 0.4.46
-        version: 0.4.46(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(apexcharts@8.10.2)(highlight.js@11.11.2)(react-apexcharts@2.2.1(apexcharts@8.10.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
+        specifier: 0.4.47
+        version: 0.4.47(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(apexcharts@8.10.2)(highlight.js@11.11.2)(react-apexcharts@2.2.1(apexcharts@8.10.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
       apexcharts:
         specifier: 8.10.2
         version: 8.10.2
@@ -871,32 +871,32 @@ packages:
     resolution: {integrity: sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g==}
     engines: {node: '>= 20.19.0'}
 
-  '@omnitron-dev/access@0.4.46':
-    resolution: {integrity: sha512-Zekji7XjVEHk/evQFmUmq1jVtdPVeOAU6n3dQaF3JMqPwUHYBzNom246K17umwxsJMD33luUOGtr6x6HNc1HgA==}
+  '@omnitron-dev/access@0.4.47':
+    resolution: {integrity: sha512-LEzWW2uUjC3j5Uf8RZBRGuItgxE6n6S1JVbLdrJ4h2SMPcF2B0oXzOaEF1uPxRSWMdzQjURQIuNZwcA2eACNKQ==}
     engines: {node: '>=18'}
 
-  '@omnitron-dev/common@0.4.46':
-    resolution: {integrity: sha512-gFsliMSEEjh0W0LPpCZPUQewK1TwGg32bpEXbnNz/hyejcfQAw6DoSWvrbjbcaFVoXedT2qsL/APZQYl6Nvddg==}
+  '@omnitron-dev/common@0.4.47':
+    resolution: {integrity: sha512-bErQQPZEOIQGrAqRN47GZX7SsFhPw/Z72ZIHtXgVgtcZ3sW3FvYI/0ddrqm5rQPmgD/5Tt2bRzM0XtuH0UP/rw==}
 
-  '@omnitron-dev/cuid@0.4.46':
-    resolution: {integrity: sha512-XEqexARBWSIwoVmjCj763IuTI94XPDjs1QZPqu3fgE4nXJJRr/1fgM2HAFu/6R3r0hRR/AtIMZAycou4H5tAnQ==}
+  '@omnitron-dev/cuid@0.4.47':
+    resolution: {integrity: sha512-hwwlJDIdKjm6bPLnzLw1O0LNqRlReGAuJeRfLYIWqLzdmYfePocIV4ghDO+Z4nRRoBmxtFe7UEaizCSKAoFtag==}
 
-  '@omnitron-dev/eventemitter@0.4.46':
-    resolution: {integrity: sha512-3n9VvSO9kh+FjPTezoiNsY1nDObw+PkacIdetoHU5OtLmrkbLlgsTHiI+VUSwHXEJ/z5igGRJ69cKpb3L+xXSA==}
+  '@omnitron-dev/eventemitter@0.4.47':
+    resolution: {integrity: sha512-NME0VB+TiblateqK8wZsIgpZUEMRvvD2ETsEw8Yu80oJRNsHHUaSzUgYk0kv79j3T9gCilXQpDmFFMm7VRHgKw==}
 
-  '@omnitron-dev/lumen-ast@0.4.46':
-    resolution: {integrity: sha512-9+8DCR0OejtfaiRLgeEji6wZChci4fft1b2RDS3yJQrpqKfi/kmgspUaYgi1vH5qmvZG2q8lMx2HqZRqf5uSCw==}
+  '@omnitron-dev/lumen-ast@0.4.47':
+    resolution: {integrity: sha512-krYQjvg6t/roTwIxbyQKBlF6Tj9SciaEtSO4yIiYwcaTxhYQDbU/c4kGLmoh+invaBK8jDEZQ0X12xdVrPghVA==}
     engines: {node: '>=22.12.0'}
 
-  '@omnitron-dev/lumen-ui@0.4.46':
-    resolution: {integrity: sha512-x//73qqSssvVv3UgiA5tU3X9AijcpZBVU1cHa/H2Km6j7cGZlh94kpuqf5dcS3r0j5n4Id7Aq2K8MbpKbNo8+A==}
+  '@omnitron-dev/lumen-ui@0.4.47':
+    resolution: {integrity: sha512-hHcRpkCjtx9rDk3RuFK0ilHzc62PV1gRMa8zd4YvSoBd8oM7/a52STI1zEYh7Brc9R5bAOKgbOB8w8wi5ZMPxQ==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
 
-  '@omnitron-dev/lumen@0.4.46':
-    resolution: {integrity: sha512-av+LhP5o6MFayPac0V2460KuH+bUVHtCNiGcfufm9V1/s9zrH3Kd1WOQ1BflGTbNIJpPNU8Dv/d7QaVYcHqjsg==}
+  '@omnitron-dev/lumen@0.4.47':
+    resolution: {integrity: sha512-eiYPQqU0vx/cLIdnetgNfQn1A9GGgUaFqiVPobwkRPI2D8+cm6IPWom32fBnCiSh1NJvxdkhyeL0tXwU7tRUDA==}
     engines: {node: '>=22.12.0'}
     hasBin: true
     peerDependencies:
@@ -905,30 +905,30 @@ packages:
     bundledDependencies:
       - vite
 
-  '@omnitron-dev/msgpack@0.4.46':
-    resolution: {integrity: sha512-QflUtkFCpLEySRln7p4GnLUcvWEpXVXJ1jQOnU3JdcbXHLyxCaa/pAW+GqUYvWrbSei+et/3OBMgFwPmkw1ePw==}
+  '@omnitron-dev/msgpack@0.4.47':
+    resolution: {integrity: sha512-OqH1DAxhGZrtCC7xNYIcQ3hhAYQ4DgzBJtJtf6P3VkrGn8YxalWRfgn29HBUAvVTrDVY65dubTM1maFkcRJ3Qw==}
 
-  '@omnitron-dev/netron-browser@0.4.46':
-    resolution: {integrity: sha512-oGrdymOXQ8cMkZcWRfbX5szeyBnWQY2u992JiOOwZ2UwpXDPtHwWyi94kC4ez94+Gvy7E20lDl9dZMcxebl7Xw==}
+  '@omnitron-dev/netron-browser@0.4.47':
+    resolution: {integrity: sha512-G5O45KzRBdgJ9xcHD5GP7B+m9Y01XDLzvTsL+iAKWIohwjYT28J7JV4iASybFNFcCLJcH1jZ7b41Z4v2cOTxJQ==}
     engines: {node: '>=22.0.0'}
 
-  '@omnitron-dev/netron-http-core@0.4.46':
-    resolution: {integrity: sha512-AXxGEjSKxWzNl8ftwZwLWbYqzT/1fqk3pW045BewcyStrzw+oIVuX7JnCSiky7Wu9bIihk2I3FLs6FU4L2j+Gw==}
+  '@omnitron-dev/netron-http-core@0.4.47':
+    resolution: {integrity: sha512-XQKynmFyuKxAeYXuuiZ9TVBC+qCbsIMFpT+tRYQOneNlw48O3kV8poxymwUyPrWR65XwnyffS9j+0CXv0E/csA==}
     engines: {node: '>=22.0.0'}
 
-  '@omnitron-dev/netron-protocol@0.4.46':
-    resolution: {integrity: sha512-UhFx8Zmgd6IJVP8GC+2IXJ/7iFLDktj2NQ9ahHNNpZf08cdI6awzfo/VbUVheWZBEJEyh8WXTqhGfZmY9Ly0Bg==}
+  '@omnitron-dev/netron-protocol@0.4.47':
+    resolution: {integrity: sha512-lHIRJWNl6iTldAhEDq1KUuTyjS4n4Dc7kEKFGmfJP1YTNWfWaURvyshx/h27cMnUGD68b9mV7MAsP25ukbsEtQ==}
     engines: {node: '>=22.0.0'}
 
-  '@omnitron-dev/netron-react@0.4.46':
-    resolution: {integrity: sha512-QFc9bzgsTZXntIUsX7NvXyuw3uyrps+B+wMUhaPW+ZsMR5v5tdk8N/jBQYKvgE/5Zz3sueQcUS0cuT7SZq/ZDw==}
+  '@omnitron-dev/netron-react@0.4.47':
+    resolution: {integrity: sha512-CM0+H0RWmiRQpgC1Jc/7bKvQMhGuSbUpZhkiAaLLt6gn6nY0u3LSrb7wABaKgUDtoKNXyPcor0Di1GODuzo/nA==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       react: '>=18.0.0 || >=19.0.0'
       react-dom: '>=18.0.0 || >=19.0.0'
 
-  '@omnitron-dev/prism@0.4.46':
-    resolution: {integrity: sha512-QJyDAM000HitXihAF+NSPiOnZW/3uGktHRZFUcU2qjYBlJdb8Mi1kcJ8Cja6DTmXkopNFSEGAqOHX6eb92aRWQ==}
+  '@omnitron-dev/prism@0.4.47':
+    resolution: {integrity: sha512-lcwe35YgYAIweXgs8vnPNxbMnGYH9D90RzKauXr+53VZJUvoJdgWTM+sFYxcptP7BBQ4PNwjjAbVOVjsuahgug==}
     hasBin: true
     peerDependencies:
       apexcharts: '>=5.0.0'
@@ -3578,25 +3578,25 @@ snapshots:
 
   '@noble/hashes@2.5.1': {}
 
-  '@omnitron-dev/access@0.4.46': {}
+  '@omnitron-dev/access@0.4.47': {}
 
-  '@omnitron-dev/common@0.4.46': {}
+  '@omnitron-dev/common@0.4.47': {}
 
-  '@omnitron-dev/cuid@0.4.46':
+  '@omnitron-dev/cuid@0.4.47':
     dependencies:
       '@noble/hashes': 2.5.1
 
-  '@omnitron-dev/eventemitter@0.4.46':
+  '@omnitron-dev/eventemitter@0.4.47':
     dependencies:
-      '@omnitron-dev/common': 0.4.46
+      '@omnitron-dev/common': 0.4.47
 
-  '@omnitron-dev/lumen-ast@0.4.46':
+  '@omnitron-dev/lumen-ast@0.4.47':
     dependencies:
       '@jitl/quickjs-singlefile-browser-release-sync': 0.32.0
       '@modelcontextprotocol/server': 2.6.0
       '@myriaddreamin/typst-ts-web-compiler': 0.7.0
-      '@omnitron-dev/access': 0.4.46
-      '@omnitron-dev/common': 0.4.46
+      '@omnitron-dev/access': 0.4.47
+      '@omnitron-dev/common': 0.4.47
       '@types/hast': 3.0.5
       fontkit: 3.1.1
       hast-util-raw: 9.2.2
@@ -3621,14 +3621,14 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@omnitron-dev/lumen-ui@0.4.46(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(apexcharts@8.10.2)(highlight.js@11.11.2)(react-apexcharts@2.2.1(apexcharts@8.10.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))':
+  '@omnitron-dev/lumen-ui@0.4.47(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(apexcharts@8.10.2)(highlight.js@11.11.2)(react-apexcharts@2.2.1(apexcharts@8.10.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))':
     dependencies:
       '@emotion/cache': 11.14.0
       '@emotion/react': 11.14.0(@types/react@19.3.4)(react@19.3.1)
       '@emotion/styled': 11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1)
       '@mui/material': 9.6.0(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@omnitron-dev/lumen-ast': 0.4.46
-      '@omnitron-dev/prism': 0.4.46(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(apexcharts@8.10.2)(highlight.js@11.11.2)(react-apexcharts@2.2.1(apexcharts@8.10.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
+      '@omnitron-dev/lumen-ast': 0.4.47
+      '@omnitron-dev/prism': 0.4.47(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(apexcharts@8.10.2)(highlight.js@11.11.2)(react-apexcharts@2.2.1(apexcharts@8.10.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
       clsx: 2.1.1
       katex: 0.19.6
       react: 19.3.1
@@ -3682,16 +3682,16 @@ snapshots:
       - vest
       - yup
 
-  '@omnitron-dev/lumen@0.4.46(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(apexcharts@8.10.2)(highlight.js@11.11.2)(react-apexcharts@2.2.1(apexcharts@8.10.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))':
+  '@omnitron-dev/lumen@0.4.47(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(apexcharts@8.10.2)(highlight.js@11.11.2)(react-apexcharts@2.2.1(apexcharts@8.10.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))':
     dependencies:
       '@emotion/cache': 11.14.0
       '@emotion/react': 11.14.0(@types/react@19.3.4)(react@19.3.1)
       '@emotion/server': 11.11.0
       '@modelcontextprotocol/server': 2.6.0
-      '@omnitron-dev/common': 0.4.46
-      '@omnitron-dev/lumen-ast': 0.4.46
-      '@omnitron-dev/lumen-ui': 0.4.46(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(apexcharts@8.10.2)(highlight.js@11.11.2)(react-apexcharts@2.2.1(apexcharts@8.10.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
-      '@omnitron-dev/prism': 0.4.46(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(apexcharts@8.10.2)(highlight.js@11.11.2)(react-apexcharts@2.2.1(apexcharts@8.10.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
+      '@omnitron-dev/common': 0.4.47
+      '@omnitron-dev/lumen-ast': 0.4.47
+      '@omnitron-dev/lumen-ui': 0.4.47(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(apexcharts@8.10.2)(highlight.js@11.11.2)(react-apexcharts@2.2.1(apexcharts@8.10.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
+      '@omnitron-dev/prism': 0.4.47(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(apexcharts@8.10.2)(highlight.js@11.11.2)(react-apexcharts@2.2.1(apexcharts@8.10.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
       commander: 15.1.0
       hast-util-to-jsx-runtime: 2.3.7
       import-meta-resolve: 4.2.0
@@ -3755,36 +3755,36 @@ snapshots:
       - vest
       - yup
 
-  '@omnitron-dev/msgpack@0.4.46':
+  '@omnitron-dev/msgpack@0.4.47':
     dependencies:
-      '@omnitron-dev/common': 0.4.46
+      '@omnitron-dev/common': 0.4.47
       buffer: 6.0.3
       long: 5.3.2
 
-  '@omnitron-dev/netron-browser@0.4.46':
+  '@omnitron-dev/netron-browser@0.4.47':
     dependencies:
-      '@omnitron-dev/cuid': 0.4.46
-      '@omnitron-dev/eventemitter': 0.4.46
-      '@omnitron-dev/msgpack': 0.4.46
-      '@omnitron-dev/netron-http-core': 0.4.46
-      '@omnitron-dev/netron-protocol': 0.4.46
+      '@omnitron-dev/cuid': 0.4.47
+      '@omnitron-dev/eventemitter': 0.4.47
+      '@omnitron-dev/msgpack': 0.4.47
+      '@omnitron-dev/netron-http-core': 0.4.47
+      '@omnitron-dev/netron-protocol': 0.4.47
       buffer: 6.0.3
 
-  '@omnitron-dev/netron-http-core@0.4.46':
+  '@omnitron-dev/netron-http-core@0.4.47':
     dependencies:
-      '@omnitron-dev/eventemitter': 0.4.46
-      '@omnitron-dev/netron-protocol': 0.4.46
+      '@omnitron-dev/eventemitter': 0.4.47
+      '@omnitron-dev/netron-protocol': 0.4.47
 
-  '@omnitron-dev/netron-protocol@0.4.46': {}
+  '@omnitron-dev/netron-protocol@0.4.47': {}
 
-  '@omnitron-dev/netron-react@0.4.46(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@omnitron-dev/netron-react@0.4.47(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@omnitron-dev/netron-browser': 0.4.46
-      '@omnitron-dev/netron-protocol': 0.4.46
+      '@omnitron-dev/netron-browser': 0.4.47
+      '@omnitron-dev/netron-protocol': 0.4.47
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@omnitron-dev/prism@0.4.46(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(apexcharts@8.10.2)(highlight.js@11.11.2)(react-apexcharts@2.2.1(apexcharts@8.10.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))':
+  '@omnitron-dev/prism@0.4.47(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(apexcharts@8.10.2)(highlight.js@11.11.2)(react-apexcharts@2.2.1(apexcharts@8.10.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))':
     dependencies:
       '@emotion/cache': 11.14.0
       '@emotion/react': 11.14.0(@types/react@19.3.4)(react@19.3.1)
@@ -3796,9 +3796,9 @@ snapshots:
       '@mui/utils': 9.6.0(@types/react@19.3.4)(react@19.3.1)
       '@mui/x-data-grid': 9.20.0(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1))(@mui/material@9.6.0(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mui/system@9.6.0(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@mui/x-date-pickers': 9.20.0(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1))(@mui/material@9.6.0(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mui/system@9.6.0(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(dayjs@1.11.23)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@omnitron-dev/common': 0.4.46
-      '@omnitron-dev/netron-browser': 0.4.46
-      '@omnitron-dev/netron-react': 0.4.46(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@omnitron-dev/common': 0.4.47
+      '@omnitron-dev/netron-browser': 0.4.47
+      '@omnitron-dev/netron-react': 0.4.47(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-virtual': 3.15.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tiptap/core': 3.35.3(@tiptap/pm@3.35.3)
       '@tiptap/extension-code-block-lowlight': 3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3)(highlight.js@11.11.2)(lowlight@3.3.0)

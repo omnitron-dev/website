@@ -5,7 +5,7 @@ title: "titan-scheduler – Job-Planung"
 description: "Planen Sie Cron-, Intervall- und einmalige Jobs und prüfen Sie, wie sie ausgeführt und gestoppt werden."
 locale: "de"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "83fa9ae5ccb85a6c"
+canonicalSha256: "9d5d0e8ca48d5213"
 ---
 
 # titan-scheduler {#titan-scheduler}
@@ -120,7 +120,7 @@ siehe [Verteilte Koordination](#distributed-coordination) weiter unten.
 | `queueTimeout`      | `number` (ms)                                                                 | —             |
 | `observerTimeout`   | `number` (ms) – gemeinsames Timeout pro Phase für Job-Listener sowie `onSuccess`/`onError` (`1..2_147_483_647`, wirft andernfalls `BadRequest`) | `5_000` |
 | `maxPendingObservers` | `number` – max. unaufgelöste asynchrone Observer-Callbacks pro Executor (positive sichere Ganzzahl, wirft andernfalls `BadRequest`; abrufbar über `SchedulerExecutor.getPendingObserverCount()`) | `100` |
-| `debug`             | `boolean` (`NOT IMPLEMENTED` – wird in `v0.4.46` von nichts gelesen)         | `false`       |
+| `debug`             | `boolean` (`NOT IMPLEMENTED` – wird in `v0.4.47` von nichts gelesen)         | `false`       |
 | `shutdownTimeout`   | `number` (ms) – Kulanzfenster                                                 | `30_000`      |
 | `healthCheck`       | `{ enabled, path? }`                                                          | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` – globale Listener                                           | —             |

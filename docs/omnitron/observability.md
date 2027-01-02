@@ -140,7 +140,7 @@ omnitron logs sample/production/mail --node worker-1 -n 100
 
 ### Interpreting diagnostics {#interpreting-diagnostics}
 
-Console **Logs** and `omnitron logs --status` use the same reading of `OmnitronLogs.getIngestionStats()`. Local launch stdout/stderr files can also be read through `OmnitronLogs.readLocalLaunchLogs(...)`. The status describes the connected backend; selecting a remote node in the log table does not turn a local ingestion counter into remote evidence. Inspect node replication diagnostics for the remote delivery path.
+Console **Logs** and `omnitron logs --status` use the same reading of `OmnitronLogs.getIngestionStats()`. For remote launch verification, the `service_role`-only `OmnitronLogs.readLocalLaunchLogs(...)` RPC pages recipient-local `logs` database rows (`nodeId IS NULL`) scoped to confirmed application handles and a launch time window (it does not read raw local stdout/stderr files). The status describes the connected backend; selecting a remote node in the log table does not turn a local ingestion counter into remote evidence. Inspect node replication diagnostics for the remote delivery path.
 
 `lastCommitAt` is a successful database commit, not the newest event timestamp. `journal.pending` includes records awaiting delivery, and `journal.assembling` identifies messages still being joined. `ownerPending` is the observed owner backlog. `lastError`, `ownerError` and journal errors explain failure; a zero in an unavailable or older backend is never substituted for evidence. Counters describe this collector's lifetime, not proof that historical data was never lost.
 
@@ -323,13 +323,13 @@ existing Prometheus can scrape the daemon directly:
 - `GET /healthz` (and `/health`) → `ok` for liveness probes.
 - Anything else → 404; non-GET → 405.
 
-Port defaults to `httpPort + 3` (≈ `9803`); it binds to
-**`127.0.0.1` by default** so the aggregate counters aren't
-exposed network-wide. To scrape remotely, bind `0.0.0.0` **and**
-set a bearer token (`authToken`) — `/metrics` then requires
-`Authorization: Bearer <token>` (constant-time compared);
-`/healthz` stays public. Binding non-loopback without a token
-logs a loud warning.
+The Omnitron daemon binds `MetricsServer` to **`127.0.0.1`** on `httpPort + 3`
+(≈ `9803`) without exposing `host` or `authToken` fields in daemon `config.json`
+— to scrape a daemon remotely, reverse-proxy or SSH-tunnel to
+`127.0.0.1:<httpPort + 3>`. When instantiating `MetricsServer` programmatically
+(`MetricsServerOptions`), you can set `host` (e.g. `0.0.0.0`) together with a
+bearer token (`authToken`, constant-time compared on `/metrics`, while
+`/healthz` stays public; non-loopback without a token logs a loud warning).
 
 So the "no separate Prometheus to deploy" baseline still holds —
 but if you *do* run Prometheus, this is the endpoint to point it

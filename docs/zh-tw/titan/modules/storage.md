@@ -1,16 +1,16 @@
 ---
 id: "zh-tw/titan/modules/storage"
 slug: "/zh-tw/docs/titan/modules/storage"
-title: "titan-storage 物件儲存"
-description: "以單一串流配接器介面封裝本機與 S3 物件儲存。"
+title: "titan-storage 儲存模組"
+description: "透過單一串流配接器合約整合本機與 S3 物件儲存。"
 locale: "zh-tw"
 canonicalId: "titan/modules/storage"
-canonicalSha256: "e1a9899d2412659e"
+canonicalSha256: "ea6e54161bc7641f"
 ---
 
-# titan-storage 物件儲存 {#titan-storage}
+# titan-storage 儲存模組 {#titan-storage}
 
-`@omnitron-dev/titan-storage` 提供 `StorageAdapter`、`LocalAdapter`、`S3Adapter`、`S3Destination`、`S3PutOutcomeUnknownError`、`S3PutAcknowledgementError`、`StorageModule` 以及 `STORAGE_ADAPTER` 注入權杖。它負責管理物件位元組與配接器的生命週期。帳號記錄、授權、租戶、配額、分享連結與應用程式中繼資料仍由應用程式程式碼自行管理。
+`@omnitron-dev/titan-storage` 提供 `StorageAdapter`、`LocalAdapter`、`S3Adapter`、`S3Destination`、`S3PutOutcomeUnknownError`、`S3PutAcknowledgementError`、`S3DeleteVersionOutcomeUnknownError`、`StorageModule` 以及 `STORAGE_ADAPTER` 注入權杖（injection token）。此套件負責管理物件位元組與配接器生命週期；至於帳號記錄、授權、租戶、配額、分享連結與應用程式中繼資料，則仍由應用程式程式碼負責。
 
 ```ts
 import { Module, Inject, Injectable } from '@omnitron-dev/titan';
@@ -37,30 +37,30 @@ class ReportsStore {
 export class ReportsModule {}
 ```
 
-此模組提供 `StorageModule.forRoot({ backend: 's3' | 'local' })`（不提供 `forRootAsync` 或 `isGlobal` 選項），並使用 Titan 的設定與日誌相依性註冊一個選定的配接器。此套件目前包含 S3 SDK 相依套件；選擇本機後端可避免初始化 S3 用戶端，但不會將這些套件從安裝中移除。兩個配接器皆實作相同的伺服器端串流介面；這並非瀏覽器端上傳用戶端。
+此模組提供 `StorageModule.forRoot({ backend: 's3' | 'local' })`（不支援 `forRootAsync` 或 `isGlobal` 選項），並使用 Titan 的組態與記錄器相依套件註冊所選的配接器。該套件目前包含 S3 SDK 相依套件；選擇本機後端可避免初始化 S3 用戶端，但不會從安裝項目中移除這些套件。兩種配接器均實作相同的伺服器端串流介面；這並非瀏覽器上傳用戶端。
 
-## 設定與生命週期 {#configuration-and-lifecycle}
+## 組態與生命週期 {#configuration-and-lifecycle}
 
-| 後端 | 設定 |
+| 後端 | 組態 |
 | --- | --- |
 | 本機 | `storage.local.basePath`；預設為 `./data/storage` |
-| S3 | `storage.s3`：`bucket`、`accessKeyId`、`secretAccessKey`；選用 `endpoint`、`region`（`'us-east-1'`）、`forcePathStyle`（`true`）、`maxSockets`（`200`）、`connectionTimeout`（`5000`）、`socketTimeout`（`30000`） |
+| S3 | `storage.s3`：`bucket`、`accessKeyId`、`secretAccessKey`；選填欄位包含 `endpoint`、`region`（`'us-east-1'`）、`forcePathStyle`（`true`）、`maxSockets`（`200`）、`connectionTimeout`（`5000`）、`socketTimeout`（`30000`） |
 
-若未設定 `storage.s3`，S3 會從環境變數讀取 `S3_ENDPOINT`、`S3_ACCESS_KEY`、`S3_SECRET_KEY` 與 `S3_BUCKET` — 這四個變數必須全部設定，否則初始化會擲出錯誤。請透過執行時期設定提供憑證。本機初始化會相對於應用程式的工作目錄解析設定的路徑，且不會建立任何檔案。第一次儲存操作會建立並驗證根目錄；並行操作會共用這項工作。因此，當由其他提供者服務應用程式時，未使用的本機配接器不會異動檔案系統。初始化失敗會傳遞給所有等待中的呼叫端，並在儲存問題修復後可重新嘗試。
+若未設定 `storage.s3`，S3 會從環境變數讀取 `S3_ENDPOINT`、`S3_ACCESS_KEY`、`S3_SECRET_KEY` 與 `S3_BUCKET`——這四個變數必須全部設定，否則初始化會擲出例外。請透過執行時期組態提供憑證。本機初始化會依據應用程式的工作目錄解析所設定的路徑，而不會立即建立檔案。第一次執行儲存操作時才會建立並驗證根目錄；並行操作會共用這項初始化工作。因此，當應用程式由其他提供者服務時，未使用的本機配接器不會更動檔案系統。若初始化失敗，錯誤會傳遞至每一個等待中的呼叫端，並在儲存問題修復後重新嘗試。
 
-S3 初始化會建立兩個共用同一個 HTTP Socket 連線池的 SDK 用戶端 — 標準重試用戶端，以及專供 `singleAttempt: true` 寫入使用的單次嘗試用戶端 — 且不會記錄任何儲存貯體或端點值。`toJSON()` 會回傳 `{ backend: 's3' }`，因此序列化配接器不會洩漏設定、憑證或用戶端。`onDestroy()` 會銷毀兩個用戶端並清除作用中的目的地。當配接器註冊為模組提供者時，生命週期歸 Titan 所有；直接建構配接器的呼叫端必須自行呼叫其生命週期方法。
+S3 初始化會建立兩個共用同一組 HTTP Socket 集區的 SDK 用戶端——標準的重試用戶端，以及專供 `singleAttempt: true` 寫入使用的單次嘗試用戶端——且不會在記錄中寫入任何儲存貯體（bucket）或端點值。`toJSON()` 會回傳 `{ backend: 's3' }`，因此序列化配接器不會洩漏組態、憑證或用戶端實例。`onDestroy()` 會銷毀這兩個用戶端並清除作用中的目的地。當配接器註冊為模組提供者時，生命週期管理權屬於 Titan；若由呼叫端直接建構配接器，則必須自行呼叫其生命週期方法。
 
 ### 固定 S3 目的地 {#pinning-an-s3-destination}
 
-當儲存操作必須以單一經審核的儲存貯體與端點為目標 — 而絕非環境預設的 AWS 端點或遭修改的執行時期設定 — 請固定一個從獨立信任計畫載入的 `S3Destination`（`endpoint`、`bucket`、`region`、`forcePathStyle`）：
+當儲存操作必須鎖定單一經過審查的儲存貯體與端點——絕不允許連向環境預設的 AWS 端點或遭到修改的執行時期組態——請固定（pin）從獨立且受信任的計畫載入的 `S3Destination`（包含 `endpoint`、`bucket`、`region`、`forcePathStyle`）：
 
-- `S3Adapter.createVerified(config, logger, expected)` 會初始化一個全新的配接器並在不發出網路呼叫的情況下驗證其作用中路由，若驗證失敗則銷毀該配接器（呼叫端仍負責呼叫 `onDestroy()`）。
-- 在透過 DI 注入的配接器上，先縮小檢查 `storage instanceof S3Adapter`，再於初始化後呼叫 `storage.assertDestination(expected)`。
-- `endpoint` 必須是明確、不含憑證的 HTTP 或 HTTPS 來源（不得包含使用者資訊（userinfo）、路徑前綴、查詢字串或片段識別符）；`bucket`、`region`（預設 `'us-east-1'`）與 `forcePathStyle`（預設 `true`）必須完全相符。
-- 一旦固定，中介軟體會在每一次 SDK 派送前驗證目前設定與解析後的 HTTP 請求（`protocol`、`hostname`、`port` 與儲存貯體路徑前綴）— **包含重試**、`getSignedUrl()` 以及 `getStorageInfo()`（甚至在回傳快取使用量之前）。
-- 任何目的地不符、無效路由或設定漂移都會擲出經過淨化的錯誤 `S3 destination is unavailable or has changed`，且不會洩漏憑證、URL 或儲存貯體名稱。已固定的配接器會拒絕重新初始化（即使在 `onDestroy()` 之後呼叫 `onInit()` 仍會擲出錯誤）；變更設定或輪替憑證後，請建構新的 `S3Adapter`。
+- `S3Adapter.createVerified(config, logger, expected)` 會初始化一個全新的配接器，並在無需發出網路呼叫的情況下驗證其作用中路由；若驗證失敗則會銷毀該配接器（呼叫端仍負責呼叫 `onDestroy()`）。
+- 針對透過 DI 注入的配接器，請在初始化後將型別縮小為 `storage instanceof S3Adapter`，並呼叫 `storage.assertDestination(expected)`。
+- `endpoint` 必須是明確且不含憑證的 HTTP 或 HTTPS 來源（不得包含使用者資訊、路徑前綴、查詢字串或片段識別碼）；`bucket`、`region`（預設 `'us-east-1'`）與 `forcePathStyle`（預設 `true`）必須完全相符。
+- 一旦固定後，中介軟體會在每次 SDK 派送前——**包含重試**、`getSignedUrl()` 以及 `getStorageInfo()`（甚至在回傳快取的使用量之前）——驗證目前組態與解析後的 HTTP 請求（`protocol`、`hostname`、`port` 與儲存貯體路徑前綴）。針對單次嘗試的 `put(..., { singleAttempt: true })`、`head()`、`get()`、`deleteVersionOnce()` 與 `scanPrefix()`，已固定的配接器還會額外強制要求無歧義的物件鍵（不得包含點號區段、反斜線或控制字元），並在傳輸前夕驗證序列化後的確切 HTTP 方法、逸出路徑、`host`、查詢參數以及確認不存在 `x-amz-copy-source`，並在回傳時再次檢查作用中的固定狀態（防止 `putOnce` 重複派送，並在發生目的地偏移時銷毀延遲抵達的 `GET`/`HEAD` 回應）。
+- 任何目的地不符、無效路由或組態偏移都會擲出經過淨化的錯誤 `S3 destination is unavailable or has changed`，不會洩漏任何憑證、URL 或儲存貯體名稱。已固定的配接器會拒絕重新初始化（即使在 `onDestroy()` 之後呼叫 `onInit()` 仍會擲出例外）；變更設定或輪替憑證後，請建構新的 `S3Adapter`。
 
-固定目的地只會依據你預期的計畫驗證解析後的請求路由；它無法辨識 DNS 名稱或代理伺服器背後的實際對象、取消已經派送的請求，或證明呼叫端的授權狀態。
+固定機制會將解析後的請求路由與您預期的計畫進行比對驗證；它無法辨識 DNS 名稱或代理伺服器後方的實際對象、無法取消已派送的請求，也無法證明呼叫端的授權狀態。
 
 ```ts
 import {
@@ -91,22 +91,22 @@ export async function withPinnedStorage<T>(
 }
 ```
 
-`LocalAdapter.exists()` 與 `S3Adapter.exists()` **僅**在物件不存在時（本機為 `ENOENT`；S3 為 HTTP 404 `NotFound` 或 `NoSuchKey`）回傳 `false`，同時會讓權限錯誤（403）、不安全路徑、連線失敗與模稜兩可的錯誤繼續向上傳遞。使用量計算遇到無法讀取的目錄時會失敗，而不會回傳看似完整的部分總計。請將永久性資料存放在封存的應用程式與執行擁有者執行時期之外。
+`LocalAdapter.exists()` 與 `S3Adapter.exists()` **僅**在物件不存在時（本機為 `ENOENT`；S3 為 HTTP 404 `NotFound` 或 `NoSuchKey`）才會回傳 `false`，而權限錯誤（403）、不安全路徑、連線失敗以及不明確的錯誤都會向外傳遞。使用量計算在遇到無法讀取的目錄時會直接失敗，而不會回傳看似完整的部分總計。請將持續性資料保存在已封裝的應用程式與執行擁有者（execution-owner）執行時期之外。
 
 ## 操作 {#operations}
 
-複製時請將原始物件鍵傳遞給 S3 配接器。例如 `каталог/a b%20.png` 這類鍵會同時保留其空格與字面上的 `%20`。配接器會負責編碼複製標頭。
+複製時請將原始物件鍵傳遞給 S3 配接器。像是 `каталог/a b%20.png` 這類的鍵會同時保留其中的空格與字面上的 `%20`。配接器會負責對複製標頭進行編碼。
 
-| 介面 | 方法 |
+| 介面範圍 | 方法 |
 | --- | --- |
 | 物件位元組與中繼資料 | `put`、`get`、`head`、`exists` |
-| 清單與複製 | `list`、`copy` |
-| 移除 | `delete`、`deleteMany`（含逐鍵失敗資訊） |
+| 列出與複製 | `list`、`copy` |
+| 移除 | `delete`、含逐鍵失敗資訊的 `deleteMany`、`deleteVersionOnce`（已啟用版本控制的 S3） |
 | 暫時性傳遞 | `getSignedUrl` |
 | 分段上傳 | `createMultipartUpload`、`uploadPart`、`listParts`、`completeMultipartUpload`、`abortMultipartUpload` |
-| 使用量 | `getStorageInfo` |
+| 使用量 | `getStorageInfo`、`scanPrefix`（未快取的有界 S3 清單） |
 
-`put` 接受 Node `Readable` 或 `Buffer` 與 `PutOptions`；`get` 會回傳帶有內容中繼資料的串流，並支援位元組範圍與條件式讀取。`list` 使用續傳權杖，並可依前綴分組。複製與上傳結果會包含 ETag，且可能包含後端版本 ID。切勿從選用的結果欄位推斷版本控制狀態。
+`put` 接受 Node `Readable` 或 `Buffer` 以及 `PutOptions`；`get` 會傳回包含內容中繼資料的串流，並支援位元組範圍與條件式讀取。`list` 使用接續權杖（continuation token）並可對前綴進行分組。複製與上傳結果會帶有 ETag，且可能帶有後端版本 ID。請勿僅憑選用結果欄位來推斷是否啟用版本控制。
 
 | 選項契約 | 欄位 |
 | --- | --- |
@@ -116,19 +116,19 @@ export async function withPinnedStorage<T>(
 | `CopyOptions` | `sourceKey`、`destinationKey`、`metadata`、`metadataDirective`（`'COPY' \| 'REPLACE'`） |
 | `ListOptions` | `prefix`、`delimiter`、`maxKeys`、`continuationToken` |
 
-`S3Adapter` 與 `LocalAdapter` 上的 `get(key, { signal })` 和 `head(key, { signal })` 皆接受 `AbortSignal`：中止時會取消待處理的 SDK 或檔案系統請求、在標頭傳輸期間銷毀未認領的 S3 串流，並停止回傳的串流（包含位元組範圍讀取）。
+`S3Adapter` 與 `LocalAdapter` 上的 `get(key, { signal })` 和 `head(key, { signal })` 均接受 `AbortSignal`：中止時會取消擱置中的 SDK 或檔案系統請求、在標頭傳輸中途銷毀尚未被取用的 S3 串流，並停止傳回的串流（包括位元組範圍讀取）。
 
-`S3Adapter` 會將 `getStorageInfo()` 結果快取 `60_000` 毫秒（`STORAGE_INFO_CACHE_TTL`），在多個呼叫端之間合併並行的冷儲存貯體掃描（僅在完整走訪後填入快取、回傳淺層複本，並在 `onDestroy()` 或重新初始化時中止作用中的掃描），於 `list()`、`listParts()` 與 `getStorageInfo()` 上拒絕遺失、空白、循環或未前進的 S3 分頁權杖，且在 `list()` 項目中回傳 `contentType: ''`（如需已儲存的內容類型請使用 `head()`）。透過 `S3Adapter.getReadMetrics(): S3ReadMetrics` 可檢視 S3 讀取傳輸計數器與 HTTP Agent Socket 佇列（公開 `GET`/`HEAD`/`LIST` 的數值型 `S3ReadCounters` 以及 `pool: { active, idle, queued }`，不包含 `ListParts` 與已取消的等待者，且不含任何鍵、儲存貯體、端點或標頭）。在 `LocalAdapter` 上，`put()` 會計算 MD5 ETag 並忽略 `checksumSHA256`、`contentLength` 與 `singleAttempt`；`get()` 在條件不符時會擲出 `new Error('Not Modified')`；`list()` 會將 `maxKeys` 預設為 `1000`（無效值會擲出 `RangeError`）；`uploadPart()` 會驗證 `partNumber` 是否介於 `1..10000`；而 `getSignedUrl()` 會回傳帶有 `?expires=<ms>` 的預留位置本機 `file` URI。
+`S3Adapter` 會將 `getStorageInfo()` 結果快取 `60_000` 毫秒（`STORAGE_INFO_CACHE_TTL`），跨呼叫端合併並行冷啟動儲存貯體掃描（僅在完整走訪後填入快取、傳回淺層複本，並在 `onDestroy()` 或重新初始化時中止作用中的掃描），在 `list()`、`listParts()` 與 `getStorageInfo()` 上拒絕遺失、空白、循環或未推進的 S3 分頁權杖，並在 `list()` 項目上傳回 `contentType: ''`（請使用 `head()` 取得儲存的內容類型）。透過已初始化 `S3Adapter` 上的執行個體方法 `storage.getReadMetrics(): S3ReadMetrics`，可檢查 S3 讀取傳輸計數器與 HTTP 代理程式通訊端佇列（公開用於 `GET`/`HEAD`/`LIST` 的數值型 `S3ReadCounters` 以及 `pool: { active, idle, queued }`，排除 `ListParts` 與已取消的等待者，且不包含鍵、儲存貯體、端點或標頭；若在 `onInit()` 之前呼叫則會擲出錯誤）。在 `LocalAdapter` 上，`put()` 會計算 MD5 ETag 並忽略 `checksumSHA256`、`contentLength` 與 `singleAttempt`；`get()` 在條件不符時會擲出 `new Error('Not Modified')`；`list()` 預設 `maxKeys` 為 `1000`（無效值會擲出 `RangeError`）；`uploadPart()` 會驗證 `partNumber` 介於 `1..10000`；而 `getSignedUrl()` 會傳回帶有 `?expires=<ms>` 的預留位置本機 `file` URI。
 
 ### 單次嘗試 S3 上傳 {#single-attempt-s3-uploads}
 
-當上傳屬於容量受控或追蹤冪等性的工作，且 S3 SDK 不得自動重試 `PutObject` 時，請在 `PutOptions` 中傳入 `singleAttempt: true`。配接器會透過其隔離的用戶端（`maxAttempts: 1`、`followRegionRedirects: false`）送出該請求，不會影響一般的 PUT、讀取、複製、分段上傳或並行呼叫端。
+當上傳屬於容量受控或冪等性追蹤的工作，且 S3 SDK 絕不可自動重試 `PutObject` 時，請在 `PutOptions` 中傳入 `singleAttempt: true`。配接器會透過其隔離用戶端（`maxAttempts: 1`、`followRegionRedirects: false`）傳送該請求，而不影響一般 PUT、讀取、複製、分段上傳或並行呼叫端。
 
-- **派送前或明確的拒絕**會原樣傳遞：網路派送前的驗證、簽章或固定目的地失敗、HTTP `3xx`（包含 `301`/`307` 且不跟隨重新導向）、除 `408` 以外的明確 `4xx`、HTTP `507` 與 `XMinioStorageFull`。
-- **派送後結果不明的失敗**（連線中斷、`408`、除 `507`/`XMinioStorageFull` 以外的 `5xx`）會擲出 `S3PutOutcomeUnknownError`（`code: 'S3_PUT_OUTCOME_UNKNOWN'`，保留 `cause`；`error.key` 會回傳物件鍵，同時不會將其放入 `error.message` 與 JSON 序列化結果中）。
-- **遺失或空白的 ETag**：在 `singleAttempt: true` 成功時會擲出 `S3PutAcknowledgementError`（`code: 'S3_PUT_ACKNOWLEDGEMENT_MISSING'`，並非 `S3PutOutcomeUnknownError`）。一般 PUT 會維持既有的 `{ etag }` 回傳行為。
+- **分派前或明確拒絕**會原封不動地傳播：網路分派前的驗證、簽章或釘選目的地失敗、HTTP `3xx`（包含 `301`/`307` 且不跟隨重新導向）、除 `408` 之外的明確 `4xx`、HTTP `507` 與 `XMinioStorageFull`。
+- **分派後的不明確失敗**（連線中斷、`408`、`507`/`XMinioStorageFull` 以外的 `5xx`）會擲出 `S3PutOutcomeUnknownError`（保留 `code: 'S3_PUT_OUTCOME_UNKNOWN'` 與 `cause`；`error.key` 會傳回物件鍵，同時將其排除在 `error.message` 與 JSON 序列化之外）。
+- 在 `singleAttempt: true` 成功時若**遺失或空白 ETag**，會擲出 `S3PutAcknowledgementError`（`code: 'S3_PUT_ACKNOWLEDGEMENT_MISSING'`，並非 `S3PutOutcomeUnknownError`）。一般 PUT 則維持其現有的 `{ etag }` 傳回行為。
 
-請在派送前記錄唯一的物件鍵、操作 ID 與預期摘要，並在同一個配接器上以 `head(key)` 與 `get(key)` 協調不確定的結果；請依賴持久性的應用程式證據，而非將上傳錯誤或後續讀取視為應用程式已提交的證明。`singleAttempt` 僅限制 SDK 的重試行為 — 它無法防止呼叫端重放或代理伺服器重試。
+請在分派前記錄唯一的物件鍵、操作 ID 與預期摘要，使用同一配接器上的 `head(key)` 與 `get(key)` 調節不確定的結果，並依賴持久的應用程式憑證，而非將上傳錯誤或後續讀取視為應用程式認可（commit）的證明。`singleAttempt` 僅限制 SDK 重試次數——它不會阻止呼叫端重播或代理伺服器重試。
 
 ```ts
 import {
@@ -162,15 +162,30 @@ export async function uploadOnce(
 }
 ```
 
-### 批次刪除回執 {#bulk-deletion-receipts}
+### 單次嘗試版本刪除（`deleteVersionOnce`） {#single-attempt-version-deletion}
 
-`S3Adapter.deleteMany(keys)` 會預先快照並去除重複的 `keys`（呼叫後修改輸入陣列不會產生任何影響；會保留精確的字面鍵拼寫），並在送出任何批次前驗證每個項目皆為非空字串（`Invalid S3 deletion key`）。鍵會以 `1_000` 個為一批次送出（`S3_DELETE_BATCH`、`Quiet: false`），且每個批次中要求的每個鍵都必須在 `Deleted` 與 `Errors` 之間以相符拼寫**恰好出現一次**：
+在已釘選且啟用版本控制的 S3 儲存貯體上，請呼叫 `storage.deleteVersionOnce(expected, key, versionId)`，透過隔離的單次嘗試用戶端（`maxAttempts: 1`、`followRegionRedirects: false`）刪除一個經審核的不可變物件版本：
+
+- 若 `versionId` 為空、空白、不可列印或過長（`> 1024`）、字面值 `'null'`/`'undefined'`/`'*'`（不分大小寫），或 `key` 具歧義（點號區段、反斜線、控制字元、`> 1024` UTF-8 位元組、無效的 Unicode），則會在**分派前**拒絕（`Invalid S3 version deletion target`）。
+- 在傳輸前立即針對作用中釘選驗證 `expected`、檢查確切的序列化 `DELETE` 方法、主機、逸出路徑與 `versionId` 查詢（拒絕 `x-id=DeleteObject` 以外的額外查詢參數），並在傳回時重新檢查作用中釘選。
+- **僅在** HTTP `204` 且 `VersionId === versionId` 與 `!DeleteMarker` 相符時，才解析為 `{ versionId }`。任何其他分派後狀態、遺失或不符的收據、目的地偏移或傳輸失敗，皆會擲出 `S3DeleteVersionOutcomeUnknownError`（`code: 'S3_DELETE_VERSION_OUTCOME_UNKNOWN'`）。切勿盲目重試或退回至僅依賴鍵的 `delete()`；請在釋放配額前先調節確切的 `(key, versionId)`。
+
+### 有界前綴清單（`scanPrefix`） {#bounded-prefix-inventory}
+
+若要針對即時 S3 狀態進行配額調節，請在已釘選的 `S3Adapter` 上呼叫 `storage.scanPrefix(expected, prefix, { signal, maxPages })`。與 `getStorageInfo()` 不同，`scanPrefix` 絕不會加入 60 秒使用量快取：
+
+- 驗證非空且格式正確的 `prefix`（`<= 1024` UTF-8 位元組）與安全整數 `maxPages >= 1`（`Invalid S3 prefix scan bounds`），並在每一頁上驗證確切的序列化 `ListObjectsV2` `GET` 請求（`list-type=2`、`max-keys=1000`、`prefix`、`continuation-token`，且無 `delimiter` 或額外參數）。
+- 強制執行嚴格的 UTF-8 位元組鍵順序，並在遇到遺失、負數或不安全的大小、`CommonPrefixes`、重複的鍵，或不完整／超出限制的分頁時明確失敗（`Incomplete or inconsistent S3 prefix page`、`Invalid S3 prefix object`、`Unordered S3 prefix objects`、`S3 prefix scan exceeded its page limit`），僅在最終頁驗證完成後才傳回 `{ usedBytes, objectCount }`。
+
+### 批次刪除收據 {#bulk-deletion-receipts}
+
+`S3Adapter.deleteMany(keys)` 會預先對 `keys` 建立快照並去除重複項（呼叫後變更輸入陣列不會產生任何影響；完全保留字面鍵拼寫），並在傳送任何批次前驗證每個項目皆為非空字串（`Invalid S3 deletion key`）。鍵會以每批 `1_000` 個鍵進行傳送（`S3_DELETE_BATCH`、`Quiet: false`），且每個批次中每個請求的鍵都必須以相符的拼寫在 `Deleted` 與 `Errors` 之間**恰好出現一次**：
 
 - 遺失的鍵會以 `Incomplete S3 deletion result` 拒絕。
-- 空白、重複、矛盾（同時出現在 `Deleted` 與 `Errors` 中）或無關的鍵會以 `Unexpected or repeated S3 deletion result` 拒絕。
-- 逐鍵錯誤會退回至 `Message || Code || 'Deletion failed'`。
+- 空白、重複、互相矛盾（同時出現在 `Deleted` 與 `Errors` 中）或不相關的鍵會以 `Unexpected or repeated S3 deletion result` 拒絕。
+- 逐鍵錯誤會退回使用 `Message || Code || 'Deletion failed'`。
 
-發生拒絕時會立即停止，不會再送出任何後續批次。先前的批次可能已經移除物件，因此呼叫端在發生拒絕時必須協調先前的鍵，且在 Promise 解析成功時仍須檢查 `errors`。
+一旦發生拒絕，便會在傳送任何後續批次前立即停止。較早的批次可能已經移除了物件，因此呼叫端在發生拒絕時必須調節較早的鍵，並在 Promise 解析完成時仍須檢查 `errors`。
 
 ### 串流讀寫與簽章 URL {#streaming-and-signed-urls}
 
@@ -232,14 +247,14 @@ export async function uploadLargeObject(
 }
 ```
 
-對於本機儲存，請授予該服務對其根目錄的獨佔寫入權限。物件操作會拒絕逸出根目錄的路徑以及其下的符號連結。`.uploads` 目錄與 `.meta.json` 附屬檔案歸配接器所有。清單游標屬於核發它的前綴與分隔符號。單一頁面會將物件與分組前綴兩者都計入 `maxKeys`。
+針對本機儲存空間，請賦予該服務對其根目錄的獨佔寫入權限。物件操作會拒絕逸出根目錄的路徑以及其底下的符號連結。`.uploads` 目錄與 `.meta.json` 附屬檔案屬於配接器管理。清單游標屬於核發該游標的前綴與分隔符號。單一頁面會將物件與分組前綴一併計入 `maxKeys`。
 
-分段上傳 ID 會繫結至其原始物件鍵。完成上傳時會驗證提供的分段編號與 ETag，並在同一個檔案系統上組裝物件後才取代其內容。無效的分段回執會保留先前內容可用，並讓已上傳的分段保持可重試狀態。
+分段上傳 ID 會繫結至其原始物件鍵。完成階段會驗證所提供的分段編號與 ETag，並在替換物件內容之前於同一檔案系統上組裝物件。無效的分段收據會保留先前的內容以供存取，並讓已上傳的分段保持備妥以供重試。
 
-在完成分段上傳前，請使用 `listParts` 取得後端具權威性的分段編號與 ETag。本機分段上傳的追蹤記錄存放在記憶體中，行程重新啟動後便會遺失；若無法接受此限制，請改用持久性後端。本機配接器的簽章 URL 行為亦需要應用程式提供 HTTP 傳遞路由。S3 使用量報告經過快取，並非原子性的配額閘門。
+在完成分段上傳之前，請使用 `listParts` 取得後端的權威分段編號與 ETag。本機分段記錄保存在記憶體中，且會在處理程序重新啟動時遺失；若無法接受此限制，請使用持久性後端。本機配接器的簽章 URL 行為也需要應用程式 HTTP 傳遞路由。S3 使用量報告經過快取；它並非不可分割（atomic）的配額閘道。
 
 ## 應用程式邊界 {#application-boundary}
 
-請在呼叫配接器前先解析允許的物件鍵。在應用程式服務中強制執行資源擁有權、存取政策、上傳限制與交易式中繼資料變更。切勿僅憑儲存操作成功便推斷已獲授權。部分刪除錯誤必須對清理工作保持可見。
+在呼叫配接器之前，請先解析獲得許可的物件鍵。在應用程式服務中強制執行資源擁有權、存取原則、上傳限制與交易式中繼資料變更。切勿僅根據儲存操作成功來推斷授權。部分刪除錯誤必須對清理工作保持可見。
 
-完整匯出型別請參閱[組合邊界](../../foundations/composition.md)、[共用存取政策](../../auth/access-policy.md)與[API 索引](../../reference/api-index.mdx)。
+如需完整的匯出型別，請參閱[組合邊界](../../foundations/composition.md)、[共用存取原則](../../auth/access-policy.md)與 [API 索引](../../reference/api-index.mdx)。

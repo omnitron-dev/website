@@ -5,7 +5,7 @@ title: "Modul titan-cache"
 description: "Pilih penyimpanan cache dan periksa kedaluwarsa kunci, eviction, serta invalidasi di Titan."
 locale: "id"
 canonicalId: "titan/modules/cache"
-canonicalSha256: "78cf2cb0ae45ba5b"
+canonicalSha256: "3d183723f97ca382"
 ---
 
 # titan-cache {#titan-cache}
@@ -105,7 +105,7 @@ TitanCacheModule.forRootAsync({
 | `maxSize`               | `number` (harus `> 0`; `LRUCache`/`LFUCache` melempar `RangeError` jika tidak)                    | `1_000`       |
 | `evictionPolicy`        | `'lru' \| 'lfu'` diimplementasikan; nilai lain yang dideklarasikan memilih LRU                    | `'lru'`       |
 | `enableStats`           | `boolean`                                                                                         | `true`        |
-| `statsInterval`         | `number` (ms — dideklarasikan sebagai `NOT IMPLEMENTED` di `v0.4.46`)                             | —             |
+| `statsInterval`         | `number` (ms — dideklarasikan sebagai `NOT IMPLEMENTED` di `v0.4.47`)                             | —             |
 | `partitions`            | `ICachePartition[]`                                                                               | —             |
 | `warmingStrategies`     | `ICacheWarmingStrategy[]` — opsi yang dideklarasikan; tidak dijalankan otomatis                   | —             |
 | `useWeakRef`            | `boolean`                                                                                         | `false`       |

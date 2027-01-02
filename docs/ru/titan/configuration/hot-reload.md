@@ -6,7 +6,7 @@ title: "Горячая перезагрузка конфигурации"
 description: "Изменение конфигурации без перезапуска — когда применять, как настроить и на что обратить внимание."
 locale: "ru"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "4860c704aec8f7c2"
+canonicalSha256: "c9e4ef599bb384a0"
 ---
 
 # Горячая перезагрузка конфигурации {#configuration-hot-reload}
@@ -30,7 +30,7 @@ canonicalSha256: "4860c704aec8f7c2"
 
 Далее на этой странице подробно рассматривается каждый из этих аспектов со
 ссылками на исходный код в
-[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.46/packages/titan/src/modules/config).
+[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.47/packages/titan/src/modules/config).
 
 ## Когда горячая перезагрузка — подходящий инструмент {#when-hot-reload-is-the-right-tool}
 

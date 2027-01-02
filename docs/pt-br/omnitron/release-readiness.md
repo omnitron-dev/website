@@ -5,7 +5,7 @@ title: "Prontidão para lançamento"
 description: "Plano ordenado de implementação e aceitação para o plano de controle, execução, segurança, Console e integrações de pacotes."
 locale: "pt-br"
 canonicalId: "omnitron/release-readiness"
-canonicalSha256: "6595ba32a8c892a9"
+canonicalSha256: "05c065ab86797f86"
 ---
 
 # Prontidão para lançamento {#release-readiness}
@@ -142,7 +142,7 @@ Este plano fornece a ordem de entrega e os critérios de aceite, não uma arquit
 
 ## Evidências da implementação atual {#current-implementation-evidence}
 
-O CI compara os artefatos de release obtidos de dois checkouts independentes. O Omnitron 0.4.46
+O CI compara os artefatos de release obtidos de dois checkouts independentes. O Omnitron 0.4.47
 usa os contratos publicados do Xec `^0.13.11` para inspeção e encerramento duráveis de
 recursos de execução, produção de releases retidas e a API separada `@xec-sh/ssh`
 (com `scripts/ci/workspace-build.mjs` verificando os grafos de tarefas do Turbo e hashes de entrada,

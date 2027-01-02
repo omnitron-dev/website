@@ -6,7 +6,7 @@ title: "認証クライアント"
 description: "AuthenticationClient — トークン保存、自動リフレッシュ、タブ間同期、非アクティブタイムアウト。"
 locale: "ja"
 canonicalId: "frontend/netron/auth"
-canonicalSha256: "4d01ef18af2b77ed"
+canonicalSha256: "da4963ab43c008fb"
 ---
 
 # 認証クライアント {#auth-client}
@@ -124,7 +124,7 @@ const auth = new AuthenticationClient({
 ```
 
 :::warning{title="Cookie モードにおけるリフレッシュとログアウトの注意点"}
-`v0.4.46` では、`AuthenticationClient` に組み込まれている `refreshConfig` および `logoutConfig` の `fetch()` 呼び出しは、`transport` の `credentials: 'include'` を転送**しません**。また、クライアントが `refreshToken` を保持していない場合（`NoopTokenStorage` を使用している場合は常に該当します）、`refreshToken()` は即座に `{ success: false, error: 'No refresh token available' }` を返します。HttpOnly Cookie モードでは、明示的な `fetch(..., { credentials: 'include' })` または RPC 呼び出しを通じてリフレッシュとログアウトを実行し、その後に `auth.setAuth(result)` / `auth.clearAuth()` を呼び出してください。
+`v0.4.47` では、`AuthenticationClient` に組み込まれている `refreshConfig` および `logoutConfig` の `fetch()` 呼び出しは、`transport` の `credentials: 'include'` を転送**しません**。また、クライアントが `refreshToken` を保持していない場合（`NoopTokenStorage` を使用している場合は常に該当します）、`refreshToken()` は即座に `{ success: false, error: 'No refresh token available' }` を返します。HttpOnly Cookie モードでは、明示的な `fetch(..., { credentials: 'include' })` または RPC 呼び出しを通じてリフレッシュとログアウトを実行し、その後に `auth.setAuth(result)` / `auth.clearAuth()` を呼び出してください。
 :::
 
 ## トークンと結果の形式 {#token--result-shapes}

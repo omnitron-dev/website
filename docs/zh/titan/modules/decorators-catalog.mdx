@@ -6,7 +6,7 @@ title: "装饰器目录"
 description: "各个模块导出的所有装饰器一览——它们的作用以及导入来源。"
 locale: "zh"
 canonicalId: "titan/modules/decorators-catalog"
-canonicalSha256: "db4c804166943184"
+canonicalSha256: "be52f379793fe8e9"
 ---
 
 # 装饰器目录 {#decorators-catalog}
@@ -124,13 +124,13 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 
 <span class="module-badge">内置 · @omnitron-dev/titan/module/config</span>
 
-在 `v0.4.46` 中，`@InjectConfig()` 会注入 `ConfigService`，而
+在 `v0.4.47` 中，`@InjectConfig()` 会注入 `ConfigService`，而
 `@Configuration`、`@ConfigSchema`、`@ConfigWatch`、`@ConfigDefaults` 和
 `@ConfigProvider` 仅记录元数据（且 `@Config` 不会由
 `ConfigModule.forRoot` 自动装配）；建议优先使用 `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()`
 和 `config.onChange(...)`。
 
-| 装饰器 | 适用目标 | 在 `v0.4.46` 中的效果 |
+| 装饰器 | 适用目标 | 在 `v0.4.47` 中的效果 |
 | --- | --- | --- |
 | `@InjectConfig()` | 参数 / 属性 | 注入完整的 `ConfigService` |
 | `@Config(path, default?)` | 属性 / 参数 | 元数据 / 读取 `this.__configService` 的 getter（不会自动装配） |

@@ -221,7 +221,7 @@ subclasses inherit and can override field metadata without mutating their parent
 class. Core Netron wire tasks (`CORE_TASK_*`) are registered with explicit wire
 names (`TaskManager.addTask(fn, wireName)`), so minification never breaks routing.
 
-`@Auth(...)` is a **method-level decorator only** in `v0.4.46` — it does not
+`@Auth(...)` is a **method-level decorator only** in `v0.4.47` — it does not
 compile on a class declaration, and Netron's method authorizer never reads
 class-level `@Auth` metadata (or `AuthConfig.inherit` / `override`). Declare
 `@Auth(...)` (or `@Public({ auth: ... })`) on each exposed `@Public()` method:

@@ -6,7 +6,7 @@ title: "Configuração"
 description: "Configuração em camadas, validada e com hot reload para aplicações Titan."
 locale: "pt-br"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "c6d85656dab426b0"
+canonicalSha256: "416d07e754694a65"
 ---
 
 # Configuração {#configuration}
@@ -51,7 +51,7 @@ class AppModule {}
 `ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })` e,
 para subárvores de funcionalidades tipadas, use `ConfigModule.forFeature(name, schema)`.
 
-> **Três ressalvas sobre o `ConfigModule` na `v0.4.46`:**
+> **Três ressalvas sobre o `ConfigModule` na `v0.4.47`:**
 > - `defaults` é **ignorado sempre que `sources` também é fornecido** — se você passar
 >   `sources`, coloque `{ type: 'object', data: defaults }` primeiro em `sources`.
 > - `ConfigModule.forRootAsync({ imports })` **não** anexa `imports` ao
@@ -107,10 +107,10 @@ de parâmetro para `@Inject(CONFIG_SERVICE_TOKEN)` — ele injeta a
 `@omnitron-dev/titan/decorators` exporta um decorador `@InjectConfig(path)` separado,
 respaldado pelo armazenamento de configuração interno do Nexus.)
 
-:::warning{title="Decoradores de configuração apenas de metadados na `v0.4.46`"}
+:::warning{title="Decoradores de configuração apenas de metadados na `v0.4.47`"}
 `@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`,
 `@ConfigDefaults` e `@ConfigProvider` (um decorador de método) de
-`@omnitron-dev/titan/module/config` são stubs apenas de metadados na `v0.4.46` e
+`@omnitron-dev/titan/module/config` são stubs apenas de metadados na `v0.4.47` e
 **não** estão conectados ao `ConfigModule`, ao `ConfigService` nem à DI do Nexus (`@Config`
 lê `this.__configService`, que nada define, então ele sempre é avaliado como
 `undefined`). Sempre injete `ConfigService` via `@Inject(CONFIG_SERVICE_TOKEN)`

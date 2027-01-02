@@ -1,20 +1,21 @@
 ---
 id: "de/titan/modules/storage"
 slug: "/de/docs/titan/modules/storage"
-title: "Titan-Storage-Modul"
-description: "Lokaler und S3-basierter Objektspeicher hinter einem einheitlichen Streaming-Adapter-Vertrag."
+title: "titan-storage – Objektspeicher"
+description: "Lokaler und S3-Objektspeicher hinter einem einheitlichen Streaming-Adapter-Vertrag."
 locale: "de"
 canonicalId: "titan/modules/storage"
-canonicalSha256: "e1a9899d2412659e"
+canonicalSha256: "ea6e54161bc7641f"
 ---
 
-# Titan-Storage-Modul {#titan-storage}
+# titan-storage – Objektspeicher {#titan-storage}
 
 `@omnitron-dev/titan-storage` stellt `StorageAdapter`, `LocalAdapter`,
 `S3Adapter`, `S3Destination`, `S3PutOutcomeUnknownError`,
-`S3PutAcknowledgementError`, `StorageModule` und das Injection-Token `STORAGE_ADAPTER`
-bereit. Das Paket verwaltet Objektbytes und den Lebenszyklus der Adapter. Kontodatensätze,
-Autorisierung, Mandanten (Tenants), Quoten, Freigabelinks und Anwendungsmetadaten verbleiben
+`S3PutAcknowledgementError`, `S3DeleteVersionOutcomeUnknownError`,
+`StorageModule` und das Injection-Token `STORAGE_ADAPTER` bereit. Es verwaltet
+die Objekt-Bytes und den Adapter-Lifecycle. Kontodatensätze, Autorisierung,
+Mandanten (Tenants), Quotas, Freigabelinks und Anwendungsmetadaten verbleiben
 im Anwendungscode.
 
 ```ts
@@ -43,66 +44,86 @@ export class ReportsModule {}
 ```
 
 Das Modul bietet `StorageModule.forRoot({ backend: 's3' | 'local' })` (ohne
-`forRootAsync`- oder `isGlobal`-Option) und registriert einen ausgewählten Adapter unter Verwendung
-der Config- und Logger-Abhängigkeiten von Titan. Das Paket enthält derzeit die S3-SDK-Abhängigkeiten;
-die Wahl des lokalen Backends vermeidet die Initialisierung eines S3-Clients,
-entfernt diese Pakete jedoch nicht aus der Installation. Beide Adapter implementieren
-dieselbe serverseitige Streaming-Schnittstelle; dies ist kein Browser-Upload-Client.
+`forRootAsync`- oder `isGlobal`-Option) und registriert einen ausgewählten
+Adapter unter Verwendung der Config- und Logger-Abhängigkeiten von Titan. Das
+Paket enthält derzeit die S3-SDK-Abhängigkeiten; die Wahl des lokalen Backends
+verhindert zwar die Initialisierung eines S3-Clients, entfernt diese Pakete aber
+nicht aus der Installation. Beide Adapter implementieren dasselbe serverseitige
+Streaming-Interface; es handelt sich hierbei nicht um einen Browser-Upload-Client.
 
-## Konfiguration und Lebenszyklus {#configuration-and-lifecycle}
+## Konfiguration und Lifecycle {#configuration-and-lifecycle}
 
 | Backend | Konfiguration |
 | --- | --- |
-| Lokal | `storage.local.basePath`; Standardwert ist `./data/storage` |
+| Local | `storage.local.basePath`; Standardwert ist `./data/storage` |
 | S3 | `storage.s3`: `bucket`, `accessKeyId`, `secretAccessKey`; optional `endpoint`, `region` (`'us-east-1'`), `forcePathStyle` (`true`), `maxSockets` (`200`), `connectionTimeout` (`5000`), `socketTimeout` (`30000`) |
 
-Wenn `storage.s3` nicht vorhanden ist, liest S3 `S3_ENDPOINT`, `S3_ACCESS_KEY`,
+Wenn `storage.s3` fehlt, liest S3 `S3_ENDPOINT`, `S3_ACCESS_KEY`,
 `S3_SECRET_KEY` und `S3_BUCKET` aus der Umgebung – alle vier Variablen müssen
-gesetzt sein, sonst wirft die Initialisierung einen Fehler. Stellen Sie Zugangsdaten über die
-Runtime-Konfiguration bereit. Die lokale Initialisierung löst den konfigurierten Pfad relativ zum
-Arbeitsverzeichnis der Anwendung auf, ohne Dateien anzulegen. Die erste Speicheroperation
-erstellt und validiert das Stammverzeichnis; gleichzeitige Operationen teilen sich diese Arbeit.
-Ein ungenutzter lokaler Adapter lässt das Dateisystem daher unberührt, wenn ein anderer
-Provider die Anwendung bedient. Eine fehlgeschlagene Initialisierung erreicht jeden wartenden
-Aufrufer und kann erneut versucht werden, nachdem das Speicherproblem behoben wurde.
+gesetzt sein, andernfalls schlägt die Initialisierung mit einem Fehler fehl.
+Stellen Sie Zugangsdaten über die Runtime-Konfiguration bereit. Die lokale
+Initialisierung löst den konfigurierten Pfad relativ zum Arbeitsverzeichnis der
+Anwendung auf, ohne Dateien anzulegen. Die erste Speicheroperation erstellt und
+validiert das Wurzelverzeichnis; gleichzeitige Operationen teilen sich diese
+Arbeit. Ein ungenutzter lokaler Adapter lässt das Dateisystem daher unberührt,
+wenn ein anderer Provider die Anwendung bedient. Eine fehlgeschlagene
+Initialisierung wird an jeden wartenden Aufrufer weitergereicht und kann nach
+Behebung des Speicherproblems erneut versucht werden.
 
-Die S3-Initialisierung erstellt zwei SDK-Clients, die sich einen gemeinsamen HTTP-Socket-Pool teilen – den
-Standard-Client mit automatischen Wiederholungen (Retries) und einen dedizierten Single-Attempt-Client für
-Schreibvorgänge mit `singleAttempt: true` – und protokolliert keine Bucket- oder Endpoint-Werte.
-`toJSON()` gibt `{ backend: 's3' }` zurück, sodass das Serialisieren des Adapters keine
-Konfiguration, Zugangsdaten oder Clients preisgeben kann. `onDestroy()` zerstört beide Clients und
-löscht das aktive Ziel. Die Lebenszyklusverantwortung liegt bei Titan, wenn der
-Adapter als Modul-Provider registriert ist. Ein Aufrufer, der einen Adapter direkt
-instanziiert, muss dessen Lebenszyklus selbst aufrufen.
+Die S3-Initialisierung erstellt zwei SDK-Clients, die sich einen gemeinsamen
+HTTP-Socket-Pool teilen – den Standard-Client mit Wiederholungsversuchen und
+einen dedizierten Single-Attempt-Client für Schreibvorgänge mit
+`singleAttempt: true` – und protokolliert keine Bucket- oder Endpoint-Werte.
+`toJSON()` gibt `{ backend: 's3' }` zurück, sodass beim Serialisieren des
+Adapters weder Konfigurationen noch Zugangsdaten oder Clients preisgegeben
+werden können. `onDestroy()` zerstört beide Clients und löscht das aktive Ziel.
+Die Verantwortung für den Lifecycle liegt bei Titan, wenn der Adapter als
+Modul-Provider registriert ist. Ein Aufrufer, der einen Adapter direkt
+instanziiert, muss dessen Lifecycle selbst aufrufen.
 
-### S3-Ziel fixieren (Pinning) {#pinning-an-s3-destination}
+### Pinning eines S3-Ziels {#pinning-an-s3-destination}
 
-Wenn Speicheroperationen genau einen geprüften Bucket und Endpoint ansteuern müssen – niemals einen
-Umgebungs-AWS-Endpoint oder eine geänderte Runtime-Konfiguration –, fixieren Sie ein `S3Destination`
-(`endpoint`, `bucket`, `region`, `forcePathStyle`), das aus einem unabhängigen,
-vertrauenswürdigen Plan geladen wurde:
+Wenn Speicheroperationen auf genau einen geprüften Bucket und Endpoint abzielen
+müssen – niemals auf einen allgemeinen AWS-Endpoint aus der Umgebung oder eine
+geänderte Runtime-Konfiguration –, pinnen Sie eine aus einem unabhängigen,
+vertrauenswürdigen Plan geladene `S3Destination` (`endpoint`, `bucket`,
+`region`, `forcePathStyle`):
 
-- `S3Adapter.createVerified(config, logger, expected)` initialisiert einen neuen
-  Adapter und überprüft seine aktive Route ohne Netzwerkaufrufe; schlägt die Überprüfung
-  fehl, wird der Adapter zerstört (der Aufrufer bleibt weiterhin für `onDestroy()` verantwortlich).
-- Bei einem per DI injizierten Adapter engen Sie den Typ mit `storage instanceof S3Adapter` ein und rufen
-  nach der Initialisierung `storage.assertDestination(expected)` auf.
-- `endpoint` muss ein expliziter, zugangsdatenfreier HTTP- oder HTTPS-Origin sein (ohne
-  Userinfo, Pfadpräfix, Query-String oder Fragment); `bucket`, `region` (Standard
-  `'us-east-1'`) und `forcePathStyle` (Standard `true`) müssen exakt übereinstimmen.
-- Sobald das Ziel fixiert ist, überprüft eine Middleware sowohl die aktuelle Konfiguration als auch die aufgelöste
-  HTTP-Anfrage (`protocol`, `hostname`, `port` und Bucket-Pfadpräfix) vor
-  jedem SDK-Versand – **einschließlich Retries**, `getSignedUrl()` und
-  `getStorageInfo()` (sogar vor der Rückgabe zwischengespeicherter Nutzungsdaten).
-- Jede Zielabweichung, ungültige Route oder Konfigurationsdrift wirft den
-  bereinigten Fehler `S3 destination is unavailable or has changed`, ohne
-  Zugangsdaten, URLs oder Bucket-Namen preiszugeben. Ein fixierter Adapter lehnt eine erneute Initialisierung ab
-  (`onInit()` wirft selbst nach `onDestroy()` einen Fehler); instanziieren Sie einen neuen `S3Adapter`,
-  nachdem Sie Einstellungen geändert oder Zugangsdaten rotiert haben.
+- `S3Adapter.createVerified(config, logger, expected)` initialisiert einen
+  neuen Adapter und überprüft dessen aktive Route ohne Netzwerkaufrufe; schlägt
+  die Überprüfung fehl, wird der Adapter zerstört (der Aufrufer bleibt
+  weiterhin für `onDestroy()` verantwortlich).
+- Bei einem per DI injizierten Adapter grenzen Sie den Typ mit
+  `storage instanceof S3Adapter` ein und rufen nach der Initialisierung
+  `storage.assertDestination(expected)` auf.
+- `endpoint` muss eine explizite HTTP- oder HTTPS-Origin ohne Zugangsdaten sein
+  (keine Userinfo, kein Pfadpräfix, kein Query-String und kein Fragment);
+  `bucket`, `region` (Standard `'us-east-1'`) und `forcePathStyle` (Standard
+  `true`) müssen exakt übereinstimmen.
+- Nach dem Pinning überprüft die Middleware vor jedem SDK-Dispatch sowohl die
+  aktuelle Konfiguration als auch die aufgelöste HTTP-Anfrage (`protocol`,
+  `hostname`, `port` und Bucket-Pfadpräfix) – **einschließlich
+  Wiederholungsversuchen**, `getSignedUrl()` und `getStorageInfo()` (noch vor
+  der Rückgabe zwischengespeicherter Nutzungsdaten). Bei Single-Attempt-Aufrufen
+  `put(..., { singleAttempt: true })`, `head()`, `get()`,
+  `deleteVersionOnce()` und `scanPrefix()` erzwingt der gepinnte Adapter
+  zusätzlich eindeutige Objektschlüssel (keine Punktsegmente, Backslashes oder
+  Steuerzeichen), prüft unmittelbar vor dem Transport die exakte serialisierte
+  HTTP-Methode, den maskierten Pfad, `host`, Query-Parameter sowie das Fehlen
+  von `x-amz-copy-source` und überprüft den aktiven Pin bei der Rückkehr erneut
+  (was doppelte Dispatches bei `putOnce` verhindert und verspätete
+  `GET`/`HEAD`-Antworten bei einer Zielabweichung verwirft).
+- Jede Zielabweichung, ungültige Route oder Konfigurationsabweichung wirft die
+  bereinigte Fehlermeldung `S3 destination is unavailable or has changed`, ohne
+  Zugangsdaten, URLs oder Bucket-Namen preiszugeben. Ein gepinnter Adapter lehnt
+  eine erneute Initialisierung ab (`onInit()` wirft selbst nach `onDestroy()`
+  einen Fehler); erstellen Sie nach Änderungen an den Einstellungen oder einer
+  Rotation der Zugangsdaten einen neuen `S3Adapter`.
 
-Das Pinning überprüft die aufgelöste Anfrage-Route gegen Ihren erwarteten Plan; es
-kann nicht erkennen, was sich hinter einem DNS-Namen oder Proxy verbirgt, eine bereits
-gesendete Anfrage abbrechen oder die Autorisierung des Aufrufers nachweisen.
+Pinning überprüft die aufgelöste Anfrage-Route anhand Ihres erwarteten Plans;
+es kann weder erkennen, was sich hinter einem DNS-Namen oder Proxy verbirgt,
+noch eine bereits abgesendete Anfrage abbrechen oder die Autorisierung des
+Aufrufers nachweisen.
 
 ```ts
 import {
@@ -133,13 +154,13 @@ export async function withPinnedStorage<T>(
 }
 ```
 
-Sowohl `LocalAdapter.exists()` als auch `S3Adapter.exists()` geben `false` **ausschließlich**
-für ein fehlendes Objekt zurück (lokal `ENOENT`; bei S3 HTTP 404 `NotFound` oder `NoSuchKey`),
-während Berechtigungsfehler (403), unsichere Pfade, Verbindungsfehler
-und mehrdeutige Fehler weitergereicht werden. Die Nutzungsberechnung
-schlägt bei nicht lesbaren Verzeichnissen fehl, anstatt eine scheinbar
-vollständige Teilsumme zurückzugeben. Bewahren Sie persistente Daten außerhalb versiegelter Anwendungs- und
-Execution-Owner-Runtimes auf.
+Sowohl `LocalAdapter.exists()` als auch `S3Adapter.exists()` geben **nur** bei
+einem fehlenden Objekt `false` zurück (`ENOENT` lokal; HTTP 404 `NotFound` oder
+`NoSuchKey` bei S3), während Berechtigungsfehler (403), unsichere Pfade,
+Verbindungsfehler und mehrdeutige Fehler weitergegeben werden. Die
+Nutzungsberechnung schlägt bei nicht lesbaren Verzeichnissen fehl, anstatt
+einen scheinbar vollständigen Teilwert zurückzugeben. Bewahren Sie persistente
+Daten außerhalb versiegelter Anwendungs- und Execution-Owner-Runtimes auf.
 
 ## Operationen {#operations}
 
@@ -149,16 +170,16 @@ Execution-Owner-Runtimes auf.
 | --- | --- |
 | Objektbytes und Metadaten | `put`, `get`, `head`, `exists` |
 | Auflisten und Kopieren | `list`, `copy` |
-| Entfernen | `delete`, `deleteMany` mit Fehlern pro Schlüssel |
-| Temporäre Bereitstellung | `getSignedUrl` |
+| Entfernen | `delete`, `deleteMany` mit Fehlern pro Schlüssel, `deleteVersionOnce` (versioniertes S3) |
+| Temporäre Auslieferung | `getSignedUrl` |
 | Multipart-Uploads | `createMultipartUpload`, `uploadPart`, `listParts`, `completeMultipartUpload`, `abortMultipartUpload` |
-| Nutzung | `getStorageInfo` |
+| Nutzung | `getStorageInfo`, `scanPrefix` (ungecachte begrenzte S3-Inventur) |
 
-`put` akzeptiert einen Node-`Readable` oder `Buffer` sowie `PutOptions`; `get` liefert einen
-Stream mit Inhaltsmetadaten zurück und unterstützt Byte-Bereiche sowie bedingte Lesezugriffe.
+`put` akzeptiert ein Node-`Readable` oder einen `Buffer` sowie `PutOptions`; `get` gibt einen
+Stream mit Inhaltsmetadaten zurück und unterstützt Byte-Ranges sowie bedingte Lesezugriffe.
 `list` verwendet Continuation-Tokens und kann Präfixe gruppieren. Kopier- und Upload-Ergebnisse
-enthalten ein ETag und können eine Backend-Versions-ID enthalten. Leiten Sie Versionierung nicht aus
-einem optionalen Ergebnisfeld ab.
+enthalten ein ETag und können eine Backend-Versions-ID enthalten. Schließen Sie nicht anhand eines
+optionalen Ergebnisfelds auf eine aktive Versionierung.
 
 | Optionsvertrag | Felder |
 | --- | --- |
@@ -168,36 +189,37 @@ einem optionalen Ergebnisfeld ab.
 | `CopyOptions` | `sourceKey`, `destinationKey`, `metadata`, `metadataDirective` (`'COPY' \| 'REPLACE'`) |
 | `ListOptions` | `prefix`, `delimiter`, `maxKeys`, `continuationToken` |
 
-`get(key, { signal })` und `head(key, { signal })` akzeptieren ein `AbortSignal` sowohl beim
-`S3Adapter` als auch beim `LocalAdapter`: Ein Abbruch bricht ausstehende SDK- oder Dateisystemanfragen
-ab, zerstört einen nicht beanspruchten S3-Stream mitten in den Headern und stoppt den zurückgegebenen
-Stream (einschließlich Byte-Bereichs-Lesevorgängen).
+`get(key, { signal })` und `head(key, { signal })` akzeptieren sowohl auf dem
+`S3Adapter` als auch auf dem `LocalAdapter` ein `AbortSignal`: Ein Abbruch beendet ausstehende
+SDK- oder Dateisystemanfragen, zerstört einen nicht beanspruchten S3-Stream mitten in den Headern
+und stoppt den zurückgegebenen Stream (einschließlich Byte-Range-Lesevorgängen).
 
-`S3Adapter` speichert Ergebnisse von `getStorageInfo()` für `60_000` ms im Cache (`STORAGE_INFO_CACHE_TTL`),
-fasst gleichzeitige kalte Bucket-Scans über Aufrufer hinweg zusammen (befüllt den Cache erst
+`S3Adapter` cacht Ergebnisse von `getStorageInfo()` für `60_000` ms (`STORAGE_INFO_CACHE_TTL`),
+führt gleichzeitige kalte Bucket-Scans über Aufrufer hinweg zusammen (befüllt den Cache erst
 nach vollständigem Durchlauf, gibt flache Kopien zurück und bricht aktive Scans bei
-`onDestroy()` oder erneuter Initialisierung ab), weist fehlende, leere, zyklische oder nicht fortschreitende S3-Paginierungs-Tokens
-bei `list()`, `listParts()` und `getStorageInfo()` zurück und
+`onDestroy()` oder einer Neuinitialisierung ab), lehnt fehlende, leere, zyklische oder nicht fortschreitende
+S3-Paginierungs-Tokens bei `list()`, `listParts()` und `getStorageInfo()` ab und
 gibt bei `list()`-Einträgen `contentType: ''` zurück (verwenden Sie `head()` für den gespeicherten
-Content-Type). Überprüfen Sie S3-Lese-Transportzähler und Socket-Warteschlangen des HTTP-Agents über
-`S3Adapter.getReadMetrics(): S3ReadMetrics` (stellt numerische `S3ReadCounters`
-für `GET`/`HEAD`/`LIST` sowie `pool: { active, idle, queued }` bereit, ausgenommen
-`ListParts` und abgebrochene Wartende, ohne Schlüssel, Buckets, Endpoints oder Header). Beim `LocalAdapter` berechnet `put()` ein MD5-ETag und ignoriert
-`checksumSHA256`, `contentLength` sowie `singleAttempt`; `get()` wirft `new Error('Not Modified')`
-bei einer fehlenden Bedingungsübereinstimmung; `list()` setzt `maxKeys` standardmäßig auf `1000` (und wirft
-`RangeError` bei ungültigen Werten); `uploadPart()` validiert `partNumber` im Bereich `1..10000`; und `getSignedUrl()`
-gibt eine lokale Platzhalter-`file`-URI mit `?expires=<ms>` zurück.
+Content-Type). Über die Instanzmethode `storage.getReadMetrics(): S3ReadMetrics` eines initialisierten
+`S3Adapter` können Sie S3-Lese-Transportzähler und HTTP-Agent-Socket-Warteschlangen prüfen (sie stellt
+numerische `S3ReadCounters` für `GET`/`HEAD`/`LIST` sowie `pool: { active, idle, queued }` bereit,
+ohne `ListParts` und abgebrochene Wartende, sowie ohne Schlüssel, Buckets, Endpunkte oder Header;
+wirft einen Fehler, wenn sie vor `onInit()` aufgerufen wird). Auf dem `LocalAdapter` berechnet `put()` ein
+MD5-ETag und ignoriert `checksumSHA256`, `contentLength` und `singleAttempt`; `get()` wirft `new Error('Not Modified')`
+bei einer fehlgeschlagenen Bedingungsprüfung; `list()` setzt `maxKeys` standardmäßig auf `1000` (und wirft
+bei ungültigen Werten einen `RangeError`); `uploadPart()` validiert `partNumber` im Bereich `1..10000`;
+und `getSignedUrl()` gibt eine lokale Platzhalter-`file`-URI mit `?expires=<ms>` zurück.
 
 ### S3-Uploads mit einzelnem Versuch {#single-attempt-s3-uploads}
 
 Übergeben Sie `singleAttempt: true` in `PutOptions`, wenn ein Upload zu einem
-kapazitätsgesteuerten oder idempotenzüberwachten Job gehört und das S3-SDK
+kapazitätsgesteuerten oder idempotenzverfolgten Job gehört und das S3-SDK
 `PutObject` nicht automatisch wiederholen darf. Der Adapter sendet diese Anfrage über seinen isolierten
-Client (`maxAttempts: 1`, `followRegionRedirects: false`), ohne
-reguläre PUTs, Lesevorgänge, Kopien, Multipart-Uploads oder gleichzeitige Aufrufer zu beeinträchtigen.
+Client (`maxAttempts: 1`, `followRegionRedirects: false`), ohne gewöhnliche PUTs,
+Lesezugriffe, Kopiervorgänge, Multipart-Uploads oder gleichzeitige Aufrufer zu beeinflussen.
 
-- **Ablehnungen vor dem Versand oder explizite Ablehnungen** werden unverändert weitergereicht: Validierungs-,
-  Signatur- oder Pinning-Zielfehler vor dem Netzwerkversand, HTTP `3xx`
+- **Ablehnungen vor dem Versand oder explizite Ablehnungen** werden unverändert durchgereicht:
+  Validierungs-, Signatur- oder Pinning-Zielfehler vor dem Netzwerkversand, HTTP `3xx`
   (einschließlich `301`/`307` ohne Weiterleitungen zu folgen), explizite `4xx` außer
   `408`, HTTP `507` und `XMinioStorageFull`.
 - **Mehrdeutige Fehler nach dem Versand** (abgebrochene Verbindungen, `408`, `5xx` außer
@@ -206,14 +228,14 @@ reguläre PUTs, Lesevorgänge, Kopien, Multipart-Uploads oder gleichzeitige Aufr
   Objektschlüssel zurück, hält ihn jedoch aus `error.message` und der JSON-Serialisierung heraus).
 - **Fehlendes oder leeres ETag** bei einem Erfolg mit `singleAttempt: true` wirft
   `S3PutAcknowledgementError` (`code: 'S3_PUT_ACKNOWLEDGEMENT_MISSING'`, kein
-  `S3PutOutcomeUnknownError`). Reguläre PUTs behalten ihr bestehendes `{ etag }`
+  `S3PutOutcomeUnknownError`). Gewöhnliche PUTs behalten ihr bestehendes `{ etag }`
   Rückgabeverhalten bei.
 
-Protokollieren Sie den eindeutigen Objektschlüssel, die Operations-ID und den erwarteten Digest vor dem Versand,
-gleichen Sie ungewisse Ergebnisse mit `head(key)` und `get(key)` auf demselben
-Adapter ab und verlassen Sie sich auf dauerhafte Anwendungsbelege, statt einen Upload-Fehler
-oder einen nachfolgenden Lesevorgang als Beweis für ein Anwendungs-Commit zu werten. `singleAttempt` begrenzt
-ausschließlich SDK-Retries – es verhindert keine Wiederholungen durch Aufrufer oder Proxy-Retries.
+Erfassen Sie den eindeutigen Objektschlüssel, die Operations-ID und den erwarteten Digest vor dem Versand,
+gleichen Sie unsichere Ergebnisse mit `head(key)` und `get(key)` auf demselben
+Adapter ab und stützen Sie sich auf dauerhafte Anwendungsnachweise, statt einen Upload-Fehler
+oder einen nachfolgenden Lesevorgang als Beleg für einen Anwendungs-Commit zu werten. `singleAttempt` begrenzt
+nur SDK-Wiederholungen — es verhindert keine erneuten Aufrufe durch den Aufrufer oder Proxy-Wiederholungen.
 
 ```ts
 import {
@@ -247,25 +269,64 @@ export async function uploadOnce(
 }
 ```
 
-### Belege für Massenlöschungen {#bulk-deletion-receipts}
+### Löschen einer Version mit einzelnem Versuch (`deleteVersionOnce`) {#single-attempt-version-deletion}
 
-`S3Adapter.deleteMany(keys)` erstellt vorab einen Snapshot und dedupliziert `keys` (eine Veränderung
-des Eingabe-Arrays nach dem Aufruf hat keine Wirkung; die exakte literale Schreibweise der Schlüssel bleibt
-erhalten) und validiert vor dem Senden eines Batches, dass jeder Eintrag eine nicht-leere Zeichenkette ist
-(`Invalid S3 deletion key`). Schlüssel werden in Batches zu `1_000` Schlüsseln gesendet
-(`S3_DELETE_BATCH`, `Quiet: false`) und jeder angeforderte Schlüssel in jedem Batch muss
-**genau einmal** über `Deleted` und `Errors` hinweg mit übereinstimmender Schreibweise erscheinen:
+Rufen Sie auf einem gepinnten, versionierten S3-Bucket
+`storage.deleteVersionOnce(expected, key, versionId)` auf, um eine geprüfte,
+unveränderliche Objektversion über den isolierten Single-Attempt-Client
+(`maxAttempts: 1`, `followRegionRedirects: false`) zu löschen:
 
-- Fehlende Schlüssel lehnen das Promise mit `Incomplete S3 deletion result` ab.
-- Leere, doppelte, widersprüchliche (sowohl in `Deleted` als auch in `Errors`) oder unzusammenhängende
-  Schlüssel lehnen mit `Unexpected or repeated S3 deletion result` ab.
-- Fehler pro Schlüssel greifen ersatzweise auf `Message || Code || 'Deletion failed'` zurück.
+- Lehnt **vor dem Versand** (`Invalid S3 version deletion target`) ab bei
+  leerer/nur aus Leerzeichen bestehender/nicht druckbarer/überlanger (`> 1024`) `versionId`,
+  den Literalen `'null'`/`'undefined'`/`'*'` (unabhängig von Groß-/Kleinschreibung) oder einem mehrdeutigen `key`
+  (Punktsegmente, Backslashes, Steuerzeichen, `> 1024` UTF-8-Bytes, ungültiges Unicode).
+- Prüft `expected` gegen den aktiven Pin, kontrolliert unmittelbar vor dem Transport die exakte serialisierte
+  `DELETE`-Methode, den Host, den maskierten Pfad und den `versionId`-Query-Parameter (wobei zusätzliche
+  Query-Parameter außer `x-id=DeleteObject` abgelehnt werden) und prüft bei der Rückkehr erneut den aktiven Pin.
+- Löst `{ versionId }` **ausschließlich** bei HTTP `204` mit übereinstimmender
+  `VersionId === versionId` und `!DeleteMarker` auf. Jeder andere Status nach dem Versand,
+  eine fehlende/abweichende Quittung, eine Zielabweichung (Destination Drift) oder ein Transportfehler
+  wirft `S3DeleteVersionOutcomeUnknownError`
+  (`code: 'S3_DELETE_VERSION_OUTCOME_UNKNOWN'`). Wiederholen Sie den Vorgang niemals blind und weichen Sie nicht
+  auf ein reines `delete()` per Schlüssel aus; gleichen Sie exakt `(key, versionId)` ab, bevor Sie
+  Kontingente (Quota) freigeben.
 
-Eine Ablehnung stoppt sofort, bevor ein späterer Batch gesendet wird. Frühere Batches
-haben möglicherweise bereits Objekte entfernt; Aufrufer müssen daher frühere Schlüssel bei einer
-Ablehnung abgleichen und dennoch `errors` prüfen, wenn das Promise aufgelöst wird.
+### Begrenzte Präfix-Inventur (`scanPrefix`) {#bounded-prefix-inventory}
 
-### Streaming-Lese-/Schreibvorgänge und signierte URLs {#streaming-and-signed-urls}
+Für den Kontingentabgleich gegen den aktuellen S3-Zustand rufen Sie
+`storage.scanPrefix(expected, prefix, { signal, maxPages })` auf einem gepinnten
+`S3Adapter` auf. Anders als `getStorageInfo()` nutzt `scanPrefix` niemals den 60-Sekunden-Nutzungscache:
+
+- Validiert ein nicht-leeres, wohlgeformtes `prefix` (`<= 1024` UTF-8-Bytes) sowie eine sichere
+  Ganzzahl `maxPages >= 1` (`Invalid S3 prefix scan bounds`) und prüft bei jeder Seite die
+  exakte serialisierte `ListObjectsV2`-`GET`-Anfrage (`list-type=2`, `max-keys=1000`,
+  `prefix`, `continuation-token`, kein `delimiter` und keine weiteren Parameter).
+- Erzwingt eine strikte Sortierung der Schlüssel nach UTF-8-Bytes und schlägt explizit fehl bei fehlenden,
+  negativen oder unsicheren Größenangaben, `CommonPrefixes`, wiederholten Schlüsseln oder unvollständiger /
+  überschrittener Paginierung (`Incomplete or inconsistent S3 prefix page`,
+  `Invalid S3 prefix object`, `Unordered S3 prefix objects`,
+  `S3 prefix scan exceeded its page limit`), und gibt `{ usedBytes, objectCount }`
+  erst zurück, nachdem die letzte Seite verifiziert wurde.
+
+### Quittungen für Massenlöschungen {#bulk-deletion-receipts}
+
+`S3Adapter.deleteMany(keys)` erstellt vorab einen Snapshot und dedupliziert `keys` (eine Änderung
+des Eingabe-Arrays nach dem Aufruf hat keine Auswirkung; die exakte literale Schreibweise der Schlüssel
+bleibt erhalten) und validiert vor dem Senden eines Batches, dass jeder Eintrag eine nicht-leere Zeichenkette ist
+(`Invalid S3 deletion key`). Schlüssel werden in Batches zu je `1_000` Schlüsseln gesendet
+(`S3_DELETE_BATCH`, `Quiet: false`), und jeder angeforderte Schlüssel jedes Batches muss über
+`Deleted` und `Errors` hinweg **genau einmal** mit übereinstimmender Schreibweise erscheinen:
+
+- Fehlende Schlüssel führen zu einer Ablehnung mit `Incomplete S3 deletion result`.
+- Leere, doppelte, widersprüchliche (sowohl in `Deleted` als auch in `Errors`) oder unzugehörige
+  Schlüssel führen zu einer Ablehnung mit `Unexpected or repeated S3 deletion result`.
+- Fehler pro Schlüssel greifen als Fallback auf `Message || Code || 'Deletion failed'` zurück.
+
+Eine Ablehnung stoppt den Vorgang sofort, bevor ein weiterer Batch gesendet wird. Frühere Batches
+können jedoch bereits Objekte entfernt haben; Aufrufer müssen daher bei einer Ablehnung frühere Schlüssel
+abgleichen und bei Auflösung des Promise weiterhin `errors` prüfen.
+
+### Streaming-Lese-/Schreibzugriff und signierte URLs {#streaming-and-signed-urls}
 
 ```typescript
 import { Readable } from 'node:stream';
@@ -325,30 +386,31 @@ export async function uploadLargeObject(
 }
 ```
 
-Geben Sie dem Dienst für lokalen Speicher exklusiven Schreibzugriff auf sein Stammverzeichnis.
+Geben Sie dem Service für lokalen Speicher exklusiven Schreibzugriff auf sein Stammverzeichnis.
 Objektoperationen lehnen Pfade ab, die aus dem Stammverzeichnis ausbrechen, sowie symbolische Links darunter.
-Das Verzeichnis `.uploads` und `.meta.json`-Sidecar-Dateien gehören dem Adapter.
-Ein Auflistungs-Cursor gehört zu dem Präfix und Trennzeichen, die ihn ausgestellt haben.
-Eine Seite zählt sowohl Objekte als auch gruppierte Präfixe gegen `maxKeys`.
+Das Verzeichnis `.uploads` und `.meta.json`-Sidecars gehören dem Adapter.
+Ein Auflistungs-Cursor gehört zu dem Präfix und dem Delimiter, mit dem er ausgestellt wurde.
+Eine Seite zählt sowohl Objekte als auch gruppierte Präfixe auf `maxKeys` an.
 
-Eine Multipart-Upload-ID ist an ihren ursprünglichen Objektschlüssel gebunden. Die Finalisierung
+Eine Multipart-Upload-ID ist an ihren ursprünglichen Objektschlüssel gebunden. Der Abschluss
 validiert die übergebenen Teilnummern und ETags und setzt das Objekt auf
-demselben Dateisystem zusammen, bevor dessen Inhalt ersetzt wird. Ein fehlerhafter Teilbeleg lässt
-den bisherigen Inhalt verfügbar und die hochgeladenen Teile für einen erneuten Versuch bereit.
+demselben Dateisystem zusammen, bevor dessen Inhalt ersetzt wird. Eine fehlerhafte Teilquittung lässt
+den vorherigen Inhalt verfügbar und hält die hochgeladenen Teile für einen erneuten Versuch bereit.
 
-Verwenden Sie `listParts`, um die maßgeblichen Teilnummern und ETags des Backends abzurufen,
-bevor Sie einen Multipart-Upload abschließen. Die lokale Multipart-Verwaltung erfolgt im Arbeitsspeicher
-und geht bei einem Prozessneustart verloren; verwenden Sie ein dauerhaftes Backend, wenn diese Einschränkung
-nicht akzeptabel ist. Das Verhalten signierter URLs beim lokalen Adapter erfordert zudem eine
-HTTP-Auslieferungsroute der Anwendung. Die S3-Nutzungsberichterstattung ist zwischengespeichert; sie ist kein atomares Quoten-Gate.
+Verwenden Sie `listParts`, um die maßgeblichen Teilnummern und ETags des Backends zu erhalten,
+bevor Sie einen Multipart-Upload abschließen. Die lokale Multipart-Buchführung erfolgt im Arbeitsspeicher
+und geht bei einem Prozessneustart verloren; verwenden Sie ein persistentes Backend, wenn diese Einschränkung nicht
+akzeptabel ist. Das Verhalten signierter URLs beim lokalen Adapter erfordert zudem eine
+HTTP-Auslieferungsroute der Anwendung. Die S3-Nutzungsmeldung ist gecacht; sie ist kein atomares Kontingent-Gate.
 
 ## Anwendungsgrenze {#application-boundary}
 
-Lösen Sie einen zulässigen Objektschlüssel auf, bevor Sie den Adapter aufrufen. Setzen Sie
-Ressourceneigentümerschaft, Zugriffsrichtlinien, Upload-Limits und transaktionale Metadatenänderungen in
-Anwendungsdiensten durch. Leiten Sie Autorisierung niemals allein aus einer erfolgreichen
-Speicheroperation ab. Partielle Löschfehler müssen für Bereinigungsjobs sichtbar bleiben.
+Ermitteln Sie einen zulässigen Objektschlüssel, bevor Sie den Adapter aufrufen. Setzen Sie
+Ressourceneigentum, Zugriffsrichtlinien, Upload-Limits und transaktionale Metadatenänderungen in
+Anwendungsservices durch. Leiten Sie eine Autorisierung niemals allein aus einer erfolgreichen
+Speicheroperation ab. Fehler bei Teillöschungen müssen für Bereinigungsjobs sichtbar bleiben.
 
-Siehe [Kompositionsgrenzen](../../foundations/composition.md),
-[gemeinsame Zugriffsrichtlinie](../../auth/access-policy.md) und den
-[API-Index](../../reference/api-index.mdx) für die vollständigen exportierten Typen.
+Weitere Informationen zu allen exportierten Typen finden Sie unter
+[Kompositionsgrenzen](../../foundations/composition.md),
+[gemeinsame Zugriffsrichtlinie](../../auth/access-policy.md) und im
+[API-Index](../../reference/api-index.mdx).

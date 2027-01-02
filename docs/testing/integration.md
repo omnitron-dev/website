@@ -17,33 +17,30 @@ highest signal-to-noise.
 
 ```typescript
 import { describe, beforeEach, afterEach, it, expect } from 'vitest';
-import { createTestModule, type TestModule } from '@omnitron-dev/testing/titan';
+import { Application } from '@omnitron-dev/titan';
 import { AppModule } from '../src/app.module.js';
 
 describe('user invite flow', () => {
-  let mod: TestModule;
+  let app: Application;
 
-  beforeEach(() => {
-    // `TestModuleOptions.modules` expects `IModule` instances (for example
-    // `new AppModule()` or an object implementing `IModule`), not bare `@Module`
-    // class constructors.
-    mod = createTestModule({
-      modules: [new AppModule()],
-      providers: [
-        [MAILER_TOKEN, { useClass: FakeMailer }],
-        [PAYMENT_PROVIDER, { useClass: FakeProvider }],
-      ],
+  beforeEach(async () => {
+    app = new Application({
+      processHandlers: false,
+      disableGracefulShutdown: true,
     });
+    await app.registerModule(AppModule);
+    app.register(MAILER_TOKEN, { useClass: FakeMailer }, { override: true });
+    app.register(PAYMENT_PROVIDER, { useClass: FakeProvider }, { override: true });
+    await app.start();
   });
 
   afterEach(async () => {
-    await mod.cleanup();
+    await app.stop();
   });
 
   it('happy path', async () => {
-    const container = mod.getContainer();
-    const users = container.resolve(UsersService);
-    const mailer = container.resolve(MAILER_TOKEN) as FakeMailer;
+    const users = app.resolve(UsersService);
+    const mailer = app.resolve(MAILER_TOKEN) as FakeMailer;
 
     await users.invite({ email: 'a@b.c' });
 
@@ -54,19 +51,23 @@ describe('user invite flow', () => {
 
 Pieces:
 
-- **`createTestModule`** assembles a DI container from your modules,
-  provider overrides and mocks for container-level tests via `mod.getContainer()`.
-  When a test needs the full `Application` lifecycle (`start()` / `stop()`,
-  module hooks, Netron listeners), build it directly with
-  `Application.create({ modules, providers, disableGracefulShutdown: true })`
-  (see [`TestModule.createApplication()` caveat](./testing-package.md#createtestmoduleoptions--testmodule)).
-- **`providers`** takes `[token, definition]` pairs and replaces
-  external-boundary services with fakes. `mocks` takes
-  `{ token, mock, spy? }` entries when you want a mock object rather
-  than a class.
-- **`getContainer().resolve(...)`** pulls anything out, including the
-  fakes, so a test can inspect what was called.
-- **`cleanup()`** disposes the container and anything it started.
+- **`Application` with `registerModule` + `app.register(..., { override: true })`**
+  wires `@Module`-decorated classes and `DynamicModule` factories (`forRoot`,
+  `forTest`) with full DI and lifecycle hooks. Use `createTestModule` from
+  `@omnitron-dev/testing/titan` only for plain Nexus `IModule` objects (for
+  example `createModule({ name, providers, imports })`) and container-only
+  provider overrides — `createTestModule` calls `Container.loadModule` directly
+  and does not read `@Module` decorator metadata or `DynamicModule` descriptors
+  without a `.name` property (see
+  [`createTestModule` caveat](./testing-package.md#createtestmoduleoptions--testmodule)).
+- **`app.register(token, definition, { override: true })`** replaces
+  external-boundary services before `app.start()`. (Passing `providers` to
+  `Application.create({ modules, providers })` registers additional root
+  providers without `{ override: true }` and throws `DuplicateRegistrationError`
+  if a module already registered that token.)
+- **`app.resolve(...)`** pulls any provider out, including fakes, so a test can
+  inspect what was called.
+- **`app.stop()`** disposes the container and runs teardown hooks cleanly.
 
 Transaction isolation is not part of this API — arrange it in your own
 `beforeEach`/`afterEach` around the connection your module resolves, or
@@ -133,28 +134,32 @@ Use `DatabaseTestingModule.forTest(...)` and `DatabaseTestingService` from
 seeding or per-suite isolated schemas:
 
 ```typescript
+import { Application } from '@omnitron-dev/titan';
 import {
-  createTestModule,
   DatabaseTestingModule,
   DATABASE_TESTING_SERVICE,
   type DatabaseTestingService,
 } from '@omnitron-dev/testing/titan';
 import { AppModule } from '../src/app.module.js';
 
-const mod = createTestModule({
+// Load DynamicModules (`forTest` / `forRoot`) and `@Module` classes through
+// `Application.create(...)`, not `createTestModule(...)`.
+const app = await Application.create({
   modules: [
     DatabaseTestingModule.forTest({
       connection: { dialect: 'postgres', connection: process.env.TEST_POSTGRES_URL! },
       autoClean: true,
       preserveTables: ['migrations'],
     }),
-    new AppModule(),
+    AppModule,
   ],
+  processHandlers: false,
+  disableGracefulShutdown: true,
 });
 
 // DATABASE_TESTING_SERVICE is registered with an async factory — resolve with resolveAsync()
 // (synchronous `resolve()` throws AsyncResolutionError).
-const dbTesting = await mod.getContainer().resolveAsync(DATABASE_TESTING_SERVICE) as DatabaseTestingService;
+const dbTesting = await app.container.resolveAsync(DATABASE_TESTING_SERVICE) as DatabaseTestingService;
 await dbTesting.initialize();
 ```
 
@@ -220,20 +225,24 @@ Use `createTestDatabase` or `withTestDatabase` from `@omnitron-dev/testing/titan
 with `forceSqlite: true` when you want fast, dependency-free in-memory SQLite:
 
 ```typescript
-import { withTestDatabase, DatabaseTestingModule, createTestModule } from '@omnitron-dev/testing/titan';
+import { Application } from '@omnitron-dev/titan';
+import { withTestDatabase, DatabaseTestingModule } from '@omnitron-dev/testing/titan';
 import { AppModule } from '../src/app.module.js';
 
 await withTestDatabase({ dialect: 'sqlite', forceSqlite: true }, async (ctx) => {
-  const mod = createTestModule({
+  const app = await Application.create({
     modules: [
       DatabaseTestingModule.forTest({ connection: ctx.connection, autoClean: true }),
-      new AppModule(),
+      AppModule,
     ],
+    processHandlers: false,
+    disableGracefulShutdown: true,
   });
+  await app.start();
   try {
     // Run assertions against ctx.connection
   } finally {
-    await mod.cleanup();
+    await app.stop();
   }
 });
 ```
@@ -255,12 +264,16 @@ queries matter, or when the schema is Postgres-specific. The shared
 test stack is reachable through the env helpers:
 
 ```typescript
+import { Application } from '@omnitron-dev/titan';
 import { TEST_POSTGRES_URL } from '@omnitron-dev/testing/env';
 
-mod = createTestModule({
-  modules: [new AppModule()],
-  providers: [[DATABASE_URL_TOKEN, { useValue: TEST_POSTGRES_URL }]],
+const app = new Application({
+  processHandlers: false,
+  disableGracefulShutdown: true,
 });
+await app.registerModule(AppModule);
+app.register(DATABASE_URL_TOKEN, { useValue: TEST_POSTGRES_URL }, { override: true });
+await app.start();
 ```
 
 ### Docker-managed test DB {#docker-managed-test-db}
@@ -268,9 +281,11 @@ mod = createTestModule({
 When a suite needs its own instance rather than the shared stack:
 
 ```typescript
+import { Application } from '@omnitron-dev/titan';
 import { DatabaseTestManager, type DockerContainer } from '@omnitron-dev/testing/docker';
 
 let postgres: DockerContainer;
+let app: Application;
 
 beforeAll(async () => {
   postgres = await DatabaseTestManager.createPostgresContainer({ port: 'auto' });
@@ -280,13 +295,20 @@ afterAll(async () => {
   await postgres.cleanup();
 });
 
-beforeEach(() => {
+beforeEach(async () => {
   const port = postgres.ports.get(5432);
   // Default createPostgresContainer credentials are testuser / testpass / testdb
-  mod = createTestModule({
-    modules: [new AppModule()],
-    providers: [[DATABASE_URL_TOKEN, { useValue: `postgresql://testuser:testpass@localhost:${port}/testdb` }]],
+  app = new Application({
+    processHandlers: false,
+    disableGracefulShutdown: true,
   });
+  await app.registerModule(AppModule);
+  app.register(
+    DATABASE_URL_TOKEN,
+    { useValue: `postgresql://testuser:testpass@localhost:${port}/testdb` },
+    { override: true },
+  );
+  await app.start();
 });
 ```
 
@@ -343,9 +365,8 @@ huge class of bugs that mocked-RPC tests miss.
 import { waitForEvents } from '@omnitron-dev/testing';
 
 it('fires user.created after invite', async () => {
-  const container = mod.getContainer();
-  const bus = container.resolve(EVENT_BUS_TOKEN);
-  const users = container.resolve(UsersService);
+  const bus = app.resolve(EVENT_BUS_TOKEN);
+  const users = app.resolve(UsersService);
 
   const eventPromise = waitForEvents(bus, ['user.created'], 2_000);
   await users.invite({ email: 'a@b.c' });

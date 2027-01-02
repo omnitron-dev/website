@@ -199,7 +199,7 @@ node apps/omnitron/scripts/freeze-backend.mjs \
   /absolute/releases/omnitron-next
 ```
 
-The freezer copies the installed runtime dependency closure and the current Node executable into a new tree owned by the instance account, rewrites package links inside the artifact, and records file hashes in `RUNTIME.json`. It performs no install scripts, package upgrades or network operations. Optional `package=compiled-package-directory` arguments select explicitly built workspace packages; their versions must match the installed graph. Keep the current sealed artifact for rollback. If the package includes Console, its complete output must be present at `webapp/dist/index.html`; a partial `webapp` directory is rejected. Headless packages omit the directory. Include the frontend before sealing rather than modifying an installed artifact.
+The freezer copies the installed runtime dependency closure and the current Node executable into a new tree owned by the instance account (copying numbered packages with 4-way concurrency while preserving the Node 22 binary and refusing to merge into an existing root directory), rewrites package links inside the artifact, and records file hashes in `RUNTIME.json`. It performs no install scripts, package upgrades or network operations. Optional `package=compiled-package-directory` arguments select explicitly built workspace packages; their versions must match the installed graph. Keep the current sealed artifact for rollback. If the package includes Console, its complete output must be present at `webapp/dist/index.html`; a partial `webapp` directory is rejected. Headless packages omit the directory. Include the frontend before sealing rather than modifying an installed artifact.
 
 Use the artifact's Node executable and CLI when starting that release:
 
@@ -334,11 +334,19 @@ Additional targeted recovery and upgrade controls:
   development scope, use `pnpm exec xec update local-auto --status` and
   `pnpm exec xec update local-auto --commit <SHA> [--dry-run]` (waits up to 60s
   on each side for transient `pending` recovery certificates with
-  `code: 'execution-busy'` during shutdown/startup),
+  `code: 'execution-busy'` during shutdown/startup; reuses a verified installed
+  runtime and matching prepared plan from a preceding `--dry-run`, builds the
+  controller incrementally via Turbo while resolving the controller verifier
+  from its own package, and honors `OMNITRON_DEV_BUILD_ENV` for explicitly
+  allowlisted compiler environment variables),
   `pnpm exec xec update revalidate <project> <stack> --reader-commit <sha>`
   (`stack revalidate --checkout-restart`) when bridging a prior local backend
   that predates checkout gateway restart recovery, or
-  `pnpm exec xec update deploy` / `pnpm exec xec host-update --direct` for host upgrades.
+  `pnpm exec xec update deploy` / `pnpm exec xec host-update --direct` for host
+  upgrades (including Linux user-manager `kind: 'user'` resident handoffs staged
+  with `xec host-operator --user-pair`, where `verifyManagedBoot` re-proves
+  installed receipts, executables, infrastructure and release trees across
+  resident restarts).
 - **Studio and Flows rollback compatibility:** before rolling a controller back
   to an older sealed release, check `shared/controller-journal-formats.json`
   (`studioProviders: 1`) and drain or fence active Studio team turns, concurrent
@@ -940,10 +948,16 @@ installation to verify and store it. Staging preserves the active selection.
 Omit `--stage` to inspect builds already installed through
 `omnitron backend install <runtime>`. A single blocked target prevents activation
 of the entire plan. A successful plan records the exact rollback artifact,
-candidate, current selection revision, backend PID, owner and application inventory.
+candidate, current selection revision (`preflightSelectionRevision`, printed by
+`fleet rollout status` and shown in Console **Owner and rollback details**),
+backend PID, owner and application inventory.
 It also binds the effective configuration digest and exact backup operation IDs
 and revisions. CLI and Console show those cancellation permissions before apply;
-completed backup archives are retained.
+completed backup archives are retained. If an unattempted schema-5 Linux system
+transition was completed independently by a direct install, reconcile it with
+`fleet rollout system-transition observe-external <inboxId> --review <sha256>`
+and retire a stale `pending: 'prepare'` journal entry with
+`pnpm exec xec update supersede-deploy <node-id> <request-id> --accepted <file>`.
 
 In Console, open **Nodes → Managed backend updates → Plan update**. Choose a catalog
 commit and select the servers in canary order, or explicitly choose **All

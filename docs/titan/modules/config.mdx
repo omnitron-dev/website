@@ -140,12 +140,12 @@ class UsersService {
 
 ## Decorators {#decorators}
 
-:::warning{title="Metadata-only decorators in `v0.4.46`"}
+:::warning{title="Metadata-only decorators in `v0.4.47`"}
 Use `@Inject(CONFIG_SERVICE_TOKEN)` or `@InjectConfig()` (parameter/property
 injection of `ConfigService`) plus `config.onChange(...)` for live reads and
 hot-reload subscriptions. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults`,
 and `@ConfigProvider` (a **method** decorator) record Reflect metadata only and
-have no runtime DI/watcher consumer in `v0.4.46`; similarly `@Config(path)`
+have no runtime DI/watcher consumer in `v0.4.47`; similarly `@Config(path)`
 reads `this.__configService` / `Config:<path>` tokens that are not auto-wired
 by `ConfigModule.forRoot` (see
 [Configuration / Overview](../configuration/overview.md)).
@@ -158,7 +158,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| Decorator                  | Target   | Effect in `v0.4.46`                                     |
+| Decorator                  | Target   | Effect in `v0.4.47`                                     |
 | -------------------------- | -------- | ------------------------------------------------------- |
 | `@InjectConfig()`          | param / prop | Inject `ConfigService` (`CONFIG_SERVICE_TOKEN`)      |
 | `@Config(path, default?)`  | prop / param | Metadata / getter reading `this.__configService` (not auto-wired) |

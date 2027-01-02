@@ -94,7 +94,8 @@ adapters. See [Resume installed applications](./projects.md#resume-installed-app
 needs a fence enforced by the data service. See the [delivery gates](./release-readiness.md).
 
 The controller bounds local freshness from **before** its database request, using
-monotonic time and a wall-clock expiry guard for host suspension. A delayed reply
+monotonic time and a wall-clock expiry guard for host suspension (and checking
+`NodeLease.authorizeRenewal` before extending a lease). A delayed reply
 cannot start a new full lifetime. Database failure, lost renewal or expired
 confirmation makes the controller a follower. Pending requests cannot revive it
 after shutdown or an operator-requested step-down.
@@ -609,7 +610,8 @@ inbox IDs, manifest digests and reviews for each host.
 | Import an operator or plan | `omnitron fleet rollout delivery-import <binding>` | A separate local inbox and manifest for each delivery. |
 | Deliver the inputs | `omnitron fleet rollout delivery <operation> <inboxId>` | Keep the recipient digest from `review`. Use it for `operator` or `plan` and for later `inbox-status` or `inspect`. |
 | Review the switch | `omnitron fleet rollout system-transition prepare <inboxId>` | Use the **plan** inbox, its manifest, the recipient review and the native selection revision. Check the returned stacks and application and container counts before approving. |
-| Observe a direct switch | `omnitron fleet rollout system-preview <inboxId>` / `system-transition observe-prepare\|observe\|status` | Inspect retained runtime previews or resume observation after SSH/controller loss without stopping workloads or replaying `apply`. |
+| Observe a direct switch | `omnitron fleet rollout system-preview <inboxId>` / `system-transition observe-prepare\|observe\|observe-external\|status` | Inspect retained runtime previews, resume observation after SSH/controller loss, or reconcile an independently completed direct install on an unattempted schema-5 plan (`observe-external --review <sha256>` using the host's accepted `runtime update status --journal` receipt digest) without stopping workloads or replaying `apply`. |
+| Linux user-manager pair | `omnitron fleet rollout user-operator\|user-pair-prepare\|user-pair-import\|user-pair` | Place a qualified user-manager operator archive (`xec host-operator --user-pair`), observe and deliver a `userDeploymentPolicy` schema-1 plan, and execute or observe the approved resident user-pair command (`xec update deploy <policy>` with `kind: 'user'`). |
 
 These are command names. Use the pinned CLI's `--help` for required inputs.
 Only the transition's `apply` can request the reviewed switch. Both `apply`
@@ -621,8 +623,19 @@ For unattended direct cold A→C replacement of all three roles on Linux systemd
 `xec update deploy <policy>` or `xec update host-auto <policy>` when candidate C
 advertises `directPairRestartProtocol: 1` (qualified on Node `22.23.4` or `24.10.0`
 with two consecutive native build receipts `[A, C]`, rehearsing automatic rollback
-after 3 unhealthy checks over at least 30s). Use `xec host-client` to generate a
-`0700` launcher that drops root via `runuser` for the service account's selected CLI.
+after 3 unhealthy checks over at least 30s). For Linux user-manager hosts
+(`kind: 'user'`), `xec host-operator <commit> ... --user-pair` registers the
+verified user-manager operator archive under `$OMNITRON_HOME/user-pair-operators/<review>`,
+and `xec update deploy <policy>` drives the single-review backend staging,
+gateway hold/verify/release (`omnitron stack maintenance --user-hold <hex>`),
+and resident user-pair handoff (where `verifyManagedBoot` re-proves installed
+receipts, executables, infrastructure and release trees across resident
+restarts). Use `xec update fetch <commit> ... --baseline-catalog <file>` to
+separate archive downloads from reader locks against a reviewed `NATIVE.json`,
+`xec update supersede-deploy <node-id> <request-id> --accepted <file>` to retire
+a stale `pending: 'prepare'` entry in the local journal after an accepted direct
+install (never an uncertain apply), and `xec host-client` to generate a `0700`
+launcher that drops root via `runuser` for the service account's selected CLI.
 
 **If a reply is lost**, keep the same inbox. For a receiver install, use
 `receiver inspect`. For passive delivery, compare `delivery inbox-status`
@@ -638,14 +651,18 @@ endpoint, account and physical instance before receiving files.
 `omnitron service system-preview` reads both retained runtime previews under the
 service account, and `omnitron service system-transition` (`prepare`, `apply`, `recover`,
 `observe-prepare`, `observe`, `reconcile`, `review-forward`, `resume-forward`,
-`verify-forward`) supervises a reviewed systemd pair transition. Host-side reconciliation can inspect an interrupted operation.
+`verify-forward`) supervises a reviewed systemd pair transition. For Linux
+user-manager hosts, `omnitron service user-operator`, `user-pair-prepare`,
+`user-pair-import`, `user-pair` (`execute`, `observe`), and the hidden
+`omnitron service user-pair-maintenance` worker handle leased operator placement, plan binding,
+gateway holds and single-use execution. Host-side reconciliation can inspect an interrupted operation.
 Forward boot after external replacement requires a separate `review-forward`
 digest. `omnitron service system-transition-worker` is a hidden worker
 launched by the transition machinery. Do not invoke it manually.
 
-See the [0.4.46 host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/HOST-UPGRADES.md),
-[deployment guide](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/DEPLOYMENT.md) and
-[cluster capacity guide](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/CLUSTER-CAPACITY.md)
+See the [0.4.47 host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/HOST-UPGRADES.md),
+[deployment guide](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/DEPLOYMENT.md) and
+[cluster capacity guide](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/CLUSTER-CAPACITY.md)
 for qualification inputs, admission conditions, replica capacity policies and recovery procedures.
 
 ### Cluster capacity and rolling admission {#cluster-capacity-and-rolling-admission}

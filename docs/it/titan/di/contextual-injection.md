@@ -6,7 +6,7 @@ title: "Iniezione contestuale"
 description: "Risolvi provider diversi in base al contesto di runtime — utente corrente, ambiente, feature flag, tenant."
 locale: "it"
 canonicalId: "titan/di/contextual-injection"
-canonicalSha256: "1eb87760ba324f01"
+canonicalSha256: "b6a4be3835113072"
 ---
 
 # Iniezione contestuale {#contextual-injection}
@@ -17,7 +17,7 @@ tenant attivo, l'ambiente o un feature flag. Stessa dipendenza,
 implementazione diversa, scelta per richiesta o per scope.
 
 L'intero sottosistema risiede in
-[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan/src/nexus/context.ts).
+[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/titan/src/nexus/context.ts).
 È composto da quattro elementi:
 
 - **`ContextProvider`** — un contenitore chiave/valore di valori di contesto

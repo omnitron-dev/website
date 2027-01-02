@@ -169,7 +169,7 @@ The full namespace (`packages/prism/src/components/field/index.ts`):
 | ------ | --------- | ----- |
 | `Field.Text` | text input | MUI `TextField`; `type`, `multiline`, `rows` pass through |
 | `Field.Number` | numeric input | `min`/`max`/`decimals`/`allowNegative`; stores a `number` |
-| `Field.Select` | dropdown | `options: { value, label, disabled? }[]` + `placeholder` |
+| `Field.Select` | dropdown | `options: { value, label, disabled? }[]` + `placeholder`; uses Prism's focus-resetting `TextField` wrapper and merges both object-form and function-form `slotProps.formHelperText` / `slotProps.select` |
 | `Field.Checkbox` | checkbox | `label`, `helperText`, `indeterminate` |
 | `Field.Switch` | toggle | `label`, `labelPlacement` |
 | `Field.Radio` | radio group | `options: { value, label, disabled? }[]`, `row` |
@@ -271,7 +271,8 @@ form-level errors (per the Error-UX policy: form failures inline via
 **children**:
 
 ```tsx
-import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
+import { ErrorCode } from '@omnitron-dev/netron-browser/errors';
+import { errorStatus } from '@omnitron-dev/netron-browser/middleware';
 
 const submit = async (data: SignInInput) => {
   try {

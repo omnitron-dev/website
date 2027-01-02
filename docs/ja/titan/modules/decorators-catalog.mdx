@@ -6,7 +6,7 @@ title: "デコレーターカタログ"
 description: "すべてのモジュールからエクスポートされる全デコレーターの一覧 — 各デコレーターの役割と提供元。"
 locale: "ja"
 canonicalId: "titan/modules/decorators-catalog"
-canonicalSha256: "db4c804166943184"
+canonicalSha256: "be52f379793fe8e9"
 ---
 
 # デコレーターカタログ {#decorators-catalog}
@@ -121,9 +121,9 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 
 <span class="module-badge">組み込み · @omnitron-dev/titan/module/config</span>
 
-`v0.4.46` では、`@InjectConfig()` は `ConfigService` を注入しますが、`@Configuration`、`@ConfigSchema`、`@ConfigWatch`、`@ConfigDefaults`、および `@ConfigProvider` はメタデータの記録のみを行います（また、`@Config` は `ConfigModule.forRoot` によって自動ワイヤリングされません）。`@Inject(CONFIG_SERVICE_TOKEN)` と `config.get()` および `config.onChange(...)` の併用を推奨します。
+`v0.4.47` では、`@InjectConfig()` は `ConfigService` を注入しますが、`@Configuration`、`@ConfigSchema`、`@ConfigWatch`、`@ConfigDefaults`、および `@ConfigProvider` はメタデータの記録のみを行います（また、`@Config` は `ConfigModule.forRoot` によって自動ワイヤリングされません）。`@Inject(CONFIG_SERVICE_TOKEN)` と `config.get()` および `config.onChange(...)` の併用を推奨します。
 
-| デコレーター               | 対象                       | `v0.4.46` での効果                                                     |
+| デコレーター               | 対象                       | `v0.4.47` での効果                                                     |
 | -------------------------- | -------------------------- | ---------------------------------------------------------------------- |
 | `@InjectConfig()`          | パラメーター / プロパティ  | `ConfigService` 全体を注入します                                       |
 | `@Config(path, default?)`  | プロパティ / パラメーター  | `this.__configService` を読み取るメタデータ / ゲッター（自動ワイヤリングなし） |

@@ -6,7 +6,7 @@ title: "Yapılandırmada Anlık Yeniden Yükleme"
 description: "Yeniden başlatmadan yapılandırmayı değiştirme — ne zaman, nasıl ve dikkat edilmesi gereken tuzaklar."
 locale: "tr"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "4860c704aec8f7c2"
+canonicalSha256: "c9e4ef599bb384a0"
 ---
 
 # Yapılandırmada Anlık Yeniden Yükleme {#configuration-hot-reload}
@@ -19,7 +19,7 @@ Bu model kasıtlı olarak sade tasarlanmıştır ve üzerine bir şey inşa etme
 - İzleyici, Node'un `fs.watch` API'sini kullanır; yoklama (polling) veya gecikme (debounce) seçenekleri **yoktur**.
 - Bir dosya değişikliği **tüm** yapılandırmayı yeniden yükler, yeniden doğrular ve **tek** bir olay tetikler — yaprak anahtar (leaf-key) bazında fark hesaplaması yapılmaz.
 
-Sayfanın devamında bunların her biri, [`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.46/packages/titan/src/modules/config) dizinindeki kaynak kod referanslarıyla ayrıntılı olarak incelenmektedir.
+Sayfanın devamında bunların her biri, [`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.47/packages/titan/src/modules/config) dizinindeki kaynak kod referanslarıyla ayrıntılı olarak incelenmektedir.
 
 ## Anlık yeniden yükleme ne zaman doğru araçtır {#when-hot-reload-is-the-right-tool}
 

@@ -6,7 +6,7 @@ title: "イベントエミッター"
 description: "並列（parallel）・直列（serial）・リデュース（reduce）パターンを備えた非同期イベントエミッターです。"
 locale: "ja"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "229fd88cc6dbcfda"
+canonicalSha256: "fbf1cccd06851386"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -163,7 +163,7 @@ await bus.replay({ event: 'user.created' });
 // Re-fires matching events through the bus (useful for debugging / disaster recovery)
 ```
 
-デフォルトでは `MemoryEventStorage`（境界付きバッファー）によってバックアップされますが、`EventStorage` インターフェースを実装したカスタム `storage` を渡すこともできます。履歴を手動で組み込みたい場合は、`EventHistory` / `MemoryEventStorage` クラスもエクスポートされています。`enableHistory` で `metadataOnly: true` を設定すると、有効化後はその設定が維持され、保存されるエントリからイベントペイロードが省略されます（この状態で `replay()` を呼び出すと `'Cannot replay metadata-only history'` がスローされます）。また、`EmitOptions.propagate`、`WildcardOptions.maxListeners`、`ListenerOptions.priority`、`ListenerOptions.circuitBreaker`、および `ErrorHandlingOptions` は、`v0.4.46` の時点では型定義上で `NOT IMPLEMENTED` として宣言されている点にご注意ください。
+デフォルトでは `MemoryEventStorage`（境界付きバッファー）によってバックアップされますが、`EventStorage` インターフェースを実装したカスタム `storage` を渡すこともできます。履歴を手動で組み込みたい場合は、`EventHistory` / `MemoryEventStorage` クラスもエクスポートされています。`enableHistory` で `metadataOnly: true` を設定すると、有効化後はその設定が維持され、保存されるエントリからイベントペイロードが省略されます（この状態で `replay()` を呼び出すと `'Cannot replay metadata-only history'` がスローされます）。また、`EmitOptions.propagate`、`WildcardOptions.maxListeners`、`ListenerOptions.priority`、`ListenerOptions.circuitBreaker`、および `ErrorHandlingOptions` は、`v0.4.47` の時点では型定義上で `NOT IMPLEMENTED` として宣言されている点にご注意ください。
 
 ## メトリクス {#metrics}
 

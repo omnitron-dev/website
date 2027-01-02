@@ -1,5 +1,5 @@
 {
-  "revision": "fac87371a5c61acdfb988e57bff6caeceb7f7548",
+  "revision": "bd7f59dc546d3b0d31bf254ff5ef3047105ef6bb",
   "packages": [
     "@omnitron-dev/access",
     "@omnitron-dev/common",
@@ -17622,7 +17622,7 @@
       "name": "AttestStored",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1116",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1119",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -17670,7 +17670,7 @@
       "name": "bindStorageJob",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L137",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L158",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -19738,7 +19738,7 @@
       "name": "HostStartupObservation",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L651",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L649",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20346,7 +20346,7 @@
       "name": "IOmnitronAlertsService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L597",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L595",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20358,7 +20358,7 @@
       "name": "IOmnitronAuditService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L837",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L835",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20394,7 +20394,7 @@
       "name": "IOmnitronBackupsService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L782",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L780",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20406,7 +20406,7 @@
       "name": "IOmnitronDeployService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L622",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L620",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20418,7 +20418,7 @@
       "name": "IOmnitronDiscoveryService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L825",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L823",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20454,7 +20454,7 @@
       "name": "IOmnitronFleetService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L721",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L719",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20478,7 +20478,7 @@
       "name": "IOmnitronHealthService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L817",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L815",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20490,7 +20490,7 @@
       "name": "IOmnitronInfraService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L667",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L665",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20502,7 +20502,7 @@
       "name": "IOmnitronKubernetesService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L804",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L802",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20526,7 +20526,7 @@
       "name": "IOmnitronMetricsService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1022",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1025",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20538,7 +20538,7 @@
       "name": "IOmnitronNodesService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L868",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L866",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20566,7 +20566,7 @@
       "name": "IOmnitronPipelinesService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L739",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L737",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20582,7 +20582,7 @@
       "name": "IOmnitronReleaseService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1123",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1126",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20594,7 +20594,7 @@
       "name": "IOmnitronSecretsService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L844",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L842",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20622,7 +20622,7 @@
       "name": "IOmnitronSystemInfoService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L767",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L765",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20634,7 +20634,7 @@
       "name": "IOmnitronTerminalService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1156",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1159",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20646,7 +20646,7 @@
       "name": "IOmnitronTracesService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L758",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L756",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -21206,7 +21206,7 @@
       "name": "KernelRollout",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/nodes.ts#L556",
+      "source": "apps/omnitron/src/shared/dto/nodes.ts#L588",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -21218,7 +21218,7 @@
       "name": "KernelRolloutTarget",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/nodes.ts#L542",
+      "source": "apps/omnitron/src/shared/dto/nodes.ts#L572",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -21470,7 +21470,7 @@
       "name": "ManagedContainer",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L656",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L654",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -21482,7 +21482,7 @@
       "name": "ManagedContainerTarget",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L661",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L659",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -22506,7 +22506,7 @@
       "name": "openStorageJournal",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/storage-journal.ts#L138",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L156",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -23350,7 +23350,7 @@
       "name": "ProjectDependency",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L1146",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L1178",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23422,7 +23422,7 @@
       "name": "ProjectTopology",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L1158",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L1190",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23434,7 +23434,7 @@
       "name": "ProvisioningServiceFailure",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L640",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L638",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23998,7 +23998,7 @@
       "name": "ReleaseDeploymentDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1066",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1069",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -24094,7 +24094,7 @@
       "name": "ReleasePreflightDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1043",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1046",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -24106,7 +24106,7 @@
       "name": "ReleasePruneAnswer",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1092",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1095",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -24382,7 +24382,7 @@
       "name": "runStorageBatch",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L34",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L51",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -24530,7 +24530,7 @@
       "name": "RuntimeUpdatePlan",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/runtime-update.ts#L232",
+      "source": "apps/omnitron/src/shared/dto/runtime-update.ts#L246",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/operations",
@@ -24542,7 +24542,7 @@
       "name": "RuntimeUpdateReceipt",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/runtime-update.ts#L326",
+      "source": "apps/omnitron/src/shared/dto/runtime-update.ts#L343",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/operations",
@@ -24554,7 +24554,7 @@
       "name": "RuntimeUpdateStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/runtime-update.ts#L348",
+      "source": "apps/omnitron/src/shared/dto/runtime-update.ts#L365",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/operations",
@@ -25202,7 +25202,7 @@
       "name": "StorageActivity",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L71",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L103",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25214,7 +25214,7 @@
       "name": "StorageApproval",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-journal.ts#L16",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L18",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25238,7 +25238,7 @@
       "name": "StorageBatchResult",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L13",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L15",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25250,7 +25250,7 @@
       "name": "StorageDecision",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L66",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L98",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25259,10 +25259,22 @@
       ]
     },
     {
+      "name": "StorageDeclineOptions",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L60",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
       "name": "StorageJobEntry",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L97",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L115",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25274,7 +25286,7 @@
       "name": "StorageJobJournal",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L107",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L126",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25286,7 +25298,7 @@
       "name": "StorageJobKey",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L91",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L64",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25298,7 +25310,7 @@
       "name": "StorageJobPolicy",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L84",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L109",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25310,7 +25322,7 @@
       "name": "StorageJobReceipt",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L103",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L122",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25322,7 +25334,7 @@
       "name": "StorageJournalCapacity",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-journal.ts#L50",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L52",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25334,7 +25346,7 @@
       "name": "StorageJournalFullError",
       "package": "@omnitron-dev/omnitron",
       "kind": "class",
-      "source": "apps/omnitron/src/shared/storage-journal.ts#L41",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L43",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25346,7 +25358,7 @@
       "name": "StorageJournalOptions",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-journal.ts#L29",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L31",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25370,7 +25382,7 @@
       "name": "StoragePressure",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L59",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L91",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25379,10 +25391,34 @@
       ]
     },
     {
+      "name": "StorageRecovery",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L72",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
+      "name": "StorageRecoveryOptions",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L67",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
       "name": "StorageReservation",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L53",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L57",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25394,7 +25430,7 @@
       "name": "StorageScope",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L48",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L52",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25406,7 +25442,7 @@
       "name": "StorageSnapshot",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L86",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L124",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25418,7 +25454,7 @@
       "name": "StorageStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L79",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L111",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25430,7 +25466,7 @@
       "name": "StorageTicket",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L49",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L53",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -26314,7 +26350,7 @@
       "name": "TopologyMetadataRefresh",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L1171",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L1203",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -26410,7 +26446,7 @@
       "name": "TrustedJournal",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-journal.ts#L58",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L71",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -26554,7 +26590,7 @@
       "name": "VerifiedRuntimeReference",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/runtime-update.ts#L175",
+      "source": "apps/omnitron/src/shared/dto/runtime-update.ts#L189",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/operations",
@@ -26698,7 +26734,7 @@
       "name": "Accordion",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L11",
+      "source": "packages/prism/src/ui/index.ts#L10",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -26710,7 +26746,7 @@
       "name": "AccordionDetails",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L13",
+      "source": "packages/prism/src/ui/index.ts#L12",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -26754,7 +26790,7 @@
       "name": "AccordionSummary",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L12",
+      "source": "packages/prism/src/ui/index.ts#L11",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -26842,7 +26878,7 @@
       "name": "AdminDataTable",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L296",
+      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L297",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -26866,7 +26902,7 @@
       "name": "AdminDataTableProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L56",
+      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L57",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -26910,7 +26946,7 @@
       "name": "Alert",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L9",
+      "source": "packages/prism/src/ui/index.ts#L8",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -26962,7 +26998,7 @@
       "name": "AlertTitle",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L10",
+      "source": "packages/prism/src/ui/index.ts#L9",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -27158,7 +27194,7 @@
       "name": "AppBar",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L14",
+      "source": "packages/prism/src/ui/index.ts#L13",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -27930,7 +27966,7 @@
       "name": "Autocomplete",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L15",
+      "source": "packages/prism/src/ui/index.ts#L14",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -27958,7 +27994,7 @@
       "name": "AutocompleteProps",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/ui/index.ts#L97",
+      "source": "packages/prism/src/ui/index.ts#L95",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -27986,7 +28022,7 @@
       "name": "Avatar",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L16",
+      "source": "packages/prism/src/ui/index.ts#L15",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -28158,7 +28194,7 @@
       "name": "Badge",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L17",
+      "source": "packages/prism/src/ui/index.ts#L16",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -28426,7 +28462,7 @@
       "name": "Box",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L18",
+      "source": "packages/prism/src/ui/index.ts#L17",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -28478,7 +28514,7 @@
       "name": "Breadcrumbs",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L113",
+      "source": "packages/prism/src/ui/index.ts#L111",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -28746,7 +28782,7 @@
       "name": "Button",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L19",
+      "source": "packages/prism/src/ui/index.ts#L18",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -28758,7 +28794,7 @@
       "name": "ButtonBase",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L20",
+      "source": "packages/prism/src/ui/index.ts#L19",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -28770,7 +28806,7 @@
       "name": "ButtonGroup",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L21",
+      "source": "packages/prism/src/ui/index.ts#L20",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -28782,7 +28818,7 @@
       "name": "ButtonProps",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/ui/index.ts#L98",
+      "source": "packages/prism/src/ui/index.ts#L96",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -28902,7 +28938,7 @@
       "name": "Card",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L22",
+      "source": "packages/prism/src/ui/index.ts#L21",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -28914,7 +28950,7 @@
       "name": "CardActionArea",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L23",
+      "source": "packages/prism/src/ui/index.ts#L22",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -28926,7 +28962,7 @@
       "name": "CardActions",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L24",
+      "source": "packages/prism/src/ui/index.ts#L23",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -28938,7 +28974,7 @@
       "name": "CardContent",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L25",
+      "source": "packages/prism/src/ui/index.ts#L24",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -28990,7 +29026,7 @@
       "name": "CardHeader",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L26",
+      "source": "packages/prism/src/ui/index.ts#L25",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -29482,7 +29518,7 @@
       "name": "Checkbox",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L27",
+      "source": "packages/prism/src/ui/index.ts#L26",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -29530,7 +29566,7 @@
       "name": "CheckboxProps",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/ui/index.ts#L99",
+      "source": "packages/prism/src/ui/index.ts#L97",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -29630,7 +29666,7 @@
       "name": "Chip",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L28",
+      "source": "packages/prism/src/ui/index.ts#L27",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -29642,7 +29678,7 @@
       "name": "ChipProps",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/ui/index.ts#L100",
+      "source": "packages/prism/src/ui/index.ts#L98",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -29670,7 +29706,7 @@
       "name": "CircularProgress",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L29",
+      "source": "packages/prism/src/ui/index.ts#L28",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -29902,7 +29938,7 @@
       "name": "Collapse",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L30",
+      "source": "packages/prism/src/ui/index.ts#L29",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -29994,7 +30030,7 @@
       "name": "ColumnDef",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L39",
+      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L40",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -30446,7 +30482,7 @@
       "name": "Container",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L31",
+      "source": "packages/prism/src/ui/index.ts#L30",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -31258,7 +31294,7 @@
       "name": "createPrismIcon",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/icons/context.tsx#L198",
+      "source": "packages/prism/src/icons/context.tsx#L11",
       "imports": [
         {
           "path": "@omnitron-dev/prism/icons",
@@ -32342,7 +32378,7 @@
       "name": "datePickerEnUS",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L134",
+      "source": "packages/prism/src/ui/index.ts#L126",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -32354,7 +32390,7 @@
       "name": "datePickerRuRU",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L133",
+      "source": "packages/prism/src/ui/index.ts#L125",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -32894,7 +32930,7 @@
       "name": "DeleteDialog",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/confirm-dialog/confirm-dialog.tsx#L196",
+      "source": "packages/prism/src/components/confirm-dialog/confirm-dialog.tsx#L194",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -32914,7 +32950,7 @@
       "name": "DeleteDialogProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/confirm-dialog/confirm-dialog.tsx#L178",
+      "source": "packages/prism/src/components/confirm-dialog/confirm-dialog.tsx#L176",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -32946,7 +32982,7 @@
       "name": "Dialog",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L34",
+      "source": "packages/prism/src/ui/index.ts#L33",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -32958,7 +32994,7 @@
       "name": "DialogActions",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L38",
+      "source": "packages/prism/src/ui/index.ts#L37",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -32970,7 +33006,7 @@
       "name": "DialogContent",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L36",
+      "source": "packages/prism/src/ui/index.ts#L35",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -32982,7 +33018,7 @@
       "name": "DialogContentText",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L37",
+      "source": "packages/prism/src/ui/index.ts#L36",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -32994,7 +33030,7 @@
       "name": "DialogTitle",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L35",
+      "source": "packages/prism/src/ui/index.ts#L34",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -33030,7 +33066,7 @@
       "name": "Divider",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L32",
+      "source": "packages/prism/src/ui/index.ts#L31",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -33290,7 +33326,7 @@
       "name": "Drawer",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L33",
+      "source": "packages/prism/src/ui/index.ts#L32",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -33350,7 +33386,7 @@
       "name": "DuotoneIcon",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/icons/context.tsx#L8",
+      "source": "packages/prism/src/icons/provider.tsx#L9",
       "imports": [
         {
           "path": "@omnitron-dev/prism/icons",
@@ -34110,7 +34146,7 @@
       "name": "Fab",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L39",
+      "source": "packages/prism/src/ui/index.ts#L38",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -34122,7 +34158,7 @@
       "name": "Fade",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L40",
+      "source": "packages/prism/src/ui/index.ts#L39",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -35598,7 +35634,7 @@
       "name": "FormControl",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L41",
+      "source": "packages/prism/src/ui/index.ts#L40",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -35610,7 +35646,7 @@
       "name": "FormControlLabel",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L42",
+      "source": "packages/prism/src/ui/index.ts#L41",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -35658,7 +35694,7 @@
       "name": "FormHelperText",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L44",
+      "source": "packages/prism/src/ui/index.ts#L43",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -35670,7 +35706,7 @@
       "name": "FormLabel",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L43",
+      "source": "packages/prism/src/ui/index.ts#L42",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -36430,7 +36466,7 @@
       "name": "Grid",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L45",
+      "source": "packages/prism/src/ui/index.ts#L44",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -36502,7 +36538,7 @@
       "name": "GridProps",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/ui/index.ts#L101",
+      "source": "packages/prism/src/ui/index.ts#L99",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -37230,7 +37266,7 @@
       "name": "IconButton",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L46",
+      "source": "packages/prism/src/ui/index.ts#L45",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -37598,7 +37634,7 @@
       "name": "InputAdornment",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L47",
+      "source": "packages/prism/src/ui/index.ts#L46",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -37610,7 +37646,7 @@
       "name": "InputBase",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L48",
+      "source": "packages/prism/src/ui/index.ts#L47",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -37622,7 +37658,7 @@
       "name": "InputLabel",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L49",
+      "source": "packages/prism/src/ui/index.ts#L48",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -38818,7 +38854,7 @@
       "name": "LinearProgress",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L50",
+      "source": "packages/prism/src/ui/index.ts#L49",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -38846,7 +38882,7 @@
       "name": "Link",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L51",
+      "source": "packages/prism/src/ui/index.ts#L50",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -38882,7 +38918,7 @@
       "name": "List",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L52",
+      "source": "packages/prism/src/ui/index.ts#L51",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -38906,7 +38942,7 @@
       "name": "ListItem",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L53",
+      "source": "packages/prism/src/ui/index.ts#L52",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -38918,7 +38954,7 @@
       "name": "ListItemAvatar",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L54",
+      "source": "packages/prism/src/ui/index.ts#L53",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -38930,7 +38966,7 @@
       "name": "ListItemButton",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L56",
+      "source": "packages/prism/src/ui/index.ts#L55",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -38942,7 +38978,7 @@
       "name": "ListItemIcon",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L55",
+      "source": "packages/prism/src/ui/index.ts#L54",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -38954,7 +38990,7 @@
       "name": "ListItemText",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L57",
+      "source": "packages/prism/src/ui/index.ts#L56",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -38978,7 +39014,7 @@
       "name": "ListSubheader",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L58",
+      "source": "packages/prism/src/ui/index.ts#L57",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -40350,7 +40386,7 @@
       "name": "Menu",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L59",
+      "source": "packages/prism/src/ui/index.ts#L58",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -40374,7 +40410,7 @@
       "name": "MenuItem",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L60",
+      "source": "packages/prism/src/ui/index.ts#L59",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -40418,7 +40454,7 @@
       "name": "MenuList",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L61",
+      "source": "packages/prism/src/ui/index.ts#L60",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -40646,7 +40682,7 @@
       "name": "Modal",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L62",
+      "source": "packages/prism/src/ui/index.ts#L61",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -42270,7 +42306,7 @@
       "name": "Pagination",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L63",
+      "source": "packages/prism/src/ui/index.ts#L62",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -42282,7 +42318,7 @@
       "name": "PaginationProps",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/ui/index.ts#L102",
+      "source": "packages/prism/src/ui/index.ts#L100",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -42382,7 +42418,7 @@
       "name": "Paper",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L64",
+      "source": "packages/prism/src/ui/index.ts#L63",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -42666,7 +42702,7 @@
       "name": "Popover",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L65",
+      "source": "packages/prism/src/ui/index.ts#L64",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -42902,7 +42938,7 @@
       "name": "PrismIconComponent",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/icons/context.tsx#L109",
+      "source": "packages/prism/src/icons/catalog.ts#L94",
       "imports": [
         {
           "path": "@omnitron-dev/prism/icons",
@@ -42918,7 +42954,7 @@
       "name": "PrismIconName",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/icons/context.tsx#L108",
+      "source": "packages/prism/src/icons/catalog.ts#L93",
       "imports": [
         {
           "path": "@omnitron-dev/prism/icons",
@@ -42934,7 +42970,7 @@
       "name": "prismIconNames",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/icons/context.tsx#L20",
+      "source": "packages/prism/src/icons/catalog.ts#L5",
       "imports": [
         {
           "path": "@omnitron-dev/prism/icons",
@@ -42950,7 +42986,7 @@
       "name": "PrismIconProvider",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/icons/context.tsx#L183",
+      "source": "packages/prism/src/icons/provider.tsx#L89",
       "imports": [
         {
           "path": "@omnitron-dev/prism/icons",
@@ -42966,7 +43002,7 @@
       "name": "PrismIconSet",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/icons/context.tsx#L110",
+      "source": "packages/prism/src/icons/catalog.ts#L95",
       "imports": [
         {
           "path": "@omnitron-dev/prism/icons",
@@ -43118,7 +43154,7 @@
       "name": "PrismThemeProvider",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L110",
+      "source": "packages/prism/src/ui/index.ts#L108",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -43506,7 +43542,7 @@
       "name": "Radio",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L66",
+      "source": "packages/prism/src/ui/index.ts#L65",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -43530,7 +43566,7 @@
       "name": "RadioGroup",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L67",
+      "source": "packages/prism/src/ui/index.ts#L66",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -43614,7 +43650,7 @@
       "name": "Rating",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L68",
+      "source": "packages/prism/src/ui/index.ts#L67",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -46402,7 +46438,7 @@
       "name": "Select",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L69",
+      "source": "packages/prism/src/ui/select.tsx#L8",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -46426,7 +46462,7 @@
       "name": "selectPrismIcons",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/icons/context.tsx#L165",
+      "source": "packages/prism/src/icons/provider.tsx#L74",
       "imports": [
         {
           "path": "@omnitron-dev/prism/icons",
@@ -47058,7 +47094,7 @@
       "name": "Skeleton",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L70",
+      "source": "packages/prism/src/ui/index.ts#L68",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -47142,7 +47178,7 @@
       "name": "Slider",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L71",
+      "source": "packages/prism/src/ui/index.ts#L69",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -47154,7 +47190,7 @@
       "name": "SliderProps",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/ui/index.ts#L103",
+      "source": "packages/prism/src/ui/index.ts#L101",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -47202,7 +47238,7 @@
       "name": "Snackbar",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L72",
+      "source": "packages/prism/src/ui/index.ts#L70",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -47306,7 +47342,7 @@
       "name": "SortOrder",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/components/table/table.tsx#L34",
+      "source": "packages/prism/src/components/table/table.tsx#L35",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -47486,7 +47522,7 @@
       "name": "Stack",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L73",
+      "source": "packages/prism/src/ui/index.ts#L71",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -47518,7 +47554,7 @@
       "name": "StackProps",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/ui/index.ts#L104",
+      "source": "packages/prism/src/ui/index.ts#L102",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -47758,7 +47794,7 @@
       "name": "Step",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L74",
+      "source": "packages/prism/src/ui/index.ts#L72",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -47790,7 +47826,7 @@
       "name": "StepLabel",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L75",
+      "source": "packages/prism/src/ui/index.ts#L73",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -47822,7 +47858,7 @@
       "name": "Stepper",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L76",
+      "source": "packages/prism/src/ui/index.ts#L74",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -48094,7 +48130,7 @@
       "name": "SvgIcon",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L115",
+      "source": "packages/prism/src/ui/index.ts#L113",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -48106,7 +48142,7 @@
       "name": "SvgIconProps",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/ui/index.ts#L116",
+      "source": "packages/prism/src/ui/index.ts#L114",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -48118,7 +48154,7 @@
       "name": "Switch",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L77",
+      "source": "packages/prism/src/ui/index.ts#L75",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -48130,7 +48166,7 @@
       "name": "SxProps",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/ui/index.ts#L105",
+      "source": "packages/prism/src/ui/index.ts#L103",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -48158,7 +48194,7 @@
       "name": "Tab",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L86",
+      "source": "packages/prism/src/ui/index.ts#L84",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -48190,7 +48226,7 @@
       "name": "Table",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/table/table.tsx#L186",
+      "source": "packages/prism/src/components/table/table.tsx#L187",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -48210,7 +48246,7 @@
       "name": "Table",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L78",
+      "source": "packages/prism/src/ui/index.ts#L76",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -48222,7 +48258,7 @@
       "name": "TableBody",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L79",
+      "source": "packages/prism/src/ui/index.ts#L77",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -48234,7 +48270,7 @@
       "name": "TableCell",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L80",
+      "source": "packages/prism/src/ui/index.ts#L78",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -48246,7 +48282,7 @@
       "name": "TableColumn",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/table/table.tsx#L36",
+      "source": "packages/prism/src/components/table/table.tsx#L37",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -48266,7 +48302,7 @@
       "name": "TableContainer",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L81",
+      "source": "packages/prism/src/ui/index.ts#L79",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -48278,7 +48314,7 @@
       "name": "TableHead",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L82",
+      "source": "packages/prism/src/ui/index.ts#L80",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -48302,7 +48338,7 @@
       "name": "TablePagination",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L83",
+      "source": "packages/prism/src/ui/index.ts#L81",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -48314,7 +48350,7 @@
       "name": "TablePaginationProps",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/ui/index.ts#L106",
+      "source": "packages/prism/src/ui/index.ts#L104",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -48326,7 +48362,7 @@
       "name": "TableProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/table/table.tsx#L57",
+      "source": "packages/prism/src/components/table/table.tsx#L58",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -48346,7 +48382,7 @@
       "name": "TableRow",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L84",
+      "source": "packages/prism/src/ui/index.ts#L82",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -48398,7 +48434,7 @@
       "name": "TableSortLabel",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L85",
+      "source": "packages/prism/src/ui/index.ts#L83",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -48510,7 +48546,7 @@
       "name": "Tabs",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L94",
+      "source": "packages/prism/src/ui/index.ts#L92",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -48646,7 +48682,7 @@
       "name": "TextField",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L87",
+      "source": "packages/prism/src/ui/select.tsx#L13",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -48658,7 +48694,7 @@
       "name": "TextFieldProps",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/ui/index.ts#L107",
+      "source": "packages/prism/src/ui/index.ts#L105",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -48718,7 +48754,7 @@
       "name": "Theme",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/ui/index.ts#L108",
+      "source": "packages/prism/src/ui/index.ts#L106",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -49030,7 +49066,7 @@
       "name": "ToggleButton",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L88",
+      "source": "packages/prism/src/ui/index.ts#L85",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -49042,7 +49078,7 @@
       "name": "ToggleButtonGroup",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L89",
+      "source": "packages/prism/src/ui/index.ts#L86",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -49102,7 +49138,7 @@
       "name": "Toolbar",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L90",
+      "source": "packages/prism/src/ui/index.ts#L87",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -49194,7 +49230,7 @@
       "name": "Tooltip",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L91",
+      "source": "packages/prism/src/ui/index.ts#L88",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -49410,7 +49446,7 @@
       "name": "Typography",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L92",
+      "source": "packages/prism/src/ui/index.ts#L89",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -51402,7 +51438,7 @@
       "name": "useMediaQuery",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L111",
+      "source": "packages/prism/src/ui/index.ts#L109",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -52486,7 +52522,7 @@
       "name": "useTable",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/table/table.tsx#L544",
+      "source": "packages/prism/src/components/table/table.tsx#L547",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -52506,7 +52542,7 @@
       "name": "UseTableOptions",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/table/table.tsx#L467",
+      "source": "packages/prism/src/components/table/table.tsx#L470",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -52526,7 +52562,7 @@
       "name": "UseTableReturn",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/table/table.tsx#L482",
+      "source": "packages/prism/src/components/table/table.tsx#L485",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -52606,7 +52642,7 @@
       "name": "useTheme",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/ui/index.ts#L110",
+      "source": "packages/prism/src/ui/index.ts#L108",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -84910,7 +84946,19 @@
       "name": "S3Adapter",
       "package": "@omnitron-dev/titan-storage",
       "kind": "class",
-      "source": "packages/titan-storage/src/s3.adapter.ts#L137",
+      "source": "packages/titan-storage/src/s3.adapter.ts#L151",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-storage",
+          "guide": "/docs/titan/modules/storage"
+        }
+      ]
+    },
+    {
+      "name": "S3DeleteVersionOutcomeUnknownError",
+      "package": "@omnitron-dev/titan-storage",
+      "kind": "class",
+      "source": "packages/titan-storage/src/s3.adapter.ts#L144",
       "imports": [
         {
           "path": "@omnitron-dev/titan-storage",
@@ -84934,7 +84982,7 @@
       "name": "S3PutAcknowledgementError",
       "package": "@omnitron-dev/titan-storage",
       "kind": "class",
-      "source": "packages/titan-storage/src/s3.adapter.ts#L130",
+      "source": "packages/titan-storage/src/s3.adapter.ts#L136",
       "imports": [
         {
           "path": "@omnitron-dev/titan-storage",
@@ -84946,7 +84994,7 @@
       "name": "S3PutOutcomeUnknownError",
       "package": "@omnitron-dev/titan-storage",
       "kind": "class",
-      "source": "packages/titan-storage/src/s3.adapter.ts#L115",
+      "source": "packages/titan-storage/src/s3.adapter.ts#L121",
       "imports": [
         {
           "path": "@omnitron-dev/titan-storage",

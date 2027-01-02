@@ -12,16 +12,19 @@ description: "Configure structured application logging, child contexts and the t
 
 Structured pino-based logging with six levels, child loggers with
 bound context, a processor pipeline (transform / drop), pino-native
-redaction, raw-stream and `ITransport` fan-out, optional pretty-print,
-automatic per-service binding, decorator-based property injection, and
-method-level auto-instrumentation. **Auto-loaded** as a core module
-by every Titan application (unless `disableCoreModules: true`).
-No extra install required — ships inside `@omnitron-dev/titan`.
+redaction, raw-stream and `ITransport` fan-out, optional TTY pretty-print,
+lazy class-name binding via `@Logger()`, and method-level auto-instrumentation.
+**Auto-loaded** as a core module by every Titan application (unless
+`disableCoreModules: true`). No extra install required — ships inside
+`@omnitron-dev/titan`.
 
 By default the logger writes **structured JSON**, one record per line,
 to an async stdout destination (or a pino `multistream` over stdout
-plus any extra `destinations`/`transports` you supply). Set
-`prettyPrint` for colorised human-readable output in dev. It is built
+plus any extra `destinations`/`transports` you supply). Pretty output
+(`prettyPrint`) activates only when `process.stdout.isTTY === true` (and is
+enabled automatically in `development` on a TTY unless `prettyPrint: false`);
+non-TTY stdout (pipes, Docker without TTY, Omnitron daemons) refuses pretty
+output with a one-time warning and stays single-line JSON. It is built
 on [pino](https://getpino.io); its JSON is what log shippers (Loki,
 ELK, Datadog) expect.
 
@@ -154,9 +157,10 @@ class UsersService {
 }
 ```
 
-For a per-service tag, bind it with a child logger
-(`this.logger.child({ service: 'UsersService' })`) — there is no
-automatic class-name binding.
+When injecting `LOGGER_TOKEN` directly, you receive the root `ILogger` — bind a
+per-service tag with `this.logger.child({ service: 'UsersService' })` (or use
+the `@Logger(name?)` property decorator below, which lazily binds
+`name || this.constructor?.name` via `LoggerService.create(...)`).
 
 ## Per-request child loggers {#per-request-child-loggers}
 
@@ -203,19 +207,26 @@ class UsersService {
 }
 ```
 
+`@Logger(name?)` resolves `LOGGER_SERVICE_TOKEN` lazily via the container
+back-reference on first property access and binds
+`name || this.constructor?.name || 'Logger'`. Accessing the property inside the
+constructor *before* the container attaches returns a shared null logger
+without caching it, so post-construction accesses resolve the real logger.
+
 ### `@Log()` — method auto-logging {#log--method-auto-logging}
 
 ```typescript
 @Public()
-@Log()                                  // logs entry + exit at debug
+@Log()                                  // logs entry + exit at info (default)
 async findById(id: string) { /* … */ }
 
 @Public()
-@Log({ level: 'info', includeArgs: true, includeResult: false })
+@Log({ level: 'debug', includeArgs: true, includeResult: false })
 async create(input: CreateInput) { /* … */ }
 ```
 
-Options: `level` (`'trace'|'debug'|'info'|'warn'|'error'`),
+Options: `level` (`'trace'|'debug'|'info'|'warn'|'error'`, default `'info'`;
+`@Monitor()` logs successful completions at `'debug'`),
 `includeArgs`, `includeResult`, `message`. The method's instance must
 expose a logger (a `logger` / `_logger` / `log` property) or the
 decorator silently no-ops.
@@ -244,10 +255,10 @@ Two complementary ways to fan records out beyond stdout.
 
 **`destinations` — raw Pino streams.** Each receives the serialised
 JSON line as a chunk, plugged straight into Pino's `multistream`.
-stdout is always the first stream, and each user stream is async-wrapped
-so a slow consumer can't stall the hot path
-(the stream-selection branch of `LoggerService.initialize`, plus
-`wrapAsyncStream`):
+stdout is always the first stream, and each user stream is wrapped in
+`LogSinkGuard` (`packages/titan/src/modules/logger/sink-guard.ts`) so a slow
+or failing consumer is bounded to 1 MiB and isolated from the hot path and
+sibling streams:
 
 ```typescript
 import { Writable } from 'node:stream';
@@ -350,9 +361,9 @@ Redaction has two working paths. For **plain path redaction**, prefer
 **pino's native `redact` option** — `LoggerService` forwards it straight
 to pino when it builds the root logger (`redact: config.redact || []` in `LoggerService.initialize`). It
 runs inside pino's serialisation, on the hot path, for every line
-including child loggers; it is pino-optimised and supports pino path
-syntax (`*` wildcards, bracket notation) and the object form for a
-custom censor:
+including child loggers; `ILoggerModuleOptions.redact` accepts a `string[]`
+of pino paths (`*` wildcards, bracket notation) — for custom censor strings or
+conditional redaction, use an `ILogProcessor`:
 
 ```typescript
 LoggerModule.forRoot({

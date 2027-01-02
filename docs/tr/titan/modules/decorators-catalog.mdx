@@ -6,7 +6,7 @@ title: "Dekoratör kataloğu"
 description: "Her modül tarafından dışa aktarılan tüm dekoratörler — ne işe yaradıkları ve nereden geldikleri."
 locale: "tr"
 canonicalId: "titan/modules/decorators-catalog"
-canonicalSha256: "db4c804166943184"
+canonicalSha256: "be52f379793fe8e9"
 ---
 
 # Dekoratör kataloğu {#decorators-catalog}
@@ -151,14 +151,14 @@ metot yakalayıcılarıdır (interceptor).
 
 <span class="module-badge">yerleşik · @omnitron-dev/titan/module/config</span>
 
-`v0.4.46` sürümünde `@InjectConfig()` dekoratörü `ConfigService` nesnesini enjekte ederken
+`v0.4.47` sürümünde `@InjectConfig()` dekoratörü `ConfigService` nesnesini enjekte ederken
 `@Configuration`, `@ConfigSchema`, `@ConfigWatch`, `@ConfigDefaults` ve
 `@ConfigProvider` yalnızca üst veri (metadata) kaydeder (ayrıca `@Config`,
 `ConfigModule.forRoot` tarafından otomatik olarak bağlanmaz); bunun yerine
 `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()` ve `config.onChange(...)`
 kullanmanız önerilir.
 
-| Dekoratör                  | Hedefler             | `v0.4.46` sürümündeki etkisi                                          |
+| Dekoratör                  | Hedefler             | `v0.4.47` sürümündeki etkisi                                          |
 | -------------------------- | -------------------- | --------------------------------------------------------------------- |
 | `@InjectConfig()`          | parametre / özellik  | Tüm `ConfigService` servisini enjekte eder                            |
 | `@Config(path, default?)`  | özellik / parametre  | Üst veri / `this.__configService` okuyan getter (otomatik bağlanmaz)  |

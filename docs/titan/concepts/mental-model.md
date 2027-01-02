@@ -77,7 +77,7 @@ What is *not* visible from the method body — but is real:
 - If you install `@omnitron-dev/titan/tracing` in your ingress middleware
   (`extractTraceparent` + `withTrace`), `currentTrace()` stays bound across the
   async scope (note that Netron does not auto-propagate `traceparent` headers in
-  `v0.4.46` — wire outbound headers explicitly via `formatTraceparent`).
+  `v0.4.47` — wire outbound headers explicitly via `formatTraceparent`).
 - Error wire behavior depends on the transport:
   - A `TitanError` (including subclasses such as `NetronError`, `HttpError`,
     `ValidationError`) travels intact with its `code`, `httpStatus`, `message`,
@@ -134,7 +134,7 @@ The framework guarantees:
 
 This is the same guarantee modern DI frameworks (Spring, Guice, Dagger)
 provide. The lifecycle state implementation is available in the
-[source repository](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan/src/application/_internal/lifecycle-state.ts).
+[source repository](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/titan/src/application/_internal/lifecycle-state.ts).
 That source file is not a supported package import; use the public
 [application and lifecycle APIs](../../reference/api-index.mdx).
 

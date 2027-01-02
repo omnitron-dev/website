@@ -5,7 +5,7 @@ title: "Lumen 아키텍처"
 description: "파싱, 접근 프로젝션, 정적 렌더링, 로컬 검색, 브라우저 활성화에 이르는 문서의 전체 흐름을 살펴봅니다."
 locale: "ko"
 canonicalId: "lumen/architecture"
-canonicalSha256: "98d9a7d962b085a7"
+canonicalSha256: "908e48c4c3f6220b"
 ---
 
 # Lumen 아키텍처 {#lumen-architecture}
@@ -100,7 +100,7 @@ Mermaid 역시 별도의 브라우저 작업 부하를 가집니다. 실제 엔�
 ### 대규모 코퍼스 렌더링 {#rendering-a-large-corpus}
 
 Lumen 0.4.13부터 렌더러는 기본적으로 한 번에 네 개의 문서를 처리합니다. 다른 양의 정수를 선택하려면 `lumen.config.ts`에서 `renderConcurrency`를 설정하세요. 페이지의 30초 제한 시간은 해당 페이지의 렌더링이 시작될 때부터 계산됩니다. 페이지 렌더링에 실패하면 Lumen은 실행 중인 렌더링을 취소하고 이전에 게시된 세대(generation)를 유지합니다. 나중 페이지가 먼저 완료되더라도 라우트와 매니페스트 항목은 코퍼스 순서를 따릅니다. 렌더러는 병렬 빌드 중에 일시 중단된(suspended) React 미리보기가 로드를 완료할 수 있도록 페이지 사이에 실행을 양보(yield)합니다. 단일 불변 Prism 아이덴티티를 사용하는 정적 빌드의 경우 `externalSsrStyles: true`, `cacheSsrThemes: true`(`@omnitron-dev/prism/core`의 `createPrismSsrThemeScope()` 기반), `singleClientStylesheet: true`, `compactCodeLines: true` 옵션을 통해 여러 페이지에 걸친 공통 CSS와 라인 래퍼의 중복을 제거할 수 있습니다. `externalSsrStyles: true`가 활성화되면 클라이언트 빌드는 SSR 스타일 인계 부트스트랩과 그 정적 임포트를 초기 청크(`$initial`)에 함께 유지하여 공유 클라이언트 캐시가 초기화되기 전에 서버 렌더링 스타일이 적용되도록 하며, 지연 로드되는 인터랙티브 예제는 계속해서 온디맨드로 코드 분할됩니다. 프로그래밍 방식의 소비자는 `withLumenProject(root, async ({ config, build }) => { ... })`로 코퍼스 로딩, 검사 및 렌더링을 감싸서 사용합니다.
-[정적 렌더러](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/lumen/src/ssg/ssg-engine.ts)
+[정적 렌더러](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## 형식과 런타임 진입점 {#formats-and-runtime-entry-points}
 

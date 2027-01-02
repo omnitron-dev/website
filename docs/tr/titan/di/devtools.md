@@ -6,7 +6,7 @@ title: "Geliştirici Araçları"
 description: "Kapsayıcıyı çalışma zamanında inceleyin — bağımlılık grafı, performans, durum anlık görüntüleri."
 locale: "tr"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "6e492726af153a58"
+canonicalSha256: "9a7bb485842587df"
 ---
 
 # Kapsayıcı İçgözlemi {#container-introspection}
@@ -96,7 +96,7 @@ container.off(LifecycleEvent.BeforeResolve, onBeforeResolve);
 ```
 
 > **`LifecycleManager` bağımsızdır:** Her `Container`, özel bir
-> `LifecycleManager` örneğine sahiptir ve `v0.4.46` sürümünde
+> `LifecycleManager` örneğine sahiptir ve `v0.4.47` sürümünde
 > `getLifecycleManager()` ya da `addObserver()` metotlarını dışa açmaz.
 > `AuditObserver` / `MemoryObserver` / `PerformanceObserver` ile bağımsız bir
 > `new LifecycleManager()` oluşturmak, olayları `container.on(...)` üzerinden

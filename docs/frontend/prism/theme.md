@@ -97,16 +97,19 @@ to explain the state.
 ## Typography {#typography}
 
 Prism defines three font families (`typography.fontFamily` in
-`@omnitron-dev/prism/theme`) and defaults `CreatePrismThemeOptions.fontSize`
-to **`16`** px (clamped to `12–20`):
+`@omnitron-dev/prism/theme`). `createPrismTheme` leaves MUI's default
+`typography.fontSize` (`14`) unchanged; runtime root `rem` scaling (`12–20` px,
+default `16`) is owned by `useSettingsStore` and applied on `<html>` by
+`PrismProvider`:
 
 - **`primary`** (body & UI): `'"Nunito Sans Variable", "Nunito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'`
 - **`secondary`** (headings `h1`–`h6`): `'"Exo 2", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'`
 - **`mono`** (code & tabular data): `'"JetBrains Mono", "Fira Code", Consolas, Monaco, monospace'`
 
 ```typescript
-// Key defaults from packages/prism/src/theme/typography.ts:
-// fontSize: 16 (base px), htmlFontSize: 16
+// Key variant defaults from packages/prism/src/theme/typography.ts:
+// (MUI's default fontSize: 14 / htmlFontSize: 16 are not overridden here;
+//  root 12–20 px scaling is driven by PrismProvider + useSettingsStore.)
 // h1: { fontSize: '3rem',    fontWeight: 700, lineHeight: 1.25, letterSpacing: '-0.025em' }
 // h2: { fontSize: '2.25rem', fontWeight: 700, lineHeight: 1.25 }
 // subtitle1: { fontSize: '1rem',     fontWeight: 500, lineHeight: 1.5 }
@@ -158,9 +161,8 @@ Use `<Paper elevation={N}>` or `sx={{ boxShadow: 2 }}` to pick a step from
 `theme.shadows`. `@omnitron-dev/prism/theme` also exports color and mixin
 helpers including `generateColorScale`, `invertColorScale`, `getContrastRatio`,
 `getContrastText`, `lighten`, `darken`, `mix`, `hexToRgbChannel`, `cssVarRgba`,
-`PRESET_INHERENT_MODE`, `PRESET_DISPLAY_NAMES`, `getPresetDisplayName`,
-`syntaxHighlightStyles`, and animation keyframes (`spinKeyframes`,
-`pulseKeyframes`, `shimmerKeyframes`, `fadeInKeyframes`, `slideUpKeyframes`).
+`PRESET_INHERENT_MODE`, `PRESET_DISPLAY_NAMES`, `getPresetDisplayName`, and
+`syntaxHighlightStyles`.
 
 ## Dark mode {#dark-mode}
 
@@ -210,7 +212,7 @@ restores the saved appearance. Reloading the page also discards the draft.
 
 To save a remote preference, wait for the server to accept the draft, then
 apply the confirmed values with `useSettingsStore.getState().updateSettings(values)`.
-If saving fails, keep the draft available for retry. [Provider implementation](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/prism/src/core/provider-root.tsx)
+If saving fails, keep the draft available for retry. [Provider implementation](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/prism/src/core/provider-root.tsx)
 
 ### Fixed-LTR provider without RTL bundle (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 
@@ -491,9 +493,17 @@ component bundles: it exports `PrismThemeProvider`, `useTheme`, `useMediaQuery`,
 helper for long unspaced chip labels while keeping icon/avatar/delete controls
 unshrunk and density-aware `minHeight`; keep the parent `minWidth: 0`),
 `Scrollbar`, core MUI surfaces/inputs (`Box`, `Stack`,
-`Paper`, `Button`, `IconButton`, `Typography`, `Dialog`, `Menu`, `Tooltip`, …),
+`Paper`, `Button`, `IconButton`, `Typography`, `Dialog`, `Menu`, `Tooltip`,
+`Select`, `TextField`, …),
 and localized date/time inputs (`PrismDatePicker`, `PrismTimePicker`,
 `PrismDateTimePicker`, `datePickerEnUS`, `datePickerRuRU`).
+
+`Select` and `TextField` (with `select`) exported from `@omnitron-dev/prism/ui`
+wrap MUI's primitives so reopening a dropdown menu immediately after dismissal
+resets roving focus to the selected option without remounting the field. Both
+wrappers preserve `native`, custom `slots.select`, `MenuProps.slots.list` and
+theme-level `MuiTextField.defaultProps.slots.select` /
+`MuiMenu.defaultProps.slots.list` overrides.
 
 ## Application icon families {#application-icon-families}
 

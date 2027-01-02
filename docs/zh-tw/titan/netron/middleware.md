@@ -6,7 +6,7 @@ title: "RPC 中介軟體"
 description: "針對橫切關注點的逐次呼叫封裝。"
 locale: "zh-tw"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "86e93258517c74f9"
+canonicalSha256: "fbe0f4f73137e58c"
 ---
 
 # RPC 中介軟體 {#rpc-middleware}
@@ -119,7 +119,7 @@ Titan 亦在 `NetronBuiltinMiddleware` 與 `HttpBuiltinMiddleware`（`@omnitron-
 來自 `@omnitron-dev/titan/decorators` 的方法裝飾器（`@Auth`、`@RateLimit`、`@Cache`）**並非**中介軟體類別——它們是將 `reflect-metadata` 標記至方法上（`METHOD_AUTH`、`METHOD_RATE_LIMIT`、`METHOD_CACHE`）。
 
 - **`@Auth`（以及 `@Public({ auth })`）**會由 Netron 的 HTTP 驗證中介軟體以及 WebSocket / TCP / Unix 上的內嵌分派路徑自動強制執行。
-- **來自 `@omnitron-dev/titan/decorators` 的 `@RateLimit` 與 `@Cache`** 在 `v0.4.46` 中僅會附加中繼資料——Netron 分派器**不會**自動強制執行它們。若需個別方法的速率限制，請使用來自 [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) 的 `@RateLimit` 或在 `@Auth({ policies })` 內使用 `BuiltInPolicies.rateLimit`；若需監聽器層級的請求配額，請在傳輸伺服器上設定 `TransportRequestLimiter` / `options.rateLimit`。
+- **來自 `@omnitron-dev/titan/decorators` 的 `@RateLimit` 與 `@Cache`** 在 `v0.4.47` 中僅會附加中繼資料——Netron 分派器**不會**自動強制執行它們。若需個別方法的速率限制，請使用來自 [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) 的 `@RateLimit` 或在 `@Auth({ policies })` 內使用 `BuiltInPolicies.rateLimit`；若需監聽器層級的請求配額，請在傳輸伺服器上設定 `TransportRequestLimiter` / `options.rateLimit`。
 
 ```typescript
 import { Public, Auth } from '@omnitron-dev/titan/decorators';

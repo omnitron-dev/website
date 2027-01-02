@@ -5,7 +5,7 @@ title: "プロトコルと HTTP プリミティブ"
 description: "サーバーとブラウザクライアントが共有するワイヤコントラクトと HTTP 機構。"
 locale: "ja"
 canonicalId: "reference/protocol"
-canonicalSha256: "5058269f56c5825e"
+canonicalSha256: "24f0ed378fda1819"
 ---
 
 # プロトコルと HTTP プリミティブ {#protocol-and-http-primitives}
@@ -68,7 +68,7 @@ export const decoded = decodeHttpError(404, { code: 404, message: 'Not found' })
 | `HttpRequestContext`, `HttpRequestHints`, `HttpRequestMessage` | アダプター間で共有されるリクエスト型 |
 | `HttpCoreLogger` | 最小限のロギングコントラクト |
 
-関連する型には、`CacheOptions`、`CacheStats`、`RetryOptions`、`RetryStats`、`CircuitBreakerOptions`、および `QueryOptions` が含まれます（`QueryOptions.customMiddleware` は型上では宣言されていますが、`v0.4.46` 時点のランタイムでは実装されていない点に注意してください）。
+関連する型には、`CacheOptions`、`CacheStats`、`RetryOptions`、`RetryStats`、`CircuitBreakerOptions`、および `QueryOptions` が含まれます（`QueryOptions.customMiddleware` は型上では宣言されていますが、`v0.4.47` 時点のランタイムでは実装されていない点に注意してください）。
 このエントリーポイントからは `RequestBatcher` はエクスポートされません。
 
 エグゼキューターを実装する場合を除き、[ブラウザクライアントの HTTP インターフェース](../frontend/netron/browser.md)の使用を優先してください。キャッシュの無効化、キャンセル、および破棄の所有権を明確に定義してください。副作用を伴うリクエストをリトライするのは、その操作のべき等性コントラクトで許可されている場合のみにしてください。

@@ -6,7 +6,7 @@ title: "Сервіси"
 description: "@Service, @Public, дескриптори сервісів і піри."
 locale: "uk"
 canonicalId: "titan/netron/services"
-canonicalSha256: "786eb59d2b697944"
+canonicalSha256: "835fd8d8734cee5f"
 ---
 
 # Сервіси {#services}
@@ -223,7 +223,7 @@ class OrdersService {
 класу. Базові мережеві завдання Netron (`CORE_TASK_*`) реєструються з явними мережевими
 іменами (`TaskManager.addTask(fn, wireName)`), тому мініфікація ніколи не ламає маршрутизацію.
 
-У `v0.4.46` `@Auth(...)` є **декоратором виключно рівня методу** — він не
+У `v0.4.47` `@Auth(...)` є **декоратором виключно рівня методу** — він не
 компілюється на оголошенні класу, і авторизатор методів Netron ніколи не зчитує
 метадані `@Auth` рівня класу (або `AuthConfig.inherit` / `override`). Оголошуйте
 `@Auth(...)` (або `@Public({ auth: ... })`) на кожному відкритому методі `@Public()`:

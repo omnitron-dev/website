@@ -6,7 +6,7 @@ title: "Model Mental"
 description: "Cara memahami aplikasi Titan yang sedang berjalan."
 locale: "id"
 canonicalId: "titan/concepts/mental-model"
-canonicalSha256: "8017e2ef1b5f0742"
+canonicalSha256: "92f493d7bc17eae7"
 ---
 
 # Model Mental {#mental-model}
@@ -66,7 +66,7 @@ Hal yang *tidak* terlihat dari isi metode — tetapi nyata adanya:
 - Container menginstansiasi objek ini tepat satu kali (cakupan bawaan: Singleton) dan menggunakannya kembali untuk setiap pemanggilan.
 - `this.logger` berasal dari `LoggerModule` (dan cakupannya dapat dibatasi melalui `logger.child({ service: 'orders' })` atau `@Logger('orders')`).
 - Karena `@Contract(OrdersContract)` berada di atas `@Service`, Netron memvalidasi argumen `id` terhadap `IdSchema` *sebelum* isi metode dijalankan (melempar `TitanError` `400 INVALID_ARGUMENT` jika tidak cocok; untuk `@Validate` atau validasi `output` dengan `422 ValidationError`, bungkus dengan `ValidationMiddleware`).
-- Jika Anda memasang `@omnitron-dev/titan/tracing` di middleware ingress Anda (`extractTraceparent` + `withTrace`), `currentTrace()` tetap terikat di seluruh cakupan asinkron (perlu dicatat bahwa Netron tidak mempropagasi header `traceparent` secara otomatis di `v0.4.46` — hubungkan header keluar secara eksplisit melalui `formatTraceparent`).
+- Jika Anda memasang `@omnitron-dev/titan/tracing` di middleware ingress Anda (`extractTraceparent` + `withTrace`), `currentTrace()` tetap terikat di seluruh cakupan asinkron (perlu dicatat bahwa Netron tidak mempropagasi header `traceparent` secara otomatis di `v0.4.47` — hubungkan header keluar secara eksplisit melalui `formatTraceparent`).
 - Perilaku wire untuk galat bergantung pada transport:
   - Sebuah `TitanError` (termasuk subkelas seperti `NetronError`, `HttpError`, `ValidationError`) dikirim secara utuh beserta `code`, `httpStatus`, `message`, dan `details`-nya di semua transport.
   - `Error` / `TypeError` biasa yang dilempar melalui **HTTP** melewati `toTitanError` dan dikembalikan sebagai `500 INTERNAL_ERROR`. Melalui **transport biner** (WebSocket, TCP, Unix), serializer msgpack mengkodekan subkelas `Error` standar melalui ext `126`, mempertahankan identitas kelas dan pesan sambil menghapus jejak tumpukan (stack trace) secara bawaan (lihat [Serialisasi](../netron/serialization.md)).
@@ -102,7 +102,7 @@ Framework menjamin:
 - Kegagalan selama `onInit` eager menolak `Application.create()`; kegagalan selama `onStart` modul membatalkan modul yang sudah dimulai melalui `onStop` dan membuang container.
 - Kegagalan selama `onStop` / `onDestroy` (tanpa batas waktu) akan dicatat ke log dan pembersihan berlanjut untuk modul/provider yang tersisa.
 
-Ini adalah jaminan yang sama seperti yang disediakan oleh framework DI modern (Spring, Guice, Dagger). Implementasi status siklus hidup tersedia di [repositori sumber](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan/src/application/_internal/lifecycle-state.ts). Berkas sumber tersebut bukan impor paket yang didukung; gunakan [API aplikasi dan siklus hidup](../../reference/api-index.mdx) publik.
+Ini adalah jaminan yang sama seperti yang disediakan oleh framework DI modern (Spring, Guice, Dagger). Implementasi status siklus hidup tersedia di [repositori sumber](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/titan/src/application/_internal/lifecycle-state.ts). Berkas sumber tersebut bukan impor paket yang didukung; gunakan [API aplikasi dan siklus hidup](../../reference/api-index.mdx) publik.
 
 ## Tiga hal yang perlu diresapi {#three-things-to-internalise}
 

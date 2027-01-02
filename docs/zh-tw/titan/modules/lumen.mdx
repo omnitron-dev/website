@@ -3,29 +3,29 @@ sidebar_position: 10
 id: "zh-tw/titan/modules/lumen"
 slug: "/zh-tw/docs/titan/modules/lumen"
 title: "titan-lumen 模組"
-description: "適用於 Titan 應用程式的 Netron 公開文件服務、存取投影、持久性修訂版本檢查編輯與 HTTP MCP 整合。"
+description: "適用於 Titan 應用程式、透過 Netron 公開的文件服務、存取權限投影、具備修訂版本檢查的永續性即時編輯與 HTTP MCP 整合。"
 locale: "zh-tw"
 canonicalId: "titan/modules/lumen"
-canonicalSha256: "3a6623d0f8369236"
+canonicalSha256: "d91f8a17f98bc0fe"
 ---
 
 # titan-lumen 模組 {#titan-lumen}
 
-<span class="module-badge">official · @omnitron-dev/titan-lumen</span>
+<span class="module-badge">官方 · @omnitron-dev/titan-lumen</span>
 
-`@omnitron-dev/titan-lumen` 在 Titan 應用程式中託管 Lumen 文件服務。它提供依呼叫端投影的文件讀取與搜尋、TypeScript 符號合約、定理圖擷取、明確授權的 QuickJS 實驗場執行、資料庫支援的修訂版本檢查即時編輯，以及由 Netron 支援的 HTTP MCP 配接器。
+`@omnitron-dev/titan-lumen` 在 Titan 應用程式中託管 Lumen 文件服務。它提供依呼叫端投影的文件讀取與搜尋、TypeScript 符號合約、定理圖（theorem-graph）擷取、經明確授權的 QuickJS Playground 執行環境、具資料庫支援與修訂版本檢查的即時編輯，以及由 Netron 支援的 HTTP MCP 配接器。
 
 ## 安裝 {#installation}
 
 ```bash
-pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.46
+pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.47
 ```
 
-同儕相依套件：`@omnitron-dev/titan`。啟用持久性 `liveEdit` 時，請加入 `@omnitron-dev/titan-database`（搭配 PostgreSQL 或檔案式 SQLite）。
+同儕相依套件：`@omnitron-dev/titan`。啟用永續性 `liveEdit` 時，請加入 `@omnitron-dev/titan-database`（搭配 PostgreSQL 或檔案式 SQLite）。
 
 ## 註冊模組 {#registering-the-module}
 
-使用 `forRoot` 或 `forRootAsync` 註冊 `LumenModule`，然後在應用程式的 Netron 對等節點上公開已解析的 `LumenService`：
+使用 `forRoot` 或 `forRootAsync` 註冊 `LumenModule`，然後在應用程式的 Netron peer 上公開已解析的 `LumenService`：
 
 ```typescript
 import { Application, Module } from '@omnitron-dev/titan';
@@ -48,51 +48,51 @@ if (peer) {
 }
 ```
 
-主機應用程式擁有其 HTTP/WebSocket 接聽器與驗證提供者。`LumenService` 會從作用中的 Netron 叫用內容（`getCurrentInvocationContext`）讀取呼叫端角色與身分；在未經准入的叫用之外進行的直接處理程序內讀取將以匿名身分執行。空的語料庫會傳回空結果；遺失已設定的目錄則會明確失敗。
+宿主應用程式負責管理自身的 HTTP/WebSocket 接聽器與驗證提供者。`LumenService` 會從作用中的 Netron 呼叫內容（`getCurrentInvocationContext`）讀取呼叫端角色與身分；在已核准的呼叫之外進行的直接處理程序內讀取，會以匿名身分執行。空的語料庫會傳回空結果；若設定的目錄不存在，則會明確失敗。
 
 ## 選項 {#options}
 
-`LumenModuleOptions` 用於設定語料庫根目錄、存取原則、實驗場執行與選用的持久性編輯：
+`LumenModuleOptions` 用於設定語料庫根目錄、存取原則、Playground 執行環境與選用的永續性編輯功能：
 
-| 選項 | 預設值 | 效果 |
+| 選項 | 預設值 | 作用 |
 | --- | --- | --- |
 | `docsDir` | `'docs'` (`DEFAULT_DOCS_DIR`) | `.md`、`.mdx` 與 `.pdx` 語料庫檔案的根目錄 |
-| `sourceDir` | — | 由 `getSymbolContract` 掃描的選用 TypeScript 原始碼根目錄 |
-| `sourceAccess` | `'internal'` | `getSymbolContract` 所需的最低存取層級；檔案層級規則只能將其收緊 |
-| `knowledgeBaseAccess` | — | 查詢附加的 `KnowledgeBase` 時套用的選用存取下限 |
-| `corpusLimits` | — | 限制完整語料庫掃描的 `{ maxEntries?, maxBytes?, maxDepth? }`；超過上限時會失敗而非傳回部分輸出 |
+| `sourceDir` | — | 選用的 TypeScript 原始碼根目錄，供 `getSymbolContract` 掃描 |
+| `sourceAccess` | `'internal'` | `getSymbolContract` 所需的最低存取層級；檔案層級規則僅能進一步收緊限制 |
+| `knowledgeBaseAccess` | — | 查詢附掛的 `KnowledgeBase` 時套用的選用存取下限 |
+| `corpusLimits` | — | 限制完整語料庫掃描的 `{ maxEntries?, maxBytes?, maxDepth? }` 上限；超過上限時會失敗，而非傳回部分輸出 |
 | `knowledgeBase` / `kbEnabled` | — | 整合至 `search` 的選用 `@omnitron-dev/kb` 執行個體 |
-| `enablePlayground` | `false` | 在執行 QuickJS WASM 的受限工作執行緒內啟用 `executePlayground` |
-| `accessFilter` | — | 傳遞給 `AccessFilterService` 的 `DocumentAccessOptions` |
-| `liveEdit` | — | 啟用 `LiveEditService`（`{ corpusId, connectionName?, maxPatchBytes?, maxDocumentBytes? }`） |
+| `enablePlayground` | `false` | 啟用 `executePlayground`，於執行 QuickJS WASM 的受限工作執行緒中執行 |
+| `accessFilter` | — | 傳遞至 `AccessFilterService` 的 `DocumentAccessOptions` |
+| `liveEdit` | — | 啟用 `LiveEditService`（`{ corpusId, connectionName?, maxPatchBytes?, maxDocumentBytes?, bus?, workflow?, shareSelections?, resolveMentionTargets? }`） |
 | `global` | `false` | 全域註冊模組匯出項目 |
 
 ## Netron RPC 介面（`Lumen`） {#netron-rpc-surface}
 
-`LumenService` 以 Netron 服務名稱 `Lumen` 進行註冊，並公開 **38** 個實作 `LumenServiceContract` 的 `@Public` RPC 方法：
+`LumenService` 以 Netron 服務名稱 `Lumen` 註冊，並公開 **38** 個實作 `LumenServiceContract` 的 `@Public` RPC 方法：
 
 | 群組 | 方法 | 授權 |
 | --- | --- | --- |
-| **讀取、搜尋與合約** | `search`、`getDocument`、`getPublishedDocument`、`getSymbolContract`、`getTheoremGraph` | 經准入的呼叫端（允許匿名；`getSymbolContract` 強制執行 `sourceAccess`） |
-| **實驗場** | `executePlayground` | `lumen.playground.execute` + `enablePlayground: true` |
-| **即時編輯與選取範圍狀態** | `getEditableDocument`、`saveLiveEdit`、`readLiveEdits`、`subscribeLiveEdits` (WS)、`updateLiveSelection` (WS)、`unsubscribeLiveEdits` (WS) | `lumen.documents.write` |
-| **修訂版本歷程** | `listLiveRevisions`、`getLiveRevision`、`restoreLiveRevision` | `lumen.documents.write` |
-| **討論與提及** | `listLiveDiscussions`、`getLiveDiscussion`、`writeLiveDiscussion`、`listLiveMentionTargets` | `lumen.documents.write` |
-| **建議** | `listLiveSuggestions`、`writeLiveSuggestion` | `lumen.documents.write` |
-| **審查工作流程、路由與分析** | `getLiveWorkflow`、`listLiveWorkflow`、`writeLiveWorkflow`、`createLiveReviewTemplate`、`listLiveReviewers`、`suggestLiveReviewers`、`getLiveReviewOverview`、`subscribeLiveReviewOverview` (WS)、`unsubscribeLiveReviewOverview` (WS)、`getLiveReviewAnalytics` | `lumen.documents.write` |
-| **通知與個人收件匣** | `listLiveNotifications`、`markLiveNotificationRead`、`listLiveInbox`、`markLiveInboxRead`、`markLiveInboxReadThrough`、`subscribeLiveInbox` (WS)、`unsubscribeLiveInbox` (WS) | `lumen.documents.write` |
+| **讀取、搜尋與合約** | `search`, `getDocument`, `getPublishedDocument`, `getSymbolContract`, `getTheoremGraph` | 已核准的呼叫端（允許匿名；`getSymbolContract` 會強制執行 `sourceAccess`） |
+| **Playground** | `executePlayground` | `lumen.playground.execute` + `enablePlayground: true` |
+| **即時編輯與選取狀態** | `getEditableDocument`, `saveLiveEdit`, `readLiveEdits`, `subscribeLiveEdits` (WS), `updateLiveSelection` (WS), `unsubscribeLiveEdits` (WS) | `lumen.documents.write` |
+| **修訂版本歷史** | `listLiveRevisions`, `getLiveRevision`, `restoreLiveRevision` | `lumen.documents.write` |
+| **討論與提及** | `listLiveDiscussions`, `getLiveDiscussion`, `writeLiveDiscussion`, `listLiveMentionTargets` | `lumen.documents.write` |
+| **建議** | `listLiveSuggestions`, `writeLiveSuggestion` | `lumen.documents.write` |
+| **審查工作流程、路由與分析** | `getLiveWorkflow`, `listLiveWorkflow`, `writeLiveWorkflow`, `createLiveReviewTemplate`, `listLiveReviewers`, `suggestLiveReviewers`, `getLiveReviewOverview`, `subscribeLiveReviewOverview` (WS), `unsubscribeLiveReviewOverview` (WS), `getLiveReviewAnalytics` | `lumen.documents.write` |
+| **通知與個人收件匣** | `listLiveNotifications`, `markLiveNotificationRead`, `listLiveInbox`, `markLiveInboxRead`, `markLiveInboxReadThrough`, `subscribeLiveInbox` (WS), `unsubscribeLiveInbox` (WS) | `lumen.documents.write` |
 
-`saveLiveEdit` 支援 `'append'`、`'replace'`、`'line-range'` 與 `'range'`（具有以零為基準的半開 UTF-16 `from`/`to` 位移與冪等 `operationId` 的 `LiveRangeEdit`），並透過 `readLiveEdits` 傳回可續傳的游標分頁。呼叫端提供的角色或額外引數永遠不會授與 `lumen.documents.write` 或 `lumen.playground.execute`；身分完全來自 Netron 經准入的叫用內容。
+`saveLiveEdit` 支援 `'append'`、`'replace'`、`'line-range'` 與 `'range'`（`LiveRangeEdit`，使用以 0 為基準的半開區間 UTF-16 `from`/`to` 位移量與冪等 `operationId`），並透過 `readLiveEdits` 傳回可續傳的游標分頁。呼叫端提供的角色或額外引數絕不會授予 `lumen.documents.write` 或 `lumen.playground.execute` 權限；身分僅來自 Netron 已核准的呼叫內容。
 
-## 持久性即時編輯與協作工作流程 {#durable-live-editing}
+## 永續性即時編輯與協作工作流程 {#durable-live-editing}
 
-若未設定 `liveEdit`，`LumenService` 會從 `docsDir` 提供唯讀檔案並拒絕寫入。若要在重新啟動後持久保存編輯、討論、建議、審查工作流程與個人收件匣狀態：
+若未設定 `liveEdit`，`LumenService` 僅會從 `docsDir` 提供唯讀檔案並拒絕寫入。若要在重新啟動後永續保存編輯、討論、建議、審查工作流程與個人收件匣狀態：
 
 1. 使用 PostgreSQL 或檔案式 SQLite 設定 `TitanDatabaseModule`。
 2. 透過應用程式的遷移工作流程依序套用匯出的結構描述遷移（`LiveEditService` 絕不會在執行時期執行 DDL）：
-   - 核心編寫與協作：`lumenAuthoringMigration` (`lumen_001_durable_authoring`)、`lumenCollaborationMigration` (`lumen_002_collaboration`)、`lumenRevisionHistoryMigration` (`lumen_003_revision_history`)、`lumenDiscussionMigration` (`lumen_004_discussions`)、`lumenSuggestionMigration` (`lumen_005_suggestions`)、`lumenNotificationMigration` (`lumen_006_notifications`)。
-   - 審查工作流程、路由、提醒與收件匣：`lumenWorkflowMigration` (`lumen_007_workflow`)、`lumenInboxMigration` (`lumen_008_inbox`)、`lumenStageMigration` (`lumen_009_stages`)、`lumenReminderMigration` (`lumen_010_reminders`)、`lumenEscalationMigration` (`lumen_011_escalations`)、`lumenRouteMigration` (`lumen_012_review_routes`)、`lumenReviewerLoadMigration` (`lumen_013_reviewer_load`)、`lumenRebalanceMigration` (`lumen_014_review_rebalance`)。
-3. 將 `liveEdit` 傳遞給 `LumenModule.forRoot`：
+   - 核心編寫與協作：`lumenAuthoringMigration`（`lumen_001_durable_authoring`）、`lumenCollaborationMigration`（`lumen_002_collaboration`）、`lumenRevisionHistoryMigration`（`lumen_003_revision_history`）、`lumenDiscussionMigration`（`lumen_004_discussions`）、`lumenSuggestionMigration`（`lumen_005_suggestions`）、`lumenNotificationMigration`（`lumen_006_notifications`）。
+   - 審查工作流程、路由、提醒與收件匣：`lumenWorkflowMigration`（`lumen_007_workflow`）、`lumenInboxMigration`（`lumen_008_inbox`）、`lumenStageMigration`（`lumen_009_stages`）、`lumenReminderMigration`（`lumen_010_reminders`）、`lumenEscalationMigration`（`lumen_011_escalations`）、`lumenRouteMigration`（`lumen_012_review_routes`）、`lumenReviewerLoadMigration`（`lumen_013_reviewer_load`）、`lumenRebalanceMigration`（`lumen_014_review_rebalance`）。
+3. 將 `liveEdit` 傳遞至 `LumenModule.forRoot`：
 
 ```typescript
 import { LumenModule, DEFAULT_MAX_PATCH_BYTES, DEFAULT_MAX_DOCUMENT_BYTES } from '@omnitron-dev/titan-lumen';
@@ -108,17 +108,17 @@ const docs = LumenModule.forRoot({
 });
 ```
 
-`corpusId` 必須是提供相同語料庫的每個執行個體共用的穩定識別碼（1–128 個字元，符合 `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`）。無法使用的資料庫或遺失的遷移資料表會明確失敗，而不會回復成過時的磁碟檔案。
+`corpusId` 必須是穩定的識別碼（1–128 個字元，符合 `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`），並由所有服務相同語料庫的執行個體共用。資料庫無法使用或缺少遷移資料表時會明確失敗，而不會退回使用過時的磁碟檔案。
 
-針對多執行個體部署，請使用 `createRedisLiveEditBus`（以及來自 `liveEditChannels` 的通道命名）在 Netron 執行個體之間同步即時編輯、選取範圍狀態與審查概覽更新。用戶端會接聽 Netron 推播工作 `LIVE_EDIT_TASK`、`LIVE_INBOX_TASK` 與 `LIVE_REVIEW_OVERVIEW_TASK`。
-`LiveEditService.getLiveReviewOverview` 接受選用的 `readSignal?: AbortSignal`，並與服務關機訊號結合：當用戶端取消訂閱、中斷連線、失去審查存取權或伺服器停止時，掃描會在 SQL 分頁與資料列邊界乾淨地中止，不會發出部分報告或觸發 `onVisible`/`onDeadline`，讓新的訂閱可以在單一進行中的 SQL 陳述式完成時重複使用相同的檢視 ID。
-當註冊 `titan-scheduler` 時，`LumenModule` 會自動解析選用的 `ReminderScheduler`，以排程持久性的個別審查者審查提醒與階段升級。
+針對多執行個體部署，請透過 `liveEdit.bus` 傳遞 `createRedisLiveEditBus(...)`（通道命名來自 `liveEditChannels`），以跨 Netron 執行個體同步即時編輯、選取狀態（`shareSelections`）與審查總覽更新。用戶端會接聽 Netron 推播工作 `LIVE_EDIT_TASK`、`LIVE_INBOX_TASK` 與 `LIVE_REVIEW_OVERVIEW_TASK`。
+`LiveEditService.getLiveReviewOverview` 接受選用的 `readSignal?: AbortSignal`，並與服務關閉訊號結合：當用戶端取消訂閱、中斷連線、失去審查存取權或伺服器停止時，掃描會在 SQL 分頁與資料列邊界乾淨中止，不會發出部分報告或觸發 `onVisible`/`onDeadline`，讓新的訂閱能在單一進行中的 SQL 陳述式完成期間重複使用相同的檢視 ID。
+當已註冊 `titan-scheduler` 時，`LumenModule` 會自動解析選用的 `ReminderScheduler`，以排程每位審查者的永續性審查提醒與階段升級通知。
 
-將 `getEditableDocument` 傳回的原始 `content` 傳遞給 Prism 的 [`ResearchEditor` / `CollaborativeResearchEditor`](../../frontend/prism/research.md)（`initialSource`），然後將 `snapshot.getSource()`（或透過 `createNetronResearchTransport` 產生的範圍修補程式）連同精確的 `baseRevision` 與 SHA-256 `baseHash` 提交至 `saveLiveEdit`。若發生不符，將會傳回 `{ success: false, conflict: true }`，而不會覆寫較新的編輯。來自 `getDocument` 的投影 Markdown 僅供閱讀或匯出，絕不可用於覆寫原始文件。
+將 `getEditableDocument` 傳回的原始 `content` 傳遞給 Prism 的[`ResearchEditor` / `CollaborativeResearchEditor`](../../frontend/prism/research.md)（`initialSource`），接著將 `snapshot.getSource()`（或透過 `createNetronResearchTransport` 的範圍修補）連同確切的 `baseRevision` 與 SHA-256 `baseHash` 提交給 `saveLiveEdit`。若不相符，則會傳回 `{ success: false, conflict: true }`，而不會覆寫較新的編輯。來自 `getDocument` 的投影 Markdown 僅供閱讀或匯出使用，絕不可用於覆寫來源文件。
 
 ## HTTP MCP 配接器 {#http-mcp-adapter}
 
-`LumenMcpAdapter` 透過可串流 HTTP MCP（僅限 `POST`）公開 `search_corpus` 與 `get_document`，方法是將每個請求直接轉送至主機的原生 Netron HTTP 處理常式（`rpcPath`，預設為 `'/netron/invoke'`）：
+`LumenMcpAdapter` 透過 Streamable HTTP MCP（僅限 `POST`）公開 `search_corpus` 與 `get_document`，方法是將每個請求直接轉送至宿主原生的 Netron HTTP 處理常式（`rpcPath`，預設為 `'/netron/invoke'`）：
 
 ```typescript
 import { LumenMcpAdapter } from '@omnitron-dev/titan-lumen';
@@ -134,26 +134,26 @@ function createMcpAdapter(http: HttpNativeServer) {
 }
 ```
 
-此配接器不會建立第二個 HTTP 接聽器或獨立的驗證堆疊：傳入的授權標頭會通過 `http.handleRequest`，因此 Netron 的准入與 `AccessFilterService` 會強制執行與直接 RPC 呼叫相同的原則。依預設，`allowedHostnames` 與 `allowedOriginHostnames` 會將請求限制為 `localhost`、`127.0.0.1` 與 `[::1]`。
+該配接器不會建立第二個 HTTP 接聽器或獨立的驗證堆疊：傳入的授權標頭會通過 `http.handleRequest`，因此 Netron 的核准機制與 `AccessFilterService` 會強制執行與直接 RPC 呼叫相同的原則。預設情況下，`allowedHostnames` 與 `allowedOriginHostnames` 會將請求限制為 `localhost`、`127.0.0.1` 與 `[::1]`。
 
 ## DI 權杖與匯出項目 {#di-tokens}
 
-| 匯出項目 | 種類 | 用途 |
+| 匯出項目 | 類型 | 用途 |
 | --- | --- | --- |
 | `LUMEN_OPTIONS_TOKEN` | DI 權杖 | 已解析的 `LumenModuleOptions` |
 | `LumenService` | 服務 | Netron `@Service({ name: 'Lumen' })` 實作 |
 | `AccessFilterService` | 服務 | 文件與區段存取投影 |
-| `LiveEditService` | 服務 | 編輯內容的修訂版本檢查資料庫持久儲存 |
-| `lumenAuthoringMigration` … `lumenRebalanceMigration` | 遷移（14 個） | 累加式資料庫結構描述合約（`lumen_001`–`lumen_014`） |
-| `LIVE_EDIT_TASK`、`LIVE_INBOX_TASK`、`LIVE_REVIEW_OVERVIEW_TASK` | 常數 | 用於即時編輯、收件匣更新與審查概覽的 Netron WebSocket 推播工作名稱 |
-| `createRedisLiveEditBus`、`liveEditChannels` | 函式 | 用於選取範圍與即時編寫事件的多執行個體 Redis 發行／訂閱橋接器 |
-| `ReminderScheduler` | 型別 | 從 `SCHEDULER_SERVICE` 自動接線的選用排程器連接埠 |
-| `LumenMcpAdapter` | 類別 | 委派給 Netron HTTP 的可串流 HTTP MCP 配接器 |
-| `DEFAULT_DOCS_DIR`、`DEFAULT_MAX_PATCH_BYTES`、`DEFAULT_MAX_DOCUMENT_BYTES` | 常數 | 預設路徑與位元組上限 |
+| `LiveEditService` | 服務 | 具修訂版本檢查的編輯資料庫永續層 |
+| `lumenAuthoringMigration` … `lumenRebalanceMigration` | 遷移（14） | 累加式資料庫結構描述合約（`lumen_001`–`lumen_014`） |
+| `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK`, `LIVE_REVIEW_OVERVIEW_TASK` | 常數 | 用於即時編輯、收件匣更新與審查總覽的 Netron WebSocket 推播工作名稱 |
+| `createRedisLiveEditBus`, `liveEditChannels` | 函式 | 用於選取狀態與即時編寫事件的跨執行個體 Redis 發佈/訂閱橋接器 |
+| `ReminderScheduler` | 型別 | 自動從 `SCHEDULER_SERVICE` 連線的選用排程器連接埠 |
+| `LumenMcpAdapter` | 類別 | 委派給 Netron HTTP 的 Streamable HTTP MCP 配接器 |
+| `DEFAULT_DOCS_DIR`, `DEFAULT_MAX_PATCH_BYTES`, `DEFAULT_MAX_DOCUMENT_BYTES` | 常數 | 預設路徑與位元組上限 |
 
-## 延伸閱讀 {#see-also}
+## 另請參閱 {#see-also}
 
 - [Lumen 概觀](../../lumen/overview.md) — 靜態建置、CLI 與本機 MCP
 - [Lumen 架構](../../lumen/architecture.md) — 解析、投影與驗證閘門
 - [研究工作區](../../frontend/prism/research.md) — `ResearchDocument`、`ResearchEditor` 與 `KnowledgeGraph`
-- [權杖與 RPC 參考](./tokens-reference.mdx) — DI 權杖與透過連線公開的 Titan 服務
+- [權杖與 RPC 參考](./tokens-reference.mdx) — DI 權杖與透過網路公開的 Titan 服務

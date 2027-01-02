@@ -5,7 +5,7 @@ title: "Планировщик titan-scheduler"
 description: "Планируйте cron-, интервальные и однократные задачи и отслеживайте, как они выполняются и останавливаются."
 locale: "ru"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "83fa9ae5ccb85a6c"
+canonicalSha256: "9d5d0e8ca48d5213"
 ---
 
 # Планировщик titan-scheduler {#titan-scheduler}
@@ -121,7 +121,7 @@ SchedulerModule.forRootAsync({
 | `queueTimeout`      | `number` (мс)                                                                 | —             |
 | `observerTimeout`   | `number` (мс) — общий лимит времени на фазу для слушателей задач и `onSuccess`/`onError` (`1..2_147_483_647`, иначе выбрасывает `BadRequest`) | `5_000` |
 | `maxPendingObservers` | `number` — максимальное количество незавершённых асинхронных колбэков наблюдателей на один исполнитель (положительное безопасное целое число, иначе выбрасывает `BadRequest`; проверяется через `SchedulerExecutor.getPendingObserverCount()`) | `100` |
-| `debug`             | `boolean` (`NOT IMPLEMENTED` — в `v0.4.46` ничего не считывает этот параметр) | `false`       |
+| `debug`             | `boolean` (`NOT IMPLEMENTED` — в `v0.4.47` ничего не считывает этот параметр) | `false`       |
 | `shutdownTimeout`   | `number` (мс) — окно корректного завершения                                   | `30_000`      |
 | `healthCheck`       | `{ enabled, path? }`                                                          | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — глобальные слушатели                                       | —             |

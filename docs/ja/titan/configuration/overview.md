@@ -6,7 +6,7 @@ title: "設定"
 description: "Titan アプリ向けの階層化・検証・ホットリロード対応の設定機能です。"
 locale: "ja"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "c6d85656dab426b0"
+canonicalSha256: "416d07e754694a65"
 ---
 
 # 設定 {#configuration}
@@ -44,7 +44,7 @@ class AppModule {}
 
 `ConfigModule.forRoot` は、`defaults`（インラインのデフォルト値指定の省略記法）、`cache: { enabled, ttl }`、`global`、`environment` も受け付けます。非同期セットアップには `ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })` を、型付きの機能別サブツリーには `ConfigModule.forFeature(name, schema)` を使用してください。
 
-> **`v0.4.46` における `ConfigModule` の 3 つの注意点:**
+> **`v0.4.47` における `ConfigModule` の 3 つの注意点:**
 > - `sources` が同時に指定されている場合、`defaults` は**無視されます**。`sources` を渡す場合は、代わりに `{ type: 'object', data: defaults }` を `sources` の先頭に配置してください。
 > - `ConfigModule.forRootAsync({ imports })` は、返される `DynamicModule` に `imports` を**付与しません**。`inject` で必要なモジュールは、ルートモジュールまたは機能モジュールに直接インポートしてください。
 > - `ConfigModule.forFeature(name, schema)` は、検証済みの非同期ファクトリプロバイダーを `createToken(\`Config:${name}\`)`（`@omnitron-dev/titan/nexus` から提供）のもとで登録します。型付きスライスを受け取るには、そのトークンをインジェクトしてください。
@@ -87,8 +87,8 @@ class UsersService {
 
 `@omnitron-dev/titan/module/config` の `@InjectConfig()` は、`@Inject(CONFIG_SERVICE_TOKEN)` のパラメーターデコレーター省略記法であり、生の設定オブジェクトではなく **`ConfigService` インスタンス**をインジェクトします。（注: `@omnitron-dev/titan/decorators` は、Nexus の内部設定ストアを参照する別の `@InjectConfig(path)` デコレーターをエクスポートしています。）
 
-:::warning{title="`v0.4.46` におけるメタデータ専用の設定デコレーター"}
-`@omnitron-dev/titan/module/config` が提供する `@Config`、`@ConfigSchema`、`@Configuration`、`@ConfigWatch`、`@ConfigDefaults`、および `@ConfigProvider`（メソッドデコレーター）は、`v0.4.46` ではメタデータ専用のスタブであり、`ConfigModule`、`ConfigService`、Nexus DI のいずれにも接続されて**いません**（`@Config` は `this.__configService` を読み取りますが、これを設定する処理が存在しないため常に `undefined` と評価されます）。必ず `@Inject(CONFIG_SERVICE_TOKEN)`（または `@InjectConfig()`）経由で `ConfigService` をインジェクトし、`config.onChange(...)` で変更を購読してください。
+:::warning{title="`v0.4.47` におけるメタデータ専用の設定デコレーター"}
+`@omnitron-dev/titan/module/config` が提供する `@Config`、`@ConfigSchema`、`@Configuration`、`@ConfigWatch`、`@ConfigDefaults`、および `@ConfigProvider`（メソッドデコレーター）は、`v0.4.47` ではメタデータ専用のスタブであり、`ConfigModule`、`ConfigService`、Nexus DI のいずれにも接続されて**いません**（`@Config` は `this.__configService` を読み取りますが、これを設定する処理が存在しないため常に `undefined` と評価されます）。必ず `@Inject(CONFIG_SERVICE_TOKEN)`（または `@InjectConfig()`）経由で `ConfigService` をインジェクトし、`config.onChange(...)` で変更を購読してください。
 :::
 
 ## 起動時に検証する理由 {#why-validate-at-boot}

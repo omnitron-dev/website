@@ -5,7 +5,7 @@ title: "ConfigModule (Yapılandırma Modülü)"
 description: "Yerleşik ConfigModule ile yapılandırma kaynaklarını yükleyin, değerlerini doğrulayın ve değişiklikleri yönetin."
 locale: "tr"
 canonicalId: "titan/modules/config"
-canonicalSha256: "22164926f211842f"
+canonicalSha256: "8857b1c3e13d4596"
 ---
 
 # ConfigModule {#configmodule}
@@ -135,12 +135,12 @@ class UsersService {
 
 ## Dekoratörler {#decorators}
 
-:::warning{title="`v0.4.46` sürümünde yalnızca meta veri dekoratörleri"}
+:::warning{title="`v0.4.47` sürümünde yalnızca meta veri dekoratörleri"}
 Canlı okumalar ve sıcak yeniden yükleme abonelikleri için
 `@Inject(CONFIG_SERVICE_TOKEN)` veya `@InjectConfig()` (`ConfigService`
 parametre/özellik enjeksiyonu) ile birlikte `config.onChange(...)` kullanın.
 `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` ve `@ConfigProvider` (bir
-**yöntem** dekoratörü) yalnızca Reflect meta verisi kaydeder ve `v0.4.46`
+**yöntem** dekoratörü) yalnızca Reflect meta verisi kaydeder ve `v0.4.47`
 sürümünde çalışma zamanı DI/izleyici tüketicisine sahip değildir; benzer
 şekilde `@Config(path)` dekoratörü, `ConfigModule.forRoot` tarafından
 otomatik olarak bağlanmayan `this.__configService` / `Config:<path>`
@@ -154,7 +154,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| Dekoratör                  | Hedef        | `v0.4.46` içindeki etkisi                               |
+| Dekoratör                  | Hedef        | `v0.4.47` içindeki etkisi                               |
 | -------------------------- | ------------ | ------------------------------------------------------- |
 | `@InjectConfig()`          | param / prop | `ConfigService` (`CONFIG_SERVICE_TOKEN`) enjekte eder   |
 | `@Config(path, default?)`  | prop / param | `this.__configService` okuyan meta veri / getter (otomatik bağlanmaz) |

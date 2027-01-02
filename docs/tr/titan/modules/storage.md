@@ -2,20 +2,21 @@
 id: "tr/titan/modules/storage"
 slug: "/tr/docs/titan/modules/storage"
 title: "titan-storage Depolama Modülü"
-description: "Tek bir akış tabanlı adaptör sözleşmesi arkasında yerel ve S3 nesne depolaması."
+description: "Tek bir akış tabanlı adaptör sözleşmesi arkasında yerel ve S3 nesne depolama."
 locale: "tr"
 canonicalId: "titan/modules/storage"
-canonicalSha256: "e1a9899d2412659e"
+canonicalSha256: "ea6e54161bc7641f"
 ---
 
-# titan-storage {#titan-storage}
+# titan-storage Depolama Modülü {#titan-storage}
 
-`@omnitron-dev/titan-storage`; `StorageAdapter`, `LocalAdapter`, `S3Adapter`,
-`S3Destination`, `S3PutOutcomeUnknownError`, `S3PutAcknowledgementError`,
-`StorageModule` bileşenlerini ve `STORAGE_ADAPTER` enjeksiyon belirtecini
+`@omnitron-dev/titan-storage`; `StorageAdapter`, `LocalAdapter`,
+`S3Adapter`, `S3Destination`, `S3PutOutcomeUnknownError`,
+`S3PutAcknowledgementError`, `S3DeleteVersionOutcomeUnknownError`,
+`StorageModule` bileşenlerini ve `STORAGE_ADAPTER` enjeksiyon belirtecini (token)
 sağlar. Nesne baytlarının ve adaptör yaşam döngüsünün sorumluluğunu üstlenir.
-Hesap kayıtları, yetkilendirme, kiracılar, kotalar, paylaşım bağlantıları ve
-uygulama üst verileri uygulama kodunda kalır.
+Hesap kayıtları, yetkilendirme, kiracılar (tenants), kotalar, paylaşım
+bağlantıları ve uygulama meta verileri ise uygulama kodunun sorumluluğunda kalır.
 
 ```ts
 import { Module, Inject, Injectable } from '@omnitron-dev/titan';
@@ -42,75 +43,85 @@ class ReportsStore {
 export class ReportsModule {}
 ```
 
-Modül, `StorageModule.forRoot({ backend: 's3' | 'local' })` metodunu sunar
+Modül, `StorageModule.forRoot({ backend: 's3' | 'local' })` yöntemini sunar
 (`forRootAsync` veya `isGlobal` seçeneği yoktur) ve Titan'ın yapılandırma ile
-günlükleyici bağımlılıklarını kullanarak seçilen tek bir adaptörü kaydeder.
-Paket şu anda S3 SDK bağımlılıklarını içerir; yerel arka ucu seçmek bir S3
-istemcisinin başlatılmasını önler ancak bu paketleri kurulumdan kaldırmaz. Her
-iki adaptör de aynı sunucu tarafı akış arayüzünü uygular; bu bir tarayıcı
-yükleme istemcisi değildir.
+günlükleme (logger) bağımlılıklarını kullanarak seçilen tek bir adaptörü
+kaydeder. Paket şu anda S3 SDK bağımlılıklarını içerir; yerel arka ucu
+seçmek bir S3 istemcisinin başlatılmasını önler ancak bu paketleri kurulumdan
+kaldırmaz. Her iki adaptör de aynı sunucu taraflı akış (streaming) arayüzünü
+uygular; bu bir tarayıcı yükleme istemcisi değildir.
 
 ## Yapılandırma ve yaşam döngüsü {#configuration-and-lifecycle}
 
-| Arka Uç | Yapılandırma |
+| Arka uç | Yapılandırma |
 | --- | --- |
-| Yerel | `storage.local.basePath`; varsayılan değer `./data/storage` |
+| Yerel | `storage.local.basePath`; varsayılan olarak `./data/storage` |
 | S3 | `storage.s3`: `bucket`, `accessKeyId`, `secretAccessKey`; isteğe bağlı `endpoint`, `region` (`'us-east-1'`), `forcePathStyle` (`true`), `maxSockets` (`200`), `connectionTimeout` (`5000`), `socketTimeout` (`30000`) |
 
 `storage.s3` mevcut değilse S3, ortam değişkenlerinden `S3_ENDPOINT`,
-`S3_ACCESS_KEY`, `S3_SECRET_KEY` ve `S3_BUCKET` değerlerini okur — dört
-değişkenin tamamı ayarlanmış olmalıdır, aksi halde başlatma işlemi hata fırlatır.
-Kimlik bilgilerini çalışma zamanı yapılandırması üzerinden sağlayın. Yerel
-başlatma, dosya oluşturmadan yapılandırılan yolu uygulamanın çalışma dizinine
-göre çözümler. İlk depolama işlemi kök dizini oluşturur ve doğrular; eşzamanlı
-işlemler bu işi paylaşır. Dolayısıyla uygulamaya başka bir sağlayıcı hizmet
+`S3_ACCESS_KEY`, `S3_SECRET_KEY` ve `S3_BUCKET` değerlerini okur — bu dört
+değişkenin tamamı ayarlanmalıdır, aksi halde başlatma hata fırlatır. Kimlik
+bilgilerini çalışma zamanı yapılandırması üzerinden sağlayın. Yerel başlatma,
+yapılandırılmış yolu dosya oluşturmadan uygulamanın çalışma dizinine göre
+çözümler. İlk depolama işlemi kök dizini oluşturur ve doğrular; eşzamanlı
+işlemler bu işi paylaşır. Dolayısıyla, uygulamaya başka bir sağlayıcı hizmet
 verdiğinde kullanılmayan bir yerel adaptör dosya sistemine dokunmaz. Başarısız
-başlatma bekleyen her çağırana ulaşır ve depolama sorunu giderildikten sonra
-yeniden denenebilir.
+olan başlatma, bekleyen her çağırana ulaşır ve depolama sorunu giderildikten
+sonra yeniden denenebilir.
 
-S3 başlatması, tek bir HTTP soket havuzunu paylaşan iki SDK istemcisi oluşturur —
-standart yeniden denemeli istemci ve `singleAttempt: true` yazma işlemleri için
-özel tek denemeli istemci — ve hiçbir bucket veya uç nokta değerini günlüğe
-kaydetmez. `toJSON()` metodu `{ backend: 's3' }` döndürür; böylece adaptörü
-serileştirmek yapılandırma, kimlik bilgileri veya istemcileri sızdıramaz.
-`onDestroy()` her iki istemciyi de sonlandırır ve etkin hedefi temizler. Adaptör
-bir modül sağlayıcısı olarak kaydedildiğinde yaşam döngüsü sahipliği Titan'a
-aittir. Bir adaptörü doğrudan oluşturan çağırıcı ise yaşam döngüsünü kendisi
-çağırmalıdır.
+S3 başlatma işlemi, tek bir HTTP soket havuzunu paylaşan iki SDK istemcisi
+oluşturur — standart yeniden denemeli istemci ve `singleAttempt: true` yazma
+işlemleri için ayrılmış tek denemeli (single-attempt) istemci — ve hiçbir
+bucket veya uç nokta (endpoint) değerini günlüğe kaydetmez. `toJSON()`,
+`{ backend: 's3' }` döndürür; böylece adaptörün serileştirilmesi yapılandırma,
+kimlik bilgileri veya istemcileri sızdırmaz. `onDestroy()` her iki istemciyi de
+sonlandırır ve etkin hedefi temizler. Adaptör bir modül sağlayıcısı olarak
+kaydedildiğinde yaşam döngüsü sahipliği Titan'a aittir. Bir adaptörü doğrudan
+oluşturan çağırıcı, yaşam döngüsünü kendisi çağırmalıdır.
 
 ### Bir S3 hedefini sabitleme {#pinning-an-s3-destination}
 
-Depolama işlemlerinin ortamdan gelen genel bir AWS uç noktasını veya
-değiştirilmiş bir çalışma zamanı yapılandırmasını değil, yalnızca gözden
-geçirilmiş tek bir bucket ve uç noktayı hedeflemesi gerektiğinde, bağımsız ve
-güvenilir bir plandan yüklenen bir `S3Destination` (`endpoint`, `bucket`,
-`region`, `forcePathStyle`) sabitleyin:
+Depolama işlemlerinin asla ortamda bulunan bir AWS uç noktasını veya
+değiştirilmiş bir çalışma zamanı yapılandırmasını değil, incelenmiş tek bir
+bucket ve uç noktayı hedeflemesi gerektiğinde, bağımsız ve güvenilir bir
+plandan yüklenen bir `S3Destination` (`endpoint`, `bucket`, `region`,
+`forcePathStyle`) sabitleyin:
 
-- `S3Adapter.createVerified(config, logger, expected)`, yeni bir adaptör başlatır
-  ve ağ çağrısı yapmadan etkin rotasını doğrular; doğrulama başarısız olursa
-  adaptörü sonlandırır (`onDestroy()` sorumluluğu yine çağırıcıya aittir).
-- DI ile enjekte edilmiş bir adaptörde `storage instanceof S3Adapter` ile türü
-  daraltın ve başlatma sonrasında `storage.assertDestination(expected)` çağrısı
-  yapın.
-- `endpoint`, açık ve kimlik bilgisi içermeyen bir HTTP veya HTTPS kökeni
-  olmalıdır (kullanıcı bilgisi, yol ön eki, sorgu dizesi veya parça içermemelidir);
-  `bucket`, `region` (varsayılan `'us-east-1'`) ve `forcePathStyle` (varsayılan
-  `true`) bire bir eşleşmelidir.
-- Sabitlendikten sonra ara katman yazılımı, her SDK gönderiminden önce — **yeniden
-  denemeler**, `getSignedUrl()` ve `getStorageInfo()` dahil (önbelleğe alınmış
-  kullanımı döndürmeden önce bile) — hem güncel yapılandırmayı hem de
-  çözümlenmiş HTTP isteğini (`protocol`, `hostname`, `port` ve bucket yol ön eki)
-  doğrular.
-- Herhangi bir hedef uyuşmazlığı, geçersiz rota veya yapılandırma sapması;
+- `S3Adapter.createVerified(config, logger, expected)` yeni bir adaptör
+  başlatır ve ağ çağrısı yapmadan etkin rotasını doğrular; doğrulama başarısız
+  olursa adaptörü sonlandırır (`onDestroy()` çağrısının sorumluluğu yine
+  çağırıcıya aittir).
+- DI ile enjekte edilmiş bir adaptörde, `storage instanceof S3Adapter` ile tür
+  daraltması yapın ve başlatma sonrasında `storage.assertDestination(expected)`
+  çağrısını yapın.
+- `endpoint`; açık, kimlik bilgisi içermeyen bir HTTP veya HTTPS kökeni (origin)
+  olmalıdır (kullanıcı bilgisi, yol ön eki, sorgu dizesi veya parça/fragment
+  içermemelidir); `bucket`, `region` (varsayılan `'us-east-1'`) ve
+  `forcePathStyle` (varsayılan `true`) birebir eşleşmelidir.
+- Sabitlendikten sonra ara yazılım (middleware), her SDK gönderiminden önce
+  — **yeniden denemeler dahil**, `getSignedUrl()` ve `getStorageInfo()`
+  (önbelleğe alınmış kullanımı döndürmeden önce bile) — hem güncel
+  yapılandırmayı hem de çözümlenen HTTP isteğini (`protocol`, `hostname`, `port`
+  ve bucket yol ön eki) doğrular. Tek denemeli `put(..., { singleAttempt: true })`,
+  `head()`, `get()`, `deleteVersionOnce()` ve `scanPrefix()` işlemlerinde
+  sabitlenmiş adaptör ayrıca belirsizliğe yer bırakmayan nesne anahtarları
+  zorunlu kılar (nokta segmentleri, ters eğik çizgiler veya kontrol
+  karakterleri içeremez), aktarımdan hemen önce tam serileştirilmiş HTTP
+  yöntemini, kaçış karakterli yolu (escaped path), `host` değerini, sorgu
+  parametrelerini ve `x-amz-copy-source` başlığının yokluğunu doğrular ve dönüşte
+  etkin sabitlemeyi yeniden denetler (`putOnce` üzerinde yinelenen gönderimi
+  önler ve hedef kayması durumunda geciken `GET`/`HEAD` yanıtlarını yok eder).
+- Herhangi bir hedef uyuşmazlığı, geçersiz rota veya yapılandırma kayması;
   kimlik bilgilerini, URL'leri veya bucket adlarını sızdırmadan arındırılmış
   `S3 destination is unavailable or has changed` hatasını fırlatır. Sabitlenmiş
   bir adaptör yeniden başlatmayı reddeder (`onInit()`, `onDestroy()` sonrasında
   bile hata fırlatır); ayarları değiştirdikten veya kimlik bilgilerini
-  döndürdükten sonra yeni bir `S3Adapter` oluşturun.
+  döndürdükten (rotate) sonra yeni bir `S3Adapter` oluşturun.
 
-Sabitleme, çözümlenmiş istek rotasını beklenen planınıza karşı doğrular; bir DNS
-adının veya vekil sunucunun arkasında ne olduğunu tespit edemez, halihazırda
-gönderilmiş bir isteği iptal edemez veya çağırıcının yetkisini kanıtlayamaz.
+Sabitleme, çözümlenen istek rotasını beklenen planınıza göre doğrular; bir DNS
+adının veya proxy'nin arkasında ne olduğunu tespit edemez, halihazırda
+gönderilmiş bir isteği iptal edemez veya çağırıcı yetkilendirmesini
+kanıtlayamaz.
 
 ```ts
 import {
@@ -141,33 +152,28 @@ export async function withPinnedStorage<T>(
 }
 ```
 
-Hem `LocalAdapter.exists()` hem de `S3Adapter.exists()` **yalnızca** eksik bir
-nesne için (`ENOENT` yerel olarak; S3'te HTTP 404 `NotFound` veya `NoSuchKey`)
-`false` döndürür; izin hatalarının (403), güvensiz yolların, bağlantı
-hatalarının ve belirsiz hataların yayılmasına izin verir. Kullanım hesaplaması,
-tam görünümde kısmi bir toplam döndürmek yerine okunamayan dizinlerde başarısız
-olur. Kalıcı verileri mühürlü uygulama ve yürütme sahibi çalışma zamanlarının
-dışında tutun.
+Hem `LocalAdapter.exists()` hem de `S3Adapter.exists()`, izin hatalarının (403),
+güvenli olmayan yolların, bağlantı arızalarının ve belirsiz hataların
+yayılmasına izin verirken **yalnızca** eksik bir nesne (yerelde `ENOENT`;
+S3'te HTTP 404 `NotFound` veya `NoSuchKey`) durumunda `false` döndürür.
+Kullanım hesaplaması, görünüşte eksiksiz kısmi bir toplam döndürmek yerine
+okunamayan dizinlerde başarısız olur. Kalıcı verileri mühürlü uygulama ve
+yürütme sahibi (execution-owner) çalışma zamanlarının dışında tutun.
 
 ## İşlemler {#operations}
 
-Kopyalama yaparken S3 adaptörüne özgün nesne anahtarını iletin. `каталог/a b%20.png` gibi bir anahtar hem boşluğunu hem de harfi harfine `%20` ifadesini korur. Kopyalama başlığını adaptör kodlar.
+Kopyalama yaparken S3 adaptörüne orijinal nesne anahtarını geçirin. `каталог/a b%20.png` gibi bir anahtar hem boşluk karakterini hem de birebir `%20` ifadesini korur. Kopyalama üstbilgisini adaptör kodlar.
 
 | Yüzey | Metotlar |
 | --- | --- |
-| Nesne baytları ve üst veriler | `put`, `get`, `head`, `exists` |
+| Nesne baytları ve üstveriler | `put`, `get`, `head`, `exists` |
 | Listeleme ve kopyalama | `list`, `copy` |
-| Silme | `delete`, anahtar bazlı hatalarla `deleteMany` |
+| Silme | `delete`, anahtar bazlı hatalarla `deleteMany`, `deleteVersionOnce` (sürümlü S3) |
 | Geçici teslimat | `getSignedUrl` |
 | Çok parçalı yüklemeler | `createMultipartUpload`, `uploadPart`, `listParts`, `completeMultipartUpload`, `abortMultipartUpload` |
-| Kullanım | `getStorageInfo` |
+| Kullanım | `getStorageInfo`, `scanPrefix` (önbelleğe alınmayan sınırlı S3 envanteri) |
 
-`put`, bir Node `Readable` veya `Buffer` ile `PutOptions` kabul eder; `get`,
-içerik üst verileriyle birlikte bir akış döndürür ve bayt aralıkları ile
-koşullu okumaları destekler. `list`, devam belirteçleri kullanır ve ön ekleri
-gruplayabilir. Kopyalama ve yükleme sonuçları bir ETag taşır ve bir arka uç
-sürüm kimliği taşıyabilir. İsteğe bağlı bir sonuç alanından sürümleme yapıldığı
-çıkarımında bulunmayın.
+`put`, bir Node `Readable` veya `Buffer` ile `PutOptions` kabul eder; `get`, içerik üstverileriyle birlikte bir akış döndürür ve bayt aralıkları ile koşullu okumaları destekler. `list` devamlılık belirteçleri kullanır ve ön ekleri gruplayabilir. Kopyalama ve yükleme sonuçları bir ETag taşır ve bir arka uç sürüm kimliği taşıyabilir. İsteğe bağlı bir sonuç alanından sürümleme çıkarımı yapmayın.
 
 | Seçenek sözleşmesi | Alanlar |
 | --- | --- |
@@ -177,61 +183,19 @@ sürüm kimliği taşıyabilir. İsteğe bağlı bir sonuç alanından sürümle
 | `CopyOptions` | `sourceKey`, `destinationKey`, `metadata`, `metadataDirective` (`'COPY' \| 'REPLACE'`) |
 | `ListOptions` | `prefix`, `delimiter`, `maxKeys`, `continuationToken` |
 
-`get(key, { signal })` ve `head(key, { signal })`, hem `S3Adapter` hem de
-`LocalAdapter` üzerinde bir `AbortSignal` kabul eder: iptal işlemi bekleyen SDK
-veya dosya sistemi isteklerini iptal eder, sahiplenilmemiş bir S3 akışını
-başlıkların ortasında sonlandırır ve döndürülen akışı (bayt aralığı okumaları
-dahil) durdurur.
+`get(key, { signal })` ve `head(key, { signal })`, hem `S3Adapter` hem de `LocalAdapter` üzerinde bir `AbortSignal` kabul eder: iptal işlemi bekleyen SDK veya dosya sistemi isteklerini sonlandırır, sahiplenilmemiş bir S3 akışını üstbilgiler ortasındayken imha eder ve döndürülen akışı (bayt aralığı okumaları dahil) durdurur.
 
-`S3Adapter`, `getStorageInfo()` sonuçlarını `60_000` ms boyunca
-(`STORAGE_INFO_CACHE_TTL`) önbelleğe alır, çağırıcılar arasındaki eşzamanlı
-soğuk bucket taramalarını birleştirir (önbelleği yalnızca tam tarama
-tamamlandığında doldurur, sığ kopyalar döndürür ve `onDestroy()` ya da yeniden
-başlatma sırasında etkin taramaları iptal eder), `list()`, `listParts()` ve
-`getStorageInfo()` işlemlerinde eksik, boş, döngüsel veya ilerlemeyen S3
-sayfalama belirteçlerini reddeder ve `list()` girdilerinde `contentType: ''`
-döndürür (saklanan içerik türü için `head()` kullanın). S3 okuma aktarım
-sayaçlarını ve HTTP aracısı soket kuyruklarını `S3Adapter.getReadMetrics(): S3ReadMetrics`
-aracılığıyla inceleyebilirsiniz (`ListParts` ve iptal edilen bekleyenleri hariç
-tutarak, anahtar, bucket, uç nokta veya başlık içermeden `GET`/`HEAD`/`LIST`
-için sayısal `S3ReadCounters` değerlerinin yanı sıra
-`pool: { active, idle, queued }` bilgisini sunar). `LocalAdapter` üzerinde
-`put()`, bir MD5 ETag hesaplar ve `checksumSHA256`, `contentLength` ile
-`singleAttempt` seçeneklerini yoksayar; `get()`, koşullu uyuşmazlıkta
-`new Error('Not Modified')` fırlatır; `list()`, `maxKeys` değerini varsayılan
-olarak `1000` yapar (geçersiz değerlerde `RangeError` fırlatır); `uploadPart()`,
-`partNumber` değerini `1..10000` aralığında doğrular; `getSignedUrl()` ise
-`?expires=<ms>` taşıyan yer tutucu bir yerel `file` URI'si döndürür.
+`S3Adapter`, `getStorageInfo()` sonuçlarını `60_000` ms (`STORAGE_INFO_CACHE_TTL`) boyunca önbelleğe alır, arayanlar arasındaki eşzamanlı soğuk kova taramalarını birleştirir (önbelleği yalnızca tam tarama tamamlandığında doldurur, sığ kopyalar döndürür ve `onDestroy()` veya yeniden başlatma sırasında etkin taramaları iptal eder), `list()`, `listParts()` ve `getStorageInfo()` üzerinde eksik, boş, döngüsel veya ilerlemeyen S3 sayfalama belirteçlerini reddeder ve `list()` girdilerinde `contentType: ''` döndürür (saklanan içerik türü için `head()` kullanın). Başlatılmış bir `S3Adapter` üzerinde `storage.getReadMetrics(): S3ReadMetrics` örnek metoduyla S3 okuma aktarım sayaçlarını ve HTTP aracısı soket kuyruklarını inceleyin (`GET`/`HEAD`/`LIST` için sayısal `S3ReadCounters` ile birlikte `pool: { active, idle, queued }` değerlerini sunar; `ListParts` ve iptal edilen bekleyicileri hariç tutar; anahtar, kova, uç nokta veya üstbilgi içermez; `onInit()` öncesinde çağrılırsa hata fırlatır). `LocalAdapter` üzerinde `put()` bir MD5 ETag hesaplar ve `checksumSHA256`, `contentLength` ile `singleAttempt` seçeneklerini yoksayar; `get()` koşullu uyuşmazlıkta `new Error('Not Modified')` fırlatır; `list()` varsayılan `maxKeys` değerini `1000` olarak ayarlar (geçersiz değerlerde `RangeError` fırlatır); `uploadPart()`, `partNumber` değerini `1..10000` aralığında doğrular; `getSignedUrl()` ise `?expires=<ms>` taşıyan yer tutucu bir yerel `file` URI'si döndürür.
 
-### Tek denemeli S3 yüklemeleri {#single-attempt-s3-uploads}
+### Tek denemelik S3 yüklemeleri {#single-attempt-s3-uploads}
 
-Bir yükleme kapasite kontrollü veya eşgüçlülük takipli bir işe ait olduğunda ve
-S3 SDK'sının `PutObject` işlemini otomatik olarak yeniden denememesi
-gerektiğinde `PutOptions` içinde `singleAttempt: true` geçirin. Adaptör bu
-isteği; sıradan PUT'ları, okumaları, kopyalamaları, çok parçalı yüklemeleri veya
-eşzamanlı çağırıcıları etkilemeden izole edilmiş istemcisi üzerinden
-(`maxAttempts: 1`, `followRegionRedirects: false`) gönderir.
+Bir yükleme kapasite kontrollü veya eşgüçlülük (idempotency) takipli bir işe ait olduğunda ve S3 SDK'nın `PutObject` isteğini otomatik olarak yeniden denememesi gerektiğinde `PutOptions` içinde `singleAttempt: true` geçirin. Adaptör, bu isteği sıradan PUT'ları, okumaları, kopyalamaları, çok parçalı yüklemeleri veya eşzamanlı arayanları etkilemeden yalıtılmış istemcisi (`maxAttempts: 1`, `followRegionRedirects: false`) üzerinden gönderir.
 
-- **Gönderim öncesi veya açık retler** değiştirilmeden iletilir: ağ gönderimi
-  öncesindeki doğrulama, imzalama veya sabitlenmiş hedef hataları, HTTP `3xx`
-  (yönlendirmeler takip edilmeden `301`/`307` dahil), `408` dışındaki açık `4xx`
-  hataları, HTTP `507` ve `XMinioStorageFull`.
-- **Belirsiz gönderim sonrası hataları** (kopan bağlantılar, `408`,
-  `507`/`XMinioStorageFull` dışındaki `5xx` yanıtları)
-  `S3PutOutcomeUnknownError` fırlatır (`code: 'S3_PUT_OUTCOME_UNKNOWN'`, `cause`
-  korunur; `error.key`, nesne anahtarını döndürürken bunu `error.message` ve JSON
-  serileştirmesinin dışında tutar).
-- `singleAttempt: true` başarısında **eksik veya boş ETag**,
-  `S3PutAcknowledgementError` fırlatır (`code: 'S3_PUT_ACKNOWLEDGEMENT_MISSING'`,
-  bu bir `S3PutOutcomeUnknownError` değildir). Sıradan PUT işlemleri mevcut
-  `{ etag }` dönüş davranışını korur.
+- **Gönderim öncesi veya açık retler** değiştirilmeden iletilir: ağ gönderimi öncesi doğrulama, imzalama veya sabitlenmiş hedef hataları, HTTP `3xx` (yönlendirmeler takip edilmeden `301`/`307` dahil), `408` dışındaki açık `4xx` hataları, HTTP `507` ve `XMinioStorageFull`.
+- **Belirsiz gönderim sonrası hatalar** (kopan bağlantılar, `408`, `507`/`XMinioStorageFull` dışındaki `5xx` hataları) `S3PutOutcomeUnknownError` fırlatır (`code: 'S3_PUT_OUTCOME_UNKNOWN'`, `cause` korunur; `error.key`, nesne anahtarını `error.message` ve JSON serileştirmesi dışında tutarak döndürür).
+- `singleAttempt: true` başarısında **eksik veya boş ETag**, `S3PutAcknowledgementError` fırlatır (`code: 'S3_PUT_ACKNOWLEDGEMENT_MISSING'`, bir `S3PutOutcomeUnknownError` değildir). Sıradan PUT işlemleri mevcut `{ etag }` dönüş davranışını korur.
 
-Gönderim öncesinde benzersiz nesne anahtarını, işlem kimliğini ve beklenen özeti
-kaydedin; belirsiz sonuçları aynı adaptör üzerinde `head(key)` ve `get(key)` ile
-mutabık kılın ve bir yükleme hatasını ya da sonraki bir okumayı uygulama
-işleminin kesinleştiğinin kanıtı saymak yerine kalıcı uygulama kanıtlarına
-dayanın. `singleAttempt` yalnızca SDK yeniden denemelerini sınırlar — çağırıcı
-tekrarlarını veya vekil sunucu yeniden denemelerini engellemez.
+Gönderimden önce benzersiz nesne anahtarını, işlem kimliğini ve beklenen özeti kaydedin; belirsiz sonuçları aynı adaptör üzerinde `head(key)` ve `get(key)` ile mutabık kılın ve bir yükleme hatasını ya da sonraki bir okumayı uygulama işlemesinin kanıtı saymak yerine kalıcı uygulama kanıtlarına dayanın. `singleAttempt` yalnızca SDK yeniden denemelerini sınırlar — arayan tekrarlarını veya vekil sunucu yeniden denemelerini engellemez.
 
 ```ts
 import {
@@ -265,29 +229,32 @@ export async function uploadOnce(
 }
 ```
 
-### Toplu silme alındıları {#bulk-deletion-receipts}
+### Tek denemelik sürüm silme (`deleteVersionOnce`) {#single-attempt-version-deletion}
 
-`S3Adapter.deleteMany(keys)` çağrı başında `keys` dizisinin anlık görüntüsünü
-alır ve yinelenenleri temizler (çağrı sonrasında girdi dizisini değiştirmenin
-etkisi yoktur; harfi harfine anahtar yazımı korunur) ve herhangi bir toplu iş
-göndermeden önce her girdinin boş olmayan bir dize olduğunu doğrular
-(`Invalid S3 deletion key`). Anahtarlar `1_000` anahtarlık yığınlar halinde
-(`S3_DELETE_BATCH`, `Quiet: false`) gönderilir ve her yığında istenen her
-anahtarın `Deleted` ve `Errors` genelinde eşleşen yazımla **tam olarak bir kez**
-yer alması gerekir:
+Sabitlenmiş ve sürümlü bir S3 kovasında, gözden geçirilmiş tek bir değişmez nesne sürümünü yalıtılmış tek denemelik istemci (`maxAttempts: 1`, `followRegionRedirects: false`) üzerinden silmek için `storage.deleteVersionOnce(expected, key, versionId)` çağrısı yapın:
+
+- Boş/boşluk karakterli/yazdırılamayan/aşırı uzun (`> 1024`) `versionId`, birebir `'null'`/`'undefined'`/`'*'` (büyük/küçük harf duyarsız) veya belirsiz `key` (nokta segmentleri, ters eğik çizgiler, kontrol karakterleri, `> 1024` UTF-8 baytı, geçersiz Unicode) durumlarında **gönderimden önce** reddeder (`Invalid S3 version deletion target`).
+- `expected` değerini etkin sabitlemeye karşı doğrular; aktarımdan hemen önce tam serileştirilmiş `DELETE` metodunu, ana bilgisayarı, kaçış karakterli yolu ve `versionId` sorgusunu (`x-id=DeleteObject` dışındaki ek sorgu parametrelerini reddederek) kontrol eder ve dönüşte etkin sabitlemeyi yeniden doğrular.
+- `{ versionId }` değerini **yalnızca** eşleşen `VersionId === versionId` ve `!DeleteMarker` ile dönen HTTP `204` durumunda çözümler. Diğer tüm gönderim sonrası durumlar, eksik/uyuşmayan makbuzlar, hedef kayması veya aktarım hataları `S3DeleteVersionOutcomeUnknownError` (`code: 'S3_DELETE_VERSION_OUTCOME_UNKNOWN'`) fırlatır. Asla körü körüne yeniden denemeyin veya yalnızca anahtar tabanlı `delete()` yöntemine geri dönmeyin; kotayı serbest bırakmadan önce tam `(key, versionId)` çiftini mutabık kılın.
+
+### Sınırlı ön ek envanteri (`scanPrefix`) {#bounded-prefix-inventory}
+
+Canlı S3 durumuna karşı kota mutabakatı için sabitlenmiş bir `S3Adapter` üzerinde `storage.scanPrefix(expected, prefix, { signal, maxPages })` çağrısı yapın. `getStorageInfo()` yönteminin aksine `scanPrefix`, 60 saniyelik kullanım önbelleğine asla katılmaz:
+
+- Boş olmayan, iyi biçimlendirilmiş bir `prefix` (`<= 1024` UTF-8 baytı) ve güvenli bir tam sayı olan `maxPages >= 1` değerini doğrular (`Invalid S3 prefix scan bounds`), ayrıca her sayfada tam serileştirilmiş `ListObjectsV2` `GET` isteğini (`list-type=2`, `max-keys=1000`, `prefix`, `continuation-token`, `delimiter` veya ek parametre olmaksızın) denetler.
+- Sıkı UTF-8 bayt anahtar sıralaması uygular ve eksik, negatif veya güvenli olmayan boyutlarda, `CommonPrefixes` varlığında, yinelenen anahtarlarda veya eksik / aşılan sayfalamada (`Incomplete or inconsistent S3 prefix page`, `Invalid S3 prefix object`, `Unordered S3 prefix objects`, `S3 prefix scan exceeded its page limit`) açıkça başarısız olur; yalnızca son sayfa doğrulandıktan sonra `{ usedBytes, objectCount }` döndürür.
+
+### Toplu silme makbuzları {#bulk-deletion-receipts}
+
+`S3Adapter.deleteMany(keys)`, `keys` dizisinin en başta anlık görüntüsünü alır ve yinelenenleri temizler (çağrıdan sonra girdi dizisini değiştirmek hiçbir etki yapmaz; tam birebir anahtar yazımı korunur) ve herhangi bir toplu iş göndermeden önce her girdinin boş olmayan bir dize olduğunu doğrular (`Invalid S3 deletion key`). Anahtarlar `1_000` anahtarlık toplu işler halinde gönderilir (`S3_DELETE_BATCH`, `Quiet: false`) ve her toplu işteki istenen her anahtar, `Deleted` ve `Errors` arasında eşleşen yazımla **tam olarak bir kez** yer almalıdır:
 
 - Eksik anahtarlar `Incomplete S3 deletion result` ile reddedilir.
-- Boş, yinelenmiş, çelişkili (hem `Deleted` hem de `Errors` içinde yer alan) veya
-  ilgisiz anahtarlar `Unexpected or repeated S3 deletion result` ile reddedilir.
-- Anahtar bazlı hatalar `Message || Code || 'Deletion failed'` değerine geri
-  döner.
+- Boş, yinelenmiş, çelişkili (hem `Deleted` hem de `Errors` içinde yer alan) veya ilgisiz anahtarlar `Unexpected or repeated S3 deletion result` ile reddedilir.
+- Anahtar bazlı hatalar `Message || Code || 'Deletion failed'` değerine geri düşer.
 
-Bir ret, sonraki herhangi bir yığın gönderilmeden önce işlemi derhal durdurur.
-Önceki yığınlar nesneleri halihazırda kaldırmış olabileceğinden, çağırıcıların
-ret durumunda önceki anahtarları mutabık kılması ve söz çözüldüğünde de
-`errors` alanını incelemeye devam etmesi gerekir.
+Bir ret, sonraki herhangi bir toplu iş gönderilmeden önce işlemi hemen durdurur. Önceki toplu işler nesneleri zaten kaldırmış olabilir; bu nedenle arayanlar ret durumunda önceki anahtarları mutabık kılmalı ve söz (promise) çözümlendiğinde dahi `errors` alanını incelemelidir.
 
-### Akış tabanlı okuma/yazma ve imzalı URL'ler {#streaming-and-signed-urls}
+### Akışlı okuma/yazma ve imzalı URL'ler {#streaming-and-signed-urls}
 
 ```typescript
 import { Readable } from 'node:stream';
@@ -347,33 +314,14 @@ export async function uploadLargeObject(
 }
 ```
 
-Yerel depolama için servise kök dizinine yönelik münhasır yazma erişimi verin.
-Nesne işlemleri kök dizinin dışına çıkan yolları ve altındaki sembolik
-bağlantıları reddeder. `.uploads` dizini ve `.meta.json` yan dosyaları adaptöre
-aittir. Bir listeleme imleci, kendisini üreten ön ek ve ayırıcıya aittir. Bir
-sayfa `maxKeys` sınırına doğru hem nesneleri hem de gruplanmış ön ekleri sayar.
+Yerel depolama için servise kök dizinine münhasır yazma erişimi verin. Nesne işlemleri, kök dizinin dışına taşan yolları ve kök altındaki sembolik bağlantıları reddeder. `.uploads` dizini ve `.meta.json` yan dosyaları adaptöre aittir. Bir listeleme imleci, kendisini üreten ön eke ve ayırıcıya aittir. Bir sayfa, `maxKeys` sınırına hem nesneleri hem de gruplanmış ön ekleri dahil eder.
 
-Çok parçalı yükleme kimliği özgün nesne anahtarına bağlıdır. Sonlandırma,
-sağlanan parça numaralarını ve ETag değerlerini doğrular ve içeriği
-değiştirmeden önce nesneyi aynı dosya sistemi üzerinde birleştirir. Hatalı bir
-parça alındısı, önceki içeriği erişilebilir ve yüklenmiş parçaları yeniden
-denemeye hazır halde bırakır.
+Çok parçalı yükleme kimliği, orijinal nesne anahtarına bağlıdır. Sonlandırma adımı, sağlanan parça numaralarını ve ETag'leri doğrular ve içeriği değiştirmeden önce nesneyi aynı dosya sistemi üzerinde birleştirir. Hatalı bir parça makbuzu, önceki içeriği erişilebilir ve yüklenen parçaları yeniden denemeye hazır bırakır.
 
-Çok parçalı bir yüklemeyi tamamlamadan önce arka ucun yetkili parça numaralarını
-ve ETag değerlerini almak için `listParts` kullanın. Yerel çok parçalı kayıt
-takibi bellekte tutulur ve süreç yeniden başlatıldığında kaybolur; bu kısıt
-kabul edilemez olduğunda kalıcı bir arka uç kullanın. Yerel adaptörün imzalı
-URL davranışı da bir uygulama HTTP teslimat rotası gerektirir. S3 kullanım
-raporlaması önbelleğe alınır; atomik bir kota kapısı değildir.
+Çok parçalı bir yüklemeyi tamamlamadan önce arka ucun yetkili parça numaralarını ve ETag'lerini almak için `listParts` kullanın. Yerel çok parçalı kayıt tutma işlemi bellek içinde yapılır ve süreç yeniden başlatıldığında kaybolur; bu kısıtlamanın kabul edilemez olduğu durumlarda kalıcı bir arka uç kullanın. Yerel adaptörün imzalı URL davranışı ayrıca bir uygulama HTTP teslimat rotası gerektirir. S3 kullanım raporlaması önbelleğe alınır; atomik bir kota kapısı değildir.
 
 ## Uygulama sınırı {#application-boundary}
 
-Adaptörü çağırmadan önce izin verilen bir nesne anahtarını çözümleyin. Kaynak
-sahipliğini, erişim politikasını, yükleme sınırlarını ve işlemsel üst veri
-değişikliklerini uygulama servislerinde zorunlu kılın. Yetkilendirmeyi asla
-yalnızca başarılı bir depolama işleminden türetmeyin. Kısmi silme hataları
-temizleme işleri tarafından görünür kalmalıdır.
+Adaptörü çağırmadan önce izin verilen bir nesne anahtarını çözümleyin. Kaynak sahipliğini, erişim ilkesini, yükleme sınırlarını ve işlemsel üstveri değişikliklerini uygulama servislerinde zorunlu kılın. Yetkilendirmeyi asla yalnızca başarılı bir depolama işleminden çıkarmayın. Kısmi silme hataları temizlik işleri tarafından görünür kalmalıdır.
 
-Dışa aktarılan tüm türler için [bileşim sınırları](../../foundations/composition.md),
-[paylaşılan erişim politikası](../../auth/access-policy.md) ve
-[API dizini](../../reference/api-index.mdx) belgelerine bakın.
+Dışa aktarılan tüm türler için [bileşim sınırları](../../foundations/composition.md), [paylaşılan erişim ilkesi](../../auth/access-policy.md) ve [API dizini](../../reference/api-index.mdx) sayfalarına bakın.

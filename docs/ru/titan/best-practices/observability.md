@@ -6,7 +6,7 @@ title: "Наблюдаемость"
 description: "Логи, метрики, трассировки — три столпа наблюдаемости и как использовать каждый из них."
 locale: "ru"
 canonicalId: "titan/best-practices/observability"
-canonicalSha256: "95dce026dfa349d4"
+canonicalSha256: "140733a4a7b4eb24"
 ---
 
 # Наблюдаемость {#observability}
@@ -79,7 +79,7 @@ return await withTrace(span, () => this.fetch());
 
 Не создавайте спан для каждого вызова функции. Оборачивайте в спаны:
 
-- Входящие RPC- и HTTP-вызовы (подключите `extractTraceparent(req.headers)` + `withTrace` во входящем middleware — Netron не извлекает `traceparent` автоматически в `v0.4.46`).
+- Входящие RPC- и HTTP-вызовы (подключите `extractTraceparent(req.headers)` + `withTrace` во входящем middleware — Netron не извлекает `traceparent` автоматически в `v0.4.47`).
 - Исходящие вызовы HTTP / БД / RPC (внедряйте `formatTraceparent(currentTrace())` явно).
 - Длительные фрагменты работы, которые могут завершиться сбоем.
 

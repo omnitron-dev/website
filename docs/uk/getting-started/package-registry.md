@@ -6,7 +6,7 @@ title: "Реєстр пакетів"
 description: "Встановлюйте опубліковані пакети без токена, перевіряйте джерело пакета та усувайте помилки маршрутизації або цілісності."
 locale: "uk"
 canonicalId: "getting-started/package-registry"
-canonicalSha256: "9898757996f9cc06"
+canonicalSha256: "bcfe969d9b975c44"
 ---
 
 # Підключення до реєстру Omnitron {#connect-to-the-omnitron-registry}
@@ -25,10 +25,10 @@ canonicalSha256: "9898757996f9cc06"
 Перш ніж змінювати будь-які налаштування проєкту, перевірте точний реліз Titan, що використовується в [швидкому старті](./quickstart.md).
 
 ```bash
-npm view @omnitron-dev/titan@0.4.46 version --registry=https://registry.omnitron.dev/
+npm view @omnitron-dev/titan@0.4.47 version --registry=https://registry.omnitron.dev/
 ```
 
-Очікуйте `0.4.46`. Це перевіряє опубліковані метадані для конкретного пакета. Сам лише корінь реєстру або ping не можуть підтвердити доступність цієї версії.
+Очікуйте `0.4.47`. Це перевіряє опубліковані метадані для конкретного пакета. Сам лише корінь реєстру або ping не можуть підтвердити доступність цієї версії.
 
 ## 2. Налаштування реєстру проєкту {#project}
 

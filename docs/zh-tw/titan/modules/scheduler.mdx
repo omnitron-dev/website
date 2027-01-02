@@ -5,7 +5,7 @@ title: "titan-scheduler 排程模組"
 description: "排程 Cron、固定間隔與單次任務，並檢視其執行與停止方式。"
 locale: "zh-tw"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "83fa9ae5ccb85a6c"
+canonicalSha256: "9d5d0e8ca48d5213"
 ---
 
 # titan-scheduler 排程模組 {#titan-scheduler}
@@ -111,7 +111,7 @@ SchedulerModule.forRootAsync({
 | `queueTimeout` | `number`（毫秒） | — |
 | `observerTimeout` | `number`（毫秒）— 任務監聽器與 `onSuccess`/`onError` 共用的各階段截止時間（範圍 `1..2_147_483_647`，否則擲出 `BadRequest`） | `5_000` |
 | `maxPendingObservers` | `number` — 每個執行器（executor）允許未解決的非同步觀察者回呼上限（須為正安全整數，否則擲出 `BadRequest`；可透過 `SchedulerExecutor.getPendingObserverCount()` 檢視） | `100` |
-| `debug` | `boolean`（`NOT IMPLEMENTED` — 在 `v0.4.46` 中沒有任何程式讀取此設定） | `false` |
+| `debug` | `boolean`（`NOT IMPLEMENTED` — 在 `v0.4.47` 中沒有任何程式讀取此設定） | `false` |
 | `shutdownTimeout` | `number`（毫秒）— 關閉寬限期 | `30_000` |
 | `healthCheck` | `{ enabled, path? }` | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners` | `IJobListener[]` — 全域監聽器 | — |

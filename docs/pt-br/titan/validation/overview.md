@@ -6,7 +6,7 @@ title: "Validação"
 description: "Validação de entrada baseada em schemas na fronteira do serviço."
 locale: "pt-br"
 canonicalId: "titan/validation/overview"
-canonicalSha256: "7c3b1fb5a1c2706a"
+canonicalSha256: "9a2e8d464d062b81"
 ---
 
 # Validação {#validation}
@@ -78,7 +78,7 @@ apenas quando `NODE_ENV === 'development'` para evitar a exposição do schema).
 Os decoradores de método `@Validate({ input?, output?, options? })`,
 `@ValidateInput(schema, options?)` e `@ValidateOutput(schema, options?)`
 registram metadados de validação no método, mas **o despacho RPC do Netron não
-invoca `ValidationMiddleware` automaticamente na `v0.4.46`**. Para aplicar
+invoca `ValidationMiddleware` automaticamente na `v0.4.47`**. Para aplicar
 `@Validate`, `@ValidateInput`, `@ValidateOutput` ou a validação de `output` /
 `stream` do contrato (que lança `ValidationError`, status `422`), instancie
 `new ValidationMiddleware(new ValidationEngine())` de
@@ -186,7 +186,7 @@ O campo `mode` decide como chaves desconhecidas são tratadas:
 ```
 
 Outros campos ativos de `ValidationOptions` incluem `abortEarly`, `coerce` e
-`errorFormat` (`'simple' | 'detailed'`). Na `v0.4.46`, `cacheValidators`,
+`errorFormat` (`'simple' | 'detailed'`). Na `v0.4.47`, `cacheValidators`,
 `lazyCompilation` e `errorMap` por chamada existem no tipo, mas não têm efeito em
 tempo de execução — validadores compilados são armazenados em cache incondicionalmente,
 e mapas de erro personalizados devem ser registrados globalmente com `z.setErrorMap(...)`.

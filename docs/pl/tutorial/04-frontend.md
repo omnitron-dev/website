@@ -6,7 +6,7 @@ title: "4. Warstwa frontendowa"
 description: "Vite + React + Prism + netron-react z pełnym typowaniem end-to-end."
 locale: "pl"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "9148c11e81bef13f"
+canonicalSha256: "ce989d076ed5ddf2"
 ---
 
 # Krok 4 — Warstwa frontendowa {#step-4-frontend}
@@ -25,7 +25,7 @@ pnpm install
 `apps/web/package.json` — dodaj zależności (zwróć uwagę, że `@omnitron-dev/prism` wymaga Reacta 19 jako zależności równorzędnej — peer dependency):
 
 ```bash
-pnpm add --save-exact @omnitron-dev/netron-browser@0.4.46 @omnitron-dev/netron-react@0.4.46 @omnitron-dev/prism@0.4.46 react-router-dom@7
+pnpm add --save-exact @omnitron-dev/netron-browser@0.4.47 @omnitron-dev/netron-react@0.4.47 @omnitron-dev/prism@0.4.47 react-router-dom@7
 cd ../..
 ```
 

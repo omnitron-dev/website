@@ -6,7 +6,7 @@ title: "Contratti"
 description: "Contratti di metodo — associa schemi di input e output in un'unica dichiarazione."
 locale: "it"
 canonicalId: "titan/validation/contracts"
-canonicalSha256: "f54ad809f9515db2"
+canonicalSha256: "391ed45abf57e69c"
 ---
 
 # Contratti {#contracts}
@@ -44,7 +44,7 @@ class UsersService {
 TypeScript esegue i decoratori di classe dal basso verso l'alto e `@Contract` effettua il merge nei metadati `'netron:service'` solo quando `'netron:service'` esiste già. Posizionare `@Contract(...)` **sotto** `@Service(...)` permette a `@Service` di sovrascrivere `'netron:service'` con `contract: undefined`: HTTP ripiega su `'validation:contract'`, ma WebSocket, TCP e Unix (`RemotePeer`) leggono solo `stub.definition.meta` e salteranno silenziosamente la validazione. Posiziona sempre `@Contract(...)` **sopra** `@Service(...)` oppure passa `@Service({ name, version, contract })`.
 :::
 
-Ogni `MethodContract` può dichiarare `input`, `output`, `errors` (un `Record<httpStatus, ZodSchema>`), `stream`, `options` (`ValidationOptions`) e un'estensione `http` (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`). L'applicazione a runtime si suddivide su due livelli nella `v0.4.46`:
+Ogni `MethodContract` può dichiarare `input`, `output`, `errors` (un `Record<httpStatus, ZodSchema>`), `stream`, `options` (`ValidationOptions`) e un'estensione `http` (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`). L'applicazione a runtime si suddivide su due livelli nella `v0.4.47`:
 
 1. **Validazione automatica dell'input RPC di Netron (`validateMethodInput`).** Su ogni chiamata RPC in ingresso via HTTP, WebSocket, TCP e Unix, Netron analizza il primo argomento rispetto allo schema `input` del metodo prima di invocare l'handler. In caso di errore viene lanciato un `TitanError` con `ErrorCode.INVALID_ARGUMENT` (stato `400`, con `details.fields` incluso solo quando `NODE_ENV === 'development'`). Netron **non** esegue automaticamente la validazione di `output` o `stream`.
 2. **Applicazione completa tramite `ValidationMiddleware` (`applyToInstance` / `wrapService`).** Avvolgere un'istanza del servizio con `new ValidationMiddleware(new ValidationEngine()).applyToInstance(instance)` (o `wrapService(instance, UsersContract)`) da `@omnitron-dev/titan/validation` applica la validazione di `input`, `output` e dei chunk di `stream` (e `wrapMethod(instance, method, middleware.getMethodContract(instance, method))` applica i decoratori `@Validate` a livello di metodo), lanciando un `ValidationError` (stato `422`) in caso di errore.
@@ -165,7 +165,7 @@ Il tipo statico di `payload` viene inferito dal contratto tramite `ContractTypes
 
 ## Quando usare `@Validate` vs `@Contract` {#when-to-use-validate-vs-contract}
 
-Entrambi i decoratori utilizzano la **stessa struttura `MethodContract`** — `@Validate` accetta un singolo `MethodContract` e `@Contract` accetta una mappa di essi. Nella `v0.4.46`, tuttavia, solo **`@Contract`** a livello di classe viene applicato automaticamente dal dispatch RPC di Netron (solo per `input`); **`@Validate`** a livello di metodo, `@ValidateInput`, `@ValidateOutput` e i controlli su `output`/`stream` richiedono di avvolgere il servizio con `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`).
+Entrambi i decoratori utilizzano la **stessa struttura `MethodContract`** — `@Validate` accetta un singolo `MethodContract` e `@Contract` accetta una mappa di essi. Nella `v0.4.47`, tuttavia, solo **`@Contract`** a livello di classe viene applicato automaticamente dal dispatch RPC di Netron (solo per `input`); **`@Validate`** a livello di metodo, `@ValidateInput`, `@ValidateOutput` e i controlli su `output`/`stream` richiedono di avvolgere il servizio con `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`).
 
 | Usa `@Validate(mc)` (metodo) quando …                | Usa `@Contract(c)` (classe) quando …                     |
 | ---------------------------------------------------- | -------------------------------------------------------- |

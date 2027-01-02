@@ -5,7 +5,7 @@ title: "相容性與狀態"
 description: "執行時期需求、套件邊界、版本控制，以及已實作 API 與設計提案之間的區別。"
 locale: "zh-tw"
 canonicalId: "reference/compatibility"
-canonicalSha256: "8df1bacb37ff901a"
+canonicalSha256: "b42719a612b51724"
 ---
 
 # 相容性與狀態 {#compatibility-and-status}
@@ -29,7 +29,7 @@ canonicalSha256: "8df1bacb37ff901a"
 
 ## 已實作 API 與設計 {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) 與[事件流程](../omnitron/flows.md)包含自 0.4.15 起提供的工作流程（目前版本：`0.4.46`）。標註為 **設計提案** 或 **設計 RFC** 的頁面描述了額外的保證或應用程式層級行為。[授權章節](../auth/index.md)包含此類設計；它並非用來安裝完整權限系統的開關。
+[Agent Studio](../omnitron/studio.md#team-room) 與[事件流程](../omnitron/flows.md)包含自 0.4.15 起提供的工作流程（目前版本：`0.4.47`）。標註為 **設計提案** 或 **設計 RFC** 的頁面描述了額外的保證或應用程式層級行為。[授權章節](../auth/index.md)包含此類設計；它並非用來安裝完整權限系統的開關。
 
 守護行程定義了 `admin`、`operator` 與 `viewer` 操作者角色。系統會依據每個方法的明確角色清單檢查存取權限。控制平面憑證使用獨立的服務身分。關於邊界說明請參閱[驗證與 RBAC](../omnitron/auth-rbac.md)；應用程式則自行定義其終端使用者角色。
 

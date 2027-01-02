@@ -6,7 +6,7 @@ title: "Hợp đồng (Contracts)"
 description: "Hợp đồng phương thức — gắn kết schema đầu vào + đầu ra thành một khai báo duy nhất."
 locale: "vi"
 canonicalId: "titan/validation/contracts"
-canonicalSha256: "f54ad809f9515db2"
+canonicalSha256: "391ed45abf57e69c"
 ---
 
 # Hợp đồng (Contracts) {#contracts}
@@ -44,7 +44,7 @@ class UsersService {
 TypeScript thực thi các class decorator từ dưới lên trên, và `@Contract` chỉ gộp vào metadata `'netron:service'` khi `'netron:service'` đã tồn tại. Việc đặt `@Contract(...)` **bên dưới** `@Service(...)` sẽ khiến `@Service` ghi đè `'netron:service'` với `contract: undefined`: HTTP sẽ fallback về `'validation:contract'`, nhưng WebSocket, TCP và Unix (`RemotePeer`) chỉ đọc `stub.definition.meta` và sẽ âm thầm bỏ qua bước validation. Luôn đặt `@Contract(...)` **bên trên** `@Service(...)` hoặc truyền vào `@Service({ name, version, contract })`.
 :::
 
-Mỗi `MethodContract` có thể khai báo `input`, `output`, `errors` (một `Record<httpStatus, ZodSchema>`), `stream`, `options` (`ValidationOptions`), và phần mở rộng `http` (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`). Việc thực thi kiểm tra ở runtime được chia qua hai tầng trong `v0.4.46`:
+Mỗi `MethodContract` có thể khai báo `input`, `output`, `errors` (một `Record<httpStatus, ZodSchema>`), `stream`, `options` (`ValidationOptions`), và phần mở rộng `http` (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`). Việc thực thi kiểm tra ở runtime được chia qua hai tầng trong `v0.4.47`:
 
 1. **Tự động kiểm tra đầu vào Netron RPC (`validateMethodInput`).** Trên mọi lời gọi RPC đến qua HTTP, WebSocket, TCP và Unix, Netron sẽ parse tham số đầu tiên theo schema `input` của phương thức trước khi gọi handler. Nếu thất bại, hệ thống ném ra `TitanError` với `ErrorCode.INVALID_ARGUMENT` (mã trạng thái `400`, chỉ bao gồm `details.fields` khi `NODE_ENV === 'development'`). Netron **không** tự động chạy kiểm tra `output` hoặc `stream`.
 2. **Thực thi đầy đủ qua `ValidationMiddleware` (`applyToInstance` / `wrapService`).** Việc bọc một instance của service bằng `new ValidationMiddleware(new ValidationEngine()).applyToInstance(instance)` (hoặc `wrapService(instance, UsersContract)`) từ `@omnitron-dev/titan/validation` sẽ thực thi kiểm tra cho `input`, `output` và từng chunk `stream` (còn `wrapMethod(instance, method, middleware.getMethodContract(instance, method))` thực thi các decorator `@Validate` ở cấp phương thức), ném ra `ValidationError` (mã trạng thái `422`) khi thất bại.
@@ -165,7 +165,7 @@ Kiểu tĩnh của `payload` được suy luận từ contract thông qua `Contr
 
 ## Khi nào dùng `@Validate` so với `@Contract` {#when-to-use-validate-vs-contract}
 
-Cả hai decorator đều mang **cùng cấu trúc `MethodContract`** — `@Validate` nhận một `MethodContract` còn `@Contract` nhận một map chứa các contract đó. Tuy nhiên trong `v0.4.46`, chỉ **`@Contract`** ở cấp class được tự động thực thi bởi luồng điều phối Netron RPC (chỉ dành cho `input`); **`@Validate`** ở cấp phương thức, `@ValidateInput`, `@ValidateOutput`, cũng như các kiểm tra `output`/`stream` yêu cầu bọc bằng `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`).
+Cả hai decorator đều mang **cùng cấu trúc `MethodContract`** — `@Validate` nhận một `MethodContract` còn `@Contract` nhận một map chứa các contract đó. Tuy nhiên trong `v0.4.47`, chỉ **`@Contract`** ở cấp class được tự động thực thi bởi luồng điều phối Netron RPC (chỉ dành cho `input`); **`@Validate`** ở cấp phương thức, `@ValidateInput`, `@ValidateOutput`, cũng như các kiểm tra `output`/`stream` yêu cầu bọc bằng `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`).
 
 | Dùng `@Validate(mc)` (phương thức) khi …             | Dùng `@Contract(c)` (class) khi …                      |
 | --------------------------------------------------- | ------------------------------------------------------ |

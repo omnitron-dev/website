@@ -5,7 +5,7 @@ title: "Modul ConfigModule"
 description: "Muat sumber konfigurasi, validasi nilainya, dan kelola perubahan dengan ConfigModule bawaan."
 locale: "id"
 canonicalId: "titan/modules/config"
-canonicalSha256: "22164926f211842f"
+canonicalSha256: "8857b1c3e13d4596"
 ---
 
 # ConfigModule {#configmodule}
@@ -135,12 +135,12 @@ class UsersService {
 
 ## Dekorator {#decorators}
 
-:::warning{title="Dekorator khusus metadata di `v0.4.46`"}
+:::warning{title="Dekorator khusus metadata di `v0.4.47`"}
 Gunakan `@Inject(CONFIG_SERVICE_TOKEN)` atau `@InjectConfig()` (injeksi parameter/properti
 dari `ConfigService`) ditambah `config.onChange(...)` untuk pembacaan langsung dan
 langganan muat ulang panas. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults`,
 dan `@ConfigProvider` (sebuah dekorator **metode**) hanya mencatat metadata Reflect dan
-tidak memiliki konsumer DI/watcher saat runtime di `v0.4.46`; demikian pula `@Config(path)`
+tidak memiliki konsumer DI/watcher saat runtime di `v0.4.47`; demikian pula `@Config(path)`
 membaca token `this.__configService` / `Config:<path>` yang tidak dihubungkan otomatis
 oleh `ConfigModule.forRoot` (lihat
 [Konfigurasi / Ringkasan](../configuration/overview.md)).
@@ -153,7 +153,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| Dekorator                  | Target       | Efek di `v0.4.46`                                       |
+| Dekorator                  | Target       | Efek di `v0.4.47`                                       |
 | -------------------------- | ------------ | ------------------------------------------------------- |
 | `@InjectConfig()`          | param / prop | Menyuntikkan `ConfigService` (`CONFIG_SERVICE_TOKEN`)   |
 | `@Config(path, default?)`  | prop / param | Metadata / getter yang membaca `this.__configService` (tidak terhubung otomatis) |

@@ -5,7 +5,7 @@ title: "Protocole et primitives HTTP"
 description: "Contrats de transmission et mécanismes HTTP partagés utilisés par le serveur et les clients navigateur."
 locale: "fr"
 canonicalId: "reference/protocol"
-canonicalSha256: "5058269f56c5825e"
+canonicalSha256: "24f0ed378fda1819"
 ---
 
 # Protocole et primitives HTTP {#protocol-and-http-primitives}
@@ -81,7 +81,7 @@ pairs doivent s'accorder sur toute extension du protocole.
 Les types compagnons incluent `CacheOptions`, `CacheStats`, `RetryOptions`,
 `RetryStats`, `CircuitBreakerOptions` et `QueryOptions` (notez que
 `QueryOptions.customMiddleware` est déclaré sur le type mais n'est pas implémenté
-à l'exécution dans `v0.4.46`).
+à l'exécution dans `v0.4.47`).
 Ce point d'entrée n'exporte pas de `RequestBatcher`.
 
 Privilégiez l'[interface HTTP du client navigateur](../frontend/netron/browser.md),

@@ -6,7 +6,7 @@ title: "RPC ミドルウェア"
 description: "横断的関心事のための呼び出しごとのラッピング。"
 locale: "ja"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "86e93258517c74f9"
+canonicalSha256: "fbe0f4f73137e58c"
 ---
 
 # RPC ミドルウェア {#rpc-middleware}
@@ -119,7 +119,7 @@ Titan は、`NetronBuiltinMiddleware` および `HttpBuiltinMiddleware`（`@omni
 `@omnitron-dev/titan/decorators` のメソッドデコレータ（`@Auth`、`@RateLimit`、`@Cache`）はミドルウェアのクラスでは**ありません**。これらはメソッドに `reflect-metadata`（`METHOD_AUTH`、`METHOD_RATE_LIMIT`、`METHOD_CACHE`）を付与します。
 
 - **`@Auth`（および `@Public({ auth })`）** は、Netron の HTTP 認証ミドルウェアおよび WebSocket / TCP / Unix 上のインラインディスパッチパスによって自動的に強制されます。
-- **`@omnitron-dev/titan/decorators` の `@RateLimit` および `@Cache`** は、`v0.4.46` 時点ではメタデータを付与するのみであり、Netron ディスパッチャーはこれらを自動的に強制**しません**。メソッド単位のレート制限には、[`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) の `@RateLimit` または `@Auth({ policies })` 内の `BuiltInPolicies.rateLimit` を使用してください。リスナー全体のリクエスト上限については、トランスポートサーバー上で `TransportRequestLimiter` / `options.rateLimit` を構成してください。
+- **`@omnitron-dev/titan/decorators` の `@RateLimit` および `@Cache`** は、`v0.4.47` 時点ではメタデータを付与するのみであり、Netron ディスパッチャーはこれらを自動的に強制**しません**。メソッド単位のレート制限には、[`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) の `@RateLimit` または `@Auth({ policies })` 内の `BuiltInPolicies.rateLimit` を使用してください。リスナー全体のリクエスト上限については、トランスポートサーバー上で `TransportRequestLimiter` / `options.rateLimit` を構成してください。
 
 ```typescript
 import { Public, Auth } from '@omnitron-dev/titan/decorators';

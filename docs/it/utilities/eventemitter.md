@@ -6,7 +6,7 @@ title: "Emettitore di eventi"
 description: "Emettitore di eventi asincrono con pattern paralleli, seriali e reduce."
 locale: "it"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "229fd88cc6dbcfda"
+canonicalSha256: "fbf1cccd06851386"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -163,7 +163,7 @@ await bus.replay({ event: 'user.created' });
 // Re-fires matching events through the bus (useful for debugging / disaster recovery)
 ```
 
-È supportata di default da `MemoryEventStorage` (un buffer a capacità limitata); passa un `storage` personalizzato che implementi l'interfaccia `EventStorage`. Anche le classi `EventHistory` / `MemoryEventStorage` sono esportate se desideri configurare la cronologia manualmente. L'impostazione `metadataOnly: true` su `enableHistory` rimane attiva in modo permanente una volta abilitata e omette i payload degli eventi dalle voci memorizzate (chiamare `replay()` genera quindi `'Cannot replay metadata-only history'`). Nota anche che `EmitOptions.propagate`, `WildcardOptions.maxListeners`, `ListenerOptions.priority`, `ListenerOptions.circuitBreaker` ed `ErrorHandlingOptions` sono dichiarati nei tipi come `NOT IMPLEMENTED` nella versione `v0.4.46`.
+È supportata di default da `MemoryEventStorage` (un buffer a capacità limitata); passa un `storage` personalizzato che implementi l'interfaccia `EventStorage`. Anche le classi `EventHistory` / `MemoryEventStorage` sono esportate se desideri configurare la cronologia manualmente. L'impostazione `metadataOnly: true` su `enableHistory` rimane attiva in modo permanente una volta abilitata e omette i payload degli eventi dalle voci memorizzate (chiamare `replay()` genera quindi `'Cannot replay metadata-only history'`). Nota anche che `EmitOptions.propagate`, `WildcardOptions.maxListeners`, `ListenerOptions.priority`, `ListenerOptions.circuitBreaker` ed `ErrorHandlingOptions` sono dichiarati nei tipi come `NOT IMPLEMENTED` nella versione `v0.4.47`.
 
 ## Metriche {#metrics}
 

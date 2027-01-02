@@ -145,13 +145,13 @@ freely with other decorators.
 
 <span class="module-badge">built-in · @omnitron-dev/titan/module/config</span>
 
-In `v0.4.46`, `@InjectConfig()` injects `ConfigService`, while
+In `v0.4.47`, `@InjectConfig()` injects `ConfigService`, while
 `@Configuration`, `@ConfigSchema`, `@ConfigWatch`, `@ConfigDefaults`, and
 `@ConfigProvider` record metadata only (and `@Config` is not auto-wired by
 `ConfigModule.forRoot`); prefer `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()`
 and `config.onChange(...)`.
 
-| Decorator                  | Targets              | Effect in `v0.4.46`                                          |
+| Decorator                  | Targets              | Effect in `v0.4.47`                                          |
 | -------------------------- | -------------------- | ------------------------------------------------------------ |
 | `@InjectConfig()`          | param / property     | Inject the whole `ConfigService`                             |
 | `@Config(path, default?)`  | property / param     | Metadata / getter reading `this.__configService` (not auto-wired) |

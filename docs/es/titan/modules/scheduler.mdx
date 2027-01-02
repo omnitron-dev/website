@@ -5,7 +5,7 @@ title: "Planificador titan-scheduler"
 description: "Programa trabajos cron, de intervalo y de una sola ejecución, e inspecciona cómo se ejecutan y se detienen."
 locale: "es"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "83fa9ae5ccb85a6c"
+canonicalSha256: "9d5d0e8ca48d5213"
 ---
 
 # Planificador titan-scheduler {#titan-scheduler}
@@ -120,7 +120,7 @@ consulta [Coordinación distribuida](#distributed-coordination) más abajo.
 | `queueTimeout`      | `number` (ms)                                                                 | —             |
 | `observerTimeout`   | `number` (ms) — límite compartido por fase para los listeners de trabajo y `onSuccess`/`onError` (`1..2_147_483_647`; lanza `BadRequest` en caso contrario) | `5_000` |
 | `maxPendingObservers` | `number` — máximo de callbacks de observadores asíncronos sin resolver por ejecutor (entero seguro positivo; lanza `BadRequest` en caso contrario; inspeccionar mediante `SchedulerExecutor.getPendingObserverCount()`) | `100` |
-| `debug`             | `boolean` (`NOT IMPLEMENTED` — nada lee esto en `v0.4.46`)                    | `false`       |
+| `debug`             | `boolean` (`NOT IMPLEMENTED` — nada lee esto en `v0.4.47`)                    | `false`       |
 | `shutdownTimeout`   | `number` (ms) — ventana de gracia                                             | `30_000`      |
 | `healthCheck`       | `{ enabled, path? }`                                                          | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — listeners globales                                         | —             |

@@ -5,7 +5,7 @@ title: "Primitive di protocollo e HTTP"
 description: "Contratti di trasmissione condivisi e meccanismi HTTP utilizzati dal server e dai client browser."
 locale: "it"
 canonicalId: "reference/protocol"
-canonicalSha256: "5058269f56c5825e"
+canonicalSha256: "24f0ed378fda1819"
 ---
 
 # Primitive di protocollo e HTTP {#protocol-and-http-primitives}
@@ -83,7 +83,7 @@ protocollo.
 I tipi di supporto includono `CacheOptions`, `CacheStats`, `RetryOptions`,
 `RetryStats`, `CircuitBreakerOptions` e `QueryOptions` (nota che
 `QueryOptions.customMiddleware` è dichiarato sul tipo ma non è implementato a
-runtime nella `v0.4.46`).
+runtime nella `v0.4.47`).
 Questo entry point non esporta `RequestBatcher`.
 
 Preferisci l'[interfaccia HTTP del client browser](../frontend/netron/browser.md)

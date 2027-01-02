@@ -149,10 +149,12 @@ lock contention across calls.
 
 ## Where it's used in the stack {#where-its-used-in-the-stack}
 
-- **`titan-database`** — default for repository primary keys.
-- **Omnitron** — internal request IDs, process IDs, run IDs.
-- **`titan-pm`** — worker pool IDs.
-- **`titan-events`** — message IDs.
+- **`@omnitron-dev/netron-browser`** — client-side correlation and request
+  identifiers (the package's internal consumer in `v0.4.47`).
+- **Application code** — URL-safe, human-shareable IDs (shorter than a 36-char
+  UUID). Server-side Titan/Omnitron packages use `generateUuidV7()` from
+  `@omnitron-dev/titan/utils` or `node:crypto` UUIDs for stored rows and
+  internal IDs rather than depending on `@omnitron-dev/cuid`.
 
 ## See also {#see-also}
 

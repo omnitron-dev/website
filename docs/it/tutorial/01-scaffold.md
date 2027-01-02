@@ -6,7 +6,7 @@ title: "1. Struttura iniziale (Scaffold)"
 description: "Cartella vuota → monorepo funzionante → app Titan \"hello world\"."
 locale: "it"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "46d1173c3387be0b"
+canonicalSha256: "5595f5c3a6c04b26"
 ---
 
 # Passo 1 — Struttura iniziale {#step-1-scaffold}
@@ -110,7 +110,7 @@ cd apps/api
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@omnitron-dev/titan": "0.4.46"
+    "@omnitron-dev/titan": "0.4.47"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
@@ -191,7 +191,7 @@ per ricompilare le modifiche; Node si riavvia quando il JavaScript emesso cambia
 In un altro terminale, dalla radice del workspace:
 
 ```bash
-pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.46
+pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.47
 node --input-type=module <<'JS'
 import { createClient } from '@omnitron-dev/netron-browser';
 const client = createClient({ url: 'http://127.0.0.1:3001' });

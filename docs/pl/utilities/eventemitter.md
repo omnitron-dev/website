@@ -6,7 +6,7 @@ title: "Emiter zdarzeń"
 description: "Asynchroniczny emiter zdarzeń ze wzorcami równoległym, sekwencyjnym i redukcji."
 locale: "pl"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "229fd88cc6dbcfda"
+canonicalSha256: "fbf1cccd06851386"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -208,7 +208,7 @@ rzuca wtedy błąd `'Cannot replay metadata-only history'`). Warto również pam
 że pola `EmitOptions.propagate`, `WildcardOptions.maxListeners`,
 `ListenerOptions.priority`, `ListenerOptions.circuitBreaker` oraz
 `ErrorHandlingOptions` są oznaczone w definicjach typów jako `NOT IMPLEMENTED` w
-wersji `v0.4.46`.
+wersji `v0.4.47`.
 
 ## Metryki {#metrics}
 

@@ -6,7 +6,7 @@ title: "Dekoratoren"
 description: "Alle von Titan bereitgestellten Dekoratoren – was sie bewirken, wann Sie sie einsetzen und was Sie importieren müssen."
 locale: "de"
 canonicalId: "titan/decorators/index"
-canonicalSha256: "cf2d63b2190b7d89"
+canonicalSha256: "ad88120cf59749de"
 ---
 
 # Dekoratoren {#decorators}
@@ -16,7 +16,7 @@ Die Dekoratoren von Titan stammen aus zwei Importpfaden:
 | Importpfad                             | Umfang                                                      |
 | -------------------------------------- | ----------------------------------------------------------- |
 | `@omnitron-dev/titan`                  | Kernumfang: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy` |
-| `@omnitron-dev/titan/decorators`       | Vollständiger Umfang: alle oben genannten sowie `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor` und Hilfsfunktionen für benutzerdefinierte Dekoratoren (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` – beachten Sie, dass `CustomDecoratorConfig.hooks.onResolve` in `v0.4.46` zur Runtime nicht implementiert ist) |
+| `@omnitron-dev/titan/decorators`       | Vollständiger Umfang: alle oben genannten sowie `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor` und Hilfsfunktionen für benutzerdefinierte Dekoratoren (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` – beachten Sie, dass `CustomDecoratorConfig.hooks.onResolve` in `v0.4.47` zur Runtime nicht implementiert ist) |
 
 Importieren Sie für den täglichen Einsatz den Kernumfang über den Haupteinstiegspunkt. Greifen Sie auf den Subpfad `/decorators` zurück, wenn Sie die erweiterten Dekoratoren benötigen.
 
@@ -264,7 +264,7 @@ class UsersService {
 }
 ```
 
-> **Automatischer RPC-Dispatch vs. `ValidationMiddleware`:** In `v0.4.46` erzwingt der
+> **Automatischer RPC-Dispatch vs. `ValidationMiddleware`:** In `v0.4.47` erzwingt der
 > Netron-RPC-Dispatch **nur** `input`-Schemas auf Klassenebene via `@Contract(...)`
 > (und wirft dabei `TitanError` `400 INVALID_ARGUMENT`). Platzieren Sie `@Contract` **über**
 > `@Service` (oder übergeben Sie `contract` direkt in `@Service({ name, version, contract })`),

@@ -6,7 +6,7 @@ title: "4. Interfaccia frontend"
 description: "Vite + React + Prism + netron-react con tipi end-to-end."
 locale: "it"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "9148c11e81bef13f"
+canonicalSha256: "ce989d076ed5ddf2"
 ---
 
 # Passaggio 4 — Frontend {#step-4-frontend}
@@ -27,7 +27,7 @@ pnpm install
 React 19 come dipendenza peer):
 
 ```bash
-pnpm add --save-exact @omnitron-dev/netron-browser@0.4.46 @omnitron-dev/netron-react@0.4.46 @omnitron-dev/prism@0.4.46 react-router-dom@7
+pnpm add --save-exact @omnitron-dev/netron-browser@0.4.47 @omnitron-dev/netron-react@0.4.47 @omnitron-dev/prism@0.4.47 react-router-dom@7
 cd ../..
 ```
 

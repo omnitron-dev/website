@@ -6,7 +6,7 @@ title: "İzleme"
 description: "Sıfır bağımlılıkla W3C uyumlu izleme bağlamı yayılımı."
 locale: "tr"
 canonicalId: "titan/tracing"
-canonicalSha256: "6563aa71251bb62d"
+canonicalSha256: "ce8330bf8e67437b"
 ---
 
 # İzleme {#tracing}
@@ -115,7 +115,7 @@ const trace = parseTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba9
 const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
-`v0.4.46` sürümünde `@omnitron-dev/titan/tracing` bağımsız bir yayılım temelidir — Netron, RPC çağrıları boyunca `traceparent` üstbilgilerini otomatik olarak çıkarmaz veya enjekte **etmez**. İzlemeleri süreç sınırları ötesine yayarken HTTP ara yazılımınızda `extractTraceparent(req.headers)` + `withTrace` bağlantısını kurun ve giden çağrılara `formatTraceparent(currentTrace())` ekleyin.
+`v0.4.47` sürümünde `@omnitron-dev/titan/tracing` bağımsız bir yayılım temelidir — Netron, RPC çağrıları boyunca `traceparent` üstbilgilerini otomatik olarak çıkarmaz veya enjekte **etmez**. İzlemeleri süreç sınırları ötesine yayarken HTTP ara yazılımınızda `extractTraceparent(req.headers)` + `withTrace` bağlantısını kurun ve giden çağrılara `formatTraceparent(currentTrace())` ekleyin.
 
 ## Manuel yayılım {#manual-propagation}
 

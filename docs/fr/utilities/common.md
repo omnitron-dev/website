@@ -2,11 +2,11 @@
 sidebar_position: 2
 id: "fr/utilities/common"
 slug: "/fr/docs/utilities/common"
-title: "Commun"
-description: "Prédicats de type, utilitaires pour les promesses, outils pour les objets, structures de données."
+title: "Utilitaires communs"
+description: "Prédicats de type, assistants de promesses, outils pour objets, structures de données."
 locale: "fr"
 canonicalId: "utilities/common"
-canonicalSha256: "4cda46cd771f263d"
+canonicalSha256: "0762f323ba7c476f"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -16,9 +16,9 @@ pnpm add @omnitron-dev/common
 ```
 
 Une bibliothèque utilitaire TypeScript ciblée. Prédicats de type à l'exécution,
-utilitaires pour le cycle de vie des promesses, formatage borné des erreurs,
-outils ergonomiques pour les objets et petites structures de données haute
-performance. Fonctionne sous Node.js, Bun et Deno.
+assistants de cycle de vie de promesses, formatage borné des erreurs, outils
+ergonomiques pour objets et petites structures de données haute performance.
+Fonctionne dans Node.js, Bun et Deno.
 
 Vérifié par rapport à `packages/common/src/`.
 
@@ -34,14 +34,15 @@ Vérifié par rapport à `packages/common/src/`.
 | `primitives` | `noop`, `identity`, `truly`, `falsely`, `arrify` |
 | `list-buffer` | File FIFO non bornée en O(1) |
 | `timed-map` | Map à TTL (entrées à expiration automatique) |
-| `p-limit` | Limiteur de concurrence pour promesses (`pLimit`, `limitFunction`) |
+| `p-limit` | Limiteur de concurrence de promesses (`pLimit`, `limitFunction`) |
 | `decimal` | Arithmétique décimale sans perte |
 
 ## Prédicats de type {#type-predicates}
 
-Plus de 50 fonctions de prédicat à l'exécution retournant `boolean` (remarque : seuls `isBigInt`,
-`isAsyncGenerator` et `Array.isArray` déclarent un affinage de type TypeScript `is X`
-dans la version `v0.4.46` ; les autres prédicats retournent un simple `boolean`) :
+Plus de 50 fonctions de prédicat à l'exécution retournant `boolean` (remarque :
+seuls `isBigInt`, `isAsyncGenerator` et `Array.isArray` déclarent un affinage
+de garde de type TypeScript `is X` dans `v0.4.47` ; les autres prédicats
+retournent un simple `boolean`) :
 
 ```typescript
 import {
@@ -58,7 +59,7 @@ function classify(value: unknown): string {
 }
 ```
 
-Plus des indicateurs de plateforme (définis une fois à l'importation) :
+Ainsi que des indicateurs de plateforme (définis une fois à l'importation) :
 
 ```typescript
 import { isWindows, linux, darwin, isNodejs } from '@omnitron-dev/common';
@@ -68,7 +69,7 @@ if (darwin && isNodejs) {
 }
 ```
 
-## Utilitaires pour les promesses {#promise-helpers}
+## Assistants de promesses {#promise-helpers}
 
 ### `delay(ms, value?, opts?)` {#delayms-value-opts}
 
@@ -78,8 +79,9 @@ const result = await delay(500, 'hello');           // Promise<string> — stric
 await delay(60_000, undefined, { unref: true });    // doesn't block event loop
 ```
 
-Appeler `delay(ms)` sans `value` résout un `Promise<T | undefined>` en
-TypeScript ; passer une `value` explicite sélectionne la surcharge stricte `Promise<T>`.
+Appeler `delay(ms)` sans `value` résout `Promise<T | undefined>` en
+TypeScript ; passer une `value` explicite sélectionne la surcharge stricte
+`Promise<T>`.
 
 ### `defer()` — promesse contrôlée de l'extérieur {#defer--externally-controlled-promise}
 
@@ -92,7 +94,9 @@ queueMicrotask(() => resolve('connected'));
 console.log(await promise); // connected
 ```
 
-Utilisez `defer<T>()` lorsqu'un callback règle une promesse qu'une autre partie de l'application attend. Le handle fournit immédiatement `promise`, `resolve` et `reject`.
+Utilisez `defer<T>()` lorsqu'un callback règle une promesse qu'une autre partie
+de l'application attend. Le descripteur fournit immédiatement `promise`,
+`resolve` et `reject`.
 
 ### `timeout(promise, ms, opts?)` {#timeoutpromise-ms-opts}
 
@@ -108,8 +112,8 @@ const result = await timeout(
 
 Enveloppe une promesse ; rejette avec `Error('Timeout of 5000ms exceeded')`
 si elle ne se règle pas à temps. Les options sont `{ unref?, signal? }` —
-`signal` permet à du code externe d'interrompre de manière anticipée (rejette avec
-`Error('Timeout aborted')`).
+`signal` permet à du code externe d'interrompre de manière anticipée (rejette
+avec `Error('Timeout aborted')`).
 
 ### `retry(callback, opts | max)` {#retrycallback-opts--max}
 
@@ -133,12 +137,13 @@ const data = await retry(
 await retry(() => doThing(), 3);
 ```
 
-Backoff exponentiel (`backoffBase * backoffExponent^(attempt-1)`),
-`timeout` optionnel par tentative, et `match` pour restreindre quelles
-erreurs déclenchent une nouvelle tentative (chaînes, RegExp ou classes d'erreurs). Passez un
-nombre seul pour définir `max` avec les valeurs par défaut pour le reste. Lors d'une tentative réussie,
-`report` s'exécute en dehors du bloc `try` de réessai afin qu'un observateur qui lève une exception après validation
-remonte directement à l'appelant sans rejouer le callback terminé.
+Temporisation exponentielle (`backoffBase * backoffExponent^(attempt-1)`),
+`timeout` optionnel par tentative et `match` pour restreindre quelles erreurs
+déclenchent une nouvelle tentative (chaînes, RegExp ou classes d'erreur). Passez
+un nombre nu pour définir `max` avec les valeurs par défaut pour le reste. Lors
+d'une tentative réussie, `report` s'exécute en dehors du bloc `try` de réessai
+afin qu'un observateur qui lève une exception après validation remonte
+directement à l'appelant sans rejouer le callback terminé.
 
 ### `props(obj)` {#propsobj}
 
@@ -164,12 +169,14 @@ const output = await runExclusive(renderer, async () => {
 });
 ```
 
-Les appels partageant le même objet s'exécutent dans l'ordre d'arrivée ; des objets différents restent
-indépendants. L'opération suivante s'exécute même lorsque sa devancière rejette. Cela
-coordonne des instances de bibliothèques mutables au sein d'un même runtime JavaScript, comme utilisé par
-Lumen et Prism pour un moteur Mermaid partagé. N'attendez pas avec `await` un autre appel exclusif
-pour ce même objet depuis l'intérieur de son opération : la file n'est pas réentrante. Elle ne
-fournit ni verrouillage inter-processus ni annulation transactionnelle.
+Les appels partageant le même objet s'exécutent dans l'ordre d'arrivée ; des
+objets différents restent indépendants. L'opération suivante s'exécute même
+lorsque la précédente est rejetée. Cela coordonne des instances de bibliothèque
+mutables au sein d'un même runtime JavaScript, comme l'utilisent Lumen et Prism
+pour un moteur Mermaid partagé. N'attendez pas avec `await` un autre appel
+exclusif pour ce même objet depuis l'intérieur de son opération : la file n'est
+pas réentrante. Elle ne fournit ni verrouillage inter-processus ni annulation
+transactionnelle.
 
 ### `promisify(fn)` / `callbackify(fn)` {#promisifyfn--callbackifyfn}
 
@@ -189,7 +196,7 @@ const execAll = promisify(exec, { multiArgs: true });
 const [out, err] = await execAll('git log');
 ```
 
-## Outils pour les objets {#object-tools}
+## Outils pour objets {#object-tools}
 
 ### `omit(obj, keys | predicate | regex | string, opts?)` {#omitobj-keys--predicate--regex--string-opts}
 
@@ -204,8 +211,8 @@ omit(deep, ['secret'], { deep: true });                 // recursive omission ac
 ```
 
 Le prédicat reçoit `(key, value, object)`. La suppression par chemin pointé
-nécessite le drapeau `{ path: true }` en troisième argument ; sans lui, une chaîne est
-traitée comme un nom de clé exact.
+nécessite l'indicateur `{ path: true }` en troisième argument ; sans lui, une
+chaîne est traitée comme un nom de clé exact.
 
 ### `entries(obj, opts?)` / `keys(obj, opts?)` / `values(obj, opts?)` {#entriesobj-opts--keysobj-opts--valuesobj-opts}
 
@@ -218,8 +225,8 @@ keys(obj, { followProto: true });                   // walk the prototype chain
 ```
 
 Les options sont `{ enumOnly = true, followProto = false, all = false }`.
-Elles opèrent sur des objets simples (clés de type chaîne propres ou du prototype) — elles
-n'itèrent **pas** sur les entrées de `Map` ou `Set`.
+Ces fonctions opèrent sur des objets simples (clés de chaîne propres ou du
+prototype) — elles n'itèrent **pas** sur les entrées de `Map`/`Set`.
 
 ## Structures de données {#data-structures}
 
@@ -235,9 +242,10 @@ buffer.length;                        // current count (getter)
 buffer.clear();                       // empty it
 ```
 
-Reposant sur une liste simplement chaînée — aucune réallocation de tableau. C'est une
-file **non bornée** : il n'y a pas d'argument de capacité ni d'éviction
-automatique ; régulez sa taille en appelant `shift()` au fur et à mesure que vous consommez.
+Adossée à une liste simplement chaînée — aucune réallocation de tableau. C'est
+une file **non bornée** : il n'y a ni argument de capacité ni éviction
+automatique ; régulez sa taille en appelant `shift()` au fur et à mesure de la
+consommation.
 
 ### `TimedMap<K, V>` — table à expiration automatique {#timedmapk-v--auto-expiring-map}
 
@@ -250,13 +258,14 @@ cache.set('u_43', user, undefined, 300_000);           // custom 5min TTL (callb
 cache.get('u_42');                                     // returns User or undefined
 ```
 
-Le constructeur est `new TimedMap(timeoutMs = 1000, callback?)` ; à l'expiration, la
-clé est supprimée par défaut — notez que fournir un `callback(key)` personnalisé
-**remplace** la suppression par défaut (appelez `map.delete(key)` dans votre callback si
-vous souhaitez toujours la suppression). Expose également `has`, `delete`, `clear`, `size`,
-`forEach`, `entries` et `values`. Chaque entrée possède
-son propre `setTimeout` — il n'y a ni balayage GC partagé ni `.dispose()`.
-Passez `(callback, timeout)` par clé à `set()` pour surcharger le comportement par défaut.
+Le constructeur est `new TimedMap(timeoutMs = 1000, callback?)` ; à l'expiration,
+la clé est supprimée par défaut — notez que fournir un `callback(key)`
+personnalisé **remplace** la suppression par défaut (appelez `map.delete(key)`
+dans votre callback si vous souhaitez toujours la suppression). Expose également
+`has`, `delete`, `clear`, `size`, `forEach`, `entries` et `values`. Chaque
+entrée dispose de son propre `setTimeout` — il n'y a pas de balayage GC partagé
+ni de `.dispose()`. Passez `(callback, timeout)` par clé à `set()` pour
+remplacer le comportement par défaut.
 
 ### `pLimit(n)` / `limitFunction(fn, opts)` — limiteur de concurrence {#plimitn--concurrency-limiter}
 
@@ -270,9 +279,10 @@ const results = await Promise.all(
 // At most 5 fetches in flight at any moment.
 ```
 
-La `PLimitFunction` retournée expose également `activeCount`, `pendingCount`,
-`concurrency`, `clearQueue()` et `map(items, fn)`. `limitFunction(fn, { concurrency })`
-enveloppe directement une seule fonction asynchrone.
+La fonction `PLimitFunction` retournée expose également `activeCount`,
+`pendingCount`, `concurrency`, `clearQueue()` et `map(items, fn)`.
+`limitFunction(fn, { concurrency })` enveloppe directement une seule fonction
+asynchrone.
 
 ### `Decimal` — arithmétique décimale sans perte {#decimal--lossless-decimal-arithmetic}
 
@@ -286,36 +296,37 @@ const num   = total.toNumber();                   // number (lossy — use spari
 ```
 
 Construisez via les méthodes statiques `Decimal.from(value, precision?)` /
-`Decimal.zero()` (le constructeur est privé). Méthodes : `add`,
-`subtract`, `multiply(n)` / `multiplyBy(other)`, `divide(n)` /
-`divideBy(other)`, `abs`, `negate`, comparaisons (`equals`, `gt`,
-`gte`, `lt`, `lte`, `compare`), `round`/`floor`/`ceil(decimalPlaces)`,
-et `toString` / `toNumber` / `toBigInt`.
+`Decimal.zero()` (le constructeur est privé). Méthodes : `add`, `subtract`,
+`multiply(n)` / `multiplyBy(other)`, `divide(n)` / `divideBy(other)`, `abs`,
+`negate`, comparaisons (`equals`, `gt`, `gte`, `lt`, `lte`, `compare`),
+`round`/`floor`/`ceil(decimalPlaces)`, et `toString` / `toNumber` / `toBigInt`.
 
 Pour la monnaie et les devises. Ne faites jamais confiance à `Number` pour cela.
 
-#### Les fonctions utilitaires autonomes {#the-standalone-helpers}
+#### Les fonctions autonomes {#the-standalone-helpers}
 
-Le module exporte également 33 fonctions prenant et retournant des chaînes pour des calculs
-à précision fixe. Elles constituent toute la surface, listée plutôt qu'échantillonnée, car une
-liste incomplète d'utilitaires monétaires invite à en écrire un trente-deuxième à la main.
-Chacune accepte un argument final `precision` valant par défaut `DEFAULT_PRECISION` (12).
+Le module exporte également 33 fonctions prenant et retournant des chaînes pour
+les calculs à précision fixe. Elles constituent l'intégralité de la surface,
+listée plutôt qu'échantillonnée, car une liste incomplète d'assistants
+monétaires est une invitation à en écrire une trente-deuxième à la main.
+Chacune accepte un dernier argument `precision` dont la valeur par défaut est
+`DEFAULT_PRECISION` (12).
 
 | Arithmétique | |
 | --- | --- |
 | `addDecimals(a, b)` · `subtractDecimals(a, b)` | les deux opérandes sont des chaînes |
-| `multiplyDecimal(a, multiplier: number)` | met à l'échelle par un nombre ordinaire |
+| `multiplyDecimal(a, multiplier: number)` | mise à l'échelle par un nombre ordinaire |
 | `multiplyDecimals(a, b: string)` | multiplie deux chaînes décimales |
-| `divideDecimal(a, divisor: number)` | divise par un nombre ordinaire ; lève une exception sur 0 |
+| `divideDecimal(a, divisor: number)` | divise par un nombre ordinaire ; lève une erreur sur 0 |
 | `divideDecimals(a, b: string)` | divise deux chaînes décimales |
-| `sumDecimals(values: string[])` | somme d'un tableau |
+| `sumDecimals(values: string[])` | somme un tableau |
 | `percentOf(amount, percent)` | `percentOf('100', '2.5')` → `'2.500000000000'` |
 | `absDecimal(v)` · `minDecimal(a, b)` · `maxDecimal(a, b)` · `zero()` | |
 
 **Attention à la paire singulier/pluriel.** `multiplyDecimal` prend un `number` ;
-`multiplyDecimals` prend un `string` décimal. Même chose pour `divideDecimal` /
-`divideDecimals`. Une lettre d'écart et un second argument différent — le
-compilateur détecte une inversion, un `any` ne le fait pas.
+`multiplyDecimals` prend une `string` décimale. Même chose pour `divideDecimal` /
+`divideDecimals`. Une seule lettre d'écart et un second argument différent — le
+compilateur détecte une inversion, mais un `any` ne le fait pas.
 
 | Comparaison | |
 | --- | --- |
@@ -331,33 +342,37 @@ compilateur détecte une inversion, un `any` ne le fait pas.
 
 | Unités crypto | |
 | --- | --- |
-| `satoshisToBtc(sat: bigint \| number \| string)` → string | |
+| `satoshisToBtc(sat: bigint \| number \| string)` → chaîne | |
 | `btcToSatoshis(btc: string)` → `bigint` | |
-| `atomicToXmr(atomic: bigint \| number \| string)` · `piconerosToXmr(...)` → string | |
+| `atomicToXmr(atomic: bigint \| number \| string)` · `piconerosToXmr(...)` → chaîne | |
 | `xmrToAtomic(xmr: string)` · `xmrToPiconeros(xmr: string)` → `bigint` | |
 
 | Validation | |
 | --- | --- |
 | `isValidDecimal(v)` | format uniquement |
-| `validateAmount(amount, { minAmount?, maxAmount?, precision?, allowZero?, allowNegative? })` | retourne `{ valid, error? }` ; `allowZero` vaut `true` par défaut, `allowNegative` vaut `false` |
+| `validateAmount(amount, { minAmount?, maxAmount?, precision?, allowZero?, allowNegative? })` | retourne `{ valid, error? }` ; `allowZero` vaut true par défaut, `allowNegative` false |
 
-**Les résultats sont complétés à la précision**, pas tronqués : `percentOf('100', '2.5')`
-vaut `'2.500000000000'`, pas `'2.5'`. Comparez avec `compareDecimals` ou
-`isZero`, jamais avec `===` contre un littéral saisi à la main.
+**Les résultats sont complétés à la précision**, et non tronqués :
+`percentOf('100', '2.5')` donne `'2.500000000000'`, et non `'2.5'`. Comparez
+avec `compareDecimals` ou `isZero`, jamais avec `===` contre un littéral que
+vous avez saisi à la main.
 
-Les convertisseurs d'unités font exception — ils répondent dans la précision propre à leur
-monnaie, donc `satoshisToBtc(100000000n)` vaut `'1.00000000'` (8 décimales), pas 12.
+Les convertisseurs d'unités font exception — ils répondent dans la précision
+propre à leur devise, ainsi `satoshisToBtc(100000000n)` vaut `'1.00000000'`
+(8 décimales), et non 12.
 
-Ils retournent `bigint` dans le sens atomique à dessein : les satoshis et les piconeros
-dépassent `Number.MAX_SAFE_INTEGER` pour les grands montants, donc un `number` y serait
-le même piège avec perte de précision que `Decimal` vise à éviter.
+Ils retournent délibérément un `bigint` dans le sens atomique : les satoshis
+et les piconeros dépassent `Number.MAX_SAFE_INTEGER` pour les montants élevés,
+donc un `number` à cet endroit représente le même piège avec perte de précision
+que `Decimal` vise justement à éviter.
 
 ## Identité native des processus {#native-process-identity}
 
-Le point d'entrée réservé à Node `@omnitron-dev/common/process-identity` combine une identité
-de démarrage de l'hôte avec la naissance native du processus. Les vérifications de propriété
-d'Omnitron et la reprise de publication de Lumen utilisent la même implémentation. La racine
-compatible navigateur ne charge pas les sondes natives de processus.
+Le point d'entrée Node uniquement `@omnitron-dev/common/process-identity`
+combine une identité de démarrage de l'hôte avec la naissance native du
+processus. Les vérifications de propriété d'Omnitron et la reprise de
+publication de Lumen utilisent la même implémentation. La racine compatible
+navigateur ne charge pas les sondes natives de processus.
 
 ```typescript
 import {
@@ -372,20 +387,22 @@ if (before.state === 'alive' && after.state === 'alive') {
 }
 ```
 
-`readProcessLifetime(pid)` retourne `alive` avec une identité opaque, `dead` lorsque
-l'observation native prouve l'absence du PID, ou `unknown` lorsqu'elle ne peut établir
-ni l'un ni l'autre. Les comparaisons retournent `same`, `different` ou `unknown`. N'interprétez
-jamais une observation `unknown` comme une permission de s'approprier les ressources d'un autre processus.
+`readProcessLifetime(pid)` retourne `alive` avec une identité opaque, `dead`
+lorsque l'observation native prouve l'absence du PID, ou `unknown` lorsqu'elle
+ne peut établir ni l'un ni l'autre. Les comparaisons retournent `same`,
+`different` ou `unknown`. N'interprétez jamais une observation inconnue comme
+une autorisation de vous approprier les ressources d'un autre processus.
 
-Linux utilise l'UUID de démarrage du noyau et les ticks de démarrage du processus. macOS utilise
-l'UUID de session de démarrage et la naissance native du processus en UTC. Les naissances
-héritées en heure locale ne peuvent pas prouver un remplacement de processus à partir d'un seul
-changement d'horodatage. Ces sondes ne prennent pas encore en charge Windows. Le même sous-chemin
-exporte également des utilitaires de démarrage de l'hôte et macOS :
+Linux utilise l'UUID de démarrage du noyau et les ticks de démarrage du
+processus. macOS utilise l'UUID de session de démarrage et la naissance native
+du processus en UTC. Les anciennes naissances en heure locale ne peuvent pas
+prouver un remplacement de processus à partir d'un seul horodatage modifié. Ces
+sondes ne prennent pas encore en charge Windows. Le même sous-chemin exporte
+également des assistants de démarrage de l'hôte et macOS :
 `readHostBootIdentity`, `isStableHostBootIdentity`, `provesDifferentHostBoot`,
 `isStableDarwinBootIdentity`, `isLegacyDarwinBootIdentity` et
-`formatDarwinProcessLifetime`. Conservez la politique, le nettoyage et les décisions de cycle de
-vie chez l'appelant.
+`formatDarwinProcessLifetime`. Laissez les décisions de politique, de nettoyage
+et de cycle de vie à l'appelant.
 
 ## Primitives {#primitives}
 
@@ -401,20 +418,24 @@ arrify(null);                             // []
 arrify([1, 2]);                          // [1, 2]
 ```
 
-`arrify` est celui auquel vous ferez le plus souvent appel — il unifie les arguments
-« un seul ou plusieurs » en un tableau cohérent.
+`arrify` est celle que vous utiliserez le plus souvent — pour unifier des
+arguments « un ou plusieurs » en un tableau cohérent.
 
-## Utilisation dans la pile {#use-across-the-stack}
+## Utilisation dans l'ensemble de la pile {#use-across-the-stack}
 
-- Les hooks de cycle de vie de Titan utilisent `delay` pour un drainage progressif.
-- Le middleware de Netron utilise `retry` pour les erreurs transitoires.
-- Le démon d'Omnitron utilise `TimedMap` pour le cache des jetons.
-- `titan-cache` embarque son propre LRU mais utilise `TimedMap` pour les
-  structures auxiliaires.
-- `titan-events` utilise `defer` pour le modèle requête/réponse.
+- **Titan Netron** utilise `TimedMap` (caches de jetons et de politiques),
+  `describeError` et `isAsyncGenerator`.
+- **`@omnitron-dev/msgpack`** utilise `isBuffer` et `isPlainObject`.
+- **`@omnitron-dev/eventemitter`**, **`@omnitron-dev/lumen`** et **Omnitron**
+  utilisent `pLimit` pour une concurrence bornée.
+- **`@omnitron-dev/lumen-ast`**, **`@omnitron-dev/prism`** et **Omnitron**
+  utilisent `runExclusive` pour les sections critiques asynchrones sérialisées.
+- **`@omnitron-dev/titan-notifications`** utilise `defer` et `delay`.
+- **Omnitron** utilise `@omnitron-dev/common/process-identity` pour les
+  vérifications d'identité de processus au niveau du système d'exploitation.
 
 ## Voir aussi {#see-also}
 
 - [eventemitter](./eventemitter.md) — utilitaire frère, modèles d'émission asynchrone
 - [cuid](./cuid.md) — génération d'identifiants
-- [msgpack](./msgpack.md) — format d'échange
+- [msgpack](./msgpack.md) — format filaire

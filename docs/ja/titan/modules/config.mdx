@@ -5,7 +5,7 @@ title: "ConfigModule（設定モジュール）"
 description: "組み込みの ConfigModule を使用して設定ソースを読み込み、値を検証し、変更を管理します。"
 locale: "ja"
 canonicalId: "titan/modules/config"
-canonicalSha256: "22164926f211842f"
+canonicalSha256: "8857b1c3e13d4596"
 ---
 
 # ConfigModule {#configmodule}
@@ -132,8 +132,8 @@ class UsersService {
 
 ## デコレーター {#decorators}
 
-:::warning{title="`v0.4.46` におけるメタデータ専用デコレーター"}
-ライブ読み取りやホットリロードの購読には、`@Inject(CONFIG_SERVICE_TOKEN)` または `@InjectConfig()`（`ConfigService` のパラメーター／プロパティインジェクション）と `config.onChange(...)` を併用してください。`@Configuration`、`@ConfigWatch`、`@ConfigDefaults`、および `@ConfigProvider`（**メソッド**デコレーター）は Reflect メタデータを記録するのみで、`v0.4.46` ではランタイムの DI やウォッチャーのコンシューマーを持ちません。同様に `@Config(path)` も `ConfigModule.forRoot` によって自動配線されない `this.__configService` / `Config:<path>` トークンを読み取ります（[設定 / 概要](../configuration/overview.md)を参照）。
+:::warning{title="`v0.4.47` におけるメタデータ専用デコレーター"}
+ライブ読み取りやホットリロードの購読には、`@Inject(CONFIG_SERVICE_TOKEN)` または `@InjectConfig()`（`ConfigService` のパラメーター／プロパティインジェクション）と `config.onChange(...)` を併用してください。`@Configuration`、`@ConfigWatch`、`@ConfigDefaults`、および `@ConfigProvider`（**メソッド**デコレーター）は Reflect メタデータを記録するのみで、`v0.4.47` ではランタイムの DI やウォッチャーのコンシューマーを持ちません。同様に `@Config(path)` も `ConfigModule.forRoot` によって自動配線されない `this.__configService` / `Config:<path>` トークンを読み取ります（[設定 / 概要](../configuration/overview.md)を参照）。
 :::
 
 ```typescript
@@ -143,7 +143,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| デコレーター | 対象 | `v0.4.46` での効果 |
+| デコレーター | 対象 | `v0.4.47` での効果 |
 | -------------------------- | -------- | ------------------------------------------------------- |
 | `@InjectConfig()` | param / prop | `ConfigService`（`CONFIG_SERVICE_TOKEN`）を注入します |
 | `@Config(path, default?)` | prop / param | `this.__configService` を読み取るメタデータ／ゲッター（自動配線されません） |

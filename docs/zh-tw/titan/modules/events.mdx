@@ -5,7 +5,7 @@ title: "titan-events 事件匯流排"
 description: "使用 Titan 事件匯流排發佈並處理具備型別的應用程式事件。"
 locale: "zh-tw"
 canonicalId: "titan/modules/events"
-canonicalSha256: "b0b4e2ac41a8caa9"
+canonicalSha256: "1e4f193fad517cce"
 ---
 
 # titan-events {#titan-events}
@@ -78,8 +78,8 @@ class WelcomeMailer {
 | --- | --- | --- |
 | `wildcard` | `boolean` — 啟用 `*` / `**` 模式 | `true` |
 | `delimiter` | `string` — 命名空間分隔符號 | `'.'` |
-| `maxListeners` | `number`（已於選項中宣告；在 `v0.4.46` 中 `EnhancedEventEmitter` 不會轉發至 `setMaxListeners`） | `100` |
-| `verboseMemoryLeak` | `boolean`（在 `v0.4.46` 中標記為 `NOT IMPLEMENTED`） | — |
+| `maxListeners` | `number`（已於選項中宣告；在 `v0.4.47` 中 `EnhancedEventEmitter` 不會轉發至 `setMaxListeners`） | `100` |
+| `verboseMemoryLeak` | `boolean`（在 `v0.4.47` 中標記為 `NOT IMPLEMENTED`） | — |
 | `history` | `{ enabled, maxSize?, ttl?, metadataOnly? }` | `maxSize: 1_000` |
 | `metrics` | `{ enabled, slowThreshold?, sampleRate? }` | `slowThreshold: 100ms`, `sampleRate: 1.0` |
 | `onError` | `(error, event, data) => void` | — |

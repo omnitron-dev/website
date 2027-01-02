@@ -5,7 +5,7 @@ title: "Міграції баз даних"
 description: "Визначайте, перевіряйте та виконуйте міграції баз даних через спільний API і CLI Omnitron."
 locale: "uk"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "13cea7bfdb82a90d"
+canonicalSha256: "edef310be0c79c85"
 ---
 
 # Міграції баз даних {#database-migrations}
@@ -225,7 +225,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
   на відповідність очікуваним результатам кваліфікації (`RecoveryQualificationExpected`).
 
 Навіть після успішної перевірки вихідного коду залишається питання сумісності даних. Запустіть Pipeline кваліфікації відновлення в ізольованому QA, виконайте нові записи та перевірте реліз повернення на цих рядках. Збережіть ідентифікатор успішного запуску та коміт перевірки. Дивіться
-[вимоги до доказів релізу](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/README.md#check-three-issued-releases-offline).
+[вимоги до доказів релізу](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Перевірені адитивні міграції PostgreSQL і власник даних {#reviewed-additive-postgres-migrations}
 
@@ -283,7 +283,7 @@ PostgreSQL, які використовуються зареєстрованим
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | Виконують перевірені переходи збережених міграцій та обчислюють канонічні SHA-256 дайджести перевірки |
 | `reviewRegistryCliRelease` | Перевіряють історичні програми міграцій, випущені через реєстр, на відповідність вихідному коду, SDK та закріпленим версіям у lock-файлі (`RegistryCliReleaseRequest`) |
 
-Дивіться [контракт встановленого власника даних](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/PRESERVED-MIGRATIONS.md),
+Дивіться [контракт встановленого власника даних](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/PRESERVED-MIGRATIONS.md),
 щоб дізнатися про режими збоїв, правила узгодження та межі відновлення.
 
 ## Програмне використання та межі відповідальності {#programmatic-use-and-responsibility-boundaries}

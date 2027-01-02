@@ -48,7 +48,7 @@ class AppModule {}
 `ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })`, and
 for typed feature subtrees use `ConfigModule.forFeature(name, schema)`.
 
-> **Three `ConfigModule` caveats in `v0.4.46`:**
+> **Three `ConfigModule` caveats in `v0.4.47`:**
 > - `defaults` is **ignored whenever `sources` is also supplied** — if you pass
 >   `sources`, place `{ type: 'object', data: defaults }` first in `sources`
 >   instead.
@@ -105,10 +105,10 @@ decorator shorthand for `@Inject(CONFIG_SERVICE_TOKEN)` — it injects the
 `@omnitron-dev/titan/decorators` exports a separate `@InjectConfig(path)`
 decorator backed by Nexus's internal config store.)
 
-:::warning{title="Metadata-only config decorators in `v0.4.46`"}
+:::warning{title="Metadata-only config decorators in `v0.4.47`"}
 `@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`,
 `@ConfigDefaults`, and `@ConfigProvider` (a method decorator) from
-`@omnitron-dev/titan/module/config` are metadata-only stubs in `v0.4.46` and
+`@omnitron-dev/titan/module/config` are metadata-only stubs in `v0.4.47` and
 are **not** wired into `ConfigModule`, `ConfigService`, or Nexus DI (`@Config`
 reads `this.__configService`, which nothing sets, so it always evaluates to
 `undefined`). Always inject `ConfigService` via `@Inject(CONFIG_SERVICE_TOKEN)`

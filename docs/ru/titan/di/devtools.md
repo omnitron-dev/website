@@ -6,7 +6,7 @@ title: "Инструменты отладки"
 description: "Инспектирование контейнера во время выполнения — граф зависимостей, производительность, снимки состояния."
 locale: "ru"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "6e492726af153a58"
+canonicalSha256: "9a7bb485842587df"
 ---
 
 # Интроспекция контейнера {#container-introspection}
@@ -96,7 +96,7 @@ container.off(LifecycleEvent.BeforeResolve, onBeforeResolve);
 ```
 
 > **`LifecycleManager` работает автономно:** каждый `Container` владеет приватным
-> экземпляром `LifecycleManager` и в версии `v0.4.46` не предоставляет `getLifecycleManager()` или
+> экземпляром `LifecycleManager` и в версии `v0.4.47` не предоставляет `getLifecycleManager()` или
 > `addObserver()`. Создание отдельного
 > `new LifecycleManager()` с `AuditObserver` / `MemoryObserver` /
 > `PerformanceObserver` **не** будет автоматически получать события от

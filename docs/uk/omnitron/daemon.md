@@ -6,7 +6,7 @@ title: "Демон"
 description: "Довготривалий супервізор — його життєвий цикл, стан та інтерфейс RPC."
 locale: "uk"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "9d0443788e1eede7"
+canonicalSha256: "a21a76ec61fea635"
 ---
 
 # Демон {#daemon}
@@ -263,7 +263,7 @@ inode може скасувати блокування SQLite процесу, з
 
 Демон реєструє `@Service({ name: 'OmnitronDaemon' })` на
 шині Netron. Перевірено за
-[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/src/daemon/daemon.rpc-service.ts).
+[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/src/daemon/daemon.rpc-service.ts).
 
 Демон перевіряє наведені нижче ролі для кожного запиту.
 

@@ -5,7 +5,7 @@ title: "Kesiapan rilis"
 description: "Rencana implementasi dan penerimaan berurutan untuk control plane, eksekusi, keamanan, Console, dan integrasi paket."
 locale: "id"
 canonicalId: "omnitron/release-readiness"
-canonicalSha256: "6595ba32a8c892a9"
+canonicalSha256: "05c065ab86797f86"
 ---
 
 # Kesiapan rilis {#release-readiness}
@@ -115,7 +115,7 @@ Rencana ini menyediakan urutan pengiriman dan gerbang penerimaan, bukan arsitekt
 
 ## Bukti implementasi saat ini {#current-implementation-evidence}
 
-CI membandingkan artefak rilis dari dua checkout independen. Omnitron 0.4.46
+CI membandingkan artefak rilis dari dua checkout independen. Omnitron 0.4.47
 menggunakan kontrak Xec `^0.13.11` yang telah diterbitkan untuk inspeksi dan penghentian
 sumber daya eksekusi yang tahan lama, produksi rilis yang dipertahankan, serta API `@xec-sh/ssh` yang terpisah
 (dengan `scripts/ci/workspace-build.mjs` memverifikasi graf tugas Turbo dan hash masukan,

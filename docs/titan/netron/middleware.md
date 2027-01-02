@@ -155,7 +155,7 @@ Method decorators (`@Auth`, `@RateLimit`, `@Cache`) from
 - **`@Auth` (and `@Public({ auth })`)** IS enforced automatically by Netron's
   HTTP auth middleware and by the inline dispatch path on WebSocket / TCP / Unix.
 - **`@RateLimit` and `@Cache` from `@omnitron-dev/titan/decorators`** only
-  attach metadata in `v0.4.46` — the Netron dispatcher does **not**
+  attach metadata in `v0.4.47` — the Netron dispatcher does **not**
   automatically enforce them. For per-method rate limiting, use `@RateLimit`
   from [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) or
   `BuiltInPolicies.rateLimit` inside `@Auth({ policies })`; for listener-wide

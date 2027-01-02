@@ -50,10 +50,10 @@ import { Alert, FormAlert } from '@omnitron-dev/prism';
 | ---- | ---- | ------- | ----- |
 | `severity` | `'info' \| 'success' \| 'warning' \| 'error'` | `'info'` | Drives icon + colour |
 | `title` | `ReactNode` | — | Bold leading line |
-| `onClose` | `() => void` | — | Renders dismiss button |
+| `onClose` | `() => void` | — | Dismiss callback (renders the dismiss button only when `closable={true}`) |
 | `variant` | `'standard' \| 'filled' \| 'outlined' \| 'soft'` | `'standard'` | Visual weight |
 | `icon` | `ReactNode \| false` | (derived) | Override (or `false` to hide) |
-| `closable` | `boolean` | `false` | Show the dismiss button |
+| `closable` | `boolean` | `false` | Show the dismiss button (required for `onClose` to render a button) |
 
 **`<FormAlert>`** is the canonical surface for **inline** form
 errors — toast/snackbar is reserved for transient background
@@ -194,7 +194,7 @@ function CopyButton({ text }: { text: string }) {
 
 export function CopyPanel({ text }: { text: string }) {
   return (
-    <SnackbarProvider maxSnackbars={3} defaultDuration={4_000}>
+    <SnackbarProvider defaultDuration={4_000}>
       <CopyButton text={text} />
     </SnackbarProvider>
   );
@@ -211,8 +211,10 @@ export function CopyPanel({ text }: { text: string }) {
 | `key` | `string \| number` | — |
 
 `useSnackbar()` also exposes `success` / `error` / `warning` /
-`info` / `close` shortcuts. Configure `defaultDuration`, `defaultPosition`,
-`maxSnackbars` and `sx` on `<SnackbarProvider>`.
+`info` / `close` shortcuts. Configure `defaultDuration`, `defaultPosition`
+and `sx` on `<SnackbarProvider>` (`maxSnackbars` is declared on the props type
+for compatibility but ignored at runtime: at most one snackbar is rendered at a
+time, and each `show()` replaces the current one).
 
 ### `<ConfirmDialog>` {#confirmdialog}
 
@@ -246,7 +248,10 @@ function DeleteButton({ onDelete }: { onDelete: () => void }) {
 ```
 
 `onConfirm` may be async — pass `loading` to show a spinner
-while it resolves. A `<DeleteDialog>` preset is also exported. Pass
+while it resolves. Internally `<ConfirmDialog>` guards both `onConfirm` and
+`onClose` with a synchronous `acting` ref so rapid double-clicks or re-entrant
+callbacks are ignored before React commits disabled state, keeping async actions
+locked while `loading` is active. A `<DeleteDialog>` preset is also exported. Pass
 `mobileSheet` (default `false`) on `<ConfirmDialog>` or `<DeleteDialog>` — or
 apply the exported `mobileDialogSheetSx` helper from
 `@omnitron-dev/prism/components/confirm-dialog` onto a custom MUI
@@ -574,7 +579,10 @@ rows skipped by `TableViewport` arrow-key navigation and excluded from
 pagination counts while preserving original page indices in row callbacks),
 and `loading` props (see `TableProps`). Both `Table` and `AdminDataTable` use a
 bounded, keyboard-focusable `TableViewport` with a localisable `scrollLabel`.
-Pagination remains outside the scroll region and adapts to the container width;
+Pagination remains outside the scroll region and adapts to the container width
+(hiding the rows-per-page selector when `onRowsPerPageChange` is omitted,
+deduplicating the active page size, and resetting the pagination menu's roving
+focus on reopen);
 `maxHeight` limits the rows. Sticky header cells use an opaque theme surface.
 Rows with `onRowClick` accept Enter and Space when the row itself is focused;
 keyboard events from nested controls retain their original behavior.
@@ -645,13 +653,15 @@ totals never leak across query or authorization changes.
 | State | Props | Rendered behavior |
 | --- | --- | --- |
 | First read or scope change | `loading={true}` (takes precedence over `refreshing`) | Sets `aria-busy="true"` on the table, renders a `role="status"` label (`loadingLabel`, default `'Loading data…'`) outside the busy table, shows `aria-hidden` skeleton rows, and hides previous rows, `loadError`, `renderExpanded`, `bulkActions` and `TablePagination` (suppressing premature `0–0 of 0` totals). |
-| Same authorized page refreshing | `refreshing={true}` with confirmed `data` (`loading={false}`) | Sets `aria-busy="true"`, announces `refreshingLabel` (default `'Refreshing data…'`) outside the table, keeps current rows and range visible read-only, disables sorting, selection, `TableViewport` keyboard navigation and pagination, hides `bulkActions` and partial `loadError`, sets `inert` on `<tbody>`, and blocks pointer, click, change, submit and keyboard activation from **React portals** inside cells or expanded rows (leaving `Tab` and `Escape` active for focus movement and dismissal). |
+| Same authorized page refreshing | `refreshing={true}` with confirmed `data` (`loading={false}`) | Sets `aria-busy="true"`, announces `refreshingLabel` (default `'Refreshing data…'`) outside the table, keeps current rows and range visible read-only, disables sorting, selection, `TableViewport` keyboard navigation and pagination, hides `bulkActions` and partial `loadError`, sets `inert` on `<tbody>`, parks keyboard focus from a keyed row (`rowKey` or `row.id != null` / `data-keyed`, keeping interactive rows at `tabIndex={-1}`) onto `TableViewport` (`[role="region"]`) and restores focus to that exact DOM node after a clean refresh (cancelling restoration on pagination/sort changes, user interaction or a missing row), and blocks pointer, click, change, submit and keyboard activation from **React portals** inside cells or expanded rows (leaving `Tab` and `Escape` active for focus movement and dismissal). |
 | Refresh with no usable rows | `refreshing={true}` with `data={[]}` | Renders `refreshingLabel` status and `aria-hidden` skeletons only; hides `emptyMessage`, `loadError`, pagination and `Previous page`. |
 | Confirmed empty query | `data={[]}`, `total={0}`, `!loading && !refreshing`, no `loadError` | Renders `<EmptyIcon />` and `emptyMessage` (`role="status"`), with no pagination range and non-interactive plain sort headers. |
 | Empty later page | `data={[]}`, `total > 0`, `!loading && !refreshing`, no `loadError` | Announces `paginationLabels.emptyPage` (default `'No rows on this page'`) and renders a focusable `Previous page` button (`paginationLabels.previousPage`) when `page > 0` without a misleading range. |
 | Read failed | Non-empty `loadError`, `!loading && !refreshing` | With `data={[]}`: displays `loadErrorLabels.empty` (`'Could not load this data'`) + error detail, suppresses `emptyMessage` and pagination, and keeps `Previous page` enabled when `page > 0`. With `data.length > 0`: renders a warning banner (`loadErrorLabels.partial`, `'Some of this data could not be loaded'`) above existing rows. |
 
-`AdminDataTable` holds no internal cache of previous pages. Opt into
+`AdminDataTable` holds no internal cache of previous pages. Its pagination
+control hides the page-size selector when `onPageSizeChange` is omitted,
+deduplicates the active `pageSize`, and resets menu focus on reopen. Opt into
 `refreshing` **only** when the authenticated user, permissions, workspace,
 filters, sort and page are unchanged. Whenever any of those change, clear
 previous `data`, `total`, `selectedKeys`, open row menus and `loadError`, set
@@ -795,13 +805,13 @@ import { Carousel } from '@omnitron-dev/prism';
 | ---- | ---- | ------- |
 | `children` | `ReactNode` (slides) | — |
 | `autoplay` | `boolean` | `false` |
-| `autoplayInterval` | `number` (ms) | — |
-| `pauseOnHover` | `boolean` | — |
-| `loop` | `boolean` | — |
-| `dots` | `boolean` | — |
-| `arrows` | `boolean` | — |
+| `autoplayInterval` | `number` (ms) | `4000` |
+| `pauseOnHover` | `boolean` | `true` |
+| `loop` | `boolean` | `false` |
+| `dots` | `boolean` | `false` |
+| `arrows` | `boolean` | `true` |
 | `slidesToShow` | `number` | `1` |
-| `spacing` | `number` (px) | — |
+| `spacing` | `number` (px) | `0` |
 | `responsive` | `CarouselBreakpoint[]` | — |
 
 ### `<Lightbox>` {#lightbox}
@@ -1922,7 +1932,7 @@ was missing is that they exist.
 
 | Component | Signature | What it is |
 | --------- | --------- | ---------- |
-| `Markdown` / `MarkdownView` | `{ children, className, embeddedMedia?, math?, … }` | `Markdown` (in `content-renderer`) adds syntax highlighting; `MarkdownView` (`@omnitron-dev/prism/components/markdown-view`) renders sanitized Markdown + HTML without highlighting grammars; both accept `math` for lazy KaTeX |
+| `Markdown` / `MarkdownView` | `{ children, className, embeddedMedia?, math?, … }` | `Markdown` (in `@omnitron-dev/prism/components` and `content-renderer`) adds syntax highlighting; `MarkdownView` is exported **only** from `@omnitron-dev/prism/components/markdown-view` (not `@omnitron-dev/prism/components`) and renders sanitized Markdown + HTML without highlighting grammars; both accept `math` for lazy KaTeX |
 | `Emoji` | `{ native, set = 'twitter', size, alt }` | One emoji from a set without loading the picker's dataset (standalone subpath `@omnitron-dev/prism/components/emoji`; Twemoji SVG failure state stays isolated per `native` glyph) |
 | `FlagIcon` | `{ code, … }` | Country flag, as used by `Field.CountrySelect` |
 | `ImageWithDefault` | `(props: ImageProps)` | `<Image>` that falls back to an icon when the source fails |
@@ -2021,7 +2031,7 @@ conflicts and collaboration.
 | ---- | ------- |
 | `initialSource` | Initial Markdown. Original source is retained for unchanged blocks. |
 | `onChange` | Transaction snapshot; retain the latest snapshot in a ref to avoid rerendering the whole application. |
-| `ref` | `getSnapshot()` and `focus()`. |
+| `ref` | `getSnapshot()`, `focus()`, and `getCaretOffset()` (`number \| undefined`). |
 | `readOnly` | Locks both controls and the editable surface. |
 | `maxSourceLength` | Source length limit in UTF-16 code units, bounded by the research parser's global limit. |
 | `labels`, `previewLabels` | Editor controls and shared scientific preview labels. |

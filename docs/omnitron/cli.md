@@ -90,7 +90,7 @@ when piped into another process. Check both the JSON result and the exit status.
 | **Daemon lifecycle** | `up`, `down`, `ping`, `kill` |
 | **Backend installation and replacement** | `backend status`, `backend install`, `backend installation`, `backend launcher`, `backend select`, `backend upgrade`, `backend abort`, `backend recover`, `backend schema`, `backend guardian`, `backend owner-reconcile prepare`, `backend owner-reconcile acknowledge` |
 | **Local runtime updates** | `runtime verify`, `runtime update prepare`, `runtime update apply`, `runtime update status`, `runtime update reconcile`, `runtime update recover`, `runtime update resume-apps`, `runtime update reserve`, `runtime update discard` |
-| **OS supervision** | `service install`, `service uninstall`, `service status`, `service publish-system-plan`, `service system-pair`, `service system-delivery`, `service system-preview`, `service system-transition`, `service inspect-stage-fence`, `service recover-stage-fence`, `service recover-installation` |
+| **OS supervision** | `service install`, `service uninstall`, `service status`, `service publish-system-plan`, `service system-pair`, `service system-delivery`, `service system-preview`, `service system-transition`, `service user-operator`, `service user-pair-prepare`, `service user-pair-import`, `service user-pair`, `service inspect-stage-fence`, `service recover-stage-fence`, `service recover-installation` |
 | **Controller builds & releases** | `release build`, `release plan-build`, `release builds [project]`, `release job <id> --follow`, `release stop-build <id>`, `release list`, `release status`, `release show`, `release attest`, `release push`, `release pull`, `release prune`, `release capture-source`, `release preflight` |
 | **Release admission** | `stack check-release <project> <stack> <id>` |
 | **Development SDK** | `sdk init`, `sdk dev`, `sdk status`, `sdk reattest`, `sdk prepare`, `sdk reconcile`, `sdk adopt`, `sdk registry`, `sdk vendored`, `sdk recover` |
@@ -284,7 +284,10 @@ Set `OMNITRON_UPDATE_PROGRESS=1` to emit newline-delimited progress events on
 stderr during `omnitron --json runtime update`. For an unchanged development
 scope in a clean Omnitron checkout, `pnpm exec xec update local-auto --status`
 inspects the current receipt and `pnpm exec xec update local-auto --commit <SHA> [--dry-run]`
-previews or applies the next qualified commit through `local-sync`.
+previews or applies the next qualified commit through `local-sync` (reusing the
+verified installed runtime and matching prepared plan from a preceding
+`--dry-run` when nothing changed). Set `OMNITRON_DEV_BUILD_ENV` to allowlist
+additional compiler environment variables in reusable local builds.
 
 For progress during a local update, run `omnitron runtime update status`.
 Agents can use `omnitron --json runtime update status --journal`
@@ -343,7 +346,14 @@ verified frozen `node_modules` tree under `.runtime-build.lock`, and build-space
 checks detect macOS disk-image backing volumes automatically (raise the 1/64
 capacity floor, clamped to 1–8 GiB, with `OMNITRON_DEV_CACHE_RESERVE_MIB`).
 Supporting Xec update subcommands also include `xec update revalidate`,
-`xec update reattest`, `xec update deploy` and `xec update host-auto`. The worker checks the directory's
+`xec update reattest`, `xec update deploy` (supporting both Linux systemd and
+user-manager `kind: 'user'` policies), `xec update host-auto`,
+`xec update supersede-deploy <node-id> <request-id> --accepted <file> [--dry-run] [--review <digest>]`
+(retires a stale `pending: 'prepare'` journal entry after an accepted direct
+install; never an uncertain apply), `xec update fetch <commit> ... --baseline-catalog <file>`
+(separates archive downloads from reader locks), and `xec host-operator <commit> ... --user-pair`
+(registers a verified user-manager archive under `$OMNITRON_HOME/user-pair-operators/<review>`).
+The worker checks the directory's
 identity and the build lock before removal. The installed runtime and update
 receipt remain available throughout cleanup.
 
@@ -571,6 +581,10 @@ separate responsibilities.
 | `omnitron service system-pair <action>` | The host administrator reviews, installs or starts the dedicated systemd pair. Install and start require the exact review. |
 | `omnitron service system-preview --account <name> --instance <path> --state <path> --baseline <digest> --target <digest> --project <name> --stack <name>` | Reads both retained runtime previews under the dedicated Linux service identity. |
 | `omnitron service system-transition <operation>` | Supervises a reviewed systemd pair transition (`prepare`, `apply`, `recover`, `observe-prepare`, `observe`, `reconcile`, `review-forward`, `resume-forward`, `verify-forward`); `--recovery-review` also accepts the SHA-256 of a preceding `prepared.json` when replacing an incompatible refused direct operator. |
+| `omnitron service user-operator <operation> --review <digest>` | Receives or inspects a qualified, inactive Linux user-manager operator (`inbox`, `place`, `inspect`) under the active Fleet lease. |
+| `omnitron service user-pair-prepare --review <digest> --nonce <uuid> [--inbox]` | Prepares a Linux user-manager proposal under the active Fleet lease without issuing any mutation. |
+| `omnitron service user-pair-import --command-id <digest> --review <digest> [--inbox] [--inspect]` | Binds a verified operator and Fleet user plan on the enrolled host (or inspects the retained approval). |
+| `omnitron service user-pair <operation> --command-id <digest> --nonce <uuid>` | Executes once (`execute`) or observes (`observe`) the exact approved user-manager command under the active Fleet lease (the hidden `omnitron service user-pair-maintenance --selector <hex>` worker handles reviewed gateway holds). |
 | `omnitron service inspect-stage-fence` / `recover-stage-fence` | Inspect or recover a legacy passive staging fence during a Linux system delivery transition |
 | `omnitron service recover-installation` | Inspect or recover an interrupted OS service installation |
 | `omnitron service uninstall` | Stop the supervised daemon and remove the service |
@@ -1177,7 +1191,11 @@ Aggregate across all remotes (and the local daemon).
 | `omnitron fleet release-offline <member-id> [--revision <rev>] [--apply]` | Preview or clear a placement hold on an offline member and mark it offline (`admin`) |
 | `omnitron fleet verify-assets --local --request <file> --request-sha256 <sha256> --receipt <file> --receipt-sha256 <sha256>` | Verify a previously published local static asset pool against pinned request and receipt bytes |
 | `omnitron fleet rollout system-preview <inboxId> --manifest <digest> --review <digest> --project <name> --stack <name>` | Observe a direct Linux system transition without stopping workloads |
-| `omnitron fleet rollout system-transition <operation> <inboxId>` | Drive or inspect a Linux system transition (`prepare`, `apply`, `recover`, `observe-prepare`, `observe`, `status`) |
+| `omnitron fleet rollout system-transition <operation> <inboxId>` | Drive or inspect a Linux system transition (`prepare`, `apply`, `recover`, `observe-prepare`, `observe`, `observe-external`, `status`); `observe-external` requires `--review <sha256>` from the host's accepted `runtime update status --journal` receipt digest to reconcile an independently completed direct install on an unattempted schema-5 plan |
+| `omnitron fleet rollout user-operator <file> [--review <digest>] [--inspect]` | Place or inspect a reviewed Linux user-manager operator archive without activation |
+| `omnitron fleet rollout user-pair-prepare <file> --review <digest>` | Observe a registered Linux user manager and return a plan for separate approval |
+| `omnitron fleet rollout user-pair-import <file> --review <digest> [--inspect]` | Deliver a reviewed user-manager plan to its registered recipient without applying it |
+| `omnitron fleet rollout user-pair <operation> --command-id <digest>` | Execute once (`execute`) or observe (`observe`) the exact approved user-manager command |
 
 For a registered Linux system, follow [delivery and transition](./cluster.md#linux-system-delivery).
 For application assets, see [gateway staging and publication](./releases.md#prepare-gateway).
@@ -1690,15 +1708,16 @@ The operation is available to viewers and bounded by node, archive and time limi
 | Command | Behaviour and important options |
 | --- | --- |
 | `omnitron stack account <project> <stack>` | Runs the project's account tool on a remote stack. `--username` creates an account and stores its generated password in the vault; `--show` and `--census` inspect it. `--remove` requires the account id. The project supplies its role model and tool implementation. |
-| `omnitron stack maintenance <project> <stack> [action]` | Reads the gateway maintenance lock by default. `on --minutes 15` sets a bounded lock; `off` releases it. |
+| `omnitron stack maintenance <project> <stack> [action]` | Reads the gateway maintenance lock by default. `on --minutes 15` sets a bounded lock; `off` releases it. Pass `--user-hold <hex>` with `--json` (forbidding `--minutes`) for reviewed user-pair maintenance actions `review`, `hold`, `verify` and `release`. |
 | `omnitron remote restart <alias> <app>` | Restarts the named application on a registered remote daemon. |
 | `omnitron fleet rollout import <runtimes...>` | Admits sealed Linux builds under the controller account. Identical imports reuse the immutable catalog entry. |
 | `omnitron fleet rollout builds` | Lists catalog commits, architectures, Node versions and digests. Supports `--json`. |
 | `omnitron fleet rollout plan <commit> [nodes...]` | Saves a batch and starts qualification. `--stage` distributes matching catalog builds. `--apply` submits the plan after every node qualifies. `--wait` follows qualification or activation. Use `--request-id <uuid>` for idempotent submission. |
 | `omnitron fleet rollout apply <id>` | Starts the reviewed managed backend update in the planned order. |
-| `omnitron fleet rollout status [id]` | Reads the saved plan and each server's result. Use `--wait` to follow it. |
+| `omnitron fleet rollout status [id]` | Reads the saved plan (including `Selection revision at preflight <N>` / `preflightSelectionRevision`) and each server's result. Use `--wait` to follow it. |
 | `omnitron fleet rollout reconcile <id> [--superseded-by <commit>]` | Checks an uncertain result against current node evidence (use `--superseded-by` when reconciling against a newer sealed commit). |
 | `omnitron fleet rollout import-receiver-catalog\|import-receiver\|receiver\|delivery-import\|delivery\|delivery-recipient\|inspect-stage-fence\|recover-stage-fence` | Enrolled Linux system delivery, receiver admission and passive stage-fence recovery commands. See [Linux system delivery](./cluster.md#linux-system-delivery). |
+| `omnitron fleet rollout user-operator\|user-pair-prepare\|user-pair-import\|user-pair` | Linux user-manager pair delivery, plan binding and single-use resident handoff commands. See [Linux system delivery](./cluster.md#linux-system-delivery). |
 | `omnitron fleet publish-assets [node-id] [--local] --request <file>` | Retains immutable static asset pools across releases on a remote node or locally (`--local`). See [Immutable static asset pools](./releases.md#immutable-static-asset-pools). |
 | `omnitron retained-bindings identity\|approve\|apply\|revoke` | Local Unix-socket custodian workflow for bilateral Ed25519 + X25519 approval of legacy infrastructure bindings. See [Retained infrastructure bindings](./infrastructure.md#retained-infrastructure-bindings). |
 | `omnitron studio doctor [--provider <name>] [--binary <path>]` | Inspect locally installed Agent Studio provider CLIs and adapter readiness. |

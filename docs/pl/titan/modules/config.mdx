@@ -5,7 +5,7 @@ title: "Moduł ConfigModule"
 description: "Wczytuj źródła konfiguracji, waliduj ich wartości i zarządzaj zmianami za pomocą wbudowanego modułu ConfigModule."
 locale: "pl"
 canonicalId: "titan/modules/config"
-canonicalSha256: "22164926f211842f"
+canonicalSha256: "8857b1c3e13d4596"
 ---
 
 # ConfigModule {#configmodule}
@@ -129,8 +129,8 @@ class UsersService {
 
 ## Dekoratory {#decorators}
 
-:::warning{title="Dekoratory wyłącznie metadanowe w `v0.4.46`"}
-Użyj `@Inject(CONFIG_SERVICE_TOKEN)` lub `@InjectConfig()` (wstrzykiwanie `ConfigService` przez parametr lub właściwość) wraz z `config.onChange(...)` do odczytów na żywo i subskrypcji przeładowania na gorąco. Dekoratory `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` oraz `@ConfigProvider` (dekorator **metody**) zapisują jedynie metadane Reflect i nie mają w wersji `v0.4.46` żadnego konsumenta DI ani obserwatora w czasie wykonywania; podobnie `@Config(path)` odczytuje tokeny `this.__configService` / `Config:<path>`, które nie są automatycznie podpinane przez `ConfigModule.forRoot` (zobacz [Konfiguracja / Przegląd](../configuration/overview.md)).
+:::warning{title="Dekoratory wyłącznie metadanowe w `v0.4.47`"}
+Użyj `@Inject(CONFIG_SERVICE_TOKEN)` lub `@InjectConfig()` (wstrzykiwanie `ConfigService` przez parametr lub właściwość) wraz z `config.onChange(...)` do odczytów na żywo i subskrypcji przeładowania na gorąco. Dekoratory `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` oraz `@ConfigProvider` (dekorator **metody**) zapisują jedynie metadane Reflect i nie mają w wersji `v0.4.47` żadnego konsumenta DI ani obserwatora w czasie wykonywania; podobnie `@Config(path)` odczytuje tokeny `this.__configService` / `Config:<path>`, które nie są automatycznie podpinane przez `ConfigModule.forRoot` (zobacz [Konfiguracja / Przegląd](../configuration/overview.md)).
 :::
 
 ```typescript
@@ -140,7 +140,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| Dekorator                  | Cel          | Efekt w `v0.4.46`                                       |
+| Dekorator                  | Cel          | Efekt w `v0.4.47`                                       |
 | -------------------------- | ------------ | ------------------------------------------------------- |
 | `@InjectConfig()`          | param / prop | Wstrzykuje `ConfigService` (`CONFIG_SERVICE_TOKEN`)     |
 | `@Config(path, default?)`  | prop / param | Metadane / getter odczytujący `this.__configService` (nie jest automatycznie podpinany) |

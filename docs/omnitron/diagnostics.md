@@ -575,5 +575,6 @@ repeated periodic gauges (`sampledOut` vs `droppedSamples`; see
 [virtual-host reserve protection](./observability.md#virtual-host-reserve-protection)).
 Trusted batch schedulers backed by [`openStorageJournal`](./infrastructure.md#trusted-storage-jobs)
 raise `StorageJournalFullError` (`reason: 'limit' | 'storage'`) when the journal
-quota or slot limit is reached and reconcile interrupted submissions via
-`reconcile(id)` without issuing new reservations.
+quota or slot limit is reached, expose `declineReady` and `recoverCommitted` on
+`TrustedJournal`, and reconcile interrupted submissions via `reconcile(id)` on
+the `bindStorageJob(...)` handle without issuing new reservations.

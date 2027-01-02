@@ -6,7 +6,7 @@ title: "개발자 도구"
 description: "런타임에서 컨테이너를 검사합니다 — 의존성 그래프, 성능, 상태 스냅샷."
 locale: "ko"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "6e492726af153a58"
+canonicalSha256: "9a7bb485842587df"
 ---
 
 # 컨테이너 인트로스펙션 {#container-introspection}
@@ -94,7 +94,7 @@ container.off(LifecycleEvent.BeforeResolve, onBeforeResolve);
 ```
 
 > **`LifecycleManager`는 독립형입니다:** 각 `Container`는 프라이빗
-> `LifecycleManager`를 소유하며 `v0.4.46`에서는 `getLifecycleManager()`나
+> `LifecycleManager`를 소유하며 `v0.4.47`에서는 `getLifecycleManager()`나
 > `addObserver()`를 노출하지 않습니다. `AuditObserver` / `MemoryObserver` /
 > `PerformanceObserver`와 함께 독립형 `new LifecycleManager()`를 생성하더라도,
 > `container.on(...)`에서 이벤트를 전달하지 않는 한 기존 `Container`의 이벤트를

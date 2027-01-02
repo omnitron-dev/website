@@ -5,7 +5,7 @@ title: "Veritabanı migrasyonları"
 description: "Paylaşılan Omnitron API ve CLI üzerinden veritabanı migrasyonlarını tanımlayın, inceleyin ve çalıştırın."
 locale: "tr"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "13cea7bfdb82a90d"
+canonicalSha256: "edef310be0c79c85"
 ---
 
 # Veritabanı migrasyonları {#database-migrations}
@@ -220,7 +220,7 @@ Aynı `@omnitron-dev/omnitron/recovery-review` giriş noktası, çevrimdışı k
 - `reviewEsbuildInputs(request)` sürüm yapıtları genelinde sabitlenmiş esbuild profil girdilerini (`EsbuildProfile`, `EsbuildPins`) doğrular.
 - `verifyRecoveryTranscript(input)` kaydedilmiş bir kurtarma transkriptini beklenen kalifikasyon sonuçlarına (`RecoveryQualificationExpected`) göre doğrular.
 
-Başarılı bir kaynak kodu incelemesi yine de veri uyumluluğu sorusunu açıkta bırakır. İzole QA ortamında kurtarma kalifikasyonu Pipeline'ını çalıştırın, yeni yazma işlemlerini test edin ve dönüş sürümünü bu satırlara karşı kontrol edin. Başarılı çalıştırma kimliğini (run ID) ve yoklama commit'ini (probe commit) saklayın. Bkz. [sürüm kanıtı gereksinimleri](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/README.md#check-three-issued-releases-offline).
+Başarılı bir kaynak kodu incelemesi yine de veri uyumluluğu sorusunu açıkta bırakır. İzole QA ortamında kurtarma kalifikasyonu Pipeline'ını çalıştırın, yeni yazma işlemlerini test edin ve dönüş sürümünü bu satırlara karşı kontrol edin. Başarılı çalıştırma kimliğini (run ID) ve yoklama commit'ini (probe commit) saklayın. Bkz. [sürüm kanıtı gereksinimleri](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## İncelenmiş eklemeli PostgreSQL migrasyonları ve veri sahibi {#reviewed-additive-postgres-migrations}
 
@@ -259,7 +259,7 @@ Sıradan `preserve` ve `seamless` dağıtım kontrolleri, migrasyon geçmişine 
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | İncelenmiş korunmuş-migrasyon geçişlerini yürütür ve kanonik SHA-256 inceleme özetlerini hesaplar |
 | `reviewRegistryCliRelease` | Kayıt defteri (registry) tarafından yayımlanmış tarihsel migrasyon programlarını kaynak, SDK ve lockfile sabitlemelerine (`RegistryCliReleaseRequest`) göre doğrular |
 
-Hata modları, mutabakat kuralları ve kurtarma sınırları için [kurulu veri sahibi sözleşmesine](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/PRESERVED-MIGRATIONS.md) bakın.
+Hata modları, mutabakat kuralları ve kurtarma sınırları için [kurulu veri sahibi sözleşmesine](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/PRESERVED-MIGRATIONS.md) bakın.
 
 ## Programatik kullanım ve sorumluluk sınırları {#programmatic-use-and-responsibility-boundaries}
 

@@ -6,7 +6,7 @@ title: "サービス"
 description: "@Service、@Public、サービスディスクリプタ、およびピアについて説明します。"
 locale: "ja"
 canonicalId: "titan/netron/services"
-canonicalSha256: "786eb59d2b697944"
+canonicalSha256: "835fd8d8734cee5f"
 ---
 
 # サービス {#services}
@@ -168,7 +168,7 @@ class OrdersService {
 
 `@Service` は、インポート時にクラスをインスタンス化することなく、プロトタイプメタデータ（`netron:public-fields`）から `@Public()` インスタンスフィールドを検出します。また、サブクラスは親クラスを変更することなくフィールドメタデータを継承・オーバーライドできます。コアの Netron ワイヤタスク（`CORE_TASK_*`）は明示的なワイヤ名で登録されるため（`TaskManager.addTask(fn, wireName)`）、ミニファイによってルーティングが壊れることはありません。
 
-`v0.4.46` において、`@Auth(...)` は**メソッドレベル専用のデコレータ**です。クラス宣言に対してはコンパイルされず、Netron のメソッドオーソライザがクラスレベルの `@Auth` メタデータ（または `AuthConfig.inherit` / `override`）を読み取ることもありません。公開されている各 `@Public()` メソッドに `@Auth(...)`（または `@Public({ auth: ... })`）を宣言してください。
+`v0.4.47` において、`@Auth(...)` は**メソッドレベル専用のデコレータ**です。クラス宣言に対してはコンパイルされず、Netron のメソッドオーソライザがクラスレベルの `@Auth` メタデータ（または `AuthConfig.inherit` / `override`）を読み取ることもありません。公開されている各 `@Public()` メソッドに `@Auth(...)`（または `@Public({ auth: ... })`）を宣言してください。
 
 ```typescript
 import { Service, Public, Auth } from '@omnitron-dev/titan/decorators';

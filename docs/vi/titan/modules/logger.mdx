@@ -5,27 +5,28 @@ title: "Mô-đun LoggerModule"
 description: "Cấu hình ghi log ứng dụng có cấu trúc, ngữ cảnh con và transport tiếp nhận bản ghi."
 locale: "vi"
 canonicalId: "titan/modules/logger"
-canonicalSha256: "6cccc09d381f46ee"
+canonicalSha256: "eac64a736ecddb0e"
 ---
 
 # Mô-đun LoggerModule {#loggermodule}
 
-<span class="module-badge">tích hợp sẵn · @omnitron-dev/titan · /module/logger</span>
+<span class="module-badge">built-in · @omnitron-dev/titan · /module/logger</span>
 
-Hệ thống ghi log có cấu trúc dựa trên pino với sáu mức độ (level), các child logger được gắn sẵn ngữ cảnh, một pipeline bộ xử lý (biến đổi / loại bỏ bản ghi), cơ chế ẩn dữ liệu nhạy cảm (redaction) gốc của pino, phân luồng tới raw-stream và `ITransport`, tuỳ chọn in định dạng đẹp (pretty-print), tự động gắn kết theo từng service, tiêm thuộc tính dựa trên decorator, và tự động đo lường ở cấp độ phương thức. **Được tự động nạp** như một mô-đun lõi bởi mọi ứng dụng Titan (trừ khi `disableCoreModules: true`). Không cần cài đặt thêm — được đóng gói sẵn bên trong `@omnitron-dev/titan`.
+Hệ thống ghi log có cấu trúc dựa trên pino với sáu mức độ (level), các child logger được gắn ngữ cảnh sẵn, pipeline processor (chuyển đổi / loại bỏ bản ghi), cơ chế ẩn dữ liệu nhạy cảm (redaction) gốc của pino, cơ chế phân phối ra raw stream và `ITransport`, tùy chọn in định dạng đẹp cho TTY (pretty-print), liên kết tên class lười (lazy binding) qua `@Logger()`, và tự động đo đạc/ghi log ở cấp độ phương thức.
+Được **tự động nạp** như một module lõi bởi mọi ứng dụng Titan (trừ khi thiết lập `disableCoreModules: true`). Không cần cài đặt thêm — được đóng gói sẵn bên trong `@omnitron-dev/titan`.
 
-Theo mặc định, logger ghi **JSON có cấu trúc**, mỗi bản ghi trên một dòng, tới một đích stdout bất đồng bộ (hoặc một `multistream` của pino qua stdout cùng bất kỳ `destinations`/`transports` bổ sung nào bạn cung cấp). Thiết lập `prettyPrint` để có đầu ra có màu sắc, dễ đọc cho người dùng trong môi trường dev. Mô-đun được xây dựng trên [pino](https://getpino.io); định dạng JSON của nó chính là thứ các công cụ thu thập log (Loki, ELK, Datadog) mong đợi.
+Mặc định, logger ghi **JSON có cấu trúc**, mỗi bản ghi trên một dòng, tới một đích stdout bất đồng bộ (hoặc một pino `multistream` bao gồm stdout cùng bất kỳ `destinations`/`transports` bổ sung nào bạn cung cấp). Đầu ra định dạng đẹp (`prettyPrint`) chỉ kích hoạt khi `process.stdout.isTTY === true` (và được bật tự động trong môi trường `development` trên TTY trừ khi đặt `prettyPrint: false`); stdout không phải TTY (pipe, Docker không có TTY, các daemon của Omnitron) sẽ từ chối đầu ra định dạng đẹp kèm một cảnh báo phát ra một lần và giữ nguyên JSON một dòng. Module được xây dựng trên [pino](https://getpino.io); định dạng JSON của nó hoàn toàn tương thích với những gì các công cụ thu thập log (Loki, ELK, Datadog) mong đợi.
 
-## Khi nào bạn cần {#when-you-need-it}
+## Khi nào bạn cần dùng {#when-you-need-it}
 
-- **Mọi backend service.** Một logger có cấu trúc là điều bắt buộc cho môi trường production.
+- **Mọi backend service.** Một logger có cấu trúc là yêu cầu bắt buộc đối với môi trường production.
 - **Lan truyền ngữ cảnh theo từng lời gọi.** Trace ID, request ID, user ID được tự động đính kèm vào mọi dòng log thông qua các child logger.
-- **Nhiều đích đầu ra.** Stdout bất đồng bộ để thu thập dữ liệu, cộng thêm các raw stream `destinations` bổ sung và/hoặc các sink `ITransport` (tệp tin, socket, sink ClickHouse / Loki / OTLP).
-- **Pipeline biến đổi / loại bỏ.** Làm giàu thông tin cho mọi dòng log, hoặc loại bỏ các bản ghi gây nhiễu, thông qua pipeline `processors` (chạy trên hot path và được kế thừa bởi các child logger).
-- **Ẩn dữ liệu có chọn lọc.** Loại bỏ các auth header và thông tin định danh cá nhân (PII) thông qua `redact` gốc của pino (hoặc `RedactionProcessor`) trước khi chúng được xuất ra đầu ra.
-- **Đầu ra đẹp cho môi trường dev.** `prettyPrint` cho các dòng log có màu sắc dễ đọc ở máy cục bộ; JSON có cấu trúc ở môi trường production.
+- **Nhiều đích xuất log.** Stdout bất đồng bộ cho việc thu thập dữ liệu, cộng thêm các raw stream `destinations` bổ sung và/hoặc các sink `ITransport` (file, socket, sink ClickHouse / Loki / OTLP).
+- **Pipeline chuyển đổi / loại bỏ.** Làm giàu thông tin cho mọi dòng log, hoặc loại bỏ các bản ghi gây nhiễu, thông qua pipeline `processors` (chạy trên hot path và được các child logger kế thừa).
+- **Ẩn dữ liệu có chọn lọc.** Loại bỏ header xác thực và PII thông qua tùy chọn `redact` gốc của pino (hoặc `RedactionProcessor`) trước khi dữ liệu đi ra đầu ra.
+- **Đầu ra đẹp cho phát triển.** `prettyPrint` cho các dòng log có màu sắc dễ đọc ở máy cục bộ; JSON có cấu trúc trên môi trường production.
 
-## Bắt đầu nhanh {#quickstart}
+## Khởi động nhanh {#quickstart}
 
 ```typescript
 import { createWriteStream } from 'node:fs';
@@ -55,18 +56,11 @@ import { LoggerModule, RedactionProcessor } from '@omnitron-dev/titan/module/log
 class AppModule {}
 ```
 
-> **Pretty-print, các processor và các transport đều hoạt động.** Thiết lập
-> `prettyPrint` để có đầu ra có màu sắc trong dev (thông qua pino-pretty); tắt đi
-> để ghi JSON có cấu trúc trong production. `processors` chạy trên mọi dòng và
-> có thể biến đổi hoặc loại bỏ bản ghi; `transports` nhận từng bản ghi đã được phân tích (parsed)
-> bên ngoài hot path. `RedactionProcessor` ở trên thực sự ẩn dữ liệu —
-> dù với việc ẩn theo đường dẫn đơn thuần thì tuỳ chọn `redact` đơn giản hơn và
-> được tối ưu bởi pino. Xem [Các bộ xử lý (Processors)](#redaction-and-enrichment) và
-> [Các sink bổ sung](#extra-sinks-destinations-and-transports) bên dưới.
+> **Pretty-print, các processor và transport đều hoạt động đồng thời.** Đặt `prettyPrint` để có đầu ra có màu khi phát triển (qua pino-pretty); tắt đi để xuất JSON có cấu trúc trên production. `processors` chạy trên mọi dòng log và có thể chuyển đổi hoặc loại bỏ bản ghi; `transports` nhận từng bản ghi đã được phân tích cú pháp bên ngoài hot path. `RedactionProcessor` ở trên thực sự ẩn dữ liệu — tuy nhiên, đối với việc ẩn theo đường dẫn đơn thuần thì tùy chọn `redact` đơn giản hơn và được tối ưu hóa bởi pino. Xem [Ẩn dữ liệu nhạy cảm và làm giàu log](#redaction-and-enrichment) và [Các sink bổ sung](#extra-sinks-destinations-and-transports) bên dưới.
 
 ## Giao diện `ILogger` {#the-ilogger-interface}
 
-Chữ ký hàm kiểu Pino, **ưu tiên đối tượng (object-first)** (đối tượng ngữ cảnh đứng trước, sau đó là thông điệp tuỳ chọn). Sáu mức độ, cùng khả năng kiểm tra mức độ và một hàm trợ giúp đo thời gian:
+Chữ ký hàm theo phong cách Pino, **ưu tiên đối tượng trước (object-first)** (đối tượng ngữ cảnh được truyền đầu tiên, sau đó là thông điệp tùy chọn). Sáu mức độ, cùng khả năng kiểm tra mức độ hiện tại và một hàm hỗ trợ đo thời gian:
 
 ```typescript
 interface ILogger {
@@ -99,14 +93,11 @@ interface ILogger {
 }
 ```
 
-> **Lời gọi ưu tiên đối tượng (object-first).** Vì chữ ký hàm theo kiểu Pino, hãy truyền
-> ngữ cảnh có cấu trúc làm đối số thứ nhất và thông điệp làm đối số thứ hai:
-> `logger.error({ err, userId }, 'repo failed')`. Dạng một đối số kiểu chuỗi
-> `logger.info('done')` cũng hoạt động.
+> **Lời gọi ưu tiên đối tượng trước.** Vì các chữ ký hàm tuân theo phong cách Pino, hãy truyền ngữ cảnh có cấu trúc làm đối số đầu tiên và thông điệp làm đối số thứ hai: `logger.error({ err, userId }, 'repo failed')`. Dạng một đối số kiểu chuỗi như `logger.info('done')` cũng hoạt động.
 
 ## Sử dụng trong một service {#usage-in-a-service}
 
-Tiêm **`ILogger`** thông qua `LOGGER_TOKEN` (bí danh tiện lợi mà mô-đun dẫn xuất từ root logger) — hoặc sử dụng decorator thuộc tính `@Logger()` (bên dưới). `LoggerService` được tiêm qua DI là *mô-đun* (`ILoggerModule`: `create` / `child` / `setLevel` / …), không phải một `ILogger`; hãy lấy logger thông qua `loggerService.logger` hoặc `loggerService.create(name)`.
+Tiêm **`ILogger`** thông qua `LOGGER_TOKEN` (alias tiện lợi mà module suy ra từ root logger) — hoặc sử dụng property decorator `@Logger()` (bên dưới). `LoggerService` được tiêm qua DI là chính *module* đó (`ILoggerModule`: `create` / `child` / `setLevel` / …), không phải một `ILogger`; hãy lấy logger qua `loggerService.logger` hoặc `loggerService.create(name)`.
 
 ```typescript
 import { Service, Inject } from '@omnitron-dev/titan';
@@ -130,14 +121,11 @@ class UsersService {
 }
 ```
 
-Để gắn thẻ theo từng service, hãy gắn kết nó bằng một child logger
-(`this.logger.child({ service: 'UsersService' })`) — không có cơ chế tự động gắn kết theo tên lớp.
+Khi tiêm trực tiếp `LOGGER_TOKEN`, bạn nhận được root `ILogger` — hãy gắn thẻ định danh riêng cho từng service bằng `this.logger.child({ service: 'UsersService' })` (hoặc sử dụng property decorator `@Logger(name?)` bên dưới, nó sẽ tự động liên kết lười `name || this.constructor?.name` thông qua `LoggerService.create(...)`).
 
 ## Child logger theo từng request {#per-request-child-loggers}
 
-Đối với ngữ cảnh trong phạm vi request (trace ID, user ID, request ID), hãy đọc
-`getCurrentInvocationContext()` từ `@omnitron-dev/titan/netron` và
-`currentTrace()` từ `@omnitron-dev/titan/tracing`:
+Đối với ngữ cảnh giới hạn theo từng request (trace ID, user ID, request ID), hãy đọc `getCurrentInvocationContext()` từ `@omnitron-dev/titan/netron` và `currentTrace()` từ `@omnitron-dev/titan/tracing`:
 
 ```typescript
 import { getCurrentInvocationContext } from '@omnitron-dev/titan/netron';
@@ -155,8 +143,7 @@ export function requestChildLogger(logger: ILogger): ILogger {
 }
 ```
 
-→ Xem [Logging / Child Loggers](../logging/child-loggers.md) để biết
-tài liệu tham chiếu đầy đủ.
+→ Xem [Logging / Child Loggers](../logging/child-loggers.md) để tham khảo đầy đủ.
 
 ## Các decorator {#decorators}
 
@@ -164,7 +151,7 @@ tài liệu tham chiếu đầy đủ.
 import { Logger, Log, Monitor } from '@omnitron-dev/titan/module/logger';
 ```
 
-### `@Logger()` — tiêm thuộc tính {#logger--property-injection}
+### `@Logger()` — tiêm qua thuộc tính {#logger--property-injection}
 
 ```typescript
 @Service({ name: 'users' })
@@ -178,22 +165,21 @@ class UsersService {
 }
 ```
 
+`@Logger(name?)` phân giải `LOGGER_SERVICE_TOKEN` một cách lười thông qua tham chiếu ngược của container trong lần truy cập thuộc tính đầu tiên và liên kết `name || this.constructor?.name || 'Logger'`. Việc truy cập thuộc tính bên trong constructor *trước khi* container được gắn sẽ trả về một null logger dùng chung mà không lưu vào cache, vì vậy các lần truy cập sau khi khởi tạo xong sẽ phân giải ra logger thực tế.
+
 ### `@Log()` — tự động ghi log phương thức {#log--method-auto-logging}
 
 ```typescript
 @Public()
-@Log()                                  // logs entry + exit at debug
+@Log()                                  // logs entry + exit at info (default)
 async findById(id: string) { /* … */ }
 
 @Public()
-@Log({ level: 'info', includeArgs: true, includeResult: false })
+@Log({ level: 'debug', includeArgs: true, includeResult: false })
 async create(input: CreateInput) { /* … */ }
 ```
 
-Các tuỳ chọn: `level` (`'trace'|'debug'|'info'|'warn'|'error'`),
-`includeArgs`, `includeResult`, `message`. Thực thể (instance) của phương thức phải
-cung cấp một logger (thuộc tính `logger` / `_logger` / `log`), nếu không
-decorator sẽ âm thầm không làm gì (no-op).
+Các tùy chọn: `level` (`'trace'|'debug'|'info'|'warn'|'error'`, mặc định `'info'`; `@Monitor()` ghi log khi hoàn thành thành công ở mức `'debug'`), `includeArgs`, `includeResult`, `message`. Thể hiện (instance) của phương thức phải cung cấp một logger (thuộc tính `logger` / `_logger` / `log`), nếu không decorator sẽ âm thầm không thực hiện gì (no-op).
 
 ### `@Monitor()` — đo lường hiệu năng {#monitor--performance-instrumentation}
 
@@ -203,26 +189,21 @@ decorator sẽ âm thầm không làm gì (no-op).
 async heavyComputation(input: Input) { /* … */ }
 ```
 
-## Các service và hàm trợ giúp {#services-and-helpers}
+## Các service và helper {#services-and-helpers}
 
-| Ký hiệu               | Mục đích                                               |
+| Biểu tượng | Mục đích |
 | --------------------- | ------------------------------------------------------ |
-| `LoggerService`       | Trình quản lý logger được tiêm qua DI (`ILoggerModule`): `create` / `child` / `setLevel` / getter `logger` |
-| `ConsoleTransport`    | `ITransport` mẫu đi kèm; hàm tạo nhận một `ILogger` tuỳ chọn (theo vị trí). Được đăng ký qua `transports`, phương thức `write()` của nó nhận từng bản ghi đã phân tích ngoài hot path |
-| `RedactionProcessor`  | `ILogProcessor` tích hợp sẵn; ẩn các đường dẫn phân tách bằng dấu chấm (tham số vị trí `string[]`). Chạy trên hot path như mọi processor khác; với ẩn đường dẫn đơn thuần, tuỳ chọn `redact` đơn giản hơn + được tối ưu bởi pino |
-| `createNullLogger()`  | Trả về một `ILogger` loại bỏ mọi thứ (dùng cho kiểm thử) |
-| `isLogger(value)`     | Type guard kiểm tra logger                             |
+| `LoggerService` | Trình quản lý logger được tiêm qua DI (`ILoggerModule`): `create` / `child` / `setLevel` / getter `logger` |
+| `ConsoleTransport` | `ITransport` ví dụ được đóng gói sẵn; constructor nhận một `ILogger` tùy chọn (theo vị trí tham số). Được đăng ký qua `transports`, phương thức `write()` của nó nhận từng bản ghi đã phân tích cú pháp bên ngoài hot path |
+| `RedactionProcessor` | `ILogProcessor` tích hợp sẵn; ẩn các đường dẫn dạng dấu chấm (tham số vị trí `string[]`). Chạy trên hot path như mọi processor khác; với việc ẩn theo đường dẫn đơn giản, tùy chọn `redact` sẽ đơn giản hơn + được tối ưu hóa bởi pino |
+| `createNullLogger()` | Trả về một `ILogger` loại bỏ mọi thứ (dùng cho kiểm thử) |
+| `isLogger(value)` | Type guard |
 
 ## Các sink bổ sung: `destinations` và `transports` {#extra-sinks-destinations-and-transports}
 
-Hai cách bổ trợ cho nhau để phân luồng bản ghi ra ngoài stdout.
+Hai cách bổ trợ cho nhau để phân phối bản ghi ra ngoài phạm vi stdout.
 
-**`destinations` — các stream Pino thô (raw).** Mỗi stream nhận dòng JSON
-đã tuần tự hoá (serialised) dưới dạng một chunk, được cắm thẳng vào `multistream` của Pino.
-stdout luôn là stream đầu tiên, và mỗi stream người dùng đều được bọc bất đồng bộ
-để một consumer chậm không thể làm tắc nghẽn hot path
-(nhánh chọn stream của `LoggerService.initialize`, cùng với
-`wrapAsyncStream`):
+**`destinations` — các raw Pino stream.** Mỗi stream nhận dòng JSON đã được tuần tự hóa dưới dạng chunk, được cắm trực tiếp vào `multistream` của Pino. Stdout luôn là stream đầu tiên, và mỗi stream của người dùng đều được bọc trong `LogSinkGuard` (`packages/titan/src/modules/logger/sink-guard.ts`) để một consumer chậm hoặc gặp lỗi được giới hạn ở mức 1 MiB và cô lập khỏi hot path cũng như các stream anh em khác:
 
 ```typescript
 import { Writable } from 'node:stream';
@@ -241,14 +222,7 @@ LoggerModule.forRoot({
 })
 ```
 
-**`transports` — các sink nhận đối tượng.** Phương thức `write(record)` của một `ITransport` đã đăng ký
-**được gọi cho mọi dòng log**, nhận bản ghi đã được tuần tự hoá đầy đủ
-**và phân tích ngược lại thành một đối tượng**, sau khi đi qua
-pipeline processor và chỉ dành cho các log vượt qua bộ lọc mức độ.
-Việc gửi được trì hoãn một macrotask (bên ngoài hot path của Pino) và mỗi
-transport được cô lập trong khối try/catch, nhờ đó một transport chậm hoặc ném lỗi
-không thể chặn hoặc làm hỏng việc ghi log. `flush()` được chờ bởi
-`LoggerService.flush()` (`LoggerService.createTransportFanout` và `LoggerService.flush`):
+**`transports` — các sink nhận đối tượng.** Phương thức `write(record)` của một `ITransport` đã đăng ký **được gọi cho mọi dòng log**, nhận bản ghi đã tuần tự hóa đầy đủ được **phân tích ngược lại thành đối tượng**, sau khi đi qua pipeline processor và chỉ dành cho các log đã vượt qua bộ lọc mức độ (level filter). Việc phân phối được trì hoãn một macrotask (nằm ngoài hot path của Pino) và mỗi transport được cô lập trong khối try/catch, do đó một transport chậm hoặc ném ngoại lệ không thể làm nghẽn hay hỏng quá trình ghi log. `flush()` được chờ (await) bởi `LoggerService.flush()` (`LoggerService.createTransportFanout` và `LoggerService.flush`):
 
 ```typescript
 import type { ITransport } from '@omnitron-dev/titan/module/logger';
@@ -272,61 +246,23 @@ LoggerModule.forRoot({
 })
 ```
 
-> **Cấu hình các transport tại `forRoot`.** Fan-out stream điều khiển
-> `ITransport.write()` được tạo lúc khởi tạo (init), và chỉ khi có ít nhất một
-> transport được đăng ký tại thời điểm đó (nhánh multistream của `LoggerService.initialize`). Vì vậy
-> `addTransport()` sau khi init sẽ chỉ gửi bản ghi **nếu** logger
-> đã khởi động với ≥1 transport; khi có 0 transport lúc init thì sẽ không có
-> fan-out stream, nên `write()` của một `addTransport()` gọi sau đó sẽ không nhận được
-> bản ghi (`flush()` của nó vẫn chạy). Hãy đăng ký trước các transport ngay từ đầu để
-> đảm bảo việc truyền tải.
+> **Cấu hình các transport tại `forRoot`.** Fan-out stream điều khiển `ITransport.write()` được tạo ở bước khởi tạo (init), và chỉ được tạo khi có ít nhất một transport được đăng ký tại thời điểm đó (nhánh multistream của `LoggerService.initialize`). Vì vậy, gọi `addTransport()` sau khi khởi tạo sẽ **chỉ** phân phối bản ghi nếu logger đã khởi động với ≥1 transport; nếu có 0 transport khi khởi tạo thì sẽ không có fan-out stream nào tồn tại, nên hàm `write()` của `addTransport()` gọi sau đó sẽ không nhận được bản ghi (hàm `flush()` của nó vẫn chạy). Hãy đăng ký trước các transport ngay từ đầu để đảm bảo việc phân phối.
 
-Sử dụng **`destinations`** cho các sink byte thô (tệp tin, socket, một OS
-shipper) và **`transports`** khi bạn muốn đối tượng bản ghi đã phân tích,
-sự cô lập khỏi hot path, hoặc vòng đời `flush()`. **Không có
-`FileTransport`** và không có cơ chế xoay vòng tệp (rotation) tích hợp sẵn — hãy dùng một
-stream `destinations` hỗ trợ xoay vòng, hoặc chuyển stdout bằng công cụ thu thập log ở cấp hệ điều hành.
+Hãy dùng **`destinations`** cho các sink nhận byte thô (file, socket, công cụ thu thập log cấp hệ điều hành) và **`transports`** khi bạn cần đối tượng bản ghi đã được phân tích cú pháp, sự cô lập khỏi hot path, hoặc vòng đời `flush()`. Không có **`FileTransport`** và không có cơ chế xoay vòng file (rotation) tích hợp sẵn — hãy dùng một stream `destinations` hỗ trợ xoay vòng, hoặc chuyển tiếp stdout bằng công cụ thu thập log ở cấp hệ điều hành.
 
 → Xem [Logging / Transports](../logging/transports.md).
 
-## Lỗi truyền tải và đầu ra giới hạn {#delivery-failures-and-bounded-output}
+## Lỗi phân phối và đầu ra có giới hạn {#delivery-failures-and-bounded-output}
 
-Mọi đích thô, bao gồm stdout, đều có một ranh giới lỗi độc lập.
-Một lỗi `ENOSPC`, ngoại lệ ghi đồng bộ, lỗi callback hoặc lỗi phát ra từ stream
-không thể làm gián đoạn việc truyền tới các đích khoẻ mạnh hoặc thoát ra ngoài lời gọi ghi log. Stdout JSON
-sử dụng đích bất đồng bộ của Pino ngay cả khi một journal bền vững (durable journal) cũng được
-cấu hình. Mỗi hàng đợi chuyển tiếp được giới hạn ở mức 1 MiB; bộ đệm gốc của stdout được
-giới hạn riêng ở mức 1 MiB. Tình trạng tràn dung lượng sẽ được đếm lại, thay vì cho phép một
-đầu ra không khả dụng tiêu tốn bộ nhớ tiến trình không giới hạn.
+Mọi đích đến thô, bao gồm cả stdout, đều có một ranh giới lỗi độc lập. Lỗi `ENOSPC`, ngoại lệ ghi đồng bộ, lỗi callback hoặc lỗi được phát ra từ stream không thể làm gián đoạn việc phân phối đến các đích đang hoạt động bình thường hoặc thoát ra ngoài lời gọi ghi log. Đầu ra JSON qua stdout sử dụng đích bất đồng bộ của Pino ngay cả khi một nhật ký bền vững (durable journal) cũng được cấu hình. Mỗi hàng đợi chuyển tiếp được giới hạn ở mức 1 MiB; bộ đệm gốc của stdout cũng được giới hạn riêng ở mức 1 MiB. Tình trạng tràn dung lượng được thống kê lại, thay vì cho phép một đầu ra không khả dụng tiêu thụ bộ nhớ tiến trình không giới hạn.
 
-`LoggerService.getSinkHealth()` trả về số byte đang chờ xử lý trên mỗi sink, số lần ghi thất bại,
-số byte chưa được xác nhận, số byte bị loại bỏ và lỗi hiện tại. Các lần thử lại cho các
-bản ghi tương lai sẽ giãn cách (back off) từ một đến ba mươi giây. Một lần ghi không được xác nhận
-trong vòng ba mươi giây vẫn ở trạng thái không chắc chắn; không có lần ghi mới nào được nhận vào
-sink nền tảng đó cho đến khi thao tác ban đầu hoàn tất. Một đích đã đóng phải được
-thay thế bởi chủ sở hữu của nó. Các lời gọi `ITransport` có ngân sách quan sát năm giây;
-một lời gọi quá thời gian vẫn tiếp tục chạy dở dang (in flight) và không bị nhân bản. Các transport khác vẫn
-nhận bản ghi một cách độc lập.
+`LoggerService.getSinkHealth()` trả về số byte đang chờ xử lý, số lần ghi thất bại, số byte chưa được xác nhận, số byte bị loại bỏ và lỗi hiện tại trên từng sink. Các nỗ lực thử lại cho các bản ghi trong tương lai áp dụng cơ chế lùi thời gian (back off) từ một đến ba mươi giây. Một thao tác ghi không được xác nhận trong vòng ba mươi giây vẫn ở trạng thái chưa chắc chắn; sẽ không có thêm thao tác ghi nào được đưa vào sink bên dưới đó cho đến khi thao tác gốc hoàn tất. Một đích đến đã bị đóng phải được thay thế bởi chủ sở hữu của nó. Các lời gọi `ITransport` có ngân sách quan sát năm giây; một lời gọi bị quá thời gian (timed-out) vẫn tiếp tục thực thi ngầm và không bị nhân bản. Các transport khác vẫn nhận bản ghi một cách độc lập.
 
-Cơ chế bảo vệ không phát lại (replay) các bản ghi có trạng thái truyền tải một phần không xác định. Một sink đã phục hồi
-có thể chấp nhận các bản ghi tương lai trong khi vẫn giữ lại các bộ đếm khoảng trống lịch sử của nó.
-`flush()` chờ các đích khoẻ mạnh và tổng hợp các lỗi truyền tải; nó sẽ
-từ chối (reject) khi bất kỳ sink nào có khoảng trống chưa xác nhận/bị loại bỏ còn tồn đọng hoặc trong lịch sử. Đây
-là bằng chứng truyền tải, không phải lời khẳng định rằng mọi writable stream đều thực hiện `fsync`.
-Một đích durable journal đồng bộ được gọi trước khi lời gọi ghi log
-trả về; sự cô lập lỗi vẫn cho phép ứng dụng tiếp tục khi sink đó
-gặp sự cố. Hãy kiểm tra bằng chứng truyền tải và `await flush()` ở những nơi cần sự xác nhận.
-Mã nguồn tắt ứng dụng (shutdown) không được diễn giải một lần flush bị từ chối là đảm bảo lưu trữ bền vững thành công.
+Bộ bảo vệ (guard) không phát lại (replay) các bản ghi mà tình trạng phân phối một phần của chúng chưa rõ ràng. Một sink đã phục hồi có thể tiếp nhận các bản ghi mới trong khi vẫn giữ lại các bộ đếm khoảng trống lịch sử của nó. `flush()` chờ các đích hoạt động bình thường và tổng hợp các lỗi phân phối; nó sẽ từ chối (reject) khi bất kỳ sink nào có khoảng trống chưa xác nhận/bị loại bỏ còn tồn đọng hoặc từ lịch sử. Đây là bằng chứng phân phối, không phải lời khẳng định rằng mọi writable stream đều thực hiện `fsync`. Một đích đến durable journal đồng bộ được gọi trước khi lời gọi ghi log trả về; cơ chế cô lập lỗi vẫn cho phép ứng dụng tiếp tục chạy khi sink đó gặp sự cố. Hãy kiểm tra bằng chứng phân phối và await `flush()` tại những nơi cần xác nhận chắc chắn. Mã nguồn tắt ứng dụng (shutdown code) không được diễn giải một lần flush bị từ chối là đã đảm bảo lưu trữ bền vững thành công.
 
-## Ẩn dữ liệu nhạy cảm và làm giàu bản ghi {#redaction-and-enrichment}
+## Ẩn dữ liệu nhạy cảm và làm giàu log {#redaction-and-enrichment}
 
-Việc ẩn dữ liệu (redaction) có hai hướng tiếp cận hiệu quả. Đối với **ẩn theo đường dẫn đơn thuần**, hãy ưu tiên
-**tuỳ chọn `redact` gốc của pino** — `LoggerService` chuyển tiếp thẳng tuỳ chọn này
-tới pino khi nó khởi tạo root logger (`redact: config.redact || []` trong `LoggerService.initialize`). Nó
-chạy bên trong quá trình tuần tự hoá của pino, trên hot path, cho mọi dòng log
-bao gồm các child logger; nó được tối ưu cho pino và hỗ trợ cú pháp đường dẫn của pino
-(ký tự đại diện `*`, ký hiệu ngoặc vuông) cũng như dạng đối tượng cho một
-bộ che (censor) tuỳ chỉnh:
+Cơ chế ẩn dữ liệu nhạy cảm (redaction) có hai hướng xử lý hoạt động hiệu quả. Đối với việc **ẩn theo đường dẫn đơn thuần**, hãy ưu tiên **tùy chọn `redact` gốc của pino** — `LoggerService` chuyển tiếp thẳng tùy chọn này cho pino khi khởi tạo root logger (`redact: config.redact || []` trong `LoggerService.initialize`). Nó chạy bên trong quá trình tuần tự hóa của pino, trên hot path, cho mọi dòng log bao gồm cả các child logger; `ILoggerModuleOptions.redact` nhận một `string[]` gồm các đường dẫn pino (ký tự đại diện `*`, cú pháp dấu ngoặc vuông) — để dùng chuỗi che tùy chỉnh hoặc ẩn có điều kiện, hãy sử dụng một `ILogProcessor`:
 
 ```typescript
 LoggerModule.forRoot({
@@ -334,15 +270,9 @@ LoggerModule.forRoot({
 })
 ```
 
-Danh sách này cũng có thể lấy từ `ConfigService` dưới khoá `logger.redact`
-(được đọc lúc khởi động trong `getConfiguration`). Theo mặc định Titan không ẩn bất kỳ dữ liệu nào
-(`redact: config.redact || []`) — hãy thiết lập danh sách theo từng ứng dụng.
+Danh sách này cũng có thể lấy từ `ConfigService` dưới khóa `logger.redact` (được đọc lúc khởi động trong `getConfiguration`). Mặc định Titan không ẩn trường nào (`redact: config.redact || []`) — hãy thiết lập danh sách này cho từng ứng dụng.
 
-Đối với **logic biến đổi/loại bỏ tuỳ ý** (ẩn có điều kiện,
-quy tắc liên trường, giá trị tính toán, hoặc loại bỏ một bản ghi), hãy sử dụng
-pipeline `processors` — nó chạy trên hot path và được kế thừa bởi các
-child logger. `RedactionProcessor` đi kèm xử lý trường hợp đường dẫn phân tách dấu chấm đơn giản
-và thực sự ẩn dữ liệu khi được đăng ký:
+Đối với **logic chuyển đổi/loại bỏ tùy ý** (ẩn có điều kiện, quy tắc liên trường, giá trị tính toán, hoặc loại bỏ một bản ghi), hãy sử dụng pipeline `processors` — nó chạy trên hot path và được các child logger kế thừa. `RedactionProcessor` đi kèm đáp ứng trường hợp đường dẫn dạng dấu chấm đơn giản và thực sự ẩn dữ liệu khi được đăng ký:
 
 ```typescript
 import { RedactionProcessor } from '@omnitron-dev/titan/module/logger';
@@ -350,20 +280,12 @@ import { RedactionProcessor } from '@omnitron-dev/titan/module/logger';
 LoggerModule.forRoot({ processors: [new RedactionProcessor(['ssn', 'creditCard'])] });
 ```
 
-Đối với các nhu cầu định hình dữ liệu khác:
+Đối với các nhu cầu định hình bản ghi khác:
 
-- **Các trường tĩnh trên mọi dòng** → `base`
-  (`forRoot({ base: { region, version } })`) hoặc `setContext(...)`, cả hai
-  đều đi vào các bindings của pino (ít rườm rà hơn một processor).
-- **Ngữ cảnh theo từng request** (trace ID, user ID) → một **child logger** —
-  xem [Child logger theo từng request](#per-request-child-loggers). Đây là
-  cách chuẩn mực để đính kèm các trường theo phạm vi.
-- **Biến đổi hoặc loại bỏ theo từng dòng** → một mục `processors`. Mỗi processor chạy trên
-  mọi lời gọi ghi log và trả về bản ghi đã sửa đổi, hoặc `null`/`undefined`
-  để loại bỏ nó (`LoggerService.runProcessors`).
-- **Lọc theo mức độ** → thiết lập mức độ (`forRoot({ level })` hoặc
-  `setLevel`); pino loại bỏ các bản ghi dưới ngưỡng trước khi tuần tự hoá
-  (rẻ hơn một processor chuyên loại bỏ đối với việc cắt lọc thuần tuý theo mức độ).
+- **Các trường tĩnh trên mọi dòng log** → `base` (`forRoot({ base: { region, version } })`) hoặc `setContext(...)`, cả hai đều đi thẳng vào phần bindings của pino (ít rườm rà hơn so với viết một processor).
+- **Ngữ cảnh theo từng request** (trace ID, user ID) → dùng một **child logger** — xem [Child logger theo từng request](#per-request-child-loggers). Đây là cách chuẩn mực (idiomatic) để đính kèm các trường theo phạm vi.
+- **Chuyển đổi hoặc loại bỏ theo từng dòng** → một mục trong `processors`. Mỗi processor chạy trên mọi lời gọi ghi log và trả về bản ghi đã sửa đổi, hoặc `null`/`undefined` để loại bỏ nó (`LoggerService.runProcessors`).
+- **Lọc theo mức độ** → thiết lập mức độ (`forRoot({ level })` hoặc `setLevel`); pino loại bỏ các bản ghi dưới ngưỡng trước khi tuần tự hóa (tiết kiệm chi phí hơn so với một processor làm nhiệm vụ loại bỏ chỉ để cắt theo mức độ).
 
 → Xem [Logging / Processors](../logging/processors.md).
 
@@ -382,33 +304,34 @@ flowchart LR
   Fan --> T1[ITransport.write parsed record]
 ```
 
-Pipeline `processors` chạy đầu tiên (thông qua hook `logMethod` của pino,
-được kế thừa bởi các child logger) và có thể loại bỏ một bản ghi. Luồng phân tán (fan-out) là
-`multistream` của pino qua stdout — JSON, hoặc pino-pretty khi
-`prettyPrint` được bật — cộng thêm bất kỳ stream `destinations` nào và một fan-out
-stream điều khiển các sink `ITransport` bên ngoài hot path. Việc ẩn dữ liệu
-diễn ra bên trong quá trình tuần tự hoá của pino (`redact`) và/hoặc như một processor.
+Pipeline `processors` chạy đầu tiên (thông qua hook `logMethod` của pino, được các child logger kế thừa) và có thể loại bỏ một bản ghi. Cơ chế phân phối là `multistream` của pino trên stdout — ở dạng JSON, hoặc pino-pretty khi `prettyPrint` được bật — cộng thêm bất kỳ stream `destinations` nào và một fan-out stream điều khiển các sink `ITransport` nằm ngoài hot path. Việc ẩn dữ liệu nhạy cảm diễn ra bên trong quá trình tuần tự hóa của pino (`redact`) và/hoặc dưới dạng một processor.
 
 ## Các token {#tokens}
 
 | Token                       | Mục đích                             |
 | --------------------------- | ------------------------------------ |
 | `LOGGER_TOKEN`              | `ILogger` mặc định                   |
-| `LOGGER_SERVICE_TOKEN`      | Lớp bọc `LoggerService`              |
-| `LOGGER_OPTIONS_TOKEN`      | Các tuỳ chọn đã được phân giải       |
+| `LOGGER_SERVICE_TOKEN`      | Lớp bao `LoggerService`              |
+| `LOGGER_OPTIONS_TOKEN`      | Các tùy chọn đã phân giải            |
 | `LOGGER_TRANSPORTS_TOKEN`   | Các transport đã đăng ký             |
 | `LOGGER_PROCESSORS_TOKEN`   | Các processor đã đăng ký             |
 
 ## Thiết lập mức log từ cấu hình / tại runtime {#setting-the-level-from-config--at-runtime}
 
-Khi ConfigModule được nạp, logger sẽ đọc các thiết lập ban đầu từ namespace `logger.*` **một lần duy nhất khi khởi tạo** — `logger.level`, `logger.prettyPrint`, `logger.redact`, `logger.base`, v.v. (`LoggerService.getConfiguration`):
+Khi ConfigModule được nạp, logger sẽ đọc các thiết lập ban đầu từ
+namespace `logger.*` **một lần duy nhất lúc khởi tạo** — `logger.level`,
+`logger.prettyPrint`, `logger.redact`, `logger.base`, v.v.
+(`LoggerService.getConfiguration`):
 
 ```yaml
 logger:
   level: debug
 ```
 
-Hệ thống **không hỗ trợ đăng ký lắng nghe `config:changed` trực tiếp** — việc chỉnh sửa tệp cấu hình tại runtime sẽ không tự động thay đổi mức log của logger đã được khởi tạo. Để thay đổi mức log trên một tiến trình đang chạy, hãy gọi trực tiếp `setLevel()` trên `LoggerService` (hoặc bất kỳ `ILogger` nào):
+Không có **subscription `config:changed` trực tiếp nào** — việc chỉnh sửa tệp
+cấu hình tại runtime sẽ không thay đổi mức log của logger đã được khởi tạo. Để thay đổi
+mức log trên một tiến trình đang chạy, hãy gọi trực tiếp `setLevel()` trên
+`LoggerService` (hoặc bất kỳ `ILogger` nào):
 
 ```typescript
 loggerService.setLevel('debug');   // or: logger.setLevel('debug')
@@ -416,17 +339,30 @@ loggerService.setLevel('debug');   // or: logger.setLevel('debug')
 
 ## Các anti-pattern {#anti-patterns}
 
-- **Dùng `console.log` trong service.** Bỏ qua framework — không có ngữ cảnh theo từng service, không có mức log, không có định dạng JSON. Luôn sử dụng logger được inject.
-- **Ghi log trong vòng lặp dày đặc.** Một lệnh log `debug` bên trong vòng lặp 100 nghìn lần sẽ làm tràn đầu ra ngay cả khi nó bị lọc bỏ. Hãy đưa lệnh log ra ngoài vòng lặp hoặc nâng mức log lên.
-- **Ghi dữ liệu nhạy cảm (PII) vào log mà không ẩn danh.** Hãy thiết lập tùy chọn `redact` (tính năng gốc của pino, đơn giản nhất để ẩn theo đường dẫn) — hoặc dùng `RedactionProcessor` / processor tùy chỉnh cho logic có điều kiện — đối với mọi dữ liệu được gửi ra ngoài máy chủ.
-- **Thêm `ITransport` đầu tiên sau khi khởi tạo.** Luồng fan-out chỉ được tạo tại `forRoot` khi có ≥1 transport được đăng ký tại thời điểm đó; việc gọi `addTransport()` sau này trên một logger ban đầu không có transport nào sẽ không gửi được `write()`. Hãy đăng ký trước các transport.
-- **Xử lý tác vụ nặng trong `processor.process()`.** Phương thức này chạy trên mỗi dòng log (sau bộ lọc mức log). Hãy giữ cho nó nhẹ nhàng; đẩy các tác vụ gửi dữ liệu tốn kém sang `ITransport` vốn chạy tách khỏi đường dẫn nóng (hot path).
-- **Các luồng `destinations` đồng bộ làm nghẽn event loop.** Mỗi luồng của người dùng đều được bọc bất đồng bộ, nhưng một luồng thực hiện syscall gây chặn trong `_write` vẫn sẽ làm đình trệ hệ thống; hãy giữ các sink bổ sung luôn bất đồng bộ / không chặn (non-blocking).
+- **`console.log` trong các service.** Bỏ qua framework — không có
+  ngữ cảnh theo từng service, không có mức log, không có định dạng JSON. Luôn sử dụng
+  logger được inject.
+- **Ghi log trong các vòng lặp chặt (tight loop).** Một dòng log `debug` bên trong vòng lặp 100.000
+  lần sẽ làm tràn đầu ra ngay cả khi nó bị lọc bỏ. Hãy đưa lệnh ghi
+  log ra ngoài vòng lặp, hoặc nâng mức log lên.
+- **Chứa PII trong log mà không ẩn dữ liệu nhạy cảm.** Hãy thiết lập tùy chọn `redact` (tính năng
+  gốc của pino, đơn giản nhất cho việc ẩn theo đường dẫn) — hoặc dùng `RedactionProcessor` /
+  processor tùy chỉnh cho logic có điều kiện — đối với bất kỳ dữ liệu nào được gửi ra ngoài host.
+- **Thêm `ITransport` đầu tiên sau khi khởi tạo.** Luồng fan-out chỉ được
+  tạo tại `forRoot` khi có ≥1 transport được đăng ký tại thời điểm đó; việc gọi
+  `addTransport()` sau này trên một logger khởi đầu không có transport nào sẽ không
+  chuyển tiếp `write()`. Hãy đăng ký các transport ngay từ đầu.
+- **Xử lý tác vụ nặng trong `processor.process()`.** Phương thức này chạy trên mọi dòng log
+  (sau bộ lọc mức log). Hãy giữ cho nó nhẹ nhàng; đẩy việc gửi dữ liệu tốn kém
+  sang một `ITransport`, vốn chạy tách khỏi đường xử lý chính (hot path).
+- **Các luồng `destinations` đồng bộ làm nghẽn event loop.** Mỗi
+  luồng của người dùng đều được bọc bất đồng bộ, nhưng một luồng thực hiện syscall
+  gây nghẽn trong `_write` vẫn sẽ làm treo tiến trình; hãy giữ cho các sink bổ sung luôn bất đồng bộ / không chặn.
 
 ## Xem thêm {#see-also}
 
-- [Logging / Tổng quan](../logging/overview.md) — hướng dẫn khái niệm
-- [Logging / Transports](../logging/transports.md) — stdout bất đồng bộ, `destinations`, các sink `ITransport`
-- [Logging / Processors](../logging/processors.md) — pipeline biến đổi / loại bỏ + ẩn dữ liệu nhạy cảm
-- [Logging / Child Loggers](../logging/child-loggers.md) — ngữ cảnh ràng buộc
-- [Tracing](../tracing.md) — tự động liên kết ngữ cảnh với các dòng log
+- [Ghi log / Tổng quan](../logging/overview.md) — hướng dẫn khái niệm
+- [Ghi log / Transport](../logging/transports.md) — stdout bất đồng bộ, `destinations`, các sink `ITransport`
+- [Ghi log / Processor](../logging/processors.md) — pipeline chuyển đổi / loại bỏ + ẩn dữ liệu nhạy cảm
+- [Ghi log / Child Logger](../logging/child-loggers.md) — ngữ cảnh ràng buộc
+- [Tracing](../tracing.md) — tự động liên kết với các dòng log

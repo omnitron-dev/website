@@ -293,13 +293,13 @@ repairs the schema automatically.
 | `defaultSchema`         | `string` — default schema prefix                                     |
 | `circuitBreaker` / `healthCheck` / `logger` | Optional resilience, health and logger hooks       |
 
-:::note{title="Declared but unimplemented options in `v0.4.46`"}
+:::note{title="Declared but unimplemented options in `v0.4.47`"}
 `migrations`, `autoMigrate`, `failOnMigrationError`, `queryTimeout`,
 `statementTimeout`, all `transactionOptions` fields except
 `defaultIsolationLevel`, and `PoolConfig` fields other than `max`,
 `idleTimeoutMillis` and `acquireTimeoutMillis` (mapped to PostgreSQL
 `connectionTimeoutMillis`) are declared on the TypeScript interfaces as
-`NOT IMPLEMENTED` and have no runtime effect in `v0.4.46`.
+`NOT IMPLEMENTED` and have no runtime effect in `v0.4.47`.
 :::
 
 ## `DatabaseConnection` {#databaseconnection}

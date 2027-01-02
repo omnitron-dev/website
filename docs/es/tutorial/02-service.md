@@ -6,7 +6,7 @@ title: "2. Servicio con una base de datos"
 description: "Reemplaza el servicio de saludo por uno real respaldado por Postgres."
 locale: "es"
 canonicalId: "tutorial/service"
-canonicalSha256: "b3ec8d445c7f4c20"
+canonicalSha256: "7dcfd2d2447ae6a6"
 ---
 
 # Paso 2 — Un servicio real {#step-2-a-real-service}
@@ -17,7 +17,7 @@ Al finalizar: un `UsersService` con `findById` / `create` / `list`, que persiste
 
 ```bash
 cd apps/api
-pnpm add --save-exact @omnitron-dev/titan-database@0.4.46 @omnitron-dev/cuid@0.4.46 kysely@0.29.10 pg zod@4
+pnpm add --save-exact @omnitron-dev/titan-database@0.4.47 @omnitron-dev/cuid@0.4.47 kysely@0.29.10 pg zod@4
 cd ../..
 ```
 

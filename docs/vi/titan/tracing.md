@@ -6,7 +6,7 @@ title: "Truy vết"
 description: "Lan truyền ngữ cảnh truy vết tương thích W3C, không phụ thuộc thư viện ngoài."
 locale: "vi"
 canonicalId: "titan/tracing"
-canonicalSha256: "6563aa71251bb62d"
+canonicalSha256: "ce8330bf8e67437b"
 ---
 
 # Truy vết {#tracing}
@@ -115,7 +115,7 @@ const trace = parseTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba9
 const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
-Ở phiên bản `v0.4.46`, `@omnitron-dev/titan/tracing` là một thành phần lan truyền độc lập — Netron **không** tự động trích xuất hoặc chèn header `traceparent` qua các lời gọi RPC. Hãy kết nối `extractTraceparent(req.headers)` + `withTrace` trong HTTP middleware của bạn và đính kèm `formatTraceparent(currentTrace())` vào các lời gọi đi ra ngoài khi cần lan truyền trace xuyên qua ranh giới giữa các tiến trình.
+Ở phiên bản `v0.4.47`, `@omnitron-dev/titan/tracing` là một thành phần lan truyền độc lập — Netron **không** tự động trích xuất hoặc chèn header `traceparent` qua các lời gọi RPC. Hãy kết nối `extractTraceparent(req.headers)` + `withTrace` trong HTTP middleware của bạn và đính kèm `formatTraceparent(currentTrace())` vào các lời gọi đi ra ngoài khi cần lan truyền trace xuyên qua ranh giới giữa các tiến trình.
 
 ## Lan truyền thủ công {#manual-propagation}
 

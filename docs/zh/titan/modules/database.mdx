@@ -5,7 +5,7 @@ title: "Titan 数据库"
 description: "在 Titan 应用中配置数据库访问、迁移以及事务边界。"
 locale: "zh"
 canonicalId: "titan/modules/database"
-canonicalSha256: "36b0ef7393b1e11d"
+canonicalSha256: "41d2d292ace42a35"
 ---
 
 # Titan 数据库 {#titan-database}
@@ -222,8 +222,8 @@ Schema 不匹配会抛出 `SchemaReadinessError`，其包含稳定的 `code: 'da
 | `defaultSchema` | `string` — 默认 Schema 前缀 |
 | `circuitBreaker` / `healthCheck` / `logger` | 可选的弹性容错、健康检查与日志钩子 |
 
-:::note{title="`v0.4.46` 中已声明但尚未实现的选项"}
-`migrations`、`autoMigrate`、`failOnMigrationError`、`queryTimeout`、`statementTimeout`、除 `defaultIsolationLevel` 之外的所有 `transactionOptions` 字段，以及除 `max`、`idleTimeoutMillis` 和 `acquireTimeoutMillis`（映射到 PostgreSQL 的 `connectionTimeoutMillis`）之外的 `PoolConfig` 字段，均在 TypeScript 接口中标记为 `NOT IMPLEMENTED`，在 `v0.4.46` 中没有任何运行时效果。
+:::note{title="`v0.4.47` 中已声明但尚未实现的选项"}
+`migrations`、`autoMigrate`、`failOnMigrationError`、`queryTimeout`、`statementTimeout`、除 `defaultIsolationLevel` 之外的所有 `transactionOptions` 字段，以及除 `max`、`idleTimeoutMillis` 和 `acquireTimeoutMillis`（映射到 PostgreSQL 的 `connectionTimeoutMillis`）之外的 `PoolConfig` 字段，均在 TypeScript 接口中标记为 `NOT IMPLEMENTED`，在 `v0.4.47` 中没有任何运行时效果。
 :::
 
 ## `DatabaseConnection` {#databaseconnection}

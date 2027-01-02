@@ -2,11 +2,11 @@
 sidebar_position: 3
 id: "pt-br/utilities/cuid"
 slug: "/pt-br/docs/utilities/cuid"
-title: "Utilitário cuid"
+title: "Identificadores únicos cuid"
 description: "IDs únicos seguros para URL e resistentes a colisões para sistemas distribuídos."
 locale: "pt-br"
 canonicalId: "utilities/cuid"
-canonicalSha256: "1486b7ec5b2b02b3"
+canonicalSha256: "00246b8f431e4548"
 ---
 
 # @omnitron-dev/cuid {#omnitron-dev-cuid}
@@ -15,9 +15,9 @@ canonicalSha256: "1486b7ec5b2b02b3"
 pnpm add @omnitron-dev/cuid
 ```
 
-Gerador de identificadores únicos rápido e resistente a colisões. Seguro para URLs,
-opaco e não ordenado, adequado para sistemas distribuídos onde é necessária
-a geração de IDs sem coordenação.
+Gerador de identificadores únicos rápido e resistente a colisões. Seguro para
+URL, opaco e não ordenado, adequado para sistemas distribuídos onde a geração
+de IDs sem coordenação é necessária.
 
 Verificado em `packages/cuid/src/`.
 
@@ -34,23 +34,24 @@ const makeId = createOptimizedCuid({ length: 24 });
 const longId = makeId();
 ```
 
-- `cuid()` — gera um ID (padrão de 16 caracteres).
-- `isCuid(id)` — verificação barata de validade (primeiro caractere `a-z`, restante `[a-z0-9]`, comprimento de 2–32).
-- `createOptimizedCuid({ length?, fingerprint?, initialCount? })` — retorna uma closure
-  que gera IDs com comprimento, fingerprint ou semente de contador personalizados. Mantenha `length`
-  entre `2..32` se os IDs gerados forem validados com `isCuid()` (valores
-  acima de `32` excedem o comprimento máximo de `isCuid()`).
+- `cuid()` — gera um ID (16 caracteres por padrão).
+- `isCuid(id)` — verificação rápida de validade (primeiro caractere `a-z`, restante `[a-z0-9]`, comprimento entre 2 e 32).
+- `createOptimizedCuid({ length?, fingerprint?, initialCount? })` — retorna uma
+  closure que gera IDs com comprimento, fingerprint e semente de contador
+  personalizados. Mantenha `length` entre `2..32` se os IDs gerados forem
+  validados com `isCuid()` (valores acima de `32` excedem o comprimento máximo
+  aceito por `isCuid()`).
 
 ## Propriedades {#properties}
 
 | Propriedade | Valor |
-| ----------- | ----- |
+| -------- | ----- |
 | Comprimento | 16 caracteres (padrão; configurável via `createOptimizedCuid`) |
-| Alfabeto | `[a-z0-9]` (seguro para URLs, insensível a maiúsculas/minúsculas) |
+| Alfabeto | `[a-z0-9]` (seguro para URL, insensível a maiúsculas/minúsculas) |
 | Baseado em tempo | Sim — `Date.now()` + um contador por processo alimentam o hash, mas a saída é um resumo SHA3-512, **não** um prefixo literal de tempo |
 | Resistente a colisões | Hash de tempo + salt por chamada + contador monotônico + fingerprint por processo |
 | Previsível | Não — saída de hash com salt |
-| Velocidade | ~3M IDs/s em CPUs modernas |
+| Velocidade | ~3M IDs/seg em CPUs modernas |
 
 ## Formato {#format}
 
@@ -62,30 +63,30 @@ random first letter (a–z)
 ```
 
 O primeiro caractere é uma letra aleatória `a–z`; o restante é um resumo
-SHA3-512 em base36 do timestamp, de um salt por chamada, de um contador monotônico e de um
-fingerprint por processo. **Não** existe nenhuma substring literal de tempo ou contador que você possa
-extrair de volta — os IDs são completamente não ordenados.
+SHA3-512 em base36 do timestamp, um salt por chamada, um contador monotônico e
+um fingerprint por processo. **Não** há nenhuma substring literal de tempo ou
+contador que você possa extrair de volta — os IDs são totalmente não ordenados.
 
 ## Quando usar cuid {#when-to-use-cuid}
 
-- **Chaves primárias distribuídas** — gere no cliente, envie ao
-  servidor, sem ida e volta de coordenação.
-- **IDs públicos** — curtos o suficiente para URLs e opacos o bastante
-  para não vazar informações de ordenação ou escala.
-- **Identificadores opacos e sem coordenação** — gere em qualquer lugar
-  sem um alocador central e sem expor contagens de linhas ou
-  ordem de inserção.
+- **Chaves primárias distribuídas** — gere no cliente e envie ao
+  servidor sem viagens de ida e volta para coordenação.
+- **IDs expostos publicamente** — curtos o suficiente para URLs e opacos o
+  bastante para não vazar informações de ordenação ou escala.
+- **Identificadores opacos e sem coordenação** — gere em qualquer lugar sem
+  um alocador central e sem revelar a contagem de linhas ou a ordem de
+  inserção.
 
 ## Quando NÃO usar cuid {#when-not-to-use-cuid}
 
-- **Aleatoriedade criptográfica** — o cuid é resistente a colisões, mas
-  não é criptograficamente aleatório. Para tokens de sessão ou chaves de API,
-  use `crypto.randomBytes`.
-- **Chaves ordenáveis lexicograficamente por tempo** — a saída é um hash com salt,
-  não um prefixo temporal ordenável. Ordenar por cuid **não** produz
-  ordem cronológica. Use um esquema snowflake/ULID se você precisar disso.
-- **IDs numéricos** — o cuid é uma string. Se você precisa de chaves
-  primárias inteiras, use um esquema estilo snowflake.
+- **Aleatoriedade criptográfica** — o cuid é resistente a colisões, mas não é
+  criptograficamente aleatório. Para tokens de sessão ou chaves de API, use
+  `crypto.randomBytes`.
+- **Chaves ordenáveis lexicograficamente por tempo** — a saída é um hash com
+  salt, não um prefixo temporal ordenável. Ordenar por cuid **não** resulta em
+  ordem cronológica. Use um esquema snowflake/ULID se precisar disso.
+- **IDs numéricos** — o cuid é uma string. Se você precisar de chaves
+  primárias inteiras, use um esquema no estilo snowflake.
 
 ## Exemplos {#examples}
 
@@ -122,8 +123,8 @@ async function chargeOnce(amount: number) {
 }
 ```
 
-O cliente gera uma chave e tenta novamente em caso de erro de rede usando a
-mesma chave — o servidor remove duplicatas.
+O cliente gera uma chave e, em caso de erro de rede, tenta novamente usando a
+mesma chave — o servidor realiza a deduplicação.
 
 ### Padrão de banco de dados {#database-default}
 
@@ -136,30 +137,33 @@ class UsersTable {
 }
 ```
 
-A maioria dos repositórios define colunas de ID como cuid por padrão; você quase nunca
-os gera manualmente para inserções.
+A maioria dos repositórios define colunas de ID com cuid como padrão; você quase
+nunca precisa gerá-los manualmente para inserções.
 
 ## Desempenho {#performance}
 
-| Cenário | Taxa de transferência |
-| ------- | --------------------- |
-| CPU moderna em thread única | ~3M IDs/s |
-| Dentro de loop intenso (sem I/O) | ~5M+ IDs/s |
-| Entre processos (contador por processo reinicia) | linear, sem contenção |
+| Cenário | Vazão |
+| -------- | ---------- |
+| CPU moderna em thread única | ~3M IDs/seg |
+| Dentro de um hot loop (sem I/O) | ~5M+ IDs/seg |
+| Entre processos (contadores por processo reiniciam) | linear, sem contenção |
 
-O gerador é stateless do ponto de vista do chamador — sem
-contenção de bloqueios entre chamadas.
+O gerador é stateless do ponto de vista do chamador — sem contenção de locks
+entre chamadas.
 
 ## Onde é usado na stack {#where-its-used-in-the-stack}
 
-- **`titan-database`** — padrão para chaves primárias de repositórios.
-- **Omnitron** — IDs internos de requisição, IDs de processo, IDs de execução.
-- **`titan-pm`** — IDs de pool de workers.
-- **`titan-events`** — IDs de mensagens.
+- **`@omnitron-dev/netron-browser`** — identificadores de correlação e de
+  requisição no lado do cliente (consumidor interno do pacote na `v0.4.47`).
+- **Código de aplicação** — IDs seguros para URL e fáceis de compartilhar (mais
+  curtos do que um UUID de 36 caracteres). Os pacotes Titan/Omnitron no servidor
+  usam `generateUuidV7()` de `@omnitron-dev/titan/utils` ou UUIDs de
+  `node:crypto` para linhas armazenadas e IDs internos em vez de depender de
+  `@omnitron-dev/cuid`.
 
 ## Veja também {#see-also}
 
 - [common](./common.md) — utilitário irmão (predicados, promises, …)
-- [titan-database](../titan/modules/database.mdx) — principal caso de uso do cuid
+- [titan-database](../titan/modules/database.mdx) — caso de uso principal para o cuid
 - [`crypto.randomUUID`](https://nodejs.org/api/crypto.html#cryptorandomuuidoptions) —
-  alternativa criptográfica quando a resistência a colisões não for suficiente
+  alternativa criptográfica quando a resistência a colisões não é suficiente

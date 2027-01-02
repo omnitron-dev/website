@@ -231,7 +231,7 @@ offset instead of a fixed pixel value.
 ### `useBackToTop` {#usebacktotop}
 
 Returns visibility state + a scroll-to-top handler (`{ isVisible, onBackToTop,
-setIsVisible, value, type }`). The threshold is a positional arg — a `'NN%'`
+setIsVisible }`). The threshold is a positional arg — a `'NN%'`
 string (scroll progress) or a pixel number (distance from bottom); default
 `'90%'`, with optional 2nd argument `debounce` (default `false`):
 

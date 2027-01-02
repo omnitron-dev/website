@@ -6,7 +6,7 @@ title: "認証"
 description: "AuthenticationManager、AuthorizationManager、BuiltInPolicies、AuthConfig のリファレンス。"
 locale: "ja"
 canonicalId: "titan/netron/authentication"
-canonicalSha256: "f4d49c82155319ec"
+canonicalSha256: "840d9a8e0764ad0e"
 ---
 
 # 認証 {#authentication}
@@ -91,8 +91,8 @@ interface AuthConfig {
   scopes?:       string[];     // ALL OAuth2 scopes required
   policies?:     string[] | { all: string[] } | { any: string[] } | PolicyExpression;
   allowAnonymous?: boolean;
-  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.46
-  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.46
+  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.47
+  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.47
 }
 ```
 
@@ -142,7 +142,7 @@ const policies = [
   BuiltInPolicies.requireAnyRole(['admin', 'support']),
   BuiltInPolicies.requireAllRoles(['user', 'verified']),
   BuiltInPolicies.requirePermission('users:read'),
-  // 21 built-in helpers in v0.4.46: requireAuth, requireAnyPermission,
+  // 21 built-in helpers in v0.4.47: requireAuth, requireAnyPermission,
   // requirePermissionPattern, requireScope, requireAnyScope,
   // requireResourceOwner, requireTenantIsolation, requireAttribute,
   // requireEnvironment, requireFeatureFlag, requireIP, requireIPRange,
@@ -212,7 +212,7 @@ class Orders {
 
 ## サービスレベルの ACL とメソッドレベルの `@Auth` {#class-level-vs-method-level}
 
-:::warning{title="`@Auth` は `v0.4.46` ではメソッドレベル専用です"}
+:::warning{title="`@Auth` は `v0.4.47` ではメソッドレベル専用です"}
 `@Service` クラス宣言に `@Auth(...)` を配置**しないでください**。`@Auth` はメソッドデコレーターとして型定義されており、Netron の認可処理はメソッドレベルの `METHOD_AUTH` メタデータのみを検査します（クラスレベルの `@Auth` や `AuthConfig.inherit` / `override` は読み取りません）。
 :::
 

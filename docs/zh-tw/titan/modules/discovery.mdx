@@ -5,7 +5,7 @@ title: "titan-discovery 服務探索"
 description: "透過以 Redis 為基礎的服務登錄表註冊服務執行個體，並探索可用的端點。"
 locale: "zh-tw"
 canonicalId: "titan/modules/discovery"
-canonicalSha256: "9cd7da644c7ddf14"
+canonicalSha256: "1cd6ac1fd37b6b1c"
 ---
 
 # titan-discovery {#titan-discovery}
@@ -297,7 +297,7 @@ await app.expose(usersService);
 // → other peers' findNodesByService('users','1.0.0') sees this node
 ```
 
-此整合機制在啟動時也會重新註冊現有服務（`registerExisting: true`，預設值），並公開 `setEnabled()`、`isEnabled()`、`isActive()` 與 `resyncServices()`。（`NetronDiscoveryIntegrationOptions.includeMetadata` 已宣告，但在 `v0.4.46` 中標記為 `NOT IMPLEMENTED`。）
+此整合機制在啟動時也會重新註冊現有服務（`registerExisting: true`，預設值），並公開 `setEnabled()`、`isEnabled()`、`isActive()` 與 `resyncServices()`。（`NetronDiscoveryIntegrationOptions.includeMetadata` 已宣告，但在 `v0.4.47` 中標記為 `NOT IMPLEMENTED`。）
 
 ## 用戶端模式 {#client-mode}
 

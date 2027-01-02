@@ -5,7 +5,7 @@ title: "Migrazioni del database"
 description: "Definisci, ispeziona ed esegui le migrazioni del database tramite le API condivise e la CLI di Omnitron."
 locale: "it"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "13cea7bfdb82a90d"
+canonicalSha256: "edef310be0c79c85"
 ---
 
 # Migrazioni del database {#database-migrations}
@@ -365,7 +365,7 @@ Lo stesso entry point `@omnitron-dev/omnitron/recovery-review` esporta anche gli
 - `reviewEsbuildInputs(request)` convalida gli input del profilo esbuild bloccati (`EsbuildProfile`, `EsbuildPins`) tra gli artefatti di release.
 - `verifyRecoveryTranscript(input)` verifica un transcript di recovery registrato rispetto ai risultati di qualificazione attesi (`RecoveryQualificationExpected`).
 
-Una revisione dei sorgenti riuscita lascia comunque aperta una questione di compatibilità dei dati. Esegui la Pipeline di qualificazione del recovery in ambiente QA isolato, esercita le nuove scritture e verifica la release di rientro su quelle righe. Conserva l'ID dell'esecuzione riuscita e il commit di probe. Consulta i [requisiti delle evidenze di release](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/README.md#check-three-issued-releases-offline).
+Una revisione dei sorgenti riuscita lascia comunque aperta una questione di compatibilità dei dati. Esegui la Pipeline di qualificazione del recovery in ambiente QA isolato, esercita le nuove scritture e verifica la release di rientro su quelle righe. Conserva l'ID dell'esecuzione riuscita e il commit di probe. Consulta i [requisiti delle evidenze di release](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Migrazioni PostgreSQL additive revisionate e data owner {#reviewed-additive-postgres-migrations}
 
@@ -404,7 +404,7 @@ I controlli ordinari di deploy `preserve` e `seamless` rifiutano le aggiunte all
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | Esegue le transizioni delle migrazioni preservate revisionate e calcola i digest di revisione canonici SHA-256 |
 | `reviewRegistryCliRelease` | Verifica i programmi di migrazione storici emessi dal registry rispetto ai vincoli di sorgenti, SDK e lockfile (`RegistryCliReleaseRequest`) |
 
-Consulta il [contratto del data owner installato](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/PRESERVED-MIGRATIONS.md) per le modalità di guasto, le regole di riconciliazione e i confini di recovery.
+Consulta il [contratto del data owner installato](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/PRESERVED-MIGRATIONS.md) per le modalità di guasto, le regole di riconciliazione e i confini di recovery.
 
 ## Uso programmatico e confini di responsabilità {#programmatic-use-and-responsibility-boundaries}
 

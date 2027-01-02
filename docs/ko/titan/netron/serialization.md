@@ -6,7 +6,7 @@ title: "직렬화"
 description: "유선 포맷으로서의 msgpack — 타입, 커스텀 코덱, 오버라이드 시점."
 locale: "ko"
 canonicalId: "titan/netron/serialization"
-canonicalSha256: "4c0302eaa8e53169"
+canonicalSha256: "44c3763e2c3348c1"
 ---
 
 # 직렬화 {#serialization}
@@ -76,7 +76,7 @@ Titan 유선 계층(`packages/titan/src/netron/packet/serializer.ts`)은 나머�
 서버 내부 경로가 유출되는 것을 방지하기 위해 스택 트레이스는 **기본적으로 유선상에서 생략됩니다**
 (`packages/titan/src/netron/packet/serializer.ts`의 `includeStackTraces`, 보안 정책 T#38).
 내부 진단용 `getSerializerErrorOptions()` 및 `setSerializerErrorOptions({ includeStackTraces: true })`
-헬퍼는 `netron/packet/serializer.ts`에 존재하며, `v0.4.46` 기준 `@omnitron-dev/titan/netron`에서
+헬퍼는 `netron/packet/serializer.ts`에 존재하며, `v0.4.47` 기준 `@omnitron-dev/titan/netron`에서
 다시 내보내지 않습니다.
 
 ## 커스텀 타입 {#custom-types}

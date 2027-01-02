@@ -9,10 +9,10 @@ description: Local and S3 object storage behind one streaming adapter contract.
 
 `@omnitron-dev/titan-storage` provides `StorageAdapter`, `LocalAdapter`,
 `S3Adapter`, `S3Destination`, `S3PutOutcomeUnknownError`,
-`S3PutAcknowledgementError`, `StorageModule` and the `STORAGE_ADAPTER` injection
-token. It owns object bytes and adapter lifecycle. Account records,
-authorization, tenants, quotas, sharing links and application metadata remain
-application code.
+`S3PutAcknowledgementError`, `S3DeleteVersionOutcomeUnknownError`,
+`StorageModule` and the `STORAGE_ADAPTER` injection token. It owns object bytes
+and adapter lifecycle. Account records, authorization, tenants, quotas, sharing
+links and application metadata remain application code.
 
 ```ts
 import { Module, Inject, Injectable } from '@omnitron-dev/titan';
@@ -90,7 +90,14 @@ trusted plan:
 - Once pinned, middleware verifies both current configuration and the resolved
   HTTP request (`protocol`, `hostname`, `port` and bucket path prefix) before
   every SDK dispatch — **including retries**, `getSignedUrl()` and
-  `getStorageInfo()` (even before returning cached usage).
+  `getStorageInfo()` (even before returning cached usage). On single-attempt
+  `put(..., { singleAttempt: true })`, `head()`, `get()`, `deleteVersionOnce()`,
+  and `scanPrefix()`, the pinned adapter additionally enforces unambiguous object
+  keys (no dot segments, backslashes, or control characters), verifies the exact
+  serialized HTTP method, escaped path, `host`, query parameters, and absence of
+  `x-amz-copy-source` right before transport, and rechecks the active pin on
+  return (preventing duplicate dispatch on `putOnce` and destroying late
+  `GET`/`HEAD` responses if destination drift occurs).
 - Any destination mismatch, invalid route or configuration drift throws the
   sanitized error `S3 destination is unavailable or has changed` without leaking
   credentials, URLs or bucket names. A pinned adapter rejects re-initialization
@@ -146,10 +153,10 @@ Pass the original object key to the S3 adapter when copying. A key such as `ка
 | --- | --- |
 | Object bytes and metadata | `put`, `get`, `head`, `exists` |
 | Listing and copying | `list`, `copy` |
-| Removal | `delete`, `deleteMany` with per-key failures |
+| Removal | `delete`, `deleteMany` with per-key failures, `deleteVersionOnce` (versioned S3) |
 | Temporary delivery | `getSignedUrl` |
 | Multipart uploads | `createMultipartUpload`, `uploadPart`, `listParts`, `completeMultipartUpload`, `abortMultipartUpload` |
-| Usage | `getStorageInfo` |
+| Usage | `getStorageInfo`, `scanPrefix` (uncached bounded S3 inventory) |
 
 `put` accepts a Node `Readable` or `Buffer` and `PutOptions`; `get` returns a
 stream with content metadata and supports byte ranges and conditional reads.
@@ -176,10 +183,11 @@ on complete traversal, returning shallow copies, and aborting active scans on
 `onDestroy()` or re-init), rejects missing, blank, cyclic or non-advancing S3
 pagination tokens on `list()`, `listParts()` and `getStorageInfo()`, and
 returns `contentType: ''` on `list()` entries (use `head()` for stored content
-type). Inspect S3 read transport counters and HTTP agent socket queues via
-`S3Adapter.getReadMetrics(): S3ReadMetrics` (exposing numeric `S3ReadCounters`
-for `GET`/`HEAD`/`LIST` plus `pool: { active, idle, queued }`, excluding
-`ListParts` and cancelled waiters, with no keys, buckets, endpoints or headers). On `LocalAdapter`, `put()` computes an MD5 ETag and ignores
+type). Inspect S3 read transport counters and HTTP agent socket queues via the
+instance method `storage.getReadMetrics(): S3ReadMetrics` on an initialized
+`S3Adapter` (exposing numeric `S3ReadCounters` for `GET`/`HEAD`/`LIST` plus
+`pool: { active, idle, queued }`, excluding `ListParts` and cancelled waiters,
+with no keys, buckets, endpoints or headers; throws if called before `onInit()`). On `LocalAdapter`, `put()` computes an MD5 ETag and ignores
 `checksumSHA256`, `contentLength` and `singleAttempt`; `get()` throws `new Error('Not Modified')`
 on conditional mismatch; `list()` defaults `maxKeys` to `1000` (throwing
 `RangeError` on invalid values); `uploadPart()` validates `partNumber` in `1..10000`; and `getSignedUrl()`
@@ -243,6 +251,48 @@ export async function uploadOnce(
   }
 }
 ```
+
+### Single-attempt version deletion (`deleteVersionOnce`) {#single-attempt-version-deletion}
+
+On a pinned, versioned S3 bucket, call
+`storage.deleteVersionOnce(expected, key, versionId)` to delete one reviewed
+immutable object version through the isolated single-attempt client
+(`maxAttempts: 1`, `followRegionRedirects: false`):
+
+- Rejects **before dispatch** (`Invalid S3 version deletion target`) on
+  empty/whitespace/non-printable/overlong (`> 1024`) `versionId`, literal
+  `'null'`/`'undefined'`/`'*'` (case-insensitive), or ambiguous `key` (dot
+  segments, backslashes, control characters, `> 1024` UTF-8 bytes, invalid
+  Unicode).
+- Verifies `expected` against the active pin, checks the exact serialized
+  `DELETE` method, host, escaped path, and `versionId` query (rejecting extra
+  query parameters other than `x-id=DeleteObject`) right before transport, and
+  rechecks the active pin on return.
+- Resolves `{ versionId }` **only** on HTTP `204` with matching
+  `VersionId === versionId` and `!DeleteMarker`. Any other post-dispatch
+  status, missing/mismatched receipt, destination drift, or transport failure
+  throws `S3DeleteVersionOutcomeUnknownError`
+  (`code: 'S3_DELETE_VERSION_OUTCOME_UNKNOWN'`). Never retry blindly or fall
+  back to key-only `delete()`; reconcile the exact `(key, versionId)` before
+  releasing quota.
+
+### Bounded prefix inventory (`scanPrefix`) {#bounded-prefix-inventory}
+
+For quota reconciliation against live S3 state, call
+`storage.scanPrefix(expected, prefix, { signal, maxPages })` on a pinned
+`S3Adapter`. Unlike `getStorageInfo()`, `scanPrefix` never joins the 60-second
+usage cache:
+
+- Validates a non-empty, well-formed `prefix` (`<= 1024` UTF-8 bytes) and a safe
+  integer `maxPages >= 1` (`Invalid S3 prefix scan bounds`), and verifies the
+  exact serialized `ListObjectsV2` `GET` request (`list-type=2`, `max-keys=1000`,
+  `prefix`, `continuation-token`, no `delimiter` or extra params) on every page.
+- Enforces strict UTF-8 byte key ordering and fails explicitly on missing,
+  negative, or unsafe sizes, `CommonPrefixes`, repeated keys, or incomplete /
+  exceeded pagination (`Incomplete or inconsistent S3 prefix page`,
+  `Invalid S3 prefix object`, `Unordered S3 prefix objects`,
+  `S3 prefix scan exceeded its page limit`), returning `{ usedBytes, objectCount }`
+  only after the final page is verified.
 
 ### Bulk deletion receipts {#bulk-deletion-receipts}
 

@@ -5,7 +5,7 @@ title: "ConfigModule 配置模块"
 description: "使用内置的 ConfigModule 加载配置源、校验配置值并管理配置变更。"
 locale: "zh"
 canonicalId: "titan/modules/config"
-canonicalSha256: "22164926f211842f"
+canonicalSha256: "8857b1c3e13d4596"
 ---
 
 # ConfigModule {#configmodule}
@@ -129,8 +129,8 @@ class UsersService {
 
 ## 装饰器 {#decorators}
 
-:::warning{title="`v0.4.46` 中仅记录元数据的装饰器"}
-请使用 `@Inject(CONFIG_SERVICE_TOKEN)` 或 `@InjectConfig()`（用于 `ConfigService` 的参数/属性注入），配合 `config.onChange(...)` 实现实时读取和热重载订阅。`@Configuration`、`@ConfigWatch`、`@ConfigDefaults` 以及 `@ConfigProvider`（**方法**装饰器）仅记录 Reflect 元数据，在 `v0.4.46` 中没有运行时的依赖注入或监听消费逻辑；同样，`@Config(path)` 读取的是 `this.__configService` / `Config:<path>` 令牌，这些令牌不会由 `ConfigModule.forRoot` 自动连线注入（参见[配置 / 概览](../configuration/overview.md)）。
+:::warning{title="`v0.4.47` 中仅记录元数据的装饰器"}
+请使用 `@Inject(CONFIG_SERVICE_TOKEN)` 或 `@InjectConfig()`（用于 `ConfigService` 的参数/属性注入），配合 `config.onChange(...)` 实现实时读取和热重载订阅。`@Configuration`、`@ConfigWatch`、`@ConfigDefaults` 以及 `@ConfigProvider`（**方法**装饰器）仅记录 Reflect 元数据，在 `v0.4.47` 中没有运行时的依赖注入或监听消费逻辑；同样，`@Config(path)` 读取的是 `this.__configService` / `Config:<path>` 令牌，这些令牌不会由 `ConfigModule.forRoot` 自动连线注入（参见[配置 / 概览](../configuration/overview.md)）。
 :::
 
 ```typescript
@@ -140,7 +140,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| 装饰器 | 目标 | 在 `v0.4.46` 中的作用 |
+| 装饰器 | 目标 | 在 `v0.4.47` 中的作用 |
 | -------------------------- | -------- | ------------------------------------------------------- |
 | `@InjectConfig()` | 参数 / 属性 | 注入 `ConfigService`（`CONFIG_SERVICE_TOKEN`） |
 | `@Config(path, default?)` | 属性 / 参数 | 记录元数据 / 读取 `this.__configService` 的 getter（不会自动连线） |

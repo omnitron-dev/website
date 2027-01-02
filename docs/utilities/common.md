@@ -38,7 +38,7 @@ Verified against `packages/common/src/`.
 
 50+ runtime predicate helpers returning `boolean` (note: only `isBigInt`,
 `isAsyncGenerator`, and `Array.isArray` declare TypeScript `is X` type-guard
-narrowing in `v0.4.46`; the remaining predicates return plain `boolean`):
+narrowing in `v0.4.47`; the remaining predicates return plain `boolean`):
 
 ```typescript
 import {
@@ -403,12 +403,16 @@ arrify([1, 2]);                          // [1, 2]
 
 ## Use across the stack {#use-across-the-stack}
 
-- Titan's lifecycle hooks use `delay` for graceful drain.
-- Netron's middleware uses `retry` for transient errors.
-- Omnitron's daemon uses `TimedMap` for the token cache.
-- `titan-cache` ships its own LRU but uses `TimedMap` for
-  auxiliary structures.
-- `titan-events` uses `defer` for the request/response pattern.
+- **Titan Netron** uses `TimedMap` (token and policy caches), `describeError`,
+  and `isAsyncGenerator`.
+- **`@omnitron-dev/msgpack`** uses `isBuffer` and `isPlainObject`.
+- **`@omnitron-dev/eventemitter`**, **`@omnitron-dev/lumen`**, and
+  **Omnitron** use `pLimit` for bounded concurrency.
+- **`@omnitron-dev/lumen-ast`**, **`@omnitron-dev/prism`**, and **Omnitron**
+  use `runExclusive` for serialized async critical sections.
+- **`@omnitron-dev/titan-notifications`** uses `defer` and `delay`.
+- **Omnitron** uses `@omnitron-dev/common/process-identity` for OS-level
+  process identity checks.
 
 ## See also {#see-also}
 

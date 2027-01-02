@@ -235,8 +235,13 @@ and `--backup-window-minutes <1-60>` (default `15`).
 The digest binds the chosen mode as well as the application/resource inventory.
 Changing the mode, process generation, allocation or resource list requires a fresh review.
 A nonzero exit status and a null digest mean the full impact could not be verified.
-After an uncertain network drop, inspect confirmed state with
-`omnitron stack confirm-stop` / `stack confirm-start` (see [CLI](./cli.md#recover-a-lost-reply)).
+After an uncertain network drop, inspect general, local, or `--keep-infrastructure`
+stop state with `omnitron stack status <project> <stack>` (checking `stopOperation`).
+For remote **full** stops (without `--keep-infrastructure`), confirm state with
+`omnitron stack confirm-stop <project> <stack> --operation <uuid> --source-node <id> --source-host <host>`;
+for selected immutable releases on enrolled recipients, confirm launches with
+`omnitron stack confirm-start <project> <stack> --release <id> --manifest <sha256> --node-id <id>`
+(see [CLI](./cli.md#recover-a-lost-reply)).
 
 `omnitron stack stop <project> <stack>` prepares an ownership-checked plan on
 **every participating node before sending any stop**. Each node records an operation

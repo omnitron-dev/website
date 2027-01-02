@@ -6,7 +6,7 @@ title: "Tải lại cấu hình nóng"
 description: "Thay đổi cấu hình không cần khởi động lại — khi nào nên dùng, cách hoạt động và các điểm cần lưu ý."
 locale: "vi"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "4860c704aec8f7c2"
+canonicalSha256: "c9e4ef599bb384a0"
 ---
 
 # Tải lại cấu hình nóng {#configuration-hot-reload}
@@ -30,7 +30,7 @@ khi xây dựng trên đó:
 
 Phần còn lại của trang này trình bày chi tiết từng nội dung trên, kèm theo
 tham chiếu mã nguồn tại
-[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.46/packages/titan/src/modules/config).
+[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.47/packages/titan/src/modules/config).
 
 ## Khi nào hot reload là công cụ phù hợp {#when-hot-reload-is-the-right-tool}
 

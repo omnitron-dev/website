@@ -6,7 +6,7 @@ title: "3. Uwierzytelnianie"
 description: "Wydawanie krótkotrwałego tokena dostępu, powiązanie go z sesją w bazie danych oraz egzekwowanie ról w wywołaniach Netron."
 locale: "pl"
 canonicalId: "tutorial/auth"
-canonicalSha256: "2be793c87fc9f57d"
+canonicalSha256: "55c4c63d98a51635"
 ---
 
 # Krok 3 — Logowanie i autoryzacja żądań {#step-3-sign-in-and-authorize-requests}
@@ -18,7 +18,7 @@ Użytkownik loguje się raz i przedstawia token typu bearer w kolejnych żądani
 Z katalogu głównego przestrzeni roboczej zainstaluj w aplikacji API weryfikator, moduł haszowania haseł oraz wystawcę tokenów.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.46 argon2 jose
+pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.47 argon2 jose
 export JWT_SECRET="$(openssl rand -hex 32)"
 ```
 

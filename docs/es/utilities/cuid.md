@@ -2,11 +2,11 @@
 sidebar_position: 3
 id: "es/utilities/cuid"
 slug: "/es/docs/utilities/cuid"
-title: "Identificadores únicos cuid"
-description: "Identificadores únicos seguros para URL y resistentes a colisiones para sistemas distribuidos."
+title: "Utilidad cuid"
+description: "Identificadores únicos resistentes a colisiones y seguros para URL en sistemas distribuidos."
 locale: "es"
 canonicalId: "utilities/cuid"
-canonicalSha256: "1486b7ec5b2b02b3"
+canonicalSha256: "00246b8f431e4548"
 ---
 
 # @omnitron-dev/cuid {#omnitron-dev-cuid}
@@ -15,9 +15,9 @@ canonicalSha256: "1486b7ec5b2b02b3"
 pnpm add @omnitron-dev/cuid
 ```
 
-Generador de identificadores únicos rápido y resistente a colisiones. Seguro
-para URL, opaco y sin ordenación, adecuado para sistemas distribuidos donde
-se requiere generación de ID sin coordinación.
+Generador de identificadores únicos rápido y resistente a colisiones. Seguro para
+URL, opaco y sin ordenamiento, adecuado para sistemas distribuidos donde se
+requiere generación de ID sin coordinación.
 
 Verificado con `packages/cuid/src/`.
 
@@ -35,11 +35,11 @@ const longId = makeId();
 ```
 
 - `cuid()` — genera un ID (16 caracteres por defecto).
-- `isCuid(id)` — comprobación económica de validez (primer carácter `a-z`, resto `[a-z0-9]`, longitud 2–32).
+- `isCuid(id)` — comprobación económica de validez (primer carácter `a-z`, resto `[a-z0-9]`, longitud de 2 a 32).
 - `createOptimizedCuid({ length?, fingerprint?, initialCount? })` — devuelve un closure
-  que genera IDs con una longitud, huella digital o semilla de contador personalizada.
-  Mantén `length` dentro de `2..32` si los IDs generados se van a validar con
-  `isCuid()` (los valores superiores a `32` superan la longitud máxima de `isCuid()`).
+  que genera IDs con una longitud, huella o semilla de contador personalizada. Mantén `length`
+  dentro de `2..32` si los IDs generados se validarán con `isCuid()` (los valores
+  superiores a `32` exceden la longitud máxima de `isCuid()`).
 
 ## Propiedades {#properties}
 
@@ -47,10 +47,10 @@ const longId = makeId();
 | --------- | ----- |
 | Longitud | 16 caracteres (por defecto; configurable mediante `createOptimizedCuid`) |
 | Alfabeto | `[a-z0-9]` (seguro para URL, insensible a mayúsculas y minúsculas) |
-| Con semilla temporal | Sí — `Date.now()` + un contador por proceso alimentan el hash, pero la salida es un resumen SHA3-512, **no** un prefijo temporal literal |
-| Resistente a colisiones | Hash de tiempo + sal por llamada + contador monótono + huella digital por proceso |
+| Semilla temporal | Sí — `Date.now()` + un contador por proceso alimentan el hash, pero la salida es un resumen SHA3-512, **no** un prefijo temporal literal |
+| Resistente a colisiones | Hash de tiempo + sal por llamada + contador monótono + huella por proceso |
 | Predecible | No — salida de hash con sal |
-| Velocidad | ~3M IDs/s en CPUs modernas |
+| Velocidad | ~3M IDs/seg en CPU modernas |
 
 ## Formato {#format}
 
@@ -62,30 +62,30 @@ random first letter (a–z)
 ```
 
 El primer carácter es una letra aleatoria `a–z`; el resto es un resumen
-SHA3-512 en base36 de la marca de tiempo, una sal por llamada, un contador monótono
-y una huella digital por proceso. **No** existe ninguna subcadena literal de
-tiempo o contador que puedas volver a analizar: los IDs están completamente desordenados.
+SHA3-512 en base36 de la marca de tiempo, una sal por llamada, un contador monótono y una
+huella por proceso. **No** existe ninguna subcadena literal de tiempo o contador que puedas
+volver a extraer: los IDs carecen por completo de orden.
 
 ## Cuándo usar cuid {#when-to-use-cuid}
 
 - **Claves primarias distribuidas** — genera en el cliente, envía al
-  servidor, sin viajes de ida y vuelta de coordinación.
+  servidor, sin ida y vuelta de coordinación.
 - **IDs públicos** — lo suficientemente cortos para URLs, lo suficientemente opacos
   para no filtrar información de orden o escala.
 - **Identificadores opacos y sin coordinación** — genera en cualquier lugar
-  sin un asignador central y sin filtrar recuentos de filas ni
+  sin un asignador central y sin exponer recuentos de filas ni
   orden de inserción.
 
 ## Cuándo NO usar cuid {#when-not-to-use-cuid}
 
 - **Aleatoriedad criptográfica** — cuid es resistente a colisiones, pero
-  no es criptográficamente aleatorio. Para tokens de sesión / claves de API
+  no criptográficamente aleatorio. Para tokens de sesión o claves de API,
   usa `crypto.randomBytes`.
 - **Claves ordenables léxicamente por tiempo** — la salida es un hash con sal,
-  no un prefijo temporal ordenable. Ordenar por cuid **no** proporciona
+  no un prefijo temporal ordenable. Ordenar por cuid **no** produce un
   orden cronológico. Usa un esquema snowflake/ULID si necesitas eso.
-- **IDs numéricos** — cuid es una cadena de texto. Si necesitas claves primarias
-  enteras, usa un esquema de estilo snowflake.
+- **IDs numéricos** — cuid es una cadena de texto. Si necesitas claves
+  primarias enteras, usa un esquema estilo snowflake.
 
 ## Ejemplos {#examples}
 
@@ -122,7 +122,7 @@ async function chargeOnce(amount: number) {
 }
 ```
 
-El cliente genera una clave y reintenta en caso de error de red usando la
+El cliente genera una clave y reintenta ante un error de red usando la
 misma clave; el servidor realiza la deduplicación.
 
 ### Valor predeterminado en base de datos {#database-default}
@@ -136,28 +136,30 @@ class UsersTable {
 }
 ```
 
-La mayoría de los repositorios establecen cuid por defecto en las columnas de ID; casi nunca
-tendrás que generarlos manualmente para las inserciones.
+La mayoría de los repositorios asignan cuid por defecto a las columnas de ID; casi nunca
+los generas manualmente para las inserciones.
 
 ## Rendimiento {#performance}
 
 | Escenario | Rendimiento |
 | --------- | ----------- |
-| CPU moderna de un solo hilo | ~3M IDs/s |
-| Dentro de un bucle intensivo (sin E/S) | ~5M+ IDs/s |
-| Entre procesos (reinicios de contador por proceso) | lineal, sin contención |
+| CPU moderna de un solo hilo | ~3M IDs/seg |
+| Dentro de un bucle intensivo (sin E/S) | ~5M+ IDs/seg |
+| Entre procesos (el contador por proceso se reinicia) | lineal, sin contención |
 
-El generador no tiene estado desde la perspectiva del llamador — sin
+El generador no tiene estado desde la perspectiva del invocador: no hay
 contención de bloqueos entre llamadas.
 
-## Dónde se utiliza en el stack {#where-its-used-in-the-stack}
+## Dónde se usa en el stack {#where-its-used-in-the-stack}
 
-- **`titan-database`** — valor predeterminado para claves primarias de repositorios.
-- **Omnitron** — IDs internos de solicitud, IDs de proceso, IDs de ejecución.
-- **`titan-pm`** — IDs de grupos de workers.
-- **`titan-events`** — IDs de mensajes.
+- **`@omnitron-dev/netron-browser`** — identificadores de correlación y de solicitud
+  en el lado del cliente (el consumidor interno del paquete en `v0.4.47`).
+- **Código de aplicación** — IDs seguros para URL y fáciles de compartir por personas (más cortos que un
+  UUID de 36 caracteres). Los paquetes de Titan/Omnitron del lado del servidor usan `generateUuidV7()` de
+  `@omnitron-dev/titan/utils` o UUIDs de `node:crypto` para filas almacenadas e
+  IDs internos en lugar de depender de `@omnitron-dev/cuid`.
 
-## Ver también {#see-also}
+## Véase también {#see-also}
 
 - [common](./common.md) — utilidad hermana (predicados, promesas, …)
 - [titan-database](../titan/modules/database.mdx) — caso de uso principal para cuid

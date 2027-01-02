@@ -6,7 +6,7 @@ title: "3. 驗證"
 description: "核發短期存取權杖、將其繫結至資料庫工作階段，並在 Netron 呼叫上強制執行角色權限。"
 locale: "zh-tw"
 canonicalId: "tutorial/auth"
-canonicalSha256: "2be793c87fc9f57d"
+canonicalSha256: "55c4c63d98a51635"
 ---
 
 # 步驟 3 — 登入並授權請求 {#step-3-sign-in-and-authorize-requests}
@@ -18,7 +18,7 @@ canonicalSha256: "2be793c87fc9f57d"
 在工作區根目錄中，於 API 應用程式安裝驗證器、密碼雜湊器與權杖核發器。
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.46 argon2 jose
+pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.47 argon2 jose
 export JWT_SECRET="$(openssl rand -hex 32)"
 ```
 

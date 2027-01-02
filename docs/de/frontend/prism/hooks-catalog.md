@@ -3,23 +3,23 @@ sidebar_position: 6
 id: "de/frontend/prism/hooks-catalog"
 slug: "/de/docs/frontend/prism/hooks-catalog"
 title: "Hooks-Katalog"
-description: "Die 55 aus @omnitron-dev/prism/hooks exportierten React-Hooks."
+description: "Die 55 React-Hooks, die von @omnitron-dev/prism/hooks exportiert werden."
 locale: "de"
 canonicalId: "frontend/prism/hooks-catalog"
-canonicalSha256: "69121b4e447611d9"
+canonicalSha256: "deb65e64719e63bb"
 ---
 
 # Hooks-Katalog {#hooks-catalog}
 
 `@omnitron-dev/prism/hooks` stellt Hooks bereit, die intern von den
-Komponenten verwendet werden und für Ihren Code verfügbar sind. Alle Hooks sind bei Bedarf über
-`useIsomorphicLayoutEffect` SSR-sicher.
+Komponenten verwendet werden und für Ihren Code exportiert sind. Alle sind bei
+Bedarf über `useIsomorphicLayoutEffect` SSR-sicher.
 
 ```tsx
 import { useArray, useAsync, useKeyboardShortcut } from '@omnitron-dev/prism/hooks';
 ```
 
-## State & Daten {#state--data}
+## Zustand & Daten {#state--data}
 
 ### `useArray<T>` {#usearrayt}
 
@@ -34,14 +34,14 @@ const { value, push, removeAt, updateAt, clear } = useArray<Todo>([]);
 <Button onClick={clear}>Clear</Button>
 ```
 
-Das aktuelle Array lautet `value` (nicht `items`). Rückgabewerte:
+Das aktuelle Array ist `value` (nicht `items`). Rückgabewerte:
 
 | Member | Wirkung |
 | ------ | ------- |
 | `value` | Aktuelles Array |
 | `setValue(items)` | Gesamtes Array ersetzen |
 | `push(item)` | Anhängen |
-| `pushMany(items)` | Mehrere Elemente anhängen |
+| `pushMany(items)` | Mehrere anhängen |
 | `remove(itemOrPredicate)` | Ersten passenden Wert oder Prädikatstreffer entfernen |
 | `removeAt(index)` | An Index entfernen |
 | `removeWhere(pred)` | Alle Elemente entfernen, die dem Prädikat entsprechen |
@@ -53,14 +53,14 @@ Das aktuelle Array lautet `value` (nicht `items`). Rückgabewerte:
 | `swap(a, b)` | Zwei Indizes tauschen |
 | `clear()` | Auf `[]` zurücksetzen |
 | `reset()` | Auf Initialwert zurücksetzen |
-| `reverse()` / `sort(cmp?)` | In-place neu anordnen |
+| `reverse()` / `sort(cmp?)` | Direkt im Array neu anordnen |
 
-Hinzu kommen nicht-mutierende Hilfsfunktionen (`filter`, `find`, `findIndex`, `includes`) sowie
+Plus nicht-mutierende Hilfsfunktionen (`filter`, `find`, `findIndex`, `includes`) sowie
 berechnete Lesezugriffe (`length`, `isEmpty`, `first`, `last`).
 
 ### `useAsync<T>` {#useasynct}
 
-Lifecycle-sicherer asynchroner State – behandelt Unmounts während eines Fetch-Vorgangs.
+Lifecycle-sicherer asynchroner Zustand — behandelt das Unmounten während eines Fetch-Vorgangs.
 
 ```tsx
 const { data, loading, error, execute, reset } = useAsync(
@@ -76,15 +76,15 @@ return <UserCard user={data!} />;
 ```
 
 Gibt `{ data, loading, error, execute, reset, setData, setError }` zurück.
-Optionen: `{ initialData, immediate, onSuccess, onError }`. Erfolgt ein Unmount
-vor dem Resolve → wird der State niemals aktualisiert (keine Leak-Warnungen). Für eine
-Fire-and-Forget-Variante ohne Daten-Tracking siehe `useAsyncFn`
+Optionen: `{ initialData, immediate, onSuccess, onError }`. Ein Unmount
+vor dem Auflösen → der Zustand wird nie aktualisiert (keine Leak-Warnungen). Eine
+Fire-and-Forget-Variante ohne Datenverfolgung finden Sie unter `useAsyncFn`
 (`{ execute, loading, error }`).
 
 ### `useUpdateEffect` {#useupdateeffect}
 
-`useEffect`, der den ersten Render überspringt – nützlich für „auf
-Prop-Änderungen reagieren, nicht aber beim initialen Mount“:
+`useEffect`, der den ersten Render überspringt — nützlich für „auf eine
+Prop-Änderung reagieren, aber nicht auf den initialen Mount“:
 
 ```tsx
 useUpdateEffect(() => {
@@ -94,7 +94,8 @@ useUpdateEffect(() => {
 
 ### `useSessionStorage<T>` / `useCookies` {#usesessionstoraget--usecookies}
 
-Reaktive Storage-Spiegelungen. Beide geben ein Objekt zurück (kein `[value, setValue]`-Tupel):
+Reaktive Speicher-Spiegelungen. Beide geben ein Objekt zurück (kein
+`[value, setValue]`-Tupel):
 
 ```tsx
 const { state: draft, setState: setDraft, remove } =
@@ -108,17 +109,17 @@ const { state, setState, setField } = useCookies('theme', 'dark', {
 ```
 
 `useSessionStorage` gibt `{ state, setState, remove, hasValue }` zurück und
-überdauert Neuladevorgänge innerhalb der Tab-Sitzung. `useCookies(key, initialState,
-options)` gibt `{ state, setState, setField, resetState }` zurück – es verwaltet
+übersteht Neuladevorgänge innerhalb der Tab-Sitzung. `useCookies(key, initialState,
+options)` gibt `{ state, setState, setField, resetState }` zurück — es verwaltet
 einen einzelnen Cookie-Schlüssel, keine Liste. Es ergänzt `useLocalStorage` (re-exportiert
 aus `@omnitron-dev/prism/hooks`), das ein `[value, setValue, removeValue]`-Tupel
 statt eines Objekts zurückgibt.
 
 ### `useConfigFromQuery` {#useconfigfromquery}
 
-Synchronisiert die **Theme-Konfiguration** (Preset / Mode / Primary / Direction /
-Density / Contrast) mit URL-Query-Parametern – für teilbare Demo- und Vorschau-Links.
-Es handelt sich nicht um einen generischen, schemagesteuerten Query-State-Hook.
+Synchronisiert die **Theme-Konfiguration** (preset / mode / primary / direction /
+density / contrast) mit URL-Query-Parametern — für teilbare Demo-/Vorschau-Links.
+Es handelt sich nicht um einen generischen schema-gesteuerten Query-State-Hook.
 
 ```tsx
 const {
@@ -137,14 +138,14 @@ const {
 const shareUrl = generateUrl({ preset: 'luxury', mode: 'dark' });
 ```
 
-„Zurück“ und „Vorwärts“ im Browser aktualisieren `configFromUrl`. Um Änderungen aus einem
-Einstellungs-Panel zu spiegeln, übergeben Sie `{ syncToUrl: true, values: currentSettings }`. Ein
-eingehender geteilter Link hat beim Mount Vorrang. Änderungen bewahren andere
-Query-Parameter, das URL-Fragment und den History-State des Routers.
+Vor und Zurück im Browser aktualisieren `configFromUrl`. Um Änderungen aus einem
+Einstellungsbereich widerzuspiegeln, übergeben Sie `{ syncToUrl: true, values: currentSettings }`. Ein
+eingehender geteilter Link hat beim Mounten Vorrang. Änderungen behalten andere
+Query-Parameter, das URL-Fragment und den History-State des Routers bei.
 
-Erkannte Parameter: `preset`, `mode`, `primary` (Hex), `dir`, `density`,
+Erkannte Parameter: `preset`, `mode`, `primary` (hex), `dir`, `density`,
 `contrast` (Umbenennung über die Option `paramNames`). Für beliebigen typisierten
-Query-State parsen Sie `URLSearchParams` selbst oder verwenden Sie einen Router-Loader.
+Query-State parsen Sie `URLSearchParams` selbst oder verwenden einen Router-Loader.
 
 ## Timer & Lifecycle {#timers--lifecycle}
 
@@ -158,40 +159,40 @@ const { days, hours, minutes, seconds } = useCountdownDate(deadline);
 const { value, start, reset, isCounting, setValue } = useCountdownSeconds(60);
 ```
 
-`useCountdownDate(date, placeholder?)` akzeptiert eine `Date`-Instanz (Standard
-`placeholder: '- -'`), tickt jede Sekunde und gibt zweistellige Strings zurück.
-`useCountdownSeconds(n)` ist ein manuell gestarteter Countdown (ideal für Timer zum
-erneuten Senden von OTP-Codes) – er bleibt bei `n`, bis Sie `start()` aufrufen.
+`useCountdownDate(date, placeholder?)` erwartet eine `Date`-Instanz (Standard
+`placeholder: '- -'`), zählt sekündlich herunter und gibt zweistellige Strings zurück.
+`useCountdownSeconds(n)` ist ein manuell gestarteter Countdown (ideal für
+OTP-Erneut-senden-Timer) — er bleibt bei `n`, bis Sie `start()` aufrufen.
 
 ### `useThrottle<T>` {#usethrottlet}
 
-Drosselt (Throttle) einen sich schnell ändernden Wert auf maximal eine Aktualisierung pro `ms` (optionales 3.
+Drosselt einen sich schnell ändernden Wert auf höchstens eine Aktualisierung pro `ms` (optionales 3.
 Argument `{ leading?: boolean; trailing?: boolean }`, beide standardmäßig `true`):
 
 ```tsx
 const throttled = useThrottle(scrollY, 100);
 ```
 
-Unterscheidet sich von Debounce – Throttle gibt die steigende Flanke (Leading Edge) aus und
-anschließend maximal einen Wert pro Zeitfenster.
+Unterscheidet sich von Debounce — Throttle gibt die führende Flanke aus und danach
+höchstens einen Wert pro Zeitfenster.
 
 ### `useOnlineStatus` {#useonlinestatus}
 
-Reaktives `navigator.onLine`. Gibt ein Objekt zurück, keinen einfachen Boolean-Wert:
+Reaktiver `navigator.onLine`. Gibt ein Objekt zurück, keinen reinen Boolean:
 
 ```tsx
 const { isOnline, isOffline, lastChanged } = useOnlineStatus();
 if (isOffline) return <OfflineBanner />;
 ```
 
-Lauscht auf `online`- und `offline`-Events (SSR-sicher über
+Lauscht auf `online`- + `offline`-Events (SSR-sicher über
 `useSyncExternalStore`).
 
 ## Layout & Größenbestimmung {#layout--sizing}
 
 ### `useClientRect` {#useclientrect}
 
-Bounding Rect + Scroll-Abmessungen. Der Hook stellt die Ref bereit:
+Bounding-Rect + Scroll-Dimensionen. Der Hook stellt die Ref bereit:
 
 ```tsx
 const { elementRef, width, height, top, left } = useClientRect<HTMLDivElement>();
@@ -199,8 +200,8 @@ const { elementRef, width, height, top, left } = useClientRect<HTMLDivElement>()
 <div ref={elementRef}>Width: {width}px</div>
 ```
 
-Die Werte sind standardmäßig `0` (niemals `null`) und werden bei Resize / Scroll aktualisiert. Akzeptiert außerdem
-optionale `(inputRef?, eventType?)`-Argumente und gibt `scrollWidth`,
+Die Werte sind standardmäßig `0` (niemals null) und werden bei Resize / Scroll aktualisiert. Akzeptiert außerdem
+optionale Argumente `(inputRef?, eventType?)` und gibt `scrollWidth`,
 `scrollHeight` und `update` zurück.
 
 ### `useWindowSize` {#usewindowsize}
@@ -210,10 +211,10 @@ const { width, height, isMobile, isTablet, isDesktop, isLargeDesktop } = useWind
 ```
 
 Basiert auf `useSyncExternalStore` für konsistente SSR-/Hydration-Snapshots
-(`initialWidth` standardmäßig `1200`, `initialHeight` standardmäßig `800`) und wird
-intern entprellt (Standard `100` ms), um unnötige Re-Renders zu vermeiden; akzeptiert optional
+(`initialWidth` standardmäßig `1200`, `initialHeight` standardmäßig `800`), intern
+gedebounced (standardmäßig `100` ms), um unnötige Re-Renders zu vermeiden; akzeptiert optional
 `{ breakpoints?, debounce?, initialWidth?, initialHeight? }` und stellt
-an MUI ausgerichtete Breakpoint-Booleans bereit (`isTablet: 600–899px`, `isDesktop: >= 900px`,
+MUI-kompatible Breakpoint-Booleans bereit (`isTablet: 600–899px`, `isDesktop: >= 900px`,
 `isLargeDesktop: >= 1200px`).
 
 ### `useScrollPosition` / `useScrollOffsetTop` {#usescrollposition--usescrolloffsettop}
@@ -225,17 +226,17 @@ const { offsetTop } = useScrollOffsetTop(200);   // offsetTop is the boolean
 <TopBar elevation={offsetTop ? 4 : 0} />
 ```
 
-`useScrollPosition` gibt Scroll-`x` / `y` (nicht `scrollX` / `scrollY`)
-sowie Richtungs- und Rand-Flags zurück. `useScrollOffsetTop(defaultValue)` gibt
-`{ offsetTop, elementRef }` zurück – hängen Sie `elementRef` an ein Element an, um dessen
-Offset statt eines festen Pixelwerts zu verfolgen.
+`useScrollPosition` gibt die Scroll-Werte `x` / `y` (nicht `scrollX` / `scrollY`)
+sowie Richtung + Rand-Flags zurück. `useScrollOffsetTop(defaultValue)` gibt
+`{ offsetTop, elementRef }` zurück — hängen Sie `elementRef` an, um den Offset eines Elements
+statt eines festen Pixelwerts zu verfolgen.
 
 ### `useBackToTop` {#usebacktotop}
 
-Gibt den Sichtbarkeits-State sowie einen Scroll-to-Top-Handler (`{ isVisible, onBackToTop,
-setIsVisible, value, type }`) zurück. Der Schwellenwert ist ein Positionsargument – ein `'NN%'`-String
+Gibt den Sichtbarkeitszustand + einen Scroll-to-Top-Handler (`{ isVisible, onBackToTop,
+setIsVisible }`) zurück. Der Schwellenwert ist ein Positionsargument — ein `'NN%'`-String
 (Scroll-Fortschritt) oder eine Pixelzahl (Abstand vom unteren Rand); Standardwert
-`'90%'`, mit optionalem 2. Argument `debounce` (Standard `false`):
+`'90%'`, mit optionalem 2. Argument `debounce` (standardmäßig `false`):
 
 ```tsx
 const { isVisible, onBackToTop } = useBackToTop('90%');
@@ -271,8 +272,8 @@ Lazy-Loading-Muster.
 
 ### `useInfiniteScroll` {#useinfinitescroll}
 
-Nimmt eine Seiten-Fetch-Funktion entgegen (keine `hasMore`/`onLoadMore`-Konfiguration) und
-verwaltet den Paging-State selbst:
+Nimmt eine Seitenabruf-Funktion entgegen (keine `hasMore`/`onLoadMore`-Konfiguration) und
+verwaltet den Paging-Zustand selbst:
 
 ```tsx
 const { items, isFetchingMore, hasNextPage, fetchNextPage, sentinelRef } =
@@ -291,15 +292,15 @@ const { items, isFetchingMore, hasNextPage, fetchNextPage, sentinelRef } =
 ```
 
 Die Fetch-Funktion gibt `{ items, pageInfo: { hasNextPage, endCursor } }` zurück;
-der Hook führt die Seiten flach in `items` zusammen (und gibt außerdem `pages`, `error`,
+der Hook flacht Seiten in `items` ab (und gibt außerdem `pages`, `error`,
 `isLoading`, `isEmpty`, `totalCount`, `refresh`, `reset`, `prependItems`,
-`appendItems`, `removeItem` und `updateItem` zurück) und lädt automatisch nach, sobald `sentinelRef`
-sichtbar wird. Sparsam einsetzen – für die meisten Anwendungen ist Pagination benutzerfreundlicher als Infinite
+`appendItems`, `removeItem` und `updateItem` zurück) und lädt automatisch nach, wenn sich `sentinelRef`
+überschneidet. Sparsam einsetzen — Paginierung ist für die meisten Apps benutzerfreundlicher als Infinite
 Scroll.
 
 ### `useFocusTrap` {#usefocustrap}
 
-Der Hook gibt `{ ref, focusFirst, focusLast }` zurück – destrukturieren Sie `ref`.
+Der Hook gibt `{ ref, focusFirst, focusLast }` zurück — destrukturieren Sie `ref`.
 Die Aktivierungsoption heißt `enabled` (nicht `active`):
 
 ```tsx
@@ -313,12 +314,12 @@ const { ref } = useFocusTrap<HTMLDivElement>({ enabled: open });
 ```
 
 Hält die Tab-Navigation innerhalb des Containers gefangen (Optionen: `enabled`,
-`autoFocus`, `restoreFocus`, `focusableSelector`). Die Modal-, Drawer- und
+`autoFocus`, `restoreFocus`, `focusableSelector`). Die Modal- / Drawer- /
 Dialog-Komponenten nutzen dies intern.
 
 ### `useKeyboardShortcut` {#usekeyboardshortcut}
 
-Das Tastenkürzel ist ein Descriptor-Objekt `{ key, ctrl?, shift?, alt?, meta? }`
+Das Tastaturkürzel ist ein Deskriptor-Objekt `{ key, ctrl?, shift?, alt?, meta? }`
 (eines pro Aufruf), kein `'cmd+k'`-String und kein Array:
 
 ```tsx
@@ -330,17 +331,17 @@ useKeyboardShortcut({ key: 'k', ctrl: true }, () => commandPalette.open(), {
 useKeyboardShortcut({ key: '?', shift: true }, () => helpDrawer.open());
 ```
 
-`ctrl: true` erkennt Strg/Ctrl oder Cmd. Setzen Sie `ignoreInputs: true`, um
-das Tastenkürzel zu unterdrücken, während der Fokus in einem input-, textarea- oder contenteditable-Element liegt
-(standardmäßig deaktiviert); `enabled` schaltet den Listener vollständig ein oder aus.
+`ctrl: true` passt auf Ctrl oder Cmd. Setzen Sie `ignoreInputs: true`, um das
+Tastaturkürzel zu unterdrücken, solange der Fokus in einem Input / Textarea / Contenteditable liegt
+(standardmäßig aus); `enabled` schaltet den Listener vollständig ein oder aus.
 
 ## Interaktion {#interaction}
 
 ### `useDoubleClick` {#usedoubleclick}
 
-Unterscheidet zwischen Einzel- und Doppelklick (integrierte Verzögerung, sodass Einzelklicks
-erst nach Ablauf des Doppelklick-Zeitfensters ausgelöst werden). Die Optionen sind `click`,
-`doubleClick`, `timeout`; der Hook gibt einen einzelnen Click-Handler zurück:
+Unterscheidet Einzelklick von Doppelklick (eingebaute Verzögerung, sodass Einzelklicks
+erst nach dem Doppelklick-Zeitfenster ausgelöst werden). Optionen sind `click`,
+`doubleClick`, `timeout`; der Hook gibt einen einzelnen Klick-Handler zurück:
 
 ```tsx
 const handleClick = useDoubleClick({
@@ -354,7 +355,7 @@ const handleClick = useDoubleClick({
 
 ### `useLazyQuery` {#uselazyquery}
 
-Löst eine Query bei Bedarf statt beim Mount aus. Übergeben Sie eine Query-Funktion und
+Löst eine Query bei Bedarf statt beim Mounten aus. Übergeben Sie eine Query-Funktion;
 rufen Sie `query(variables)` auf, um sie auszuführen:
 
 ```tsx
@@ -394,18 +395,18 @@ const save = useMutation(
 
 `useMutation` von Prism gibt `{ mutate, mutateAsync, status, isLoading,
 isSuccess, isError, isIdle, data, error, reset }` zurück und akzeptiert `onMutate`,
-`onSuccess`, `onError`, `onSettled`, `retry` sowie `retryDelay` – führen Sie Optimistic
+`onSuccess`, `onError`, `onSettled`, `retry` und `retryDelay` — führen Sie optimistische
 Updates in `onMutate` durch und machen Sie diese in `onError` rückgängig (es gibt keine separaten
 `optimistic`/`rollback`-Optionen).
 
-Für RPC-Mutationen sollten Sie bevorzugt `useMutation` aus
-`@omnitron-dev/netron-react` verwenden – es integriert sich direkt in den Cache.
+Für RPC-Mutationen sollten Sie `useMutation` aus
+`@omnitron-dev/netron-react` bevorzugen — es integriert sich in den Cache.
 Die Prism-Version ist für Nicht-RPC-Operationen gedacht.
 
 ### `usePopoverHover` {#usepopoverhover}
 
-Per Hover gesteuerter Öffnungszustand eines Popovers. Gibt die Trigger-Ref + Öffnen-/Schließen-Handler +
-Anchor-Element zurück (keine `triggerProps`- / `popoverProps`-Bündel):
+Über Hover gesteuerter Öffnungszustand eines Popovers. Gibt die Trigger-Ref + Open-/Close-Handler
++ Anker-Element zurück (keine `triggerProps`- / `popoverProps`-Bündel):
 
 ```tsx
 const { open, anchorEl, onOpen, onClose, elementRef } =
@@ -421,8 +422,8 @@ const { open, anchorEl, onOpen, onClose, elementRef } =
 
 ### `usePasswordVisibility` {#usepasswordvisibility}
 
-Gibt `{ visible, toggle, show, hide, type }` zurück (State + Hilfsfunktionen, kein
-vorgefertigter Button). Verknüpfen Sie `type` und `toggle` mit Ihrem eigenen Input-Adornment:
+Gibt `{ visible, toggle, show, hide, type }` zurück (Zustand + Hilfsfunktionen, kein
+vorgefertigter Button). Verbinden Sie `type` und `toggle` mit Ihrem eigenen Adornment:
 
 ```tsx
 const { type, visible, toggle } = usePasswordVisibility();
@@ -445,7 +446,7 @@ const { type, visible, toggle } = usePasswordVisibility();
 
 ### `useIsomorphicLayoutEffect` {#useisomorphiclayouteffect}
 
-`useLayoutEffect` auf dem Client; `useEffect` auf dem Server – vermeidet
+`useLayoutEffect` auf dem Client; `useEffect` auf dem Server — vermeidet
 SSR-Warnungen:
 
 ```tsx
@@ -454,33 +455,33 @@ useIsomorphicLayoutEffect(() => {
 }, [deps]);
 ```
 
-Verwenden Sie diesen Hook immer dann, wenn Ihr Effekt eine synchrone Ausführung nach dem Render benötigt
+Verwenden Sie diesen Hook immer dann, wenn Ihr Effect eine synchrone Ausführung nach dem Render benötigt
 und Sie SSR einsetzen.
 
 ## Intern von Komponenten genutzte Hooks {#hooks-used-internally-by-components}
 
-Diese Hooks sind exportiert, werden aber typischerweise über die zugehörige
+Diese sind exportiert, werden aber typischerweise über die zugehörige
 Komponente verwendet:
 
 | Hook | Komponente / Bereich |
 | ---- | -------------------- |
 | `useMenu` | `<Menu>` (aus `@omnitron-dev/prism`) |
 | `useSnackbar` | `<Snackbar>` |
-| `useLightbox` | `<Lightbox>` – nur Öffnungszustand und Index; die Komponente verwaltet ihren Zoom selbst |
+| `useLightbox` | `<Lightbox>` — nur Öffnungszustand und Index; die Komponente verwaltet ihren Zoom selbst |
 | `useChart` | `<Chart>` |
 | `usePrismContext` | `<PrismProvider>` (aus `/core`) |
 | `useSettingsStore` | Einstellungen / Theme-Modus / Dichte (aus `/state`) |
 | `useLayoutContext` | Layouts (aus `/layouts`) |
 
-`useCarousel` fehlt in dieser Tabelle bewusst. Es exportiert einen
-Carousel-State – Index, Grenzen, Autoplay – für einen Slider, den Sie selbst
-rendern, und steuert **nicht** `<Carousel>`: Diese Komponente verwaltet
-eine eigene Kopie desselben States und akzeptiert keine kontrollierten Props, sodass nichts,
+`useCarousel` fehlt in dieser Tabelle bewusst. Es exportiert den
+Carousel-Zustand — Index, Grenzen, Autoplay — für einen Slider, den Sie selbst
+rendern, und es steuert **nicht** `<Carousel>`: diese Komponente führt
+ihre eigene Kopie desselben Zustands und akzeptiert keine Controlled Props, sodass nichts,
 was Sie mit dem Hook tun, sie bewegen kann. Verwenden Sie entweder das eine oder das andere.
 
-Der Dark Mode wird über `useSettingsStore` (`mode`, `setMode`,
-`toggleMode`) gesteuert – es gibt keinen `useColorMode`-Hook. `<ConfirmDialog>` und
-`<CommandPalette>` sind reine Komponenten (ohne zugehörigen `use*`-Hook).
+Der Dark Mode wird über `useSettingsStore` gesteuert (`mode`, `setMode`,
+`toggleMode`) — es gibt keinen `useColorMode`-Hook. `<ConfirmDialog>` und
+`<CommandPalette>` sind reine Komponenten (kein begleitender `use*`-Hook).
 
 ## Kompositionsmuster {#composition-patterns}
 
@@ -512,44 +513,44 @@ function ProductGrid({ filters }: { filters: ProductFilters }) {
 
 ## Ebenfalls exportiert {#also-exported}
 
-Weitere aus `@omnitron-dev/prism/hooks` exportierte Hooks sind im Folgenden mit
-ihren Signaturen aufgeführt, damit jeder exportierte Hook direkt gefunden werden kann.
+Weitere Hooks, die aus `@omnitron-dev/prism/hooks` exportiert werden, sind unten mit
+ihren Signaturen aufgeführt, sodass jeder exportierte Hook direkt gefunden werden kann.
 
-### State {#state}
+### Zustand {#state}
 
 | Hook | Signatur | Funktion |
 | ---- | -------- | -------- |
-| `useBoolean` | `(defaultValue = false): UseBooleanReturn` | Gibt `{ value, onTrue, onFalse, onToggle, setValue }` für den Öffnen-/Schließen-Status zurück |
-| `useSetState` | `<T extends Record<string, unknown>>(initial: T \| (() => T))` | `setState` mit partiellen Updates, wie bei einer Klassenkomponente |
-| `useMultiSelect` | `<T>(options?: UseMultiSelectOptions<T>)` | Mehrfachauswahl-State — Auswählen, Abwählen, Umschalten, Alles auswählen |
-| `usePrevious` | `<T>(value: T): T \| undefined` | Der Wert aus dem vorherigen Render |
+| `useBoolean` | `(defaultValue = false): UseBooleanReturn` | Gibt `{ value, onTrue, onFalse, onToggle, setValue }` für einen Offen-/Geschlossen-Zustand zurück |
+| `useSetState` | `<T extends Record<string, unknown>>(initial: T \| (() => T))` | `setState` mit partiellen Aktualisierungen, wie bei einer Klassenkomponente |
+| `useMultiSelect` | `<T>(options?: UseMultiSelectOptions<T>)` | Zustand für Mehrfachauswahl — auswählen, abwählen, umschalten, alle auswählen |
+| `usePrevious` | `<T>(value: T): T \| undefined` | Der Wert aus dem vorherigen Render-Durchlauf |
 | `useCopyToClipboard` | `(options?: UseCopyToClipboardOptions)` | Gibt `{ state: 'idle' \| 'success' \| 'error', copiedText, copy, reset }` zurück; `state` wird nach `resetTimeout` auf `'idle'` zurückgesetzt |
 
 ### Timer und Lifecycle {#timers-and-lifecycle}
 
 | Hook | Signatur | Funktion |
 | ---- | -------- | -------- |
-| `useCountdown` | `(options: UseCountdownOptions)` | Countdown ausgehend von einer Dauer; siehe auch `useCountdownDate` / `useCountdownSeconds` weiter oben |
-| `useTimeout` | `(callback: () => void, delay: number)` | `setTimeout`, das wechselnde Callbacks übersteht, beim Unmount bereinigt wird und `{ reset, clear, isActive }` zurückgibt |
-| `useDebounce` | `<T>(value: T, delay = 500): T` | Entprellt einen reaktiven Wert und gibt ihn erst nach `delay` ms Ruhezeit aus |
+| `useCountdown` | `(options: UseCountdownOptions)` | Countdown ausgehend von einer Zeitspanne; siehe auch `useCountdownDate` / `useCountdownSeconds` oben |
+| `useTimeout` | `(callback: () => void, delay: number)` | `setTimeout`, das einen wechselnden Callback überdauert, beim Unmount bereinigt wird und `{ reset, clear, isActive }` zurückgibt |
+| `useDebounce` | `<T>(value: T, delay = 500): T` | Entprellt einen reaktiven Wert und gibt ihn erst nach `delay` ms Inaktivität aus |
 | `useDebounceCallback` | `<T extends (...args: never[]) => unknown>(fn: T, delay = 500)` | Gibt `{ debouncedCallback, cancel, flush }` zurück |
-| `useThrottleCallback` | `<T extends (...args: unknown[]) => unknown>(fn: T, delay: number, options?)` | Gibt eine gedrosselte Callback-Funktion zurück (`options`: `{ leading?, trailing? }`) |
-| `useInterval` | `(callback: () => void, delay: number \| null)` | `setInterval`, das wechselnde Callbacks übersteht; **`null` pausiert es**, statt einen bedingten Hook zu erfordern |
-| `useEventListener` | `<K extends keyof WindowEventMap>(…)` | Fügt einen Listener hinzu und entfernt ihn beim Unmount, typisiert über den Event-Namen |
-| `useIsClient` | `(): UseIsClientReturn` | Während SSR und beim ersten Render `false`, danach `true` — der Hydration-Guard |
-| `useMounted` | `(): { isMounted: () => boolean }` | Gibt einen `{ isMounted }`-Callback zur Absicherung asynchroner Abschlüsse zurück (kein einfacher Boolean) |
-| `useUpdateLayoutEffect` | `(effect: EffectCallback, deps?: DependencyList)` | `useLayoutEffect`, der den ersten Render überspringt |
+| `useThrottleCallback` | `<T extends (...args: unknown[]) => unknown>(fn: T, delay: number, options?)` | Gibt eine gedrosselte (throttled) Callback-Funktion zurück (`options`: `{ leading?, trailing? }`) |
+| `useInterval` | `(callback: () => void, delay: number \| null)` | `setInterval`, das einen wechselnden Callback überdauert; **`null` pausiert es**, statt einen bedingten Hook zu erfordern |
+| `useEventListener` | `<K extends keyof WindowEventMap>(…)` | Fügt einen Listener hinzu und entfernt ihn beim Unmount, typisiert nach Event-Name |
+| `useIsClient` | `(): UseIsClientReturn` | Während SSR und beim ersten Render false, danach true — der Hydration-Guard |
+| `useMounted` | `(): { isMounted: () => boolean }` | Gibt einen `{ isMounted }`-Callback zurück, um asynchrone Abschlüsse abzusichern (kein bloßer Boolean) |
+| `useUpdateLayoutEffect` | `(effect: EffectCallback, deps?: DependencyList)` | `useLayoutEffect`, das den ersten Render überspringt |
 
-### Layout und Größenbestimmung {#layout-and-sizing}
+### Layout und Größenanpassung {#layout-and-sizing}
 
 | Hook | Signatur | Funktion |
 | ---- | -------- | -------- |
 | `useBreakpoint` | `(custom?: Partial<Breakpoints>): 'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | Der aktuelle Breakpoint als einzelner Wert |
-| `useBreakpoints` | `(): UseBreakpointsReturn` | Der Status aller Breakpoints auf einmal — greifen Sie hierzu, wenn eine Komponente nach mehreren Breakpoints verzweigt |
-| `useBreakpointChecks` | `(custom?: Partial<Breakpoints>): BreakpointChecks` | Dasselbe als Satz von Booleans zum Verzweigen |
+| `useBreakpoints` | `(): UseBreakpointsReturn` | Der Zustand jedes Breakpoints auf einmal — verwenden Sie diesen Hook, wenn eine Komponente nach mehreren Breakpoints verzweigt |
+| `useBreakpointChecks` | `(custom?: Partial<Breakpoints>): BreakpointChecks` | Dasselbe, als Satz von Booleans für Verzweigungen |
 | `useMediaQuery` | `(query: string \| ((theme: Theme) => string), options?): boolean` | MUI-Media-Query-Hook |
-| `useResponsiveQuery` | `(query: string): boolean` | Basiert auf `useSyncExternalStore` (`false` während SSR) und gibt über `window.matchMedia(query)` einen reinen `boolean` zurück, ohne einen MUI-Theme-Kontext zu benötigen |
-| `useScrollLock` | `(): { lock, unlock, isLocked }` | Sperrt das Scrollen des Body — genau das, was ein Modal benötigt |
+| `useResponsiveQuery` | `(query: string): boolean` | Basiert auf `useSyncExternalStore` (`false` während SSR) und gibt über `window.matchMedia(query)` einen reinen `boolean` zurück, ohne einen MUI-Theme-Kontext zu erfordern |
+| `useScrollLock` | `(): { lock, unlock, isLocked }` | Sperrt das Body-Scrolling — genau das, was ein Modal benötigt |
 | `useScrollToTop` | `(options?: { threshold?: number })` | `scrollToTop` sowie die Angabe, ob die Schaltfläche angezeigt werden soll |
 | `useMultipleImageDimensions` | `(urls: (string \| null \| undefined)[], options?)` | Abmessungen mehrerer Bilder auf einmal |
 
@@ -557,21 +558,21 @@ ihren Signaturen aufgeführt, damit jeder exportierte Hook direkt gefunden werde
 
 | Hook | Signatur | Funktion |
 | ---- | -------- | -------- |
-| `useClickOutside` | `<T extends HTMLElement>(handler: (e: MouseEvent \| TouchEvent) => void, providedRef?)` | Löst aus, wenn ein Klick außerhalb des zurückgegebenen (oder übergebenen `providedRef`) Elements erfolgt |
-| `usePopover` | `<T extends HTMLElement>(): UsePopoverReturn<T>` | Anker- und Open-State für ein Popover, ohne eigene Komponente |
-| `useEnterKey` | `(callback: (e: KeyboardEvent) => void, options?)` | Enter, über `useKeyboardShortcut` |
-| `useEscapeKey` | `(callback: (e: KeyboardEvent) => void, options?)` | Escape, über `useKeyboardShortcut` |
+| `useClickOutside` | `<T extends HTMLElement>(handler: (e: MouseEvent \| TouchEvent) => void, providedRef?)` | Wird ausgelöst, wenn ein Klick außerhalb des zurückgegebenen (oder via `providedRef` übergebenen) Elements erfolgt |
+| `usePopover` | `<T extends HTMLElement>(): UsePopoverReturn<T>` | Anker und Öffnungszustand für ein Popover, ohne eigene Komponente |
+| `useEnterKey` | `(callback: (e: KeyboardEvent) => void, options?)` | Eingabetaste (Enter), über `useKeyboardShortcut` |
+| `useEscapeKey` | `(callback: (e: KeyboardEvent) => void, options?)` | Escape-Taste, über `useKeyboardShortcut` |
 
 Hooks, die auf anderen Seiten genannt werden — `useSnackbar`, `useLightbox`, `useCarousel`,
 `useChart`, `useMenu`, `usePrismContext`, `useOverlayFocusReturn`,
-`useLayoutContext`, `useSettingsStore` —, werden aus `/components`,
+`useLayoutContext`, `useSettingsStore` — werden aus `/components`,
 `/core`, `/layouts` und `/state` statt aus `/hooks` exportiert, weshalb sie
 in dieser Liste nicht enthalten sind.
 
 ## Siehe auch {#see-also}
 
-- [Komponentenkatalog](./components.md) — Komponenten, die mit diesen Hooks
-  kombiniert werden
+- [Komponentenkatalog](./components.md) — Komponenten, die mit
+  diesen Hooks kombiniert werden
 - [Formulare](./forms.md) — Hooks, die in Formularmustern verwendet werden
 - [netron-react-Hooks](../netron/react.md) — RPC-spezifische Hooks
-  (verwenden Sie für das Data Fetching von einem Titan-Backend diese und nicht die hier aufgeführten)
+  (verwenden Sie für das Laden von Daten aus einem Titan-Backend jene Hooks und nicht diese)

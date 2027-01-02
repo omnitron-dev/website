@@ -2,42 +2,41 @@
 id: "it/titan/modules/lock"
 slug: "/it/docs/titan/modules/lock"
 title: "Modulo titan-lock"
-description: "Acquisisci, rinnova e rilascia un lock basato su Redis e gestisci la perdita di titolarità."
+description: "Acquisisci, rinnova e rilascia un lock basato su Redis e gestisci la perdita di proprietà."
 locale: "it"
 canonicalId: "titan/modules/lock"
-canonicalSha256: "adb69dc464913286"
+canonicalSha256: "345209a6896d26c8"
 ---
 
 # titan-lock {#titan-lock}
 
 <span class="module-badge">ufficiale · @omnitron-dev/titan-lock</span>
 
-Lock distribuiti su Redis con titolarità tramite UUIDv7, rilascio atomico
-compare-and-delete basato su script Lua, lease con TTL e auto-estensione,
-tentativi configurabili con backoff lineare e tracciamento dei fallimenti
-per singola operazione per evitare l'inondazione dei log in caso di contesa
-prolungata.
-(`LockModule` è esportato come alias per `TitanLockModule`.)
+Lock distribuiti su Redis con proprietà basata su UUIDv7, rilascio atomico
+compare-and-delete tramite script Lua, lease con TTL ed estensione automatica,
+tentativi configurabili con backoff lineare e tracciamento dei fallimenti per
+operazione per evitare lo spam nei log in caso di contesa prolungata.
+(`LockModule` è esportato come alias di `TitanLockModule`.)
 
-Richiede [`titan-redis`](./redis.mdx) (dipendenza peer).
+Richiede [`titan-redis`](./redis.mdx) (peer dependency).
 
 ```bash
 pnpm add @omnitron-dev/titan-lock @omnitron-dev/titan-redis
 ```
 
-Un lease Redis può scadere durante una pausa o una partizione di rete. Il rinnovo
-e la titolarità tramite UUID prevengono alcune race condition, ma non isolano
-le scritture esterne né garantiscono effetti exactly-once. Per tali requisiti
-usa l'idempotenza transazionale o il fencing dello storage. Non esiste alcun
-hook di arresto del modulo che rilasci ogni lock in sospeso.
+Un lease Redis può scadere durante una pausa o una partizione di rete. Il rinnovo e la
+proprietà basata su UUID prevengono alcune race condition, ma non bloccano (fencing)
+le scritture esterne né garantiscono effetti exactly-once. Per tali requisiti, utilizza
+l'idempotenza transazionale o il fencing a livello di storage. Non esiste alcun hook di
+arresto del modulo che rilasci tutti i lock attivi.
 
-## Quando serve {#when-you-need-it}
+## Quando utilizzarlo {#when-you-need-it}
 
-- **Job coordinati tramite lease su una flotta** — più pod eseguono lo
-  stesso scheduler; solo uno deve eseguire una determinata run.
+- **Job coordinati tramite lease su un cluster** — più pod eseguono lo
+  stesso scheduler; solo uno deve eseguire una determinata esecuzione.
 - **Sezioni critiche tra processi** — registrare un pagamento, svuotare una
   coda, allocare una risorsa univoca.
-- **Migrazioni coordinate** — solo un pod esegue l'aggiornamento dello schema.
+- **Migrazioni coordinate** — un solo pod esegue l'aggiornamento dello schema.
 
 ## Avvio rapido {#quickstart}
 
@@ -101,19 +100,19 @@ class BillingService {
 }
 ```
 
-### Basso livello — acquisizione e rilascio espliciti {#low-level--explicit-acquire--release}
+### Basso livello — acquisizione / rilascio espliciti {#low-level--explicit-acquire--release}
 
-| Metodo                                              | Valore restituito     | Scopo                                           |
-| --------------------------------------------------- | --------------------- | ----------------------------------------------- |
-| `acquireLock(key, ttlMs)`                           | `string \| null`      | ID del lock (UUIDv7) in caso di successo; `null` se già acquisito |
-| `releaseLock(key, lockId)`                          | `boolean`             | `true` se rilasciato; `false` se non sei il titolare |
-| `extendLock(key, lockId, ttlMs)`                    | `boolean`             | `true` se esteso; `false` se non sei il titolare |
-| `isLocked(key)`                                     | `boolean`             | Controllo consultivo — restituisce `false` in caso di errori Redis |
-| `getLockTtl(key)`                                   | `number` (ms)         | TTL residuo consultivo; `-1` nessuna scadenza, `-2` inesistente o errore Redis |
+| Metodo                                              | Restituisce           | Scopo                                                    |
+| --------------------------------------------------- | --------------------- | -------------------------------------------------------- |
+| `acquireLock(key, ttlMs)`                           | `string \| null`      | ID del lock (UUIDv7) in caso di successo; `null` se già occupato |
+| `releaseLock(key, lockId)`                          | `boolean`             | `true` se rilasciato; `false` se non sei il proprietario |
+| `extendLock(key, lockId, ttlMs)`                    | `boolean`             | `true` se esteso; `false` se non sei il proprietario     |
+| `isLocked(key)`                                     | `boolean`             | Verifica informativa — restituisce `false` in caso di errori Redis |
+| `getLockTtl(key)`                                   | `number` (ms)         | TTL residuo informativo; `-1` nessuna scadenza, `-2` inesistente o errore Redis |
 
-`acquireLock()` e `withLock()` applicano il fail-closed sugli errori Redis, mentre
-`isLocked()` (`false`) e `getLockTtl()` (`-2`) applicano il fail-open per i controlli
-consultivi — non usare mai `if (!(await isLocked(k)))` come controllo di mutua esclusione.
+`acquireLock()` e `withLock()` falliscono in modo sicuro (fail-closed) in caso di errori Redis, mentre
+`isLocked()` (`false`) e `getLockTtl()` (`-2`) adottano un comportamento fail-open per le verifiche informative —
+non usare mai `if (!(await isLocked(k)))` come controllo di mutua esclusione.
 
 ```typescript
 const lockId = await this.locks.acquireLock('jobs:cleanup', 60_000);
@@ -138,7 +137,7 @@ try {
 async withLock<T>(
   key: string,
   fn: () => Promise<T>,
-  options: LockWithOptions & { skipOnLockFailure: true },
+  options: IWithLockOptions & { skipOnLockFailure: true },
 ): Promise<T | undefined>;
 async withLock<T>(
   key: string,
@@ -155,10 +154,10 @@ async withLock<T>(
 ): Promise<T>;
 ```
 
-Nota che, nonostante il nome dell'opzione `exponentialBackoff`, `v0.4.46` calcola
-un ritardo lineare `retryDelay * (attempt + 1)` tra i tentativi, e
-`IDistributedLockService.withLock` dichiara solo la singola firma `Promise<T>`
-(usa `DistributedLockService` quando ti affidi all'overload
+Nota che, nonostante il nome dell'opzione `exponentialBackoff`, la versione `v0.4.47` calcola un
+ritardo lineare `retryDelay * (attempt + 1)` tra i tentativi, e
+`IDistributedLockService.withLock` dichiara soltanto la firma singola `Promise<T>`
+(usa `DistributedLockService` quando fai affidamento sull'overload
 `Promise<T | undefined>`).
 
 ```typescript
@@ -174,19 +173,17 @@ if (result === undefined) {
 }
 ```
 
-Per impostazione predefinita (`autoRenew: true`), `withLock` tenta di estendere il
-lease ogni `ttl / 3` mentre `fn` è in esecuzione. Un event loop bloccato o un guasto
-di Redis o della rete può comunque causare la scadenza. La perdita del lease interrompe
-il rinnovo ma non annulla `fn` né isola le sue scritture esterne. Usa l'idempotenza o
-il fencing dove l'esecuzione sovrapposta non è sicura.
+Per impostazione predefinita (`autoRenew: true`), `withLock` tenta di estendere il lease ogni
+`ttl / 3` mentre `fn` è in esecuzione. Un event loop bloccato o un guasto di Redis o di rete può comunque
+causarne la scadenza. La perdita del lease interrompe il rinnovo ma non annulla `fn` né blocca le sue
+scritture esterne. Usa l'idempotenza o il fencing laddove l'esecuzione sovrapposta non sia sicura.
 
 ## Decoratore `@WithDistributedLock` {#withdistributedlock-decorator}
 
-Avvolge un metodo con acquisizione e rilascio. Restituisce `undefined` quando l'acquisizione
-fallisce, inclusi i casi di contesa ed errori Redis. A differenza di `withLock`, il
-decoratore non rinnova il lease. Impedisce l'ingresso sovrapposto solo finché quel lease
-rimane valido; un chiamante successivo può essere eseguito dopo il rilascio nello stesso
-intervallo di pianificazione.
+Avvolge un metodo con acquisizione e rilascio. Restituisce `undefined` quando l'acquisizione fallisce,
+inclusi i casi di contesa ed errori Redis. A differenza di `withLock`, il decoratore non
+rinnova il lease. Impedisce l'accesso sovrapposto solo finché il lease rimane valido;
+un chiamante successivo può essere eseguito dopo il rilascio nello stesso intervallo di pianificazione.
 
 ```typescript
 import { Cron, CronExpression } from '@omnitron-dev/titan-scheduler';
@@ -208,13 +205,13 @@ class ScheduledTasksService {
 ```
 
 > **Requisito di collegamento.** Il decoratore cerca il servizio di lock
-> sull'istanza sotto il nome di proprietà `__lockService__` e lancia un'eccezione
-> se è assente. Il suo argomento `ttlMs` ha come valore predefinito `60_000` ms
-> (non il valore predefinito `30_000` ms del modulo). Facoltativamente, inietta
-> `loggerModule` o `logger` per l'output di debug — se nessuno dei due è presente,
-> il logging di debug viene silenziosamente saltato (non c'è alcun fallback su `console`).
+> sull'istanza sotto il nome di proprietà `__lockService__` e solleva un'eccezione se è
+> assente. Il suo argomento `ttlMs` ha come valore predefinito `60_000` ms (non il valore
+> predefinito del modulo di `30_000` ms). Facoltativamente, inietta `loggerModule` o `logger` per l'output di debug
+> — se nessuno dei due è presente, il logging di debug viene ignorato silenziosamente (non
+> c'è alcun fallback su `console`).
 
-`Lock` è esportato come alias per `WithDistributedLock`.
+`Lock` è esportato come alias di `WithDistributedLock`.
 
 ## Semantica del lock {#lock-semantics}
 
@@ -237,8 +234,8 @@ sequenceDiagram
 
 ### Script Lua incorporati {#embedded-lua-scripts}
 
-`releaseLock` e `extendLock` usano Lua per rendere atomiche le operazioni
-"check-then-delete" / "check-then-extend":
+`releaseLock` ed `extendLock` utilizzano Lua per rendere atomiche
+le operazioni di "verifica-poi-elimina" / "verifica-poi-estendi":
 
 ```lua
 -- release: only delete if I own the lock
@@ -258,51 +255,50 @@ else
 end
 ```
 
-L'ID del lock è un UUIDv7 generato a ogni acquisizione. La titolarità non può
-essere falsificata. Se un detentore termina in modo anomalo prima del rilascio,
-il TTL fa scadere la chiave e un altro richiedente subentra.
+L'ID del lock è un UUIDv7 generato a ogni acquisizione. La proprietà non può
+essere falsificata. Se chi detiene il lock si arresta prima di rilasciarlo, il TTL fa scadere la chiave
+e un altro richiedente subentra.
 
 ## Tracciamento dei fallimenti {#failure-tracking}
 
-Ogni operazione dispone del proprio `FailureTracker` (uno per `acquireLock`,
-uno per `releaseLock`, uno per `extendLock` e uno condiviso dalle letture di
-stato `isLocked` / `getLockTtl`), indicizzato per nome del lock
-(`acquire:<key>`, `release:<key>`, …). Il tracker classifica un flusso di
-fallimenti (primo / continuo / persistente / soppressione / ripristino) e
-registra i log solo al livello corrispondente. Risultato: un singolo lock
-rumoroso sotto contesa non inonda i log con migliaia di warning identici.
+Ogni operazione dispone di un proprio `FailureTracker` (uno per `acquireLock`,
+uno per `releaseLock`, uno per `extendLock` e uno condiviso dalle
+letture di stato `isLocked` / `getLockTtl`), indicizzato per nome del lock
+(`acquire:<key>`, `release:<key>`, …). Il tracker classifica un
+flusso di fallimenti (first / continuing / persistent / suppress /
+recovery) e registra il log solo al livello corrispondente. Risultato: un singolo
+lock rumoroso sotto contesa non inonda i tuoi log con migliaia
+di avvisi identici.
 
 ## Token {#tokens}
 
-| Token                           |
-| ------------------------------- |
-| `LOCK_SERVICE_TOKEN`            |
-| `LOCK_OPTIONS_TOKEN`            |
-| `LOCK_REDIS_TOKEN` (usato quando si collega un client Redis con nome tramite `redisClientName`) |
-| `DEFAULT_LOCK_PREFIX` (= `'lock'`) |
+| Token                                                                                       |
+| ------------------------------------------------------------------------------------------- |
+| `LOCK_SERVICE_TOKEN`                                                                        |
+| `LOCK_OPTIONS_TOKEN`                                                                        |
+| `LOCK_REDIS_TOKEN` (utilizzato quando si collega un client Redis con nome tramite `redisClientName`) |
+| `DEFAULT_LOCK_PREFIX` (= `'lock'`)                                                          |
 
 ## Anti-pattern {#anti-patterns}
 
 - **Usare i lock dove basterebbe l'idempotenza.** Un lock è uno stato di
-  coordinamento. Se il tuo lavoro è idempotente (scrittura con vincolo univoco,
-  upsert, ecc.), preferiscilo a un lock.
-- **Lock mantenuti a lungo attraverso I/O lento.** Un lock di 60 s attorno a
-  una chiamata di rete equivale a una finestra di 60 s di stato obsoleto.
-  Estendi periodicamente (`extendLock`) oppure suddividi il lavoro in
-  transazioni più piccole.
+  coordinamento. Se l'operazione è idempotente (scrittura con vincolo di univocità,
+  upsert, ecc.), preferiscila a un lock.
+- **Lock mantenuti a lungo durante operazioni di I/O lente.** Un lock di 60 s attorno a una chiamata
+  di rete crea una finestra di 60 s di possibile stato obsoleto. Estendilo periodicamente
+  (`extendLock`) oppure suddividi il lavoro in transazioni più piccole.
 - **Dimenticare `try/finally` con l'acquisizione manuale.** Un crash tra
-  `acquireLock` e `releaseLock` lascia il lock acquisito fino alla scadenza
-  del TTL. Usa `withLock` ogni volta che puoi.
-- **TTL troppo breve per il lavoro da svolgere.** Il lock scade a metà
-  esecuzione; un altro processo lo acquisisce; entrambi vengono eseguiti;
-  la mutua esclusione è violata. Scegli TTL = (durata massima prevista × 2)
-  ed estendi se necessario.
-- **TTL troppo lungo.** Un detentore andato in crash lascia il lavoro bloccato
-  fino alla scadenza del TTL. Mantieni il TTL ridotto; estendilo tramite heartbeat.
+  `acquireLock` e `releaseLock` lascia il lock bloccato fino alla scadenza del TTL.
+  Usa `withLock` ogni volta che puoi.
+- **TTL troppo breve per l'operazione.** Il lock scade a metà lavoro; un altro
+  processo lo acquisisce; entrambi vengono eseguiti; la mutua esclusione è compromessa.
+  Scegli TTL = (durata massima prevista × 2) ed estendilo se necessario.
+- **TTL troppo lungo.** Un detentore andato in crash lascia il lavoro bloccato finché il
+  TTL non scade. Mantieni il TTL ridotto ed estendilo tramite heartbeat.
 
 ## Vedi anche {#see-also}
 
-- [`titan-scheduler`](./scheduler.mdx) — da abbinare a `@WithDistributedLock`
+- [`titan-scheduler`](./scheduler.mdx) — abbinalo a `@WithDistributedLock`
 - [`titan-redis`](./redis.mdx) — il client sottostante
-- [Resilience / Circuit Breaker](../resilience/circuit-breaker.md) —
-  da abbinare ai lock quando il lavoro protetto interagisce con un backend instabile
+- [Resilienza / Circuit Breaker](../resilience/circuit-breaker.md) —
+  abbinalo ai lock quando l'operazione protetta interagisce con un backend instabile

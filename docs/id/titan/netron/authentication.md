@@ -6,7 +6,7 @@ title: "Autentikasi"
 description: "Referensi AuthenticationManager, AuthorizationManager, BuiltInPolicies, dan AuthConfig."
 locale: "id"
 canonicalId: "titan/netron/authentication"
-canonicalSha256: "f4d49c82155319ec"
+canonicalSha256: "840d9a8e0764ad0e"
 ---
 
 # Autentikasi {#authentication}
@@ -123,8 +123,8 @@ interface AuthConfig {
   scopes?:       string[];     // ALL OAuth2 scopes required
   policies?:     string[] | { all: string[] } | { any: string[] } | PolicyExpression;
   allowAnonymous?: boolean;
-  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.46
-  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.46
+  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.47
+  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.47
 }
 ```
 
@@ -175,7 +175,7 @@ const policies = [
   BuiltInPolicies.requireAnyRole(['admin', 'support']),
   BuiltInPolicies.requireAllRoles(['user', 'verified']),
   BuiltInPolicies.requirePermission('users:read'),
-  // 21 built-in helpers in v0.4.46: requireAuth, requireAnyPermission,
+  // 21 built-in helpers in v0.4.47: requireAuth, requireAnyPermission,
   // requirePermissionPattern, requireScope, requireAnyScope,
   // requireResourceOwner, requireTenantIsolation, requireAttribute,
   // requireEnvironment, requireFeatureFlag, requireIP, requireIPRange,
@@ -255,7 +255,7 @@ keamanan pendamping:
 
 ## ACL tingkat layanan vs `@Auth` tingkat metode {#class-level-vs-method-level}
 
-:::warning{title="`@Auth` hanya berada di tingkat metode pada `v0.4.46`"}
+:::warning{title="`@Auth` hanya berada di tingkat metode pada `v0.4.47`"}
 Jangan letakkan `@Auth(...)` pada deklarasi kelas `@Service`: `@Auth`
 bertipe sebagai dekorator metode, dan pengotorisasi Netron hanya memeriksa metadata
 `METHOD_AUTH` tingkat metode (ia tidak pernah membaca `@Auth` tingkat kelas maupun

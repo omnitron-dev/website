@@ -201,7 +201,7 @@ you want to wire history up by hand. Setting `metadataOnly: true` on
 entries (calling `replay()` then throws `'Cannot replay metadata-only history'`).
 Note also that `EmitOptions.propagate`, `WildcardOptions.maxListeners`,
 `ListenerOptions.priority`, `ListenerOptions.circuitBreaker`, and
-`ErrorHandlingOptions` are declared on the types as `NOT IMPLEMENTED` in `v0.4.46`.
+`ErrorHandlingOptions` are declared on the types as `NOT IMPLEMENTED` in `v0.4.47`.
 
 ## Metrics {#metrics}
 

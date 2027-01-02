@@ -98,7 +98,7 @@ drawer after the host changes selection; route-based applications can pass
 | `children` | `ReactNode` | — (required) | Main workspace content |
 | `defaultCollapsed` | `boolean` | `false` | Initial collapsed state on desktop |
 | `persistKey` | `string` | — | Optional settings-store persistence key |
-| `navigationKey` | `string \| number` | — | Closes the mobile drawer when changed |
+| `navigationKey` | `string` | — | Closes the mobile drawer when changed |
 | `width` / `collapsedWidth` | `number` | `264` / `64` | Expanded and compact rail widths (px) |
 | `height` | `string \| number` | `calc(100dvh - (offset + 24px))` | Override for embedded surfaces such as a graph |
 | `layoutQuery` | `Breakpoint` | `'md'` | Desktop breakpoint for persistent rail vs mobile drawer |
@@ -268,7 +268,7 @@ The sidebar and top navigation highlight the section for the current pathname. F
 - **`LayoutNavSection.collapsible: true`** folds inactive multi-item sections that declare a `subheader` in `Sidenav` and `MobileSidenav` (sharing open state in `LayoutContext`); the active section, single-item sections and the compact icon-only rail stay expanded.
 
 `children`, `allowedRoles`, `allowedPermissions`, `badge`, and `external` are
-type-level metadata fields on `LayoutNavItem` in `v0.4.46`: the built-in
+type-level metadata fields on `LayoutNavItem` in `v0.4.47`: the built-in
 `Sidenav`, `MobileSidenav`, and `Topnav` item renderers render flat items and
 do **not** expand `children`, evaluate `allowedRoles`/`allowedPermissions`, or
 render `badge`/`external` attributes automatically. Pre-filter `navData` by
@@ -285,7 +285,7 @@ when you need nested expandable groups.
 - **Sidenav variants** — `initialConfig.sidenavVariant` is `'default'`,
   `'mini'`, or `'stacked'`; widths come from `DRAWER_WIDTHS`
   (`full: 280`, `mini: 73`, `stackedExpanded: 300`,
-  `stackedCollapsed: 72`). In `v0.4.46`, `'stacked'` adjusts drawer width only
+  `stackedCollapsed: 72`). In `v0.4.47`, `'stacked'` adjusts drawer width only
   (it does not render a two-column secondary rail).
 - **Responsive** — at/above `layoutQuery` the desktop `Sidenav` shows
   and the main content is offset by the drawer width; below it, the
@@ -510,13 +510,15 @@ function CollapseToggle() {
 
 When none of the pre-built shells fit, compose your own from the core
 primitives. There is no `<CoreLayout>` — `LayoutSection` is the root
-container, `HeaderSection` is the slotted header, and `MainSection` is a
-padded `<main>`.
+container (it already renders `<Box component="main">` for its `children`),
+and `HeaderSection` is the slotted header. `MainSection` also renders a padded
+`<Box component="main">`, so use it as an alternative standalone `<main>`
+landmark outside `LayoutSection` rather than nesting `<MainSection>` inside
+`<LayoutSection>` (which would create nested `<main>` landmarks).
 
 ```tsx
 import {
   LayoutSection,
-  MainSection,
   HeaderSection,
   Sidenav,
 } from '@omnitron-dev/prism/layouts';
@@ -532,9 +534,7 @@ function CustomShell() {
       sidebarSection={<Sidenav navData={navData} />}
       footerSection={<Footer />}
     >
-      <MainSection>
-        <Outlet />
-      </MainSection>
+      <Outlet />
     </LayoutSection>
   );
 }

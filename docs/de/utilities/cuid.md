@@ -2,11 +2,11 @@
 sidebar_position: 3
 id: "de/utilities/cuid"
 slug: "/de/docs/utilities/cuid"
-title: "cuid (Eindeutige IDs)"
+title: "cuid-ID-Generator"
 description: "Kollisionsresistente, URL-sichere eindeutige IDs für verteilte Systeme."
 locale: "de"
 canonicalId: "utilities/cuid"
-canonicalSha256: "1486b7ec5b2b02b3"
+canonicalSha256: "00246b8f431e4548"
 ---
 
 # @omnitron-dev/cuid {#omnitron-dev-cuid}
@@ -15,11 +15,11 @@ canonicalSha256: "1486b7ec5b2b02b3"
 pnpm add @omnitron-dev/cuid
 ```
 
-Schneller, kollisionsresistenter Generator für eindeutige Identifikatoren.
-URL-sicher, opak und unsortiert – geeignet für verteilte Systeme, in denen eine
+Schneller, kollisionsresistenter Generator für eindeutige Identifikatoren. URL-sicher,
+opak und unsortiert – geeignet für verteilte Systeme, in denen eine
 koordinationsfreie ID-Generierung erforderlich ist.
 
-Verifiziert gegen `packages/cuid/src/`.
+Verifiziert anhand von `packages/cuid/src/`.
 
 ## API {#api}
 
@@ -47,9 +47,9 @@ const longId = makeId();
 | Eigenschaft | Wert |
 | ----------- | ---- |
 | Länge | 16 Zeichen (Standard; konfigurierbar über `createOptimizedCuid`) |
-| Alphabet | `[a-z0-9]` (URL-sicher, Groß-/Kleinschreibung nicht relevant) |
-| Zeitbasiert (Seed) | Ja — `Date.now()` + ein prozessspezifischer Zähler fließen in den Hash ein, aber die Ausgabe ist ein SHA3-512-Digest und **kein** wörtliches Zeitpräfix |
-| Kollisionsresistent | Hash aus Zeitstempel + pro Aufruf erzeugtem Salt + monotonem Zähler + prozessspezifischem Fingerprint |
+| Alphabet | `[a-z0-9]` (URL-sicher, Groß-/Kleinschreibung wird ignoriert) |
+| Zeitbasiert | Ja — `Date.now()` + ein prozessspezifischer Zähler speisen den Hash, aber die Ausgabe ist ein SHA3-512-Digest und **kein** literales Zeitpräfix |
+| Kollisionsresistent | Hash aus Zeitstempel + Salt pro Aufruf + monotonem Zähler + prozessspezifischem Fingerprint |
 | Vorhersagbar | Nein — gesalzene Hash-Ausgabe |
 | Geschwindigkeit | ~3 Mio. IDs/Sek. auf modernen CPUs |
 
@@ -63,29 +63,30 @@ random first letter (a–z)
 ```
 
 Das erste Zeichen ist ein zufälliger Buchstabe aus `a–z`; der Rest ist ein
-Base36-kodierter SHA3-512-Digest des Zeitstempels, eines pro Aufruf erzeugten Salts,
-eines monotonen Zählers und eines prozessspezifischen Fingerprints. Es gibt
-**keinen** wörtlichen Zeit- oder Zähler-Teilstring, der sich wieder auslesen ließe —
-die IDs sind vollständig unsortiert.
+Base36-codierter SHA3-512-Digest aus dem Zeitstempel, einem Salt pro Aufruf,
+einem monotonen Zähler und einem prozessspezifischen Fingerprint. Es gibt
+**keinen** literalen Zeit- oder Zähler-Teilstring, der sich wieder auslesen
+ließe — die IDs sind vollständig unsortiert.
 
 ## Wann Sie cuid verwenden sollten {#when-to-use-cuid}
 
 - **Verteilte Primärschlüssel** — auf dem Client generieren, an den
-  Server senden, ganz ohne Koordinations-Roundtrip.
-- **Öffentlich sichtbare IDs** — kurz genug für URLs, opak genug, um keine
-  Informationen über Reihenfolge oder Skalierung preiszugeben.
+  Server senden, kein Koordinations-Roundtrip nötig.
+- **Öffentlich sichtbare IDs** — kurz genug für URLs, opak genug,
+  um keine Informationen über Reihenfolge oder Skalierung preiszugeben.
 - **Opake, koordinationsfreie Identifikatoren** — überall ohne zentralen
-  Allokator generierbar, ohne Zeilenanzahlen oder Einfügereihenfolgen offenzulegen.
+  Allokator generierbar, ohne Zeilenanzahl oder Einfügereihenfolge offenzulegen.
 
 ## Wann Sie cuid NICHT verwenden sollten {#when-not-to-use-cuid}
 
 - **Kryptografische Zufälligkeit** — cuid ist kollisionsresistent, aber
-  nicht kryptografisch zufällig. Verwenden Sie für Session-Tokens oder API-Keys
-  `crypto.randomBytes`.
-- **Lexikalisch nach Zeit sortierbare Schlüssel** — die Ausgabe ist ein gesalzener Hash
-  und kein sortierbares Zeitpräfix. Eine Sortierung nach cuid ergibt **keine**
-  chronologische Reihenfolge. Verwenden Sie dafür ein Snowflake- oder ULID-Schema.
-- **Numerische IDs** — cuid ist ein String. Wenn Sie ganzzahlige Primärschlüssel
+  nicht kryptografisch zufällig. Verwenden Sie für Session-Tokens oder
+  API-Schlüssel `crypto.randomBytes`.
+- **Lexikalisch nach Zeit sortierbare Schlüssel** — die Ausgabe ist ein
+  gesalzener Hash, kein sortierbares Zeitpräfix. Das Sortieren nach cuid
+  ergibt **keine** chronologische Reihenfolge. Verwenden Sie dafür ein
+  Snowflake- oder ULID-Schema.
+- **Numerische IDs** — cuid ist ein String. Wenn Sie Integer-Primärschlüssel
   benötigen, verwenden Sie ein Snowflake-ähnliches Schema.
 
 ## Beispiele {#examples}
@@ -124,7 +125,7 @@ async function chargeOnce(amount: number) {
 ```
 
 Der Client generiert einen Schlüssel und wiederholt die Anfrage bei einem
-Netzwerkfehler mit demselben Schlüssel — der Server dedupliziert.
+Netzwerkfehler mit demselben Schlüssel — der Server dedupliziert die Anfrage.
 
 ### Datenbank-Standardwert {#database-default}
 
@@ -137,8 +138,8 @@ class UsersTable {
 }
 ```
 
-Die meisten Repositories verwenden für ID-Spalten standardmäßig cuid; für Inserts
-müssen Sie diese fast nie manuell generieren.
+Die meisten Repositories verwenden cuid als Standardwert für ID-Spalten;
+Sie müssen diese für Inserts fast nie manuell generieren.
 
 ## Performance {#performance}
 
@@ -146,21 +147,24 @@ müssen Sie diese fast nie manuell generieren.
 | -------- | --------- |
 | Single-Thread auf moderner CPU | ~3 Mio. IDs/Sek. |
 | Innerhalb einer Hot-Loop (ohne I/O) | ~5 Mio.+ IDs/Sek. |
-| Prozessübergreifend (prozessspezifischer Zähler wird zurückgesetzt) | linear, keine Lock-Contention |
+| Prozessübergreifend (prozessspezifischer Zähler wird zurückgesetzt) | linear, keine Lock-Konkurrenz |
 
-Der Generator ist aus Sicht des Aufrufers zustandslos — über Aufrufe hinweg
-tritt keine Lock-Contention auf.
+Der Generator ist aus Sicht des Aufrufers zustandslos — keine
+Lock-Konkurrenz zwischen Aufrufen.
 
-## Einsatzbereiche im Stack {#where-its-used-in-the-stack}
+## Verwendung im Stack {#where-its-used-in-the-stack}
 
-- **`titan-database`** — Standard für Primärschlüssel in Repositories.
-- **Omnitron** — interne Request-IDs, Prozess-IDs, Run-IDs.
-- **`titan-pm`** — Worker-Pool-IDs.
-- **`titan-events`** — Nachrichten-IDs.
+- **`@omnitron-dev/netron-browser`** — clientseitige Korrelations- und
+  Request-Identifikatoren (der interne Konsument des Pakets in `v0.4.47`).
+- **Anwendungscode** — URL-sichere, für Menschen leicht teilbare IDs (kürzer als
+  eine 36-stellige UUID). Serverseitige Titan-/Omnitron-Pakete verwenden
+  `generateUuidV7()` aus `@omnitron-dev/titan/utils` oder `node:crypto`-UUIDs
+  für gespeicherte Datensätze und interne IDs, anstatt von `@omnitron-dev/cuid`
+  abzuhängen.
 
 ## Siehe auch {#see-also}
 
-- [common](./common.md) — verwandtes Utility (Prädikate, Promises, …)
+- [common](./common.md) — verwandtes Utility-Paket (Prädikate, Promises, …)
 - [titan-database](../titan/modules/database.mdx) — primärer Anwendungsfall für cuid
 - [`crypto.randomUUID`](https://nodejs.org/api/crypto.html#cryptorandomuuidoptions) —
   kryptografische Alternative, wenn Kollisionsresistenz nicht ausreicht

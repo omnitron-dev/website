@@ -5,7 +5,7 @@ title: "Modul titan-auth"
 description: "Konfigurasikan verifikasi JWT dan hubungkan identitas terautentikasi ke pemanggilan layanan Titan."
 locale: "id"
 canonicalId: "titan/modules/auth"
-canonicalSha256: "3a26e1d94b9bfedf"
+canonicalSha256: "8f8cd582d0eec675"
 ---
 
 # Modul titan-auth {#titan-auth}
@@ -82,7 +82,7 @@ export function verifyPairedGrant(
 | `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | Penandatanganan dan verifikasi Ed25519 terpisah per domain di seluruh nilai `RecoveryDomain` (`'grant'`, `'receipt'`, `'begin'`, `'claim'`, `'cancel'`, `'pair'`, dll.) |
 | `parseRecoveryReceipt(value, intent)` | Memverifikasi `RecoveryReceipt` persisten berstatus `'applied' \| 'fenced'` terhadap `RecoveryIntent` asalnya |
 
-Simpan pembaruan kredensial, pencabutan sesi, dan tanda terima akhir dalam satu transaksi basis data yang dibagi oleh seluruh replika aplikasi. Ketika balasan hilang, cari tanda terima menggunakan operasi asli. Netron mengecualikan payload pemulihan dari jejak auditnya. Handler yang menghadap browser dapat menggunakan `readRequestOrigin` dari `@omnitron-dev/titan/netron/auth` untuk memeriksa asal permintaan yang sebenarnya. [Alur kerja pemilik](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protokol dan kriteria penerimaan](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+Simpan pembaruan kredensial, pencabutan sesi, dan tanda terima akhir dalam satu transaksi basis data yang dibagi oleh seluruh replika aplikasi. Ketika balasan hilang, cari tanda terima menggunakan operasi asli. Netron mengecualikan payload pemulihan dari jejak auditnya. Handler yang menghadap browser dapat menggunakan `readRequestOrigin` dari `@omnitron-dev/titan/netron/auth` untuk memeriksa asal permintaan yang sebenarnya. [Alur kerja pemilik](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protokol dan kriteria penerimaan](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Pembacaan HTTP server-ke-server {#server-to-server-http-reads}
 

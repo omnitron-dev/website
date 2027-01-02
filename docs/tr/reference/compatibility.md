@@ -5,7 +5,7 @@ title: "Uyumluluk ve durum"
 description: "Çalışma zamanı gereksinimleri, paket sınırları, sürümleme ve uygulanmış API'ler ile tasarım önerileri arasındaki ayrım."
 locale: "tr"
 canonicalId: "reference/compatibility"
-canonicalSha256: "8df1bacb37ff901a"
+canonicalSha256: "b42719a612b51724"
 ---
 
 # Uyumluluk ve durum {#compatibility-and-status}
@@ -29,7 +29,7 @@ canonicalSha256: "8df1bacb37ff901a"
 
 ## Uygulanmış API ve tasarım karşılaştırması {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) ve [Olay akışları](../omnitron/flows.md), 0.4.15 sürümünden beri kullanılabilir olan iş akışlarını içerir (güncel sürüm: `0.4.46`). **Design proposal** veya **Design RFC** olarak işaretlenen sayfalar ek garantileri ya da uygulama düzeyindeki davranışları açıklar.
+[Agent Studio](../omnitron/studio.md#team-room) ve [Olay akışları](../omnitron/flows.md), 0.4.15 sürümünden beri kullanılabilir olan iş akışlarını içerir (güncel sürüm: `0.4.47`). **Design proposal** veya **Design RFC** olarak işaretlenen sayfalar ek garantileri ya da uygulama düzeyindeki davranışları açıklar.
 [Yetkilendirme bölümü](../auth/index.md) bu tür tasarımları içerir; eksiksiz bir izin sistemi kuran bir anahtar değildir.
 
 Arka plan servisi (daemon) `admin`, `operator` ve `viewer` operatör rollerini tanımlar. Erişim,

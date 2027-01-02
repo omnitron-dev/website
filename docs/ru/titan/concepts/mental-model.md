@@ -6,7 +6,7 @@ title: "Ментальная модель"
 description: "Как представлять себе работающее приложение Titan."
 locale: "ru"
 canonicalId: "titan/concepts/mental-model"
-canonicalSha256: "8017e2ef1b5f0742"
+canonicalSha256: "92f493d7bc17eae7"
 ---
 
 # Ментальная модель {#mental-model}
@@ -81,7 +81,7 @@ export class OrdersService {
   оберните обработчик в `ValidationMiddleware`).
 - Если вы установите `@omnitron-dev/titan/tracing` во входящем middleware
   (`extractTraceparent` + `withTrace`), `currentTrace()` остаётся привязанным
-  ко всему асинхронному контексту (учтите, что Netron в `v0.4.46` не
+  ко всему асинхронному контексту (учтите, что Netron в `v0.4.47` не
   пробрасывает заголовки `traceparent` автоматически — передавайте исходящие
   заголовки явно с помощью `formatTraceparent`).
 - Передача ошибок по сети зависит от транспорта:
@@ -141,7 +141,7 @@ Topological order for onDestroy (reverse):
 
 Точно такие же гарантии предоставляют современные DI-фреймворки (Spring,
 Guice, Dagger). Реализация состояния жизненного цикла доступна в
-[исходном репозитории](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan/src/application/_internal/lifecycle-state.ts).
+[исходном репозитории](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/titan/src/application/_internal/lifecycle-state.ts).
 Этот исходный файл не является поддерживаемым импортом пакета; используйте
 публичные [API приложения и жизненного цикла](../../reference/api-index.mdx).
 

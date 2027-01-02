@@ -6,7 +6,7 @@ title: "認証と RBAC"
 description: "認証、セッション、JWT、RBAC ロール、RLS コンテキスト伝播について解説します。"
 locale: "ja"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "a7c03224e10ead38"
+canonicalSha256: "9f4e583474f9634e"
 ---
 
 # 認証と RBAC {#auth-rbac}
@@ -369,7 +369,7 @@ WebAuthn / パスキーはより強力ですが、フローの形式は同じで
 4. **請求および適用（Claim & apply）:** 所有者がアプリケーションオリジン上で新しいパスワードを入力します。アプリケーションは `claim` を呼び出してドメイン分離されたグラントを取得し、`ApplicationOwnerRecovery@1.replaceOwnPassword` を実行して、パスワード検証子の更新、セッション失効エポックの進行、および署名済みレシートの書き込みを 1 つのトランザクションで行います。
 5. **確認応答／調整（Acknowledge / reconcile）:** アプリケーションは署名済みレシートを `OmnitronOwnerRecovery.acknowledge` に送信します。`claim` の後に応答が失われた場合、`OmnitronOwnerRecovery.status` および `cancel` が署名済みの `receipt-query` / `fence` 認可を返し、アプリケーションはそれを自身の `ApplicationOwnerRecovery@1` サービスに対して実行します（`cancel` は未請求の操作のみをクローズし、リトライしても操作 ID だけから権限を再発行することはできません）。
 
-[アプリケーション統合](../titan/modules/auth.mdx#owner-recovery-protocol) · [コミッショニングおよびリカバリープロトコル](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+[アプリケーション統合](../titan/modules/auth.mdx#owner-recovery-protocol) · [コミッショニングおよびリカバリープロトコル](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## WebSocket での認証 {#auth-in-websockets}
 

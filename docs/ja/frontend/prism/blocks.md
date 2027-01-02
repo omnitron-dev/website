@@ -6,7 +6,7 @@ title: "ブロック"
 description: "フルページの複合コンポーネント — 1つ配置してスロットを埋めるだけで画面をリリースできます。"
 locale: "ja"
 canonicalId: "frontend/prism/blocks"
-canonicalSha256: "7796e8c166eaf1fb"
+canonicalSha256: "560ad2d168602b21"
 ---
 
 # ブロック {#blocks}
@@ -290,7 +290,7 @@ interface DataGridToolbarConfig {
 }
 ```
 
-デフォルトでは、すべてのツールバーコントロール（`quickFilter`、`columnVisibility`、`densitySelector`、`export.csv`、`export.print`）、`selection.enabled`、および `disableRowSelectionOnClick` は `true` に設定されており、`height` のデフォルトは `500` です。`export.excel`、`export.fileName`、`columnVisibility.defaultModel` は将来の互換性のために `DataGridToolbarConfig` 上で宣言されていますが、`v0.4.46` 時点では MUI X `DataGrid` に接続されていません。初期の表示列やエクスポートオプションをカスタマイズする必要がある場合は、`<DataGridBlock>` に直接 `columnVisibilityModel` や `slotProps` を渡してください。その他の `<DataGridBlock>` props には、`error`、`errorMessage`、`onRetry`、`density`、`autoHeight`、`height`、`hideFooter`、`rowHeight`、`onRowDoubleClick`、`selectionModel`、`slots`、`slotProps`、および `disableColumnMenu` / `disableColumnFilter` / `disableColumnSelector` / `disableVirtualization` の各トグルがあります。
+デフォルトでは、すべてのツールバーコントロール（`quickFilter`、`columnVisibility`、`densitySelector`、`export.csv`、`export.print`）、`selection.enabled`、および `disableRowSelectionOnClick` は `true` に設定されており、`height` のデフォルトは `500` です。`export.excel`、`export.fileName`、`columnVisibility.defaultModel` は将来の互換性のために `DataGridToolbarConfig` 上で宣言されていますが、`v0.4.47` 時点では MUI X `DataGrid` に接続されていません。初期の表示列やエクスポートオプションをカスタマイズする必要がある場合は、`<DataGridBlock>` に直接 `columnVisibilityModel` や `slotProps` を渡してください。その他の `<DataGridBlock>` props には、`error`、`errorMessage`、`onRetry`、`density`、`autoHeight`、`height`、`hideFooter`、`rowHeight`、`onRowDoubleClick`、`selectionModel`、`slots`、`slotProps`、および `disableColumnMenu` / `disableColumnFilter` / `disableColumnSelector` / `disableVirtualization` の各トグルがあります。
 
 ### サーバーサイドデータ — `useDataGridBlock` {#server-side-data--usedatagridblock}
 

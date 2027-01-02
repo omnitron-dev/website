@@ -6,7 +6,7 @@ title: "Tuần tự hóa"
 description: "msgpack làm định dạng truyền tải — các kiểu dữ liệu, codec tùy chỉnh và khi nào cần ghi đè."
 locale: "vi"
 canonicalId: "titan/netron/serialization"
-canonicalSha256: "4c0302eaa8e53169"
+canonicalSha256: "44c3763e2c3348c1"
 ---
 
 # Tuần tự hóa {#serialization}
@@ -82,7 +82,7 @@ bất kỳ trường riêng nào của lớp con (`serviceId`, `requiredPermissi
 các đường dẫn nội bộ của server. Các hàm trợ giúp nội bộ `getSerializerErrorOptions()` và
 `setSerializerErrorOptions({ includeStackTraces: true })` tồn tại trong
 `netron/packet/serializer.ts` phục vụ chẩn đoán nội bộ, và không được re-export
-từ `@omnitron-dev/titan/netron` ở phiên bản `v0.4.46`.
+từ `@omnitron-dev/titan/netron` ở phiên bản `v0.4.47`.
 
 ## Các kiểu tùy chỉnh {#custom-types}
 

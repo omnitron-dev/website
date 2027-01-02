@@ -6,7 +6,7 @@ title: "シリアライゼーション"
 description: "ワイヤーフォーマットとしての msgpack — 型、カスタムコーデック、オーバーライドすべきタイミング。"
 locale: "ja"
 canonicalId: "titan/netron/serialization"
-canonicalSha256: "4c0302eaa8e53169"
+canonicalSha256: "44c3763e2c3348c1"
 ---
 
 # シリアライゼーション {#serialization}
@@ -61,7 +61,7 @@ Titan ワイヤーレイヤー（`packages/titan/src/netron/packet/serializer.ts
 | `Reference` | `108` | サービス参照（内部プロキシ配線用） |
 | `StreamReference` | `107` | ストリームハンドル（内部用。[ストリーミング](./streaming.md)を参照） |
 
-`TitanError`（コード `110`）は、型付きエラーをワイヤー越しにそのまま伝送できるようにする仕組みです。これは、汎用的な `Error` ハンドラー（`126`）よりも先にハンドラーがチェックされるように、共通型**よりも前**に登録されています（`packages/titan/src/netron/packet/serializer.ts`）。`TitanError` は `Error` を継承しているため、より具体的なコーデックが優先される必要があるためです。デコード時には、`code`、`message`、トレース用フィールド、`cause` チェーン、およびサブクラス固有のフィールド（`serviceId`、`requiredPermission`、`retryAfter` など）とともに、一致するエラーが再構築されます。サーバー内部のパスが漏洩するのを防ぐため、スタックトレースは**デフォルトでワイヤー上では省略されます**（`packages/titan/src/netron/packet/serializer.ts` の `includeStackTraces`、セキュリティポリシー T#38）。内部診断用に `getSerializerErrorOptions()` および `setSerializerErrorOptions({ includeStackTraces: true })` ヘルパーが `netron/packet/serializer.ts` に存在しますが、`v0.4.46` の `@omnitron-dev/titan/netron` からは再エクスポートされていません。
+`TitanError`（コード `110`）は、型付きエラーをワイヤー越しにそのまま伝送できるようにする仕組みです。これは、汎用的な `Error` ハンドラー（`126`）よりも先にハンドラーがチェックされるように、共通型**よりも前**に登録されています（`packages/titan/src/netron/packet/serializer.ts`）。`TitanError` は `Error` を継承しているため、より具体的なコーデックが優先される必要があるためです。デコード時には、`code`、`message`、トレース用フィールド、`cause` チェーン、およびサブクラス固有のフィールド（`serviceId`、`requiredPermission`、`retryAfter` など）とともに、一致するエラーが再構築されます。サーバー内部のパスが漏洩するのを防ぐため、スタックトレースは**デフォルトでワイヤー上では省略されます**（`packages/titan/src/netron/packet/serializer.ts` の `includeStackTraces`、セキュリティポリシー T#38）。内部診断用に `getSerializerErrorOptions()` および `setSerializerErrorOptions({ includeStackTraces: true })` ヘルパーが `netron/packet/serializer.ts` に存在しますが、`v0.4.47` の `@omnitron-dev/titan/netron` からは再エクスポートされていません。
 
 ## カスタム型 {#custom-types}
 

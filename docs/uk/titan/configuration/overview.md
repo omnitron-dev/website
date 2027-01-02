@@ -6,7 +6,7 @@ title: "Конфігурація"
 description: "Багатошарова, валідована конфігурація з гарячим перезавантаженням для застосунків Titan."
 locale: "uk"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "c6d85656dab426b0"
+canonicalSha256: "416d07e754694a65"
 ---
 
 # Конфігурація {#configuration}
@@ -51,7 +51,7 @@ class AppModule {}
 `ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })`, а для
 типізованих піддерев функціональності — `ConfigModule.forFeature(name, schema)`.
 
-> **Три застереження щодо `ConfigModule` у `v0.4.46`:**
+> **Три застереження щодо `ConfigModule` у `v0.4.47`:**
 > - `defaults` **ігнорується щоразу, коли також передано `sources`** — якщо ви передаєте
 >   `sources`, натомість розмістіть `{ type: 'object', data: defaults }` першим елементом
 >   у `sources`.
@@ -108,10 +108,10 @@ class UsersService {
 `@omnitron-dev/titan/decorators` експортує окремий декоратор `@InjectConfig(path)`,
 що спирається на внутрішнє сховище конфігурації Nexus.)
 
-:::warning{title="Декоратори конфігурації лише для метаданих у `v0.4.46`"}
+:::warning{title="Декоратори конфігурації лише для метаданих у `v0.4.47`"}
 `@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`,
 `@ConfigDefaults` та `@ConfigProvider` (декоратор методу) з
-`@omnitron-dev/titan/module/config` у `v0.4.46` є заглушками лише для метаданих і
+`@omnitron-dev/titan/module/config` у `v0.4.47` є заглушками лише для метаданих і
 **не** підключені до `ConfigModule`, `ConfigService` або Nexus DI (`@Config`
 читає `this.__configService`, яку ніщо не встановлює, тому він завжди обчислюється в
 `undefined`). Завжди ін'єктуйте `ConfigService` через `@Inject(CONFIG_SERVICE_TOKEN)`

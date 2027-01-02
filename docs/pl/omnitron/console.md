@@ -3,165 +3,177 @@ sidebar_position: 11
 id: "pl/omnitron/console"
 slug: "/pl/docs/omnitron/console"
 title: "Konsola webowa"
-description: "Znajdź właściwą aplikację, odczytaj łącznie gotowość i metryki oraz porównaj widok Konsoli ze sprawdzeniem tylko do odczytu w CLI."
+description: "Znajdź właściwą aplikację, analizuj gotowość razem z metrykami i porównuj widok Konsoli z diagnostyką CLI tylko do odczytu."
 locale: "pl"
 canonicalId: "omnitron/console"
-canonicalSha256: "8f85991071dfe884"
+canonicalSha256: "28c47afd7cadf1e6"
 ---
 
 # Konsola webowa {#web-console}
 
-Konsola pomaga odpowiedzieć na dwa różne pytania. **Czy proces jest online?**
-Sprawdź jego instancję i generację. **Czy może obsługiwać ruch?** Przejrzyj
-kontrole gotowości aplikacji oraz ich najnowszą obserwację.
+Konsola pomaga odpowiedzieć na dwa różne pytania. **Czy proces działa?**
+Sprawdź jego instancję i generację. **Czy może obsługiwać ruch?** Zweryfikuj
+testy gotowości aplikacji oraz ich najnowszą obserwację.
 
-W zarządzanej przez siebie instalacji uruchom najpierw `omnitron webapp status`. Gdy
+Na zarządzanej instalacji uruchom najpierw `omnitron webapp status`. Gdy
 Konsola jest uruchomiona, otwórz adres URL z raportu i zaloguj się. Skrót
-`omnitron webapp open` może również uruchomić tymczasową Konsolę, jeśli jest zatrzymana.
-Do sprawdzenia wyłącznie do odczytu użyj polecenia status.
+`omnitron webapp open` może również uruchomić tymczasową Konsolę, jeśli jest
+zatrzymana. Do sprawdzenia w trybie tylko do odczytu użyj polecenia status.
 
-Ten przewodnik opisuje [Konsolę 0.4.46](https://github.com/omnitron-dev/omni/tree/v0.4.46/apps/omnitron/webapp).
-Korzysta ona z tych samych usług Netron RPC co CLI. Wybrany obszar roboczy
-oraz Twoje uprawnienia określają, które dane i akcje są dostępne.
+Ten przewodnik opisuje [Konsolę w wersji 0.4.47](https://github.com/omnitron-dev/omni/tree/v0.4.47/apps/omnitron/webapp).
+Korzysta ona z tych samych usług RPC Netron co CLI. Wybrana przestrzeń robocza
+oraz Twoje uprawnienia decydują o tym, które dane i akcje są dostępne.
 
-## Odczyt ostrzeżenia {#read-a-warning}
+## Analiza ostrzeżenia {#read-a-warning}
 
-Zrzuty ekranu wykorzystują przykładowe dane z kompilacji podglądowej Konsoli.
-Porównaj stos, gotowość i metryki. Wybierz obraz, aby otworzyć go w pełnym rozmiarze.
+Zrzuty ekranu prezentują przykładowe dane z wersji poglądowej Konsoli.
+Porównaj stos, gotowość oraz metryki. Kliknij obraz, aby otworzyć go w pełnym rozmiarze.
 
 <ConsoleGuide hydrate="visible" locale="pl" />
 
 1. W widoku **Sample → staging → Overview** porównaj **Process** i **Health**
-   dla `search`. Wszystkie siedem aplikacji jest online. Jedna zgłasza ostrzeżenie.
-2. Otwórz **search → Overview**. Cztery z pięciu kontroli kończą się sukcesem. Kolejka
-   indeksowania zgłasza 42 oczekujące dokumenty, z których najstarszy trafił do kolejki 35 sekund temu.
-3. Otwórz **Metrics**. Od uruchomienia procesu trzy żądania zwróciły kod 5xx.
-   Kafelek opóźnień obejmuje 60 sekund, a wykresy pokazują pięć
-   minut. Z samej tej sumy nie da się ustalić czasu wystąpienia błędów.
+   dla aplikacji `search`. Wszystkie siedem aplikacji działa. Jedna zgłasza ostrzeżenie.
+2. Otwórz **search → Overview**. Cztery z pięciu kontroli przechodzą pomyślnie. Kolejka
+   indeksowania zgłasza 42 oczekujące dokumenty, a najstarszy z nich trafił do kolejki 35 sekund temu.
+3. Otwórz **Metrics**. Od uruchomienia procesu trzy żądania zwróciły błąd 5xx.
+   Kafelek opóźnień obejmuje ostatnie 60 sekund, a wykresy pokazują pięć
+   minut. Na podstawie samej sumy nie da się określić czasu wystąpienia błędów.
 4. Użyj **View logs** w przeglądzie aplikacji, aby zbadać przedział czasu
-   wokół ostrzeżenia. Zanim rozważysz restart, sprawdź, czy kolejka
-   się opróżnia. Sama liczba nie mówi, czy indeksowanie utknęło.
+   wokół ostrzeżenia. Przed rozważeniem restartu sprawdź, czy kolejka się
+   opróżnia. Sama liczba elementów nie mówi, czy indeksowanie się zatrzymało.
 
-Aby uzyskać drugi widok tego samego stosu, użyj
-[kreatora poleceń tylko do odczytu](./cli.md#inspect-one-stack) z projektem
-`sample` i stosem `staging`. Jeśli którakolwiek z tych nazw różni się od Twojego bieżącego
-celu, najpierw przełącz obszar roboczy.
+Aby zobaczyć drugi widok tego samego stosu, skorzystaj z
+[generatora poleceń tylko do odczytu](./cli.md#inspect-one-stack) dla projektu
+`sample` i stosu `staging`. Jeśli którakolwiek z tych nazw różni się od bieżącego
+celu, najpierw przełącz przestrzeń roboczą.
 
-### Które uruchomienie odczytuję? {#which-launch}
+### Które uruchomienie przeglądam? {#which-launch}
 
-Na karcie lokalnej aplikacji odczytaj **Runtime → Generation** obok
-uchwytu kontrolera i identyfikatora procesu. Aplikacja może zachować swoją nazwę po
-restarcie. Przed wyciągnięciem wniosków sprawdź te trzy panele.
+Na karcie lokalnej aplikacji odczytaj wartość **Runtime → Generation** obok
+uchwytu kontrolera oraz identyfikatora procesu. Aplikacja może zachować swoją nazwę po
+restarcie. Sprawdź poniższe trzy panele, zanim wyciągniesz wnioski.
 
 | Panel | Co obejmuje odczyt | Co zrobić dalej |
 | --- | --- | --- |
-| **Overview** | Stan procesu i gotowość są rozdzielne. Raport z innej generacji nie potwierdza tego uruchomienia. | Najpierw przeczytaj ostrzeżenia i błędy. Jeśli raport wygasł lub odświeżenie się nie powiodło, sprawdź znacznik czasu, zanim oprzesz się na wcześniejszych wynikach. |
-| **Logs** | Podgląd na żywo śledzi lokalny uchwyt aplikacji. Może obejmować wiele uruchomień. | Porównaj znaczniki czasu z momentem uruchomienia. Użyj **Pause**, aby odczytać stabilne okno, oraz **Refresh logs**, aby pobrać dane jednorazowo. |
-| **Metrics** | Agregacja dotyczy lokalnego uchwytu. Historia CPU i pamięci wymaga osobnego uprawnienia. | Wybierz **History**, a następnie **Data**, aby zobaczyć wartości najnowszą, średnią i szczytową. Kreska oznacza brak bieżącej próbki. Zero oznacza zmierzone zero. |
+| **Overview** | Stan procesu i gotowość są rozdzielone. Raport z innej generacji nie potwierdza bieżącego uruchomienia. | Zacznij od ostrzeżeń i błędów. Jeśli raport wygasł lub odświeżanie się nie powiodło, sprawdź znacznik czasu, zanim oprzesz się na wcześniejszych wynikach. |
+| **Logs** | Podgląd końcówki logów śledzi lokalny uchwyt aplikacji i może obejmować wiele uruchomień. | Porównaj znaczniki czasu z momentem uruchomienia. Użyj **Pause**, aby odczytać stabilny wycinek, oraz **Refresh logs**, aby pobrać dane jednorazowo. |
+| **Metrics** | Agregacja dotyczy lokalnego uchwytu. Historia użycia CPU i pamięci wymaga osobnego uprawnienia. | Wybierz **History**, a następnie **Data**, aby zobaczyć wartości najnowszą, średnią i szczytową. Myślnik oznacza brak bieżącej próbki. Zero oznacza zmierzone zero. |
 
 **View logs** przenosi fokus na kartę Logs. Dodaj do zakładek adres URL aplikacji
-z parametrem `?tab=logs` lub `?tab=metrics`. Wyszukiwany tekst nie jest zapisywany w adresie URL.
-Zmiana panelu zatrzymuje odczyty w tle poprzedniego panelu.
+z parametrem `?tab=logs` lub `?tab=metrics`. Tekst wyszukiwania nie jest zapisywany w adresie URL.
+Zmiana panelu zatrzymuje odczyty w tle wykonywane przez poprzedni panel.
 
-## Zakres obszaru roboczego i stosu {#workspace-and-stack-scope}
+## Zakres przestrzeni roboczej i stosu {#workspace-and-stack-scope}
 
-**Omnitron** pokazuje kontroler i jego lokalne procesy. **Projects** otwiera rejestr. Wybierz projekt, aby pracować z jego stosami, aplikacjami i wdrożeniami. Strony takie jak **Logs** i **Topology** są dostępne w obu obszarach roboczych i wyświetlają odpowiedni inwentarz.
+**Omnitron** wyświetla kontroler oraz jego lokalne procesy. **Projects** otwiera rejestr. Wybierz projekt, aby pracować z jego stosami, aplikacjami i wdrożeniami. Strony takie jak **Logs** i **Topology** są dostępne w obu przestrzeniach roboczych i prezentują odpowiednie zasoby.
 
-Załóżmy na przykład, że projekty `reports` i `billing` uruchamiają aplikację o nazwie `api` w stosie `dev`. Z systemowego widoku **Overview** otwórz wiersz `reports/dev/api`. Adres docelowy to `/projects/reports/apps/dev/api`. Nagłówek wskazuje projekt, a w panelu bocznym aktywna jest pozycja **Applications**. Przy dostępie do inwentarza nadrzędny element ścieżki nawigacyjnej otwiera listę aplikacji. Udostępniony link, nowa karta i przeładowanie wskazują tę samą aplikację. Przycisk Wstecz w przeglądarce wraca do obszaru roboczego, z którego przyszedłeś.
+Załóżmy na przykład, że projekty `reports` i `billing` uruchamiają aplikację o nazwie `api` w stosie `dev`. Z systemowego widoku **Overview** otwórz wiersz `reports/dev/api`. Adres docelowy to `/projects/reports/apps/dev/api`. Nagłówek wskazuje projekt, a pozycja **Applications** jest aktywna na pasku bocznym. Przy dostępie do listy zasobów nadrzędny element ścieżki nawigacyjnej (breadcrumb) otwiera listę aplikacji. Udostępniony link, nowa karta oraz przeładowanie strony wskazują tę samą aplikację. Przycisk wstecz w przeglądarce wraca do poprzedniej przestrzeni roboczej.
 
-Wybierz **All stacks**, aby zobaczyć pełny inwentarz projektu. Wybierz konkretny stos, aby zawęzić listy, na przykład `/projects/reports/apps?stack=dev`. Szczegóły stosu mają własny adres, na przykład `/projects/reports/stacks/dev`. Wydanie należy do swojego projektu budowania i może zawierać obserwacje z kilku stosów. Wybór stosu zawęża te obserwacje i ustawia początkowy cel wdrożenia.
+Wybierz **All stacks**, aby wyświetlić pełną listę zasobów projektu. Wybierz konkretny stos, aby zawęzić listy, na przykład `/projects/reports/apps?stack=dev`. Szczegóły stosu mają własny adres, taki jak `/projects/reports/stacks/dev`. Wydanie należy do projektu, w którym zostało zbudowane, i może zawierać obserwacje z kilku stosów. Wybór stosu zawęża te obserwacje i ustawia początkowy cel wdrożenia.
 
-Odznaka obszaru roboczego zlicza stosy projektu. Stopka podsumowuje bieżący zakres. Na wąskich ekranach nagłówek pokazuje samą nazwę stosu. Otwórz selektor, aby odczytać długą nazwę w całości.
+Znacznik przestrzeni roboczej wskazuje liczbę stosów w projekcie. Stopka podsumowuje bieżący zakres. Na wąskich ekranach nagłówek wyświetla wyłącznie nazwę stosu. Otwórz selektor, aby przeczytać długą nazwę w całości.
 
 ## Spójne rozmieszczenie akcji {#consistent-action-placement}
 
-Poziome kontrolki kart i wierszy umieszczają usuwanie na początku, z dodatkowym
-odstępem przed zwykłymi poleceniami. Stopki kart skupiają zwykłe polecenia
-razem na końcu, a grupy zawijają się na wąskich ekranach. Kontrolki złożone z samej
-ikony określają swoją akcję i zasób dla technologii wspomagających.
+W poziomych paskach kontrolek na kartach i w wierszach akcja usuwania znajduje się
+przy krawędzi początkowej, oddzielona większym odstępem od zwykłych poleceń. Stopki
+kart grupują zwykłe polecenia przy krawędzi końcowej, a na wąskich ekranach grupy
+zawijają się. Przyciski zawierające wyłącznie ikonę udostępniają opis akcji i zasobu
+dla technologii asystujących.
 
-Menu przepełnienia korzystają ze współdzielonego komponentu `RowActions`: najpierw zwykłe polecenia,
-a polecenia destrukcyjne na końcu, za separatorem. Nawigacja klawiaturą zachowuje tę
-kolejność, a Escape wraca do elementu wyzwalającego. Okna potwierdzenia umieszczają przycisk Anuluj
-przed jawnym potwierdzeniem operacji destrukcyjnej. Zmiana kolejności kontrolek nigdy nie usuwa
-sprawdzania ról, ograniczeń własności, stanów nieaktywnych ani kroków potwierdzenia.
+Menu rozwijane korzystają ze współdzielonego komponentu `RowActions`: najpierw zwykłe
+polecenia, a na końcu operacje destrukcyjne oddzielone separatorem. Nawigacja klawiaturą
+podąża za tą kolejnością, a klawisz Escape zwraca fokus do elementu wyzwalającego. Okna
+potwierdzenia umieszczają przycisk anulowania przed jawnym potwierdzeniem operacji
+destrukcyjnej. Zmiana kolejności kontrolek nigdy nie usuwa sprawdzania ról, ograniczeń
+własności, stanów wyłączenia ani kroków potwierdzenia.
 
 ## Jednolity model obsługi klawiatury {#one-keyboard-model}
 
-Konsola stosuje trzy poziomy fokusu: **Konsola → region obszaru roboczego → kontrolka**.
-Widoczny pierścień fokusu oznacza aktywną kontrolkę; zaznaczenie plików jest niezależne od
-kursora. Paleta poleceń używa tej samej autoryzowanej nawigacji co panel boczny.
-Polecenia klawiaturowe wywołują istniejące akcje i zachowują sprawdzanie uprawnień,
-okna potwierdzenia oraz stany nieaktywne.
+Konsola stosuje trzy poziomy fokusu: **Konsola → region przestrzeni roboczej → kontrolka**.
+Widoczna obwódka fokusu oznacza aktywną kontrolkę; zaznaczenie pliku jest niezależne od
+kursora. Paleta poleceń wykorzystuje tę samą autoryzowaną nawigację co pasek boczny.
+Skróty klawiaturowe wywołują istniejące akcje i zachowują weryfikację uprawnień,
+okna potwierdzenia oraz stany wyłączenia.
 
 | Zakres | Klawisze | Akcja |
 | --- | --- | --- |
 | Konsola | Ctrl/Cmd+K | Znajdź dostępną stronę lub polecenie |
 | Konsola | Ctrl/Cmd+/ | Otwórz przewodnik po skrótach klawiaturowych |
-| Regiony | F6 / Shift+F6 | Przechodź do przodu / do tyłu między nawigacją, narzędziami, tabelami i obszarami roboczymi |
-| Bieżący widok | `/`, R | Ustaw fokus na dostępnym wyszukiwaniu; odśwież bieżący widok |
+| Regiony | F6 / Shift+F6 | Przejdź do przodu / do tyłu między nawigacją, narzędziami, tabelami i przestrzeniami roboczymi |
+| Bieżący widok | `/`, R | Ustaw fokus na dostępnej wyszukiwarce; odśwież bieżący widok |
 | Kontrolki | Tab / Shift+Tab | Przechodź między kontrolkami; strzałki obsługują karty i menu |
-| Tabele | Up/Down, Home/End, Page Up/Down | Przeglądaj wiersze; Enter otwiera, Space zaznacza, Escape wraca do widoku tabeli |
-| Lista plików | Tab / Shift+Tab | Wejdź do panelu na jego listę plików; przełącz A/B, również na wąskich ekranach |
-| Pliki | Escape | Przełącz między listą plików a jej kontrolkami |
-| Lista plików | Shift+Up/Down, Space, Ctrl/Cmd+A | Rozszerz zaznaczenie, przełącz plik, zaznacz załadowane wpisy |
-| Pliki | Enter, Left/Right, Alt+Left/Right | Otwórz, katalog nadrzędny/wybrany, historia katalogów |
+| Tabele | Strzałki góra/dół, Home/End, Page Up/Down | Przeglądaj wiersze; Enter otwiera, Spacja zaznacza, Escape wraca do widoku tabeli |
+| Lista plików | Tab / Shift+Tab | Wejdź do panelu na liście plików; przełącz A/B, także na wąskich ekranach |
+| Pliki | Escape | Przełączaj się między listą plików a jej kontrolkami |
+| Lista plików | Shift+góra/dół, Spacja, Ctrl/Cmd+A | Rozszerz zaznaczenie, przełącz zaznaczenie pliku, zaznacz załadowane wpisy |
+| Pliki | Enter, Strzałki lewo/prawo, Alt+lewo/prawo | Otwórz, katalog nadrzędny/wybrany, historia katalogów |
 | Pliki | Ctrl/Cmd+L | Edytuj bieżącą ścieżkę |
 | Pliki | F2, F4, F5, Delete | Zmień nazwę, otwórz/edytuj, skopiuj do drugiego panelu, przenieś do kosza |
-| Logi | Home | Przejdź do najnowszych wyświetlanych logów |
-| Topologia | 0, 1 | Dopasuj graf, przywróć czytelną skalę |
+| Logi | Home | Przeskocz do najnowszych wyświetlanych logów |
+| Topologia | 0, 1 | Dopasuj wykres do widoku, przywróć czytelną skalę |
 
-Wejście do panelu plików za pomocą klawisza Tab z panelu bocznego, F6 lub fokusu programowego ustawia fokus na
-jego liście plików, tak samo jak wybranie wiersza kursorem. Następnie Tab przełącza A/B.
-Escape przechodzi do narzędzi panelu, gdzie działa zwykła nawigacja Tabem; Escape
-wraca do listy. Kliknięcie pola tekstowego lub selektora celowo zachowuje jego
-natywne zachowanie. F6 przełącza między regionami obszaru roboczego, z pominięciem zagnieżdżonych ścieżek nawigacyjnych.
-Pozwala też wyjść z pola wejściowego SSH; w oknie dialogowym edytora przełącza karty, narzędzia
-i dokument tego okna, nigdy kontrolki w tle. Ich pozostałe skróty oraz wprowadzanie tekstu pozostają w obrębie tej powierzchni;
-Konsola nie przechwytuje wpisywanych poleceń, składania znaków ani obsłużonych zdarzeń klawiatury.
-Okna dialogowe zawieszają polecenia w tle. Zachowany, ukryty obszar roboczy Files lub SSH
-nie może wykonywać skrótów dla innej strony.
+Wejście do panelu plików za pomocą klawisza Tab z paska bocznego, klawisza F6 lub
+programowego ustawienia fokusu przenosi go na listę plików, tak samo jak kliknięcie
+wiersza wskaźnikiem. Kolejne naciśnięcie Tab przełącza między panelami A i B.
+Escape przenosi fokus do narzędzi panelu, gdzie działa standardowa nawigacja Tab;
+ponowne Escape wraca na listę. Kliknięcie pola tekstowego lub selektora celowo zachowuje
+ich natywne działanie. F6 przełącza między regionami przestrzeni roboczej z pominięciem
+zagnieżdżonych ścieżek nawigacyjnych (breadcrumbs). Opuszcza również pole wprowadzania SSH;
+w oknie dialogowym edytora krąży między jego kartami, narzędziami i dokumentem, nigdy nie
+przechodząc do kontrolek w tle. Pozostałe skróty oraz wprowadzanie tekstu pozostają w obrębie
+danego obszaru; Konsola nie przechwytuje wpisywanych poleceń, składanego tekstu (IME) ani
+obsłużonych już zdarzeń klawiatury. Okna dialogowe zawieszają polecenia działające w tle.
+Zachowana w pamięci, ukryta przestrzeń Files lub SSH nie może wykonywać skrótów dla innej strony.
 
-Paleta poleceń używa `CommandPalette` z Prism; współdzielone zachowanie tabel i wyszukiwania
-pochodzi z `TableViewport` i `SearchInput` z Prism. Nowe sekcje Konsoli powinny wykorzystywać
-te prymitywy oraz `data-keyboard-region` dla istotnych regionów. Istniejące
-przyciski wyszukiwania i odświeżania mogą udostępniać `data-console-command`; wyspecjalizowane obszary robocze
-rejestrują akcje kontekstowe przez `useConsoleActions`, włączone tylko wtedy, gdy są widoczne.
-Unikaj rejestrowania kolejnego globalnego nasłuchu zdarzeń `keydown`. Współdziel wywołanie zwrotne każdego polecenia
-z jego kontrolką wskaźnikową i ponownie weryfikuj uprawnienia na granicy RPC.
+Paleta poleceń wykorzystuje komponent `CommandPalette` z Prism; współdzielone zachowanie
+tabel i wyszukiwania zapewniają komponenty `TableViewport` oraz `SearchInput` z Prism.
+Nowe sekcje Konsoli powinny używać tych prymitywów oraz atrybutu `data-keyboard-region`
+dla istotnych regionów. Istniejące przyciski wyszukiwania i odświeżania mogą udostępniać
+atrybut `data-console-command`; wyspecjalizowane przestrzenie robocze rejestrują akcje
+kontekstowe za pomocą `useConsoleActions`, włączane wyłącznie wtedy, gdy są widoczne.
+Unikaj instalowania kolejnego globalnego nasłuchiwacza zdarzeń keydown. Wykorzystuj ten
+sam callback dla skrótu polecenia i jego kontrolki wskaźnikowej oraz ponownie weryfikuj
+uprawnienia na granicy RPC.
 
 ## Dowody zależności w topologii {#dependency-evidence-in-topology}
 
 Topologia łączy zmierzony stan procesów i kontenerów ze skonfigurowanymi relacjami.
-`OmnitronProject.getTopology` używa tych samych definicji aplikacji, modułu rozwiązywania infrastruktury,
-kolejności pierwszeństwa zmiennych środowiskowych oraz odniesień do sejfu stosu co kreator uruchomień.
-Diagnostyka tylko do odczytu wykorzystuje przechwycone metadane rozruchowe i pliki konfiguracyjne;
-nigdy nie importuje skryptów rozruchowych aplikacji ani nie kompiluje jej kodu źródłowego. Metadane
-są zachowywane podczas przekazywania między backendami. Gdy nie ma dostępnej przechwyconej deklaracji,
-zależności plikowe i środowiskowe nadal są wyświetlane, a pokrycie jest oznaczane jako niekompletne.
-Mechanizm wyodrębnia bazy danych, Redis, S3 i zadeklarowane punkty końcowe usług oraz `dependsOn`.
-Nie jest wymagana osobna konfiguracja grafu. Usługi współdzielone otrzymują połączenia od
-każdego konsumenta; zewnętrzne punkty końcowe to osobne węzły ze statusem **configured / unknown**
-do czasu uzyskania niezależnych dowodów z czasu wykonania.
-Lokalny punkt końcowy loopback może zostać dopasowany do współdzielonego kontenera w innym projekcie na tym
-samym demonie, gdy jego usługa i opublikowany port jednoznacznie wskazują dokładnie jednego dostawcę.
-Zdalne adresy loopback pozostają na swoim fizycznym węźle; niejednoznaczne dopasowania pozostają
-skonfigurowanymi punktami końcowymi. Widok systemowy ogranicza ostrzeżenia o pokryciu specyficzne dla aplikacji do
-wyświetlanych aplikacji, podczas gdy widoki projektów zachowują pokrycie swoich stosów.
+`OmnitronProject.getTopology` wykorzystuje te same definicje aplikacji, mechanizm
+rozwiązywania infrastruktury, priorytety zmiennych środowiskowych oraz referencje
+do sejfu stosu (stack vault), co kreator uruchomienia. Diagnostyka tylko do odczytu
+korzysta z przechwyconych metadanych bootstrapa oraz plików konfiguracyjnych; nigdy
+nie importuje plików bootstrap aplikacji ani nie kompiluje ich kodu źródłowego.
+Metadane są zachowywane podczas przekazywania między backendami. Gdy nie jest dostępna
+żadna przechwycona deklaracja, zależności plikowe i środowiskowe nadal są wyświetlane,
+a pokrycie danych jest oznaczane jako niepełne. Mechanizm wyodrębnia punkty końcowe baz
+danych, Redis, S3 oraz zadeklarowanych usług, a także wpisy `dependsOn`. Nie wymaga to
+osobnej konfiguracji grafu. Współdzielone usługi otrzymują połączenia od każdego
+konsumenta; zewnętrzne punkty końcowe stanowią osobne węzły ze statusem
+**configured / unknown** do momentu pojawienia się niezależnych dowodów ze środowiska
+uruchomieniowego. Lokalny adres pętli zwrotnej (loopback) może zostać dopasowany do
+współdzielonego kontenera w innym projekcie na tym samym demonie, jeśli jego usługa i
+opublikowany port jednoznacznie wskazują jednego dostawcę. Zdalne adresy loopback
+pozostają przypisane do swojego węzła fizycznego; niejednoznaczne dopasowania pozostają
+skonfigurowanymi punktami końcowymi. Widok systemowy ogranicza ostrzeżenia o pokryciu
+konkretnych aplikacji do tych, które wyświetla, natomiast widoki projektów zachowują
+informacje o pokryciu swoich stosów.
 
-Wybierz węzeł i otwórz **Connections**, aby przejrzeć dostawców, konsumentów oraz
-klucze konfiguracji ustanawiające każdą relację. Strzałki wskazują od konsumenta do
-dostawcy; połączenia własności mają etykietę **Provisioned for**. Przerywane połączenia zależności opisują
-konfigurację, a nie zmierzony ruch. Dane uwierzytelniające użytkownika w URL, ścieżki URL, parametry zapytania, hasze
+Wybierz węzeł i otwórz **Connections**, aby sprawdzić dostawców, konsumentów oraz
+klucze konfiguracyjne definiujące każdą relację. Strzałki wskazują kierunek od
+konsumenta do dostawcy; powiązania własnościowe są oznaczone jako **Provisioned for**.
+Przerywane linie zależności opisują konfigurację, a nie zmierzony ruch sieciowy.
+Dane użytkownika w URL (userinfo), ścieżki URL, parametry zapytania, fragmenty (hash)
 oraz poświadczenia nigdy nie trafiają do odpowiedzi topologii. Brakujące definicje lub
-niedostępne wsparcie backendu powodują wyświetlenie komunikatu o niekompletnych danych zamiast
-pozornie kompletnego pustego grafu.
+niedostępne wsparcie ze strony backendu skutkują komunikatem o niepełnych danych, a nie
+pozornie kompletnym pustym grafem.
 
-Systemowy obszar roboczy łączy aplikacje i kontenery tego demona ze zdalnymi
-obserwacjami stosów w ramach projektów; obszar roboczy projektu zawęża ten inwentarz. To nie jest ślad pakietów: arbitralne
-połączenia tworzone wyłącznie w kodzie aplikacji nie są wywnioskowane, a bieżąca
-konfiguracja może różnić się od procesu, który nie został jeszcze zrestartowany. Zielony
-kontener potwierdza swój zgłoszony stan zdrowia, a nie połączenie każdego konsumenta z nim.
+Przestrzeń systemowa łączy aplikacje i kontenery tego demona ze zdalnymi obserwacjami
+stosów z różnych projektów; przestrzeń projektu zawęża ten wykaz. Nie jest to śledzenie
+pakietów: dowolne połączenia tworzone wyłącznie w kodzie aplikacji nie są wykrywane,
+a bieżąca konfiguracja może różnić się od stanu procesu, który nie został jeszcze
+zrestartowany. Zielony status kontenera potwierdza jego raportowaną sprawność, ale nie
+poprawność połączenia każdego konsumenta z nim.
 
 CLI zwraca te same dowody:
 
@@ -171,11 +183,11 @@ omnitron project topology sample --stack dev
 omnitron --json project topology sample
 ```
 
-Pasy konsumentów i dostawców pozostawiają miejsce na połączenia, a na wąskich ekranach układają się w jedną kolumnę.
-Wybranie węzła wyróżnia jego połączenia; inspektor udostępnia również
-reprezentację tekstową. Płaszczyzna sterowania pojawia się raz jako systemowy obszar roboczy,
-a nie jako pusty projekt aplikacji. Tożsamość pakietu odróżnia ją od aplikacji użytkownika,
-która przypadkowo nosi nazwę `omnitron`.
+Pasy konsumentów i dostawców pozostawiają miejsce na połączenia i na wąskich ekranach
+przechodzą do jednej kolumny. Wybranie węzła podkreśla jego połączenia; inspektor
+zapewnia także reprezentację tekstową. Płaszczyzna sterowania (control plane) pojawia
+się raz jako przestrzeń systemowa, a nie jako pusty projekt aplikacyjny. Tożsamość
+pakietu odróżnia ją od aplikacji użytkownika, która przypadkiem nazywa się `omnitron`.
 
 ## Stos technologiczny {#tech-stack}
 
@@ -186,425 +198,476 @@ która przypadkowo nosi nazwę `omnitron`.
 | Routing | `react-router-dom` 7 |
 | Komponenty UI | `@mui/material` (Emotion), z wybranymi komponentami z `@omnitron-dev/prism` |
 | Klient RPC | `@omnitron-dev/prism/netron` (`createMultiBackendClient`) przez HTTP + WebSocket |
-| Wykresy | Prism `Chart` / `useChart` (leniwie ładowane ApexCharts) |
+| Wykresy | `Chart` / `useChart` z Prism (leniwie ładowany ApexCharts) |
 | Grafy | `@xyflow/react` v13 (topologia, grafy zależności) |
 | Stan | Magazyny `zustand` w `src/stores/` |
-| Podział kodu | `React.lazy()` dla każdej strony; xterm ładowany z SSH; komponenty Prism używają jawnych podścieżek |
+| Dzielenie kodu | `React.lazy()` dla poszczególnych stron; xterm ładuje się wraz z SSH; komponenty Prism używają jawnych podścieżek |
 
-## Układ systemu plików {#filesystem-layout}
+## Struktura systemu plików {#filesystem-layout}
 
 :::filetree{title="webapp/"}
 - `index.html`
 - `vite.config.ts`
 - `package.json`
-- `public/` — statyczne zasoby dostarczane bez zmian
+- `public/` — zasoby statyczne dostarczane bez zmian
 - `src/`
   - `main.tsx` — punkt wejścia
-  - `app.tsx` — element główny <App/>
+  - `app.tsx` — główny komponent <App/>
   - `routes/` — definicja routera
   - `layouts/` — ConsoleLayout, AuthLayout
   - `pages/` — leniwie ładowane sekcje Konsoli
-  - `components/` — współdzielone bloki budulcowe UI
-  - `hooks/` — niestandardowe hooki Reacta
+  - `components/` — współdzielone elementy UI
+  - `hooks/` — własne hooki React
   - `netron/` — klient Netron i typowane powiązania usług demona
   - `auth/` — sesja, efektywne uprawnienia i dostęp do stron
   - `stores/` — magazyny stanu zustand
   - `assets/` — ikony
   - `utils/`
-  - `stubs/` — zaślepki fs/path dla wbudowanych modułów Node wciąganych przez Prism
+  - `stubs/` — zaślepki fs/path dla wbudowanych modułów Node dołączanych przez Prism
 :::
 
 ## Mapa tras {#route-map}
 
-Pasek boczny i paleta poleceń korzystają z tych samych celów nawigacji, uprawnień oraz pięciu
-grup zadań (**Przestrzeń robocza**, **Dostarczanie**, **Obserwowalność**, **Infrastruktura**
-i **Administracja**). Nagłówek udostępnia oznaczony przycisk **Polecenia**
-(`Ctrl/Cmd+K`) oraz menu **Konto** wyświetlające nazwę użytkownika i rolę, jawny
-wybór motywu (**Jasny**, **Ciemny**, **Użyj motywu systemowego**), **Skróty klawiszowe**
-i **Wyloguj**. Demon weryfikuje każdy odczyt lub akcję w momencie wywołania przez Console.
-Po zalogowaniu otwórz zasób według jego przestrzeni roboczej i nazwy publicznej. Nieprawidłowe lub
-nieautoryzowane adresy wyświetlają komunikat o niedostępności z bezpośrednim linkiem do pierwszej
-dostępnej strony docelowej bez ponownego wykonywania odrzuconych zapytań; zapisane zakładki sprawdzają
-uprawnienia i istniejące stosy przed przejściem.
+Pasek boczny i paleta poleceń korzystają z tych samych celów nawigacji, uprawnień oraz pięciu grup zadań (**Obszar roboczy**, **Dostarczanie**, **Obserwowalność**, **Infrastruktura** i **Administracja**). Nagłówek udostępnia podpisany przycisk **Polecenia** (`Ctrl/Cmd+K`) oraz menu **Konto** wyświetlające nazwę użytkownika i rolę, jawny wybór motywu (**Jasny**, **Ciemny**, **Użyj motywu systemowego**), **Skróty klawiaturowe** i **Wyloguj się**. Demon weryfikuje każdy odczyt i każdą akcję w momencie wywołania przez Console. Po zalogowaniu otwórz zasób według jego obszaru roboczego i nazwy publicznej. Nieprawidłowe lub nieautoryzowane adresy wyświetlają komunikat o niedostępności z bezpośrednim linkiem do pierwszej dostępnej strony docelowej bez ponawiania odrzuconych zapytań; zapisane zakładki przed nawigacją weryfikują uprawnienia oraz istnienie stosów.
 
-| Zakres | Sekcje | Przykładowe adresy URL |
+| Gdzie | Sekcje | Przykładowe adresy URL |
 | --- | --- | --- |
-| System | Projekty, Węzły, Kopie zapasowe, Przestrzeń robocza SSH, Pliki, Ślady, Alerty, Dostęp, Audyt, System, Ustawienia oraz Odzyskiwanie właściciela | `/projects`, `/nodes`, `/backups`, `/audit`, `/auth/owner-recovery/enroll`, `/auth/owner-recovery` |
-| Projekt | Aplikacje oraz Stosy | `/projects/reports/apps`, `/projects/reports/stacks/dev` |
-| Oba | Przegląd, Agent Studio, Przepływy, Wydania, Wdrożenia, Potoki, Logi, Metryki, Topologia, Kontenery oraz Kreator dashboardów | `/` oraz `/projects/reports`, `/flows` oraz `/projects/reports/flows`, `/metrics` oraz `/projects/reports/metrics?stack=dev` |
+| System | Projekty, Węzły, Kopie zapasowe, Obszar roboczy SSH, Pliki, Ślady, Alerty, Dostęp, Audyt, System, Ustawienia i Odzyskiwanie właściciela | `/projects`, `/nodes`, `/backups`, `/audit`, `/auth/owner-recovery/enroll`, `/auth/owner-recovery` |
+| Projekt | Aplikacje i Stosy | `/projects/reports/apps`, `/projects/reports/stacks/dev` |
+| Oba | Przegląd, Agent Studio, Przepływy, Wydania, Wdrożenia, Potoki, Logi, Metryki, Topologia, Kontenery i Kreator pulpitów | `/` i `/projects/reports`, `/flows` i `/projects/reports/flows`, `/metrics` i `/projects/reports/metrics?stack=dev` |
 
-Lokalna aplikacja projektowa otwiera się w sekcji **Aplikacje** swojego projektu. Zdalne wdrożenie otwiera stos, który je raportuje. Samodzielny proces należy do kontrolera i można go podejrzeć z poziomu systemowego widoku **Przegląd**. Uprawnienie konta do wglądu w proces oraz uprawnienie do jego uruchamiania lub zatrzymywania są sprawdzane oddzielnie.
+Lokalna aplikacja projektowa otwiera się w sekcji **Aplikacje** swojego projektu. Zdalne wdrożenie otwiera stos, który je zgłasza. Samodzielny proces należy do kontrolera i można go sprawdzić z poziomu systemowego widoku **Przegląd**. Uprawnienie konta do inspekcji procesu oraz uprawnienie do jego uruchamiania lub zatrzymywania są sprawdzane oddzielnie.
 
-## Strona po stronie {#page-by-page}
+## Opis poszczególnych stron {#page-by-page}
 
 ### Przegląd {#dashboard}
 
-Wybierz projekt i stos, aby zobaczyć jego aplikacje, w tym te zaobserwowane na
-zdalnym węźle. W przestrzeni systemowej inwentarz obejmuje procesy tego demona,
-pogrupowane według zapisanych projektów w zwijanych wierszach **Według projektu** (pokazujących liczbę
-problemów na projekt oraz łączną liczbę procesów online, z osobną grupą **Nieprzypisane procesy**), a także
-przełącznik **Lista** umożliwiający porównanie każdej aplikacji obok siebie pod kątem zużycia zasobów. Powrót
-ze strony szczegółów aplikacji przywraca przestrzeń roboczą, wiersz, wyszukiwanie i filtry, tryb widoku
-oraz zwinięte grupy.
-Podsumowanie zlicza aplikacje online i uruchomione stosy oraz sumuje użycie CPU i
-pamięć rezydentną raportowaną dla wybranego zakresu.
+Wybierz projekt i stos, aby zobaczyć jego aplikacje, w tym aplikacje obserwowane na zdalnym węźle. W systemowym obszarze roboczym inwentarz obejmuje procesy tego demona, pogrupowane według zarejestrowanych projektów w zwijanych wierszach **Według projektu** (wyświetlających liczbę problemów i sumę aplikacji online dla każdego projektu, z osobną grupą **Nieprzypisane procesy**) oraz przełącznik **Lista** umożliwiający porównywanie wszystkich aplikacji obok siebie pod kątem zużycia zasobów. Powrót ze strony szczegółów aplikacji przywraca obszar roboczy, wiersz, wyszukiwanie i filtry, tryb widoku oraz zwinięte grupy. Podsumowanie zlicza aplikacje online oraz działające stosy i sumuje użycie CPU oraz pamięć rezydentną zgłoszone dla wybranego zakresu.
 
-Analizuj kolumny **Proces** i **Stan zdrowia** łącznie. Aplikacja może być online, podczas gdy jej
-sonda zdrowia zawodzi. **Nieznany stan zdrowia** oznacza, że kontroler nie ma żadnych obserwacji.
-Potwierdzone awarie i aplikacje o obniżonej sprawności wyświetlają się jako pierwsze. Użyj pola
-wyszukiwania aplikacji (**Filtruj aplikacje**, klawisz Escape czyści je bez utraty fokusu)
-razem z opcją **Wymaga uwagi**, aby zawęzić tabelę. Zatrzymane aplikacje ukrywają
-zastępcze zerowe wartości CPU, pamięci, czasu działania i liczby restartów; **Rozkład zasobów**
-obejmuje wyłącznie aplikacje online. Jeśli adres URL wskazuje stos, który już nie istnieje
-w projekcie, Przegląd wyświetla ostrzeżenie z przyciskiem **Zobacz wszystkie stosy**. Widok **Metryki**
-jest również podlinkowany bezpośrednio z przestrzeni systemowej. Przy odpowiednich uprawnieniach
-lokalna nazwa otwiera daną aplikację, a zdalna nazwa otwiera stos, który ją zaraportował.
+Analizuj kolumny **Proces** i **Kondycja** łącznie. Aplikacja może być online, podczas gdy jej sonda kondycji zgłasza błąd. Status **Kondycja nieznana** oznacza, że kontroler nie ma żadnej obserwacji. Potwierdzone awarie i aplikacje w stanie obniżonej sprawności pojawiają się jako pierwsze. Użyj pola wyszukiwania aplikacji (**Filtruj aplikacje**; klawisz Escape czyści je bez utraty fokusu) razem z filtrem **Wymaga uwagi**, aby zawęzić tabelę. Zatrzymane aplikacje ukrywają zastępcze zerowe wartości CPU, pamięci, czasu pracy i liczby restartów; sekcja **Rozkład zasobów** obejmuje wyłącznie aplikacje online. Jeśli adres URL wskazuje stos, który nie istnieje już w projekcie, Przegląd wyświetla ostrzeżenie z przyciskiem **Wyświetl wszystkie stosy**. **Metryki** są również dostępne bezpośrednio z systemowego obszaru roboczego. Przy odpowiednich uprawnieniach nazwa lokalna otwiera daną aplikację, a nazwa zdalna — stos, który ją zgłosił.
 
-Rozwiń sekcję **Rozkład zasobów**, aby porównać sześć najwyższych odczytów CPU lub pamięci
-w bieżącym wyborze. Od wersji Console 0.4.13 tytuł i strzałka współdzielą jeden przełącznik. Użytkownicy klawiatury mogą przenieść na niego fokus klawiszem Tab i przełączać go za pomocą Enter lub Spacji. Skala dopasowuje się do największego odczytu. Zużycie CPU może przekroczyć 100%, gdy
-wykorzystywanych jest kilka rdzeni. Nieudane odświeżenie wskazuje źródło i zachowuje
-ostatnie dostępne odczyty. Przed pierwszym udanym odczytem inwentarza Console wyświetla
-błąd i oferuje przycisk **Ponów**. Okresowe odpytywanie jest wstrzymywane w ukrytej karcie przeglądarki.
+Rozwiń sekcję **Rozkład zasobów**, aby porównać sześć najwyższych odczytów CPU lub pamięci w wybranym zakresie. Od wersji Console 0.4.13 tytuł i strzałka rozwijania współdzielą jeden przełącznik. Użytkownicy korzystający z klawiatury mogą przenieść na niego fokus klawiszem Tab i przełączać go klawiszem Enter lub Spacja. Skala dostosowuje się do najwyższego odczytu. Użycie CPU może przekroczyć 100%, gdy wykorzystywanych jest kilka rdzeni. Nieudane odświeżenie wskazuje źródło błędu i zachowuje ostatnie dostępne odczyty. Przed pierwszym udanym odczytem inwentarza Console wyświetla błąd i udostępnia przycisk **Ponów**. Okresowe odpytywanie jest wstrzymywane w ukrytej karcie.
 
-### Lista i szczegóły aplikacji {#apps-list--detail}
+### Lista aplikacji i szczegóły {#apps-list--detail}
 
-Otwórz sekcję **Aplikacje** w projekcie. Każdy wiersz identyfikuje jedno wdrożenie oraz jego stos, stan procesu, zaobserwowany stan zdrowia, instancje, PID, czas działania, CPU i pamięć. Wyszukuj po nazwie aplikacji lub stosu albo filtruj według stanu procesu. Wyczyszczenie tych filtrów przywraca listę zasobów w ramach wybranego stosu.
+Otwórz sekcję **Aplikacje** w projekcie. Każdy wiersz identyfikuje jedno wdrożenie oraz jego stos, stan procesu, obserwowaną kondycję, liczbę instancji, PID, czas pracy, użycie CPU i pamięć. Wyszukuj według nazwy aplikacji lub stosu albo filtruj według stanu procesu. Wyczyszczenie tych filtrów przywraca pełny inwentarz w obrębie wybranego stosu.
 
-W przypadku lokalnej aplikacji zakładka **Przegląd** pokazuje pomiary procesu, zadeklarowane pule procesów, stan budowania w trybie watch (**Watch wyłączony**, **Watch niepotwierdzony**, próba kompilacji względem zaakceptowanej generacji oraz **Ostatnia nieudana aktualizacja zaobserwowana tutaj** po przywróceniu działania) i testy kondycji. Zakładka **Logi** wyświetla wpisy logów oraz filtry poziomów, otwierając się bezpośrednio dla wybranego środowiska uruchomieniowego i zachowując poprzednie filtry listy po powrocie. Zakładka **Metryki** wczytuje swoją historię po otwarciu. Operatorzy z odpowiednimi uprawnieniami mogą uruchomić zatrzymaną aplikację, zrestartować lub zatrzymać działającą albo odświeżyć obserwacje. Wspólna blokada oczekujących poleceń w obrębie karty przeglądarki obejmuje **Aplikacje**, szczegóły aplikacji oraz **Topologię** (utrzymując blokadę operacji w toku dla każdego uchwytu, aby jednoczesne kliknięcia jednego procesu nie duplikowały poleceń, oraz wymagając nowej generacji uruchomienia — a nie samej zmiany PID — do potwierdzenia akcji **Restartuj**); błędy pozostają przypisane do danego projektu, stosu i uchwytu. Jeśli upłynie limit czasu polecenia lub zaginie potwierdzenie RPC, Console zaleca sprawdzenie procesu przed ponowieniem próby i odświeża inwentarz, zamiast raportować niepowodzenie jako pewnik. Zdalne akcje cyklu życia należą do stosu docelowego.
+Dla aplikacji lokalnej zakładka **Przegląd** wyświetla pomiary procesu, zadeklarowane pule procesów, stan kompilacji w trybie obserwowania (**Obserwowanie wyłączone**, **Obserwowanie niepotwierdzone**, próbę kompilacji względem zaakceptowanej generacji oraz **Ostatnia nieudana aktualizacja widziana tutaj** po przywróceniu) i testy kondycji. Zakładka **Logi** wyświetla wpisy logów oraz filtry poziomów; otwiera się bezpośrednio dla wybranego środowiska uruchomieniowego i zachowuje poprzednie filtry listy po powrocie. Zakładka **Metryki** ładuje historię po otwarciu. Operatorzy z odpowiednimi uprawnieniami mogą uruchomić zatrzymaną aplikację, zrestartować lub zatrzymać działającą albo odświeżyć obserwacje. Wspólna blokada oczekujących poleceń w obrębie karty obejmuje widoki **Aplikacje**, szczegóły aplikacji i **Topologia** (utrzymuje blokadę wywołania w toku dla każdego uchwytu, aby równoległe kliknięcia tego samego procesu nie duplikowały poleceń, oraz wymaga nowej generacji uruchomienia — a nie samej zmiany PID — do potwierdzenia akcji **Restart**); błędy pozostają przypisane do danego projektu, stosu i uchwytu. Jeśli polecenie przekroczy limit czasu lub utraci potwierdzenie RPC, Console zaleca sprawdzenie procesu przed ponowieniem próby i odświeża inwentarz zamiast raportować błąd jako pewny. Zdalne akcje cyklu życia należą do stosu docelowego.
 
 ### Stosy {#stacks}
 
-Widok **Stosy** wyświetla karty dla bieżącego zakresu, w tym status środowiska uruchomieniowego, liczbę aplikacji
-online oraz skonfigurowanych, a także liczbę węzłów.
+Sekcja **Stosy** wyświetla karty dla bieżącego zakresu, w tym status środowiska uruchomieniowego, liczbę aplikacji online i skonfigurowanych oraz liczbę węzłów.
 
-Otwórz stos, aby zbadać jego środowisko uruchomieniowe. Podsumowanie pokazuje gotowość, pokrycie
-(w tym `X/Y nodes observed`, gdy inwentarz aplikacji jest częściowy),
-stan replikacji (oznaczając `Check replication on N node(s)`, gdy węzeł
-zgłasza poziom istotności lub ostatni błąd nawet przy bieżącej kolejce) oraz wszelkie zaobserwowane
-awarie lub problemy z zachowaniem danych (`Not ready`). Zakładka **Środowisko uruchomieniowe** zawiera listę aplikacji i
-infrastruktury wraz z przełącznikiem **Szczegóły procesu**, który utrzymuje kolumny PID, czasu działania
-oraz pojedynczej instancji zwinięte aż do żądania ich pokazania. Zakładka **Wydania i historia**
-wczytuje dowody uruchomienia i zapisane wyniki leniwie po otwarciu oraz odpytuje stan wydania
-tylko wtedy, gdy jest aktywna. Zakładka **Konfiguracja** pokazuje deklarację i politykę
-infrastruktury. Dla operatora z uprawnieniem do dozwolonych zmian ta zakładka nosi nazwę **Konfiguracja i akcje**.
-Uruchamianie, wdrażanie i zatrzymywanie korzystają ze standardowych ścieżek przeglądu i autoryzacji.
+Otwórz stos, aby sprawdzić jego środowisko uruchomieniowe. Podsumowanie pokazuje gotowość, pokrycie (w tym `X/Y nodes observed`, gdy inwentarz aplikacji jest częściowy), kondycję replikacji (sygnalizując `Check replication on N node(s)`, gdy węzeł zgłasza poziom istotności problemu lub ostatni błąd nawet przy aktualnej kolejce) oraz wszelkie zaobserwowane awarie lub problemy z zachowaniem stanu (`Not ready`). Zakładka **Środowisko uruchomieniowe** wyświetla łącznie aplikacje i infrastrukturę wraz z przełącznikiem **Szczegóły procesu**, który utrzymuje kolumny PID, czasu pracy i pojedynczej instancji zwinięte do momentu ich zażądania. Zakładka **Wydania i historia** ładuje dowody uruchomienia oraz zapisane wyniki leniwie po otwarciu i odpytuje stan wydania tylko wtedy, gdy jest aktywna. Zakładka **Konfiguracja** wyświetla deklarację oraz politykę infrastruktury. Dla operatora z uprawnieniami do wprowadzania zmian zakładka ta nazywa się **Konfiguracja i akcje**. Uruchamianie, wdrażanie i zatrzymywanie korzystają ze standardowych ścieżek przeglądu oraz autoryzacji.
 
-Stos z potwierdzonym podpisanym zatrzymaniem oferuje operatorom opcję **Wznów zainstalowane aplikacje**. Strona szczegółów wyświetla pokwitowanie każdego celu, potwierdzone aplikacje i przyczynę niepowodzenia. Po częściowym odzyskaniu lub w przypadku starszego pokwitowania opcja **Przejrzyj nowe zatrzymanie…** otwiera inwentarz do ponownego przeglądu. Zobacz [Wznawianie zainstalowanych aplikacji](./projects.md#resume-installed-applications).
+Stos z potwierdzonym podpisanym zatrzymaniem udostępnia operatorom akcję **Wznów zainstalowane aplikacje**. Strona szczegółów wyświetla potwierdzenie dla każdego celu, potwierdzone aplikacje oraz przyczynę błędu. Po częściowym odzyskaniu lub w przypadku starszego potwierdzenia przycisk **Przejrzyj nowe zatrzymanie…** otwiera inwentarz do ponownego przeglądu. Zobacz [Wznawianie zainstalowanych aplikacji](./projects.md#resume-installed-applications).
 
-Przycisk **Diagnozuj** na karcie stosu lub na jego stronie szczegółów otwiera raport gotowości
-na żądanie. Jest on oddzielony od akcji Uruchom: nigdy nie aprowizuje usług, nie uruchamia aplikacji,
-nie wykonuje poleceń kontroli kondycji kontenerów ani nie nakłada migracji. Wskaźnik postępu
-pojawia się natychmiast; wyniki zawierają czas obserwacji, indywidualne przyczyny oraz
-kolejne kroki. Filtr **Wymaga uwagi** ukrywa zweryfikowane sprawdzenia. Nieudane odświeżenie zachowuje
-poprzedni raport i oznacza go jako nieaktualny.
+Przycisk **Diagnozuj** na karcie stosu lub na stronie jego szczegółów otwiera raport gotowości na żądanie. Jest on oddzielony od akcji Uruchom: nigdy nie aprowizuje usług, nie uruchamia aplikacji, nie wykonuje poleceń sprawdzających kondycję kontenerów ani nie stosuje migracji. Wskaźnik postępu pojawia się natychmiast; wyniki zawierają czas obserwacji, indywidualne przyczyny oraz kolejne kroki. Filtr **Wymaga uwagi** ukrywa zweryfikowane kontrole. Nieudane odświeżenie zachowuje poprzedni raport i oznacza go jako nieaktualny.
 
-Raport rozróżnia stany **Zweryfikowane**, **Planowana zmiana**, **Zablokowane** oraz
-**Niezweryfikowane**. Brakujący kontener PostgreSQL może być planowanym utworzeniem;
-nazwa należąca do innego stosu lub zajęty port stanowią blokadę. Brakujące obrazy
-wymagają pobrania; brakujące nazwane wolumeny zostaną uruchomione jako puste. Brakujące montowania powiązane (bind mounts) blokują
-uruchomienie, zamiast być traktowane jako zdatny do użytku pusty katalog konfiguracyjny.
+Raport rozróżnia statusy **Zweryfikowano**, **Planowana zmiana**, **Zablokowano** oraz **Nie zweryfikowano**. Brakujący kontener PostgreSQL może być planowanym utworzeniem; nazwa należąca do innego stosu lub zajęty port stanowi blokadę. Brakujące obrazy wymagają pobrania; brakujące nazwane wolumeny uruchomią się jako puste. Brakujące montowania powiązane (bind mount) blokują uruchomienie zamiast być traktowane jako użyteczny pusty katalog konfiguracji.
 
-Diagnostyka tylko do odczytu korzysta z zapisanych deklaracji startowych i bieżącej statycznej
-konfiguracji aplikacji. Brakujące lub zmienione deklaracje pozostają niezweryfikowane. Administratorzy
-mogą użyć akcji **Odśwież deklaracje…**, która jawnie importuje zaufany kod projektu
-w odizolowanych procesach, a następnie powtórzyć diagnozę. Jest to uprawnienie niezależne
-od przeglądania raportu.
+Diagnoza tylko do odczytu korzysta z zapisanych deklaracji rozruchowych oraz bieżącej statycznej konfiguracji aplikacji. Brakujące lub zmienione deklaracje pozostają niezweryfikowane. Administratorzy mogą użyć opcji **Odśwież deklaracje…**, która jawnie importuje zaufany kod projektu w izolowanych procesach, a następnie powtórzyć diagnozę. Jest to uprawnienie niezależne od przeglądania raportu.
 
-Pierwsza implementacja sprawdza lokalne wymagania wstępne Dockera. W przypadku zdalnych stosów
-waliduje konfigurację i rozmieszczenie, ale wyraźnie pozostawia wymagania wstępne hosta docelowego
-niezweryfikowane; nigdy nie używa Dockera z tej stacji roboczej jako dowodu dla
-zdalnego węzła. Użyj diagnostyki Węzłów oraz polecenia `omnitron infra inspect project/stack`,
-aby uzyskać uzupełniające dowody RPC i usług hosta. Poświadczenia bazy danych,
-schemat, migracje oraz pomyślne uruchomienie aplikacji pozostają poza zakresem tego sprawdzenia.
+Pierwsza implementacja sprawdza lokalne wymagania wstępne Dockera. W przypadku stosów zdalnych waliduje konfigurację i rozmieszczenie, ale jawnie pozostawia wymagania wstępne hosta docelowego niezweryfikowane; nigdy nie używa Dockera z tej stacji roboczej jako dowodu dla zdalnego węzła. Użyj diagnostyki w sekcji Węzły oraz polecenia `omnitron infra inspect project/stack`, aby uzyskać uzupełniające dowody dotyczące RPC i usług hosta. Poświadczenia bazy danych, schemat, migracje oraz pomyślne uruchomienie aplikacji pozostają poza zakresem tej kontroli.
 
-Proporcje stosów i aplikacji oznaczają odpowiednio **uruchomione / skonfigurowane** oraz **wdrożenia online /
-skonfigurowane**. Projekt z jednym działającym stosem zdalnym
-i jednym zatrzymanym stosem lokalnym pokazuje `1/2 stacks`, a sześć aplikacji zadeklarowanych w obu
-stosach pokazuje `6/12 apps`. Wybranie wyłącznie stosu lokalnego daje `0/1` oraz `0/6`.
-Stopka i dashboard odczytują stosy oraz aplikacje z tej samej odpowiedzi inwentarza;
-spóźnione odpowiedzi nie mogą nadpisać liczników innej przestrzeni roboczej. Nieudane obserwacje
-zachowują swoje liczniki ze znacznikiem nieaktualności. Menu przestrzeni roboczej pokazuje skonfigurowane
-łączne liczby stosów dla nieaktywnych projektów, zamiast prezentować niezaobserwowany status jako stan na żywo.
+Stosunki liczbowe dla stosów i aplikacji oznaczają odpowiednio **działające / skonfigurowane** oraz **online / skonfigurowane wdrożenia**. Projekt z jednym działającym stosem zdalnym i jednym zatrzymanym stosem lokalnym wyświetla `1/2 stacks`, a sześć aplikacji zadeklarowanych w obu stosach wyświetla `6/12 apps`. Wybranie wyłącznie stosu lokalnego daje `0/1` oraz `0/6`. Stopka i pulpit odczytują stosy oraz aplikacje z tej samej odpowiedzi inwentarza; opóźnione odpowiedzi nie mogą nadpisać liczników innego obszaru roboczego. Nieudane obserwacje zachowują swoje liczby wraz ze znacznikiem nieaktualności. Menu obszaru roboczego pokazuje łączną liczbę skonfigurowanych stosów dla nieaktywnych projektów zamiast prezentować nieobserwowany stan jako aktywny.
 
-Karta wydania lokalnego stosu oznacza swój trwały wybór jako **Wydanie dla następnego uruchomienia**. Otwórz **Wdróż
-wydanie…**, aby sprawdzić wydanie. Opcja **Przygotuj wydanie** weryfikuje jego pliki przed
-oknem serwisowym. Jeśli deklaracje kandydata są nieobecne lub nieaktualne,
-administrator może wybrać **Zaktualizuj deklaracje…** dla tego wydania i stosu.
-Okno dialogowe ponownie sprawdza dopuszczenie po przechwyceniu. Przycisk **Zbadaj stos** otwiera
-cel, gdy jego bieżące procesy muszą zostać zatrzymane.
-Po potwierdzonym zatrzymaniu opcja **Wdróż** uruchamia wybrany kod. Przycisk **Użyj drzewa roboczego…**
-pojawia się przy zatrzymanych stosach lokalnych, które zezwalają na uruchamianie ze źródeł. Uruchamia on stos
-z zapisanego katalogu i zmienia wybór dla przyszłych restartów.
+Karta wydania stosu lokalnego oznacza jego trwały wybór jako **Wydanie dla następnego uruchomienia**. Otwórz **Wdróż wydanie…**, aby sprawdzić wydanie. **Przygotuj wydanie** weryfikuje jego pliki przed oknem serwisowym. Jeśli deklaracje kandydata są brakujące lub nieaktualne, administrator może wybrać **Zaktualizuj deklaracje…** dla tego wydania i stosu. Okno dialogowe ponownie sprawdza dopuszczenie po przechwyceniu deklaracji. **Sprawdź stos** otwiera cel, gdy jego bieżące procesy muszą zostać zatrzymane. Po potwierdzonym zatrzymaniu przycisk **Wdróż** uruchamia wybrany kod. Aby zapobiec zduplikowanym uruchomieniom lub przypadkowym ponowieniom w trakcie uruchamiania, okno wdrażania wydania łączy synchroniczną referencję wysyłki (dispatch ref) ze znacznikiem `sessionStorage` (`omnitron.submitted.*`) przypisanym do karty i operatora oraz wyświetla bieżący licznik upływającego czasu (`role="timer"` z `aria-live="off"`, ogłaszający niepewne etapy przez `aria-valuetext`). Gdy uruchomienie zwróci `outcome.state === 'unconfirmed'`, okno dialogowe zapisuje obiekt `DeploymentObservation` powiązany z 64-znakowym heksadecymalnym `review.digest`, `nodeId`, `releaseId`, `rollbackRelease`, `recoveryRunId` i `manifestSha256`, odpytuje stan stosu co 5 sekund i udostępnia przycisk **Sprawdź status uruchomienia**, aby zweryfikować działający stos bez ponownego wysyłania żądania startu. Opcja **Użyj drzewa roboczego…** pojawia się na zatrzymanych stosach lokalnych, które zezwalają na uruchamianie ze źródeł. Uruchamia ona stos z jego zapisanego katalogu i zmienia wybór dla przyszłych restartów.
 
-W oknie **Przejrzyj zatrzymanie…** włącz opcję **Zachowaj infrastrukturę**, aby zatrzymać wyłącznie
-aplikacje. Potwierdzenie zmienia się na **Zatrzymaj aplikacje**, a inwentarz
-oznacza zachowane zasoby jako **Zachowane kontenery**. Gdy ta opcja jest wyłączona,
-**Zatrzymaj stos** usuwa wymienione **Kontenery do usunięcia** po zakończeniu działania aplikacji.
-Przełączenie trybu odrzuca poprzedni przegląd i pobiera nowy skrót; przycisk potwierdzenia
-pozostaje wyłączony, dopóki zastępczy przegląd się wczytuje, jest niekompletny lub nie jest obsługiwany
-przez kontroler. Użytkownik z rolą przeglądającego może podejrzeć ten sam inwentarz, ale nie może wykonać żadnego
-zatrzymania. Zachowane kontenery pozostają widoczne w diagnostyce środowiska uruchomieniowego nawet wtedy, gdy status
-aplikacji to **Zatrzymano**. Żaden z trybów nie czyści wybranego wydania i oba wyłączają
-automatyczne wznawianie aplikacji aż do jawnego uruchomienia.
+W oknie **Przejrzyj zatrzymanie…** włącz opcję **Zachowaj infrastrukturę**, aby zatrzymać wyłącznie aplikacje. Przycisk potwierdzenia zmienia się na **Zatrzymaj aplikacje**, a inwentarz oznacza zachowane zasoby etykietą **Zachowane kontenery**. Gdy opcja jest wyłączona, **Zatrzymaj stos** usuwa wymienione **Kontenery do usunięcia** po zakończeniu działania aplikacji. Przełączenie trybu odrzuca poprzedni przegląd i pobiera nowy skrót (digest); potwierdzenie pozostaje wyłączone, dopóki nowy przegląd się ładuje, jest niekompletny lub nie jest obsługiwany przez kontroler. Przeglądający może sprawdzić ten sam inwentarz, ale nie może wykonać żadnego z tych zatrzymań. Zachowane kontenery pozostają widoczne w diagnostyce środowiska uruchomieniowego nawet wtedy, gdy status aplikacji to **Zatrzymany**. Żaden z trybów nie czyści wybranego wydania i oba wyłączają automatyczne wznawianie aplikacji do czasu jawnego uruchomienia.
 
-Wybrany identyfikator stanowi intencję uruchomienia. Bieżący stan zdrowia aplikacji oraz wszelkie dowody
-wydania od właściciela opisują faktyczne wykonanie. Sam zapis transferu ani sam
-wybrany identyfikator nie gwarantują, że każdy działający proces załadował to wydanie.
-Zobacz [Przypinanie lokalnego stosu](./releases.md#pin-a-local-stack), aby poznać granice CLI i
-odzyskiwania danych.
+Wybrany identyfikator oznacza intencję uruchomienia. Rzeczywiste wykonanie opisują bieżąca kondycja aplikacji oraz wszelkie dowody wydania pochodzące od właściciela. Sam zapis transferu ani sam wybrany identyfikator nie wystarczą do stwierdzenia, że każdy działający proces załadował to wydanie. Zobacz [Przypinanie lokalnego stosu](./releases.md#pin-a-local-stack), aby poznać granice działania CLI i odzyskiwania danych.
 
 ### Logi {#logs}
 
-Globalna przeglądarka obejmuje lokalne oraz replikowane logi aplikacji. Wybierz jeden dokładny uchwyt aplikacji oraz opcjonalnie zdalny węzeł widniejący w rejestrze. Domyślnie wyświetlany jest log demona; wybranie opcji **Wszystkie aplikacje** usuwa ten filtr aplikacji.
+Globalna przeglądarka obejmuje lokalne i replikowane logi aplikacji. Wybierz jeden dokładny
+identyfikator aplikacji oraz, opcjonalnie, zarejestrowany węzeł zdalny. Domyślnie wyświetlany jest
+log demona; wybranie opcji **Wszystkie aplikacje** usuwa ten filtr aplikacji.
 
-Ścieżka **Węzły → Diagnostyka → Działające na tym węźle → Logi** przenosi zarówno aplikację, jak i węzeł z rejestru do widoku `/logs?app=…&node=…`. Działa to także dla aplikacji, których projekt produkcyjny nie jest zapisany w rejestrze na maszynie lokalnej. Ta sama diagnostyka pokazuje ocenę kondycji każdej aplikacji oraz poszczególne testy kontrolne, niezależnie od statusu jej procesu: działający proces nadal może mieć nieprawidłowo działającą kolejkę poczty.
+Ścieżka **Węzły → Diagnostyka → Działające na tym węźle → Logi** przenosi zarówno aplikację,
+jak i węzeł z rejestru do adresu `/logs?app=…&node=…`. Działa to także dla aplikacji, których
+projekt produkcyjny nie jest zarejestrowany na maszynie lokalnej. Ta sama diagnostyka
+pokazuje ocenę kondycji każdej aplikacji oraz poszczególne kontrole, oddzielnie od statusu
+procesu: działający proces może nadal mieć niesprawną kolejkę pocztową.
 
-Diagnostyka raportuje transport RPC, uwierzytelnianie, aktualność sygnału heartbeat oraz czasy ponowień oddzielnie od zaległości replikacji i potwierdzeń. Błędy odczytu zachowują swoją przyczynę, zamiast wyświetlać się jako pusta kolejka lub niesprawdzony węzeł. Naprawy historyczne pokazują osobne liczniki zweryfikowanych i przywróconych wpisów; nieczytelny dziennik uzgadniania pozostaje ostrzeżeniem. Ta sama interpretacja jest dostępna przez `omnitron node check <id>`; zobacz [diagnostykę operacyjną](./diagnostics.md#rpc-connection-and-replication).
+Diagnostyka raportuje transport RPC, uwierzytelnianie, aktualność sygnału heartbeat oraz czasy ponowień oddzielnie od zaległości replikacji i potwierdzeń. Błędy odczytu zachowują swoją przyczynę, zamiast wyglądać jak pusta kolejka lub niesprawdzony węzeł. Naprawy historyczne pokazują oddzielne liczniki zweryfikowanych i przywróconych wpisów; nieczytelny dziennik uzgadniania pozostaje ostrzeżeniem. Ta sama interpretacja jest dostępna przez polecenie `omnitron node check <id>`; zobacz [diagnostykę operacyjną](./diagnostics.md#rpc-connection-and-replication).
 
-Diagnostyka oddziela kanał replikacji od opcjonalnego przekaźnika telemetrii. Każdy zaktualizowany węzeł udostępnia swoją obserwację przekaźnika: kontroler może zgłaszać lokalny agregator bazy danych, natomiast worker jawnie raportuje stan **nie dotyczy** i wskazuje na trwałą replikację. Brakujący punkt końcowy na starszym backendzie pozostaje **niedostępny**, podobnie jak błędy uwierzytelniania i łączności. CLI i Console interpretują ten sam kontrakt; brak danych nigdy nie zamienia się w zmyślony odczyt o prawidłowym stanie ani zerowej utracie danych.
+Diagnostyka oddziela kanał replikacji od opcjonalnego przekaźnika telemetrii.
+Każdy zaktualizowany węzeł udostępnia swoją obserwację przekaźnika: kontroler może raportować
+lokalny agregator bazy danych; worker jawnie raportuje **nie dotyczy** i wskazuje na trwałą
+replikację. Brakujący punkt końcowy w starszym backendzie pozostaje **niedostępny**,
+podobnie jak błędy uwierzytelniania i łączności. CLI i Console interpretują ten sam
+kontrakt; brak odczytu nigdy nie zamienia się w zmyślony wynik oznaczający sprawność lub zerowe straty.
 
-Tryb na żywo odpytuje `OmnitronLogs.streamLogs`; zakresy czasu i starsze strony korzystają z `queryLogs`. Oba tryby stosują te same filtry węzła, aplikacji, poziomu i etykiet. Stronicowanie historii zamraża obie granice `from` i `to` oraz ponownie odczytuje wiersz graniczny na każdej stronie; jeśli historia przesunie się pod kursorem, Console wyświetla monit o odświeżenie zamiast pomijać lub duplikować wpisy. Wyczyszczenie filtrów zachowuje parametry URL wybranego projektu i stosu. Pola wyszukiwania aplikacji, węzła i treści komunikatu pozostają widoczne. Przycisk **Filtry** rozwija etykiety, poziomy, zakresy czasu oraz polecenie CLI do skopiowania; jego licznik pokazuje aktywne grupy filtrów zaawansowanych nawet po zwinięciu panelu. Zwinięcie tego panelu nie resetuje zapytania. Na wąskich ekranach komunikaty zajmują osobną linię i rozwijają się klawiszem Enter, spacją lub kliknięciem wskaźnikiem, w tym także wpisy bez ustrukturyzowanych metadanych. Kolory tekstu i poziomów ważności podążają za aktywnym motywem jasnym lub ciemnym.
-Wyszukiwanie dopasowuje dosłowny tekst komunikatu w zapisanych rekordach. Filtr poziomu dopasowuje dokładnie każdy wybrany poziom w widokach na żywo i historycznych. Wybierz `unknown`, aby znaleźć komunikaty, których źródło nie dostarczyło rozpoznawalnego poziomu ważności. Aby uzyskać ten sam wybór na zdalnym węźle, użyj `omnitron logs <app> --node <node> --level unknown`. Hierarchiczny filtr CLI, taki jak `--level warn`, obejmuje również wyższe poziomy ważności. Rozwiń wiersz, aby sprawdzić węzeł źródłowy, ustrukturyzowane metadane oraz — gdy obecny jest `traceId` — przejść bezpośrednio do tego rozproszonego śladu w sekcji **Ślady** bez utraty filtrów logów.
+Tryb na żywo odpytuje `OmnitronLogs.streamLogs`; zakresy czasu i starsze strony korzystają
+z `queryLogs`. Obie metody stosują te same filtry węzła, aplikacji, poziomu i etykiet.
+Paginacja historii zamraża obie granice (`from` i `to`) i ponownie odczytuje wiersz
+graniczny na każdej stronie; jeśli historia przesunie się pod kursorem, Console poprosi
+o odświeżenie zamiast pomijać lub duplikować wpisy. Czyszczenie filtrów
+zachowuje parametry URL wybranego projektu i stosu. Filtry aplikacji, węzła i wyszukiwanie wiadomości pozostają widoczne. Sekcja **Filtry** rozwija etykiety,
+poziomy, zakresy czasu oraz polecenie CLI do skopiowania; jej licznik pokazuje aktywne grupy
+filtrów zaawansowanych nawet po zwinięciu. Zwinięcie tego panelu nie resetuje zapytania.
+Wiadomości zajmują osobną linię na wąskich ekranach i rozwijają się klawiszem Enter, spacją lub
+wskaźnikiem, w tym wpisy bez ustrukturyzowanych metadanych. Kolory tekstu i poziomów ważności
+dostosowują się do aktywnego jasnego lub ciemnego motywu.
+Wyszukiwanie dopasowuje dosłowny tekst wiadomości w zapisanych rekordach. Filtr poziomu dopasowuje dokładnie każdy wybrany poziom w widokach na żywo i historycznych. Wybierz `unknown`, aby znaleźć wiadomości, których źródło nie przekazało rozpoznawalnego poziomu ważności. Aby uzyskać ten sam wybór na zdalnym węźle, użyj `omnitron logs <app> --node <node> --level unknown`. Hierarchiczny filtr CLI, taki jak `--level warn`, uwzględnia również wyższe poziomy ważności. Rozwiń wiersz, aby sprawdzić węzeł źródłowy, ustrukturyzowane metadane oraz — gdy obecne jest pole `traceId` — przejść bezpośrednio do tego rozproszonego śladu w sekcji **Ślady** bez utraty filtrów logów.
 
-Przycisk kopiowania udostępnia polecenie `omnitron logs '<project>/<stack>/<app>' --node '<id>' -n 100` dla wybranego zakresu aplikacji i węzła. Filtry wyszukiwania, poziomu i czasu nie są uwzględniane w tym bazowym poleceniu; opcja `--grep` w CLI jest wyrażeniem regularnym. Użyj **Wyczyść filtry**, aby wyczyścić aktywne filtry logów bez utraty wybranego obszaru roboczego.
+Przycisk kopiowania dostarcza polecenie `omnitron logs '<project>/<stack>/<app>' --node '<id>' -n 100`
+dla wybranego zakresu aplikacji i węzła. Filtry wyszukiwania, poziomu i czasu nie są
+uwzględniane w tym podstawowym poleceniu; opcja CLI `--grep` jest wyrażeniem regularnym. Użyj
+przycisku **Wyczyść filtry**, aby wyczyścić aktywne filtry logów bez utraty wybranego
+obszaru roboczego.
 
-Administratorzy, których rola obejmuje uprawnienia `OmnitronTelemetry.previewReset` oraz `OmnitronTelemetry.resetHistory`, widzą także przycisk **Resetuj historię** w widoku **Logi**. Potwierdzenie wykorzystuje komponent `ReviewDialog` z Prism z wpisywaną frazą potwierdzającą (`RESET LOGS` lub `RESET BOTH`) i oferuje opcję **Sprawdź wpis audytu**, jeśli odpowiedź z potwierdzeniem zostanie utracona, co odpowiada poleceniu [`omnitron telemetry reset`](./cli.md#telemetry-reset).
+Administratorzy, których rola obejmuje `OmnitronTelemetry.previewReset` oraz
+`OmnitronTelemetry.resetHistory`, widzą również przycisk **Zresetuj historię** w widoku **Logi**.
+Potwierdzenie korzysta z komponentu `ReviewDialog` biblioteki Prism, wymagając wpisania frazy potwierdzającej
+(`RESET LOGS` lub `RESET BOTH`), i oferuje opcję **Sprawdź rekord audytu** w razie utraty
+odpowiedzi potwierdzającej, zgodnie z działaniem [`omnitron telemetry reset`](./cli.md#telemetry-reset).
 
 ### Metryki {#metrics}
 
-Widok **Metryki** wykorzystuje wykresy Prism dla użycia CPU oraz pamięci rezydentnej w oknach 5-minutowym, 15-minutowym i 1-godzinnym. Przedziały to odpowiednio średnie z 10 sekund, 30 sekund i 1 minuty. Etykiety czasu używają lokalnej strefy czasowej przeglądarki, a wartości bajtowe stosują jednostki binarne (KiB, MiB, GiB). Użycie CPU nie jest ograniczone do 100%.
+Widok **Metryki** wykorzystuje wykresy Prism dla użycia CPU i pamięci rezydentnej, z oknami
+5-minutowym, 15-minutowym i 1-godzinnym. Przedziały to odpowiednio średnie 10-sekundowe,
+30-sekundowe i 1-minutowe. Etykiety czasu używają lokalnej strefy czasowej przeglądarki; wartości
+bajtowe używają jednostek binarnych (KiB, MiB, GiB). Zużycie CPU nie jest ograniczone do 100%.
 
-W systemowym obszarze roboczym karty podsumowują procesy kontrolera. W projekcie zliczają aplikacje z jego wybranych stosów, korzystając z tego samego wykazu co widok **Aplikacje**. Dane historyczne zachowują tożsamość metryki, aplikacji oraz węzła raportującego. Zdalne aliasy stosów są rozwiązywane na podstawie wdrożeń stosów i rejestru węzłów; pasująca nazwa aplikacji na innej maszynie nie jest uwzględniana. Domyślnie wyświetlane są sumy aplikacji; serie procesów potomnych wymagają jawnego włączenia i nie wolno ich dodawać do sum nadrzędnych.
+W systemowym obszarze roboczym karty podsumowują procesy kontrolera. W projekcie zliczają aplikacje w wybranych stosach, korzystając z tej samej inwentaryzacji co widok **Aplikacje**. Historia zachowuje tożsamość metryki, aplikacji oraz
+węzła raportującego. Aliasy zdalnych stosów są rozwiązywane na podstawie wdrożeń stosów
+i rejestru węzłów; pasująca nazwa aplikacji na innej maszynie nie jest
+uwzględniana. Domyślnie wyświetlane są sumy dla aplikacji; serie procesów potomnych są opcjonalne i
+nie wolno ich dodawać do sum nadrzędnych.
 
-- Wybierz plakietkę serii wskaźnikiem lub klawiaturą, aby ją ukryć albo pokazać, i bezpośrednio porównuj opisane źródła CPU oraz pamięci (w tym przystępne, kompaktowe odczyty na ekranach mobilnych).
-- **Dane** otwierają przewijaną klawiaturą tabelę z najnowszą wartością, średnią, wartością szczytową, liczbą próbek oraz czasem ostatniej próbki. Średnia i wartość szczytowa opisują zwrócone przedziały, a nie surowe ekstrema na poziomie pojedynczych zdarzeń.
-- Brakujące przedziały przerywają linię wykresu. Puste okno i nieudane zapytanie mają odrębne stany; nieudane odświeżenia zachowują poprzedni wykres wraz z widocznym ostrzeżeniem. Diagnostyka pamięci masowej oddziela także celowe ograniczanie archiwizacji pod presją dysku (`sampledOut`, widoczne w szczegółach statusu bez ostrzeżenia) od strat wynikających z przepełnienia bufora (`droppedSamples`).
-- **Na żywo** steruje 10-sekundowym odpytywaniem. Ręczne odświeżenie pozostaje dostępne. Zmiana zakresu lub okna ładuje ten wybór jednorazowo, nawet gdy tryb **Na żywo** jest wstrzymany.
-- Pozyskiwanie logów ma jawnie zakres całego demona. Opcjonalny panel **Magazyn logów** pokazuje skumulowane liczby dla wszystkich projektów, niezależnie od wybranego okna czasowego. Skanowanie magazynu uruchamia się tylko wtedy, gdy panel jest rozwinięty, automatycznie co najwyżej raz na minutę.
-- Administratorzy posiadający uprawnienia `OmnitronTelemetry.previewReset` oraz `OmnitronTelemetry.resetHistory` mogą otworzyć **Resetuj historię** z widoku **Metryki**, aby podejrzeć i przyciąć historię metryk kontrolera (`RESET METRICS` lub `RESET BOTH` w `ReviewDialog`), z dostępną opcją **Sprawdź wpis audytu**, jeśli odpowiedź jest nieznana.
+- Wybierz etykietę serii wskaźnikiem lub klawiaturą, aby ją ukryć albo pokazać, i porównuj bezpośrednio opisane źródła CPU oraz pamięci (w tym przystępne, zwarte odczyty na ekranach mobilnych).
+- Przycisk **Dane** otwiera przewijaną klawiaturą tabelę z najnowszą wartością, średnią, wartością szczytową, liczbą
+  próbek i czasem ostatniej próbki. Średnia oraz wartość szczytowa opisują zwrócone przedziały, a nie surowe
+  ekstrema na poziomie zdarzeń.
+- Brakujące przedziały przerywają linię wykresu. Puste okno czasowe i nieudane zapytanie mają różne
+  stany; nieudane odświeżenia zachowują poprzedni wykres z widocznym ostrzeżeniem.
+  Diagnostyka magazynu oddziela także celowe ograniczanie archiwizacji pod presją miejsca na dysku
+  (`sampledOut`, widoczne w szczegółach statusu bez ostrzeżenia) od utraty danych z powodu przepełnienia
+  bufora (`droppedSamples`).
+- Przełącznik **Na żywo** steruje odpytywaniem co 10 sekund. Ręczne odświeżanie pozostaje dostępne. Zmiana
+  zakresu lub okna czasowego wczytuje dany wybór jednorazowo nawet wtedy, gdy tryb Na żywo jest wstrzymany.
+- Zbieranie logów obejmuje jawnie całego demona. Opcjonalny panel **Magazyn logów** pokazuje
+  skumulowane liczniki dla wszystkich projektów, niezależnie od wybranego okna czasowego.
+  Skanowanie magazynu uruchamia się wyłącznie wtedy, gdy panel jest rozwinięty, automatycznie najwyżej raz na minutę.
+- Administratorzy z uprawnieniami `OmnitronTelemetry.previewReset` oraz
+  `OmnitronTelemetry.resetHistory` mogą otworzyć **Zresetuj historię** z poziomu widoku **Metryki**,
+  aby wyświetlić podgląd i przyciąć historię metryk kontrolera (`RESET METRICS` lub
+  `RESET BOTH` w `ReviewDialog`), z dostępną opcją **Sprawdź rekord audytu**, jeśli
+  odpowiedź nie jest znana.
 
-Użyj [Kreatora dashboardów](#dashboard-builder) w dowolnym obszarze roboczym, aby komponować panele. **Metryki** i **Kreator dashboardów** współdzielą jeden czytnik historii, więc zmiana zakresu czasu nie powoduje ponownego pobierania wykazu procesów, liczby logów ani statusu pamięci masowej.
+Skorzystaj z [Kreatora paneli](#dashboard-builder) w dowolnym obszarze roboczym, aby komponować panele.
+Widoki **Metryki** i **Kreator paneli** współdzielą jeden czytnik historii, więc zmiana
+zakresu czasu nie pobiera ponownie listy procesów, liczników logów ani stanu magazynu.
 
 ### Topologia {#topology}
 
-Akcja **Obszar roboczy** otwiera [edytor konfiguracji docelowej](./topology.md): wersjonowane szkice, walidację rozmieszczenia, panel **Pojemność replik** (z akcją **Dodaj repliki do szkicu**, gdy zadeklarowano `capacity` stosu), dowody połączeń oraz zatwierdzanie po przeglądzie. Zaakceptowane konfiguracje docelowe są oddzielone od konfiguracji wdrożeń i restartów; edytor nie wykonuje migracji w czasie wykonywania.
+Akcja **Obszar roboczy** otwiera [edytor stanu docelowego](./topology.md): wersjonowane szkice,
+walidację rozmieszczenia, panel **Pojemność replik** (z przyciskiem **Dodaj repliki do szkicu**,
+gdy zadeklarowano pole `capacity` stosu), dowody połączeń oraz akceptację po przeglądzie. Zaakceptowane stany docelowe
+są oddzielone od konfiguracji wdrażania i restartu; edytor nie wykonuje
+migracji w środowisku uruchomieniowym.
 
-Widok `/topology` to diagram wdrożenia budowany na podstawie `OmnitronProject.listStacks`, `OmnitronProject.getTopology`, `OmnitronProject.getTopologyInventory`, `OmnitronDaemon.list` / `status` oraz `OmnitronInfra.listContainers`. Pokazuje on maszyny, aplikacje, udostępnione usługi i bramkę wybranego stosu. Krawędzie reprezentują zadeklarowaną własność lub zależności usług, a nie zaobserwowany ruch sieciowy. Niepełny odczyt jest oznaczany jawnie.
+`/topology` to diagram wdrożenia budowany na podstawie `OmnitronProject.listStacks`,
+`OmnitronProject.getTopology`, `OmnitronProject.getTopologyInventory`,
+`OmnitronDaemon.list` / `status` oraz `OmnitronInfra.listContainers`. Pokazuje on
+maszyny, aplikacje, udostępnione usługi i bramę wybranego stosu.
+Krawędzie reprezentują zadeklarowaną własność usług lub zależności między nimi, a nie zaobserwowany ruch
+sieciowy. Niekompletny odczyt jest jawnie oznaczony.
 
-Graf otwiera się w czytelnej skali (100%, gdy mieści się jedna karta), zamiast zmniejszać wszystkie wdrożenia, by zmieściły się w oknie. Kompaktowe karty Prism pokazują nazwę, stan i kluczowe odczyty; listy procesów, identyfikatory obrazów oraz pełna konfiguracja pozostają w inspektorze. Grafy zależności wykorzystują pasma konsument/dostawca z wyraźnym korytarzem trasowania; na wąskich ekranach układają się w jedną kolumnę. Grafy bez dowodów zależności używają kompaktowej siatki. Inspektor **Połączenia** wyjaśnia dowody dla każdego powiązania.
+Graf otwiera się w czytelnej skali (100%, gdy mieści się jedna karta), zamiast
+zmniejszać całe wdrożenie, aby zmieściło się w oknie. Zwarte karty Prism pokazują nazwę,
+stan i kluczowe odczyty; listy procesów, identyfikatory obrazów oraz pełna konfiguracja
+pozostają w inspektorze. Grafy zależności wykorzystują pasy konsument/dostawca z wyraźnym kanałem trasowania;
+na wąskich ekranach układają się w jedną kolumnę. Grafy bez dowodów zależności
+korzystają ze zwartej siatki. Inspektor Połączenia wyjaśnia dowody dla każdego powiązania.
 
-Pasek narzędzi udostępnia wyszukiwanie węzłów, widok grafu i listy, powiększenie, blokadę rozmieszczenia, tryb pełnoekranowy oraz odświeżanie. **Dopasuj graf** pokazuje wszystkie węzły. Kliknij wartość procentową, aby wrócić do czytelnej skali. Przeciągaj płótno, aby przesuwać widok, wykonaj gest uszczypnięcia, aby przybliżyć lub oddalić, albo przytrzymaj Ctrl/Command podczas przewijania, aby zmienić powiększenie. Gdy płótno ma fokus, klawisze strzałek przesuwają widok, `+` i `-` zmieniają powiększenie, `0` dopasowuje graf, a `1` przywraca czytelną skalę. Minimapa ma margines wokół swojego obszaru podglądu i pojawia się, gdy płótno ma wystarczająco dużo miejsca, w tym także przy otwartym inspektorze.
+Pasek narzędzi udostępnia wyszukiwanie węzłów, widok grafu i listy, powiększenie, blokadę rozmieszczenia,
+tryb pełnoekranowy oraz odświeżanie. Przycisk **Dopasuj graf** pokazuje wszystkie węzły. Kliknij wartość procentową, aby
+wrócić do czytelnej skali. Przeciągnij płótno, aby je przesuwać, wykonaj gest zbliżania/oddalania palcami albo przytrzymaj
+Ctrl/Command podczas przewijania, aby zmienić powiększenie. Gdy płótno ma fokus, klawisze strzałek przesuwają widok,
+`+` i `-` zmieniają powiększenie, `0` dopasowuje graf, a `1` przywraca czytelny widok.
+Minimapa ma margines wokół swojego obszaru widoku i pojawia się, gdy na płótnie jest
+wystarczająco dużo miejsca — również wtedy, gdy otwarty jest inspektor.
 
-Przeciągnij kartę, aby zmienić jej położenie. Karta z fokusem przesuwa się za pomocą klawiszy strzałek. Przytrzymaj Shift, aby przesunąć ją dalej. **Zablokuj pozycje węzłów** zapobiega przypadkowemu przesunięciu. Rozmieszczenie jest zachowywane między odpytywaniami i przeładowaniami strony w tej przeglądarce dla wybranego projektu i stosu. **Rozmieść węzły** czyści te pozycje i przywraca układ responsywny. Wyszukanie lub wybranie węzła przenosi go do widoku w czytelnej skali. Przesunięcie karty zmienia wyłącznie jej położenie na mapie.
+Przeciągnij kartę, aby zmienić jej położenie. Karta mająca fokus przesuwa się za pomocą klawiszy strzałek. Przytrzymaj
+Shift, aby przesunąć ją dalej. Opcja **Zablokuj pozycje węzłów** zapobiega przypadkowemu przesunięciu.
+Rozmieszczenie jest zachowywane podczas odpytywania i przeładowań strony w tej przeglądarce dla wybranego
+projektu i stosu. Opcja **Rozmieść węzły** usuwa te pozycje i przywraca
+układ responsywny. Wyszukanie lub wybranie węzła przenosi go w obszar widoku w
+czytelnej skali. Przesunięcie karty zmienia wyłącznie jej pozycję na mapie.
 
-Zadeklarowane powiązania korzystają z odrębnych portów i omijają karty znajdujące się na ich drodze. Współdzielone zależności używają osobnych torów. Połączenia między kartami w tej samej kolumnie wykorzystują wolną przestrzeń obok nich. Szerokie płótna umieszczają grupy wdrożeń obok siebie. Wąskie ekrany prezentują jedną kolumnę. Wybierz węzeł, aby wyróżnić jego bezpośrednie powiązania, lub wybierz **Skup na powiązaniach**, aby je odizolować. Otwórz **Połączenia**, aby zobaczyć odnotowane dowody. Jeśli karta blokuje trasę, jej relacja pozostaje dostępna na tej liście.
+Zadeklarowane połączenia używają odrębnych portów i omijają pośrednie karty. Współdzielone
+zależności korzystają z osobnych ścieżek. Połączenia między kartami w tej samej kolumnie
+wykorzystują wolną przestrzeń obok nich. Szerokie płótna układają grupy wdrożeń obok
+siebie. Wąskie ekrany prezentują jedną kolumnę. Wybierz węzeł, aby podświetlić jego bezpośrednie połączenia, lub wybierz **Wyróżnij połączenia**,
+aby je wyizolować. Otwórz sekcję **Połączenia**, aby zobaczyć zapisane dowody. Jeśli karta
+blokuje trasę, jej relacja nadal pozostaje dostępna na tej liście.
 
-Wybranie węzła otwiera inspektor obok grafu w szerokich oknach oraz panel modalny w wąskich oknach. Zakładki Prism udostępniają dostępne widoki przeglądu, połączeń, konfiguracji, metryk i logów. Historia CPU i pamięci dla lokalnych aplikacji pochodzi z usługi metryk, a nie z próbek wymyślanych w chwili otwarcia panelu. Odczyty aktualizują się wraz z odpytywaniem; zmiana zakresu czyści poprzedni wybór. Nieznana pojemność hosta nie jest renderowana jako wskaźnik. Lokalne elementy sterowania cyklem życia podlegają uprawnieniom Console; zdalnymi aplikacjami nadal zarządza się przez ich nadrzędny stos.
+Wybranie węzła otwiera inspektor obok grafu w szerokich oknach oraz panel modalny
+w wąskich oknach. Zakładki Prism oferują dostępne widoki: przegląd, połączenia, konfigurację, metryki
+i logi. Historia CPU i pamięci dla aplikacji lokalnych pochodzi z usługi metryk, a nie
+z próbek sztucznie generowanych przy otwarciu panelu bocznego. Odczyty aktualizują się wraz z odpytywaniem; zmiana
+zakresu czyści poprzedni wybór. Nieznana pojemność hosta nie jest renderowana jako wskaźnik.
+Lokalne elementy sterowania cyklem życia podlegają uprawnieniom Console; aplikacjami zdalnymi nadal
+zarządza się przez stos będący ich właścicielem.
 
 ### Kontenery {#containers}
 
-Widok `/containers` w obszarze roboczym Omnitron pokazuje wykaz zasobów Docker tego kontrolera, w tym kontenery płaszczyzny sterowania oraz nieprzypisane kontenery. W projekcie opcja **Wszystkie stosy** pokazuje lokalne kontenery należące do tego projektu oraz łącza do jego zdalnych stosów. Wybór lokalnego stosu ogranicza tabelę do przypisanych mu w rejestrze etykiet własności. **Suma lokalna** zlicza wiersze w tym zakresie.
+Widok `/containers` w obszarze roboczym Omnitron pokazuje inwentaryzację kontenerów Docker
+tego kontrolera, w tym kontenery płaszczyzny sterowania oraz nieprzypisane. W projekcie
+opcja **Wszystkie stosy** wyświetla lokalne kontenery należące do tego projektu i prowadzi do jego
+zdalnych stosów. Wybór stosu lokalnego zawęża tabelę do jego zapisanych
+etykiet własności. **Suma lokalna** zlicza wiersze w tym zakresie.
 
-Wybranie stosu zdalnego lub klastrowego pokazuje infrastrukturę tylko do odczytu pogrupowaną według węzłów, z tymi samymi obserwacjami co na stronie szczegółów stosu. Każdy dostępny wiersz przedstawia usługę i kontener wraz ze zgłoszonymi portami, cyklem życia, kondycją i konfiguracją. Węzeł może zgłosić pusty wykaz. Niedostępny wykaz pokazuje swoje pokrycie oraz ewentualną zgłoszoną przyczynę. Rozwiń **Skonfigurowane usługi**, aby sprawdzić deklaracje, których stan działania nie został jeszcze zaobserwowany.
+Wybranie stosu zdalnego lub klastrowego pokazuje infrastrukturę tylko do odczytu pogrupowaną według
+węzła, z tymi samymi obserwacjami co na stronie szczegółów stosu. Każdy dostępny wiersz
+prezentuje usługę i kontener wraz ze zgłoszonymi portami, cyklem życia, stanem kondycji i
+konfiguracją. Węzeł może raportować pustą inwentaryzację. Niedostępna inwentaryzacja pokazuje swój
+zakres pokrycia oraz ewentualny zgłoszony powód. Rozwiń sekcję **Skonfigurowane usługi**, aby przejrzeć
+deklaracje, których stan uruchomieniowy nie został jeszcze zaobserwowany.
 
-Bezpośrednie wejście ładuje brakujące lokalizacje stosów przez współdzielony magazyn projektu. Nieznane lokalizacje pokazują stan ładowania; nieudane odczyty wyjaśniają przyczynę błędu i oferują ponowną próbę. Strona nigdy nie traktuje niedostępnych metadanych stosu jako dowodu na brak zdalnych stosów. Pasek statusu odpowiada za ciągłe odświeżanie, a równolegli czytelnicy współdzielą jedno żądanie.
+Bezpośrednie przejście ładuje brakujące lokalizacje stosów za pośrednictwem współdzielonego magazynu projektu.
+Nieznane lokalizacje pokazują stan ładowania; nieudane odczyty wyjaśniają przyczynę błędu i oferują
+opcję Ponów. Strona nigdy nie traktuje niedostępnych metadanych stosu jako dowodu na to, że nie istnieją żadne zdalne
+stosy. Pasek stanu zarządza dalszym odświeżaniem, a równoczesne odczyty współdzielą
+jedno żądanie.
 
-Wykaz pokazuje zaobserwowany status, obraz, kondycję, opublikowane porty oraz zakres. Stan **Brak raportu** nie potwierdza prawidłowej kondycji, a **Niegotowy** bada najnowszą natywną sondę kontenera (`probeIssue`) niezależnie od zbiorczego stanu kondycji Docker. Otwórz **Sprawdź miejsce**, aby sprawdzić marginesy woluminów hosta, limity zapisu MinIO (z zabezpieczeniami przed wygasłymi migawkami, aby nie dało się ponownie użyć nieaktualnych szacunków) oraz aktywne lub wstrzymane rezerwacje wsadowe pamięci masowej. Podglądaj logi bezpośrednio z wiersza. Uruchamianie, zatrzymywanie, usuwanie oraz ładowanie logów wiążą każdą mutację z dokładnym identyfikatorem Docker sprawdzanego kontenera (`expectedContainerId`), pokazują postęp na właściwym kontenerze, uzgadniają niepotwierdzone odpowiedzi między odświeżeniami i zapobiegają równoległym zduplikowanym akcjom, dzięki czemu nieaktualne kliknięcie nie zadziała na odtworzonym kontenerze. Po żądaniu cyklu życia Console odświeża zaobserwowany wykaz przed włączeniem kolejnej akcji. Przekroczenie limitu czasu lub rozłączenie RPC oznacza, że potwierdzenie jest niedostępne: operacja mogła już zostać zakończona. Console pokazuje tę niepewność i nigdy nie ponawia mutacji automatycznie. Jeśli odświeżenie również się nie powiedzie, tabela zachowuje ostatni wykaz z osobnym błędem odczytu; sprawdź bieżący stan przed ponowną próbą. Pozostałe błędy zachowują zgłoszoną przyczynę. Akcje cyklu życia nadal podlegają rolom i własności. Wskaźnik **Tylko do odczytu** wyjaśnia ograniczenia klastra lub platformy; ustaw na nim fokus, aby poznać przyczynę.
+Inwentaryzacja pokazuje zaobserwowany status, obraz, stan kondycji, opublikowane porty i zakres.
+Stan **Nie zgłoszono** nie potwierdza sprawności, a stan **Niegotowy** sprawdza najnowszą
+natywną sondę kontenera (`probeIssue`) niezależnie od zbiorczego stanu kondycji Docker.
+Otwórz **Sprawdź miejsce**, aby sprawdzić zapas miejsca na wolumenach hosta, limity zapisu MinIO (z
+zabezpieczeniami przed wygasłymi migawkami, aby nieaktualne szacunki nie mogły zostać ponownie użyte) oraz aktywne lub wstrzymane
+rezerwacje wsadowe magazynu. Logi można przeglądać bezpośrednio z poziomu wiersza. Uruchamianie, zatrzymywanie,
+usuwanie i ładowanie logów wiążą każdą mutację z dokładnym identyfikatorem
+Docker przeglądanego kontenera (`expectedContainerId`), wyświetlają postęp dla objętego operacją kontenera,
+uzgadniają niepotwierdzone odpowiedzi w kolejnych odświeżeniach oraz
+zapobiegają równoczesnym zduplikowanym akcjom, dzięki czemu nieaktualne kliknięcie nie może zadziałać na odtworzonym
+kontenerze. Po żądaniu cyklu życia Console odświeża
+zaobserwowaną inwentaryzację przed włączeniem kolejnej akcji. Przekroczenie limitu czasu lub rozłączenie RPC
+oznacza brak potwierdzenia: operacja mogła się już zakończyć.
+Console pokazuje tę niepewność i nigdy nie ponawia mutacji automatycznie. Jeśli
+odświeżenie również się nie powiedzie, tabela zachowuje ostatnią inwentaryzację z osobnym błędem
+odczytu; przed ponowieniem sprawdź bieżący stan. Pozostałe błędy zachowują zgłoszony
+powód. Akcje cyklu życia nadal podlegają rolom i prawu własności. Wskaźnik **Tylko do odczytu**
+wyjaśnia ograniczenia klastra lub platformy; ustaw na nim fokus, aby poznać powód.
 
 ### Wdrożenia {#deployments}
 
-Otwórz **Wdrożenia** w przestrzeni systemowej, aby wyświetlić transfery oraz odnotowane uruchomienia w poszczególnych projektach. Wybierz projekt lub stos, aby zawęzić tabelę. Zapisany stos o znanym właścicielu zawiera odnośnik do odpowiedniego stosu w tym projekcie. Otwórz **Stosy**, aby sprawdzić jego bieżący stan, **Wydania**, aby wybrać kompilację, lub **Audyt**, aby przejrzeć pełną historię zdarzeń.
+Otwórz **Wdrożenia** w przestrzeni roboczej systemu, aby zobaczyć transfery i zarejestrowane uruchomienia we wszystkich projektach. Wybierz projekt lub stos, aby zawęzić tabelę. Zarejestrowany stos o znanym właścicielu zawiera odnośnik do stosu w tym projekcie. Otwórz **Stosy**, aby sprawdzić jego bieżący stan, **Wydania**, aby wybrać kompilację, lub **Audyt**, aby przejrzeć pełną historię zdarzeń.
 
-Domyślna tabela przedstawia ostatnie odnotowane uruchomienie dla każdego stosu,
-wraz z jego źródłem, aktorem oraz wydaniem, jeśli zostały zapisane. Nie stanowi
-to dowodu na to, co aktualnie działa. Osobna tabela starszych aplikacji zachowuje
-wcześniejsze wpisy, których żądane etykiety wersji i statusy powodzenia nie
-tworzyły wdrożenia artefaktu. Dawna ścieżka mutacji jest wyłączona zarówno w RPC,
-jak i w Console; do wdrażania oraz powrotu do poprzedniego wydania służy
-przepływ wydań i stosów.
+Domyślna tabela pokazuje ostatnie zarejestrowane uruchomienie dla każdego stosu,
+w tym źródło, aktora i wydanie, jeśli zostały zapisane. Nie potwierdza to, co
+działa obecnie. Oddzielna tabela starszych aplikacji zachowuje dawniejsze wpisy,
+których żądane etykiety wersji i statusy powodzenia nie stanowiły dowodu
+wdrożenia artefaktu. Jej dawna ścieżka mutacji jest wyłączona zarówno w RPC, jak
+i w konsoli; do wdrażania lub powrotu do poprzedniego wydania użyj przepływu
+pracy opartego na wydaniach i stosach.
 
-Obserwacje transferów podążają za wybranym projektem i stosem, w tym za
-importowanymi konfiguracjami. Każdy wiersz pokazuje węzeł, aplikację, ostatnią
+Obserwacje transferów podążają za wybranym projektem i stosem, łącznie z
+zaimportowanymi konfiguracjami. Każdy wiersz pokazuje węzeł, aplikację, ostatnią
 fazę oraz komunikat diagnostyczny. Sekcja **Szczegóły transferu** udostępnia
 identyfikator operacji, czas obserwacji oraz ewentualny identyfikator wydania.
-Nieaktualna lub przerwana obserwacja wskazuje, że status ukończenia jest
-nieznany. Wcześniejsze kontrolery mogą zwracać nieprzypisane obserwacje, które
-znajdują się na osobnej, rozwijanej liście. Strona żąda wyłącznie widoków, do
-których bieżący użytkownik ma uprawnienia. CLI udostępnia te same obserwacje za
-pomocą polecenia `omnitron stack progress`.
+Nieaktualna lub przerwana obserwacja oznacza, że ukończenie operacji jest
+nieznane. Starsze kontrolery mogą zwracać nieprzypisane obserwacje, które mają
+oddzielną rozwijaną listę. Strona pobiera wyłącznie widoki, do których bieżący
+użytkownik ma uprawnienia. CLI udostępnia te same obserwacje za pomocą polecenia
+`omnitron stack progress`.
 
 ### Alerty {#alerts}
 
-Otwórz **Alerty** w nawigacji globalnej, aby przeglądać alerty ze wszystkich
-przestrzeni roboczych. Gdy pasek stanu wyświetla liczbę aktywnych alertów, kliknij
-ją, aby przejść bezpośrednio do sekcji **Aktywne alerty** pod adresem
-`/alerts#firing`. Działa to również z poziomu przestrzeni projektu. Odnośnik na
-pasku stanu wymaga uprawnień do odczytu podsumowania alertów, aktywnych alertów
-oraz reguł.
+Otwórz **Alerty** w globalnej nawigacji, aby przeglądać alerty we wszystkich
+przestrzeniach roboczych. Gdy pasek stanu wyświetla liczbę aktywnych alertów,
+kliknij ją, aby przejść bezpośrednio do sekcji **Aktywne alerty** pod adresem
+`/alerts#firing`. Działa to również z poziomu przestrzeni roboczej projektu.
+Odnośnik na pasku stanu wymaga uprawnień do odczytu podsumowania alertów,
+aktywnych alertów oraz reguł.
 
-Powiadomienia systemowe i dźwiękowe korzystają z uprawnienia do odczytu aktywnych
-alertów. Pierwszy pomyślny odczyt zapisuje alerty, które są już aktywne. Kolejne
-alerty o ważności równej lub wyższej od wybranej w **Ustawieniach** mogą wysyłać
-powiadomienia z dowolnej strony, w tym z karty działającej w tle. Odebranie
-dostępu lub wylogowanie powoduje odrzucenie oczekujących odczytów. Nowo
-autoryzowana sesja rozpoczyna się z własną listą aktywnych alertów.
+Powiadomienia systemowe i dźwiękowe korzystają z uprawnienia do odczytu
+aktywnych alertów. Pierwszy pomyślny odczyt zapisuje alerty, które są już
+aktywne. Kolejne alerty o poziomie istotności równym lub wyższym od wybranego w
+**Ustawieniach** mogą wysyłać powiadomienia z dowolnej strony, w tym z karty
+działającej w tle. Odebranie dostępu lub wylogowanie odrzuca oczekujące
+odczyty. Nowo autoryzowana sesja zaczyna z własną listą aktywnych alertów.
 
 Lista aktywnych alertów wyświetla do 100 najnowszych aktywnych alertów wraz z
-ich ważnością, komunikatem oraz czasem wyzwolenia. Potwierdzony alert pozostaje
-na liście do momentu jego rozwiązania. Jeśli alerty ustąpią przed otwarciem
-odnośnika, sekcja wyświetla informację o braku aktywnych alertów. Potwierdzenie
-alertu oraz edycja jego reguły wymagają odpowiednich uprawnień; aktualizacje i
-usunięcia reguł przekazują optymistyczne pole `expectedRevision`, dzięki czemu
-równoczesne edycje kończą się czytelnym błędem zamiast cichego nadpisywania
-zmian.
+ich poziomem istotności, komunikatem i czasem uruchomienia. Potwierdzony alert
+pozostaje na liście do momentu jego rozwiązania. Jeśli alerty ustąpią przed
+otwarciem odnośnika, sekcja poinformuje o braku aktywnych alertów. Potwierdzenie
+alertu i edycja jego reguły wymagają odpowiednich uprawnień; aktualizacje oraz
+usunięcia reguł przekazują optymistyczny parametr `expectedRevision`, dzięki
+czemu równoczesne zmiany kończą się czystym błędem zamiast po cichu się
+nadpisywać.
 
-Zunifikowana szuflada **Powiadomienia** (zbudowana za pomocą komponentu
+Ujednolicony panel **Powiadomienia** (zbudowany na komponencie
 `NotificationCenter` z Prism) łączy powiadomienia o alertach i przepływach w
-jednym kanale oraz synchronizuje prywatne potwierdzenia odczytu dla danego konta
-między kartami za pośrednictwem `OmnitronAlerts.markNotificationsRead`,
-`OmnitronFlows.markNotificationsRead` oraz zdarzenia push `daemon.inbox_changed`.
-Okna przeglądu korzystają z komponentu `ReviewDialog` z Prism, dzięki czemu
-nagłówki i akcje potwierdzenia pozostają widoczne podczas przewijania długich
-wykazów.
+jednym kanale oraz synchronizuje prywatne potwierdzenia odczytu dla każdego
+konta między kartami za pomocą `OmnitronAlerts.markNotificationsRead`,
+`OmnitronFlows.markNotificationsRead` oraz zdarzenia push
+`daemon.inbox_changed`. Okna dialogowe przeglądu korzystają z komponentu
+`ReviewDialog` z Prism, dzięki czemu nagłówki i przyciski potwierdzenia
+pozostają widoczne podczas przewijania długich list.
 
 ### Potoki {#pipelines}
 
-Otwórz **Potoki**, aby edytować definicje, oraz **Uruchomienia**, aby sprawdzić kroki zapisanego wykonania. Wybrana przestrzeń robocza filtruje definicje według ich bieżących celów, a uruchomienia według celów zapisanych w chwili przyjęcia; możesz wyszukiwać uruchomienia bezpośrednio oraz sprawdzać pierwotną nazwę automatyzacji każdego uruchomienia obok jego zakresu docelowego. Definicja z celami w kilku stosach pojawia się w każdej pasującej przestrzeni roboczej. Starsze potwierdzenie zawierające wyłącznie projekt pojawia się w widoku **Wszystkie stosy** dla tego projektu. W przypadku przerwanego uruchomienia użyj opcji **Sprawdź zdalne potwierdzenia**, aby zweryfikować cel, lub **Kontynuuj pozostałe kroki**, aby wznowić przejrzane prace.
+Otwórz **Potoki**, aby edytować definicje, oraz **Uruchomienia**, aby sprawdzić kroki zarejestrowanego uruchomienia. Wybrana przestrzeń robocza filtruje definicje według ich bieżących celów, a uruchomienia według celów zapisanych w momencie przyjęcia; możesz wyszukiwać uruchomienia bezpośrednio i sprawdzać oryginalną nazwę automatyzacji każdego uruchomienia obok jego zakresu docelowego. Definicja z celami w kilku stosach pojawia się w każdej pasującej przestrzeni roboczej. Starsze potwierdzenie zawierające wyłącznie projekt pojawia się w widoku **Wszystkie stosy** dla tego projektu. Nieudane odczyty na dalszych stronach zachowują bieżącą wartość `page` w `AdminDataTable`, dzięki czemu przycisk **Poprzednia strona** pozostaje dostępny. W przypadku przerwanego uruchomienia użyj opcji **Sprawdź zdalne potwierdzenia**, aby zweryfikować cel, lub **Kontynuuj pozostałe kroki**, aby wznowić przejrzaną pracę.
 
 ### Ślady {#traces}
 
-`/traces` to systemowa przeglądarka śladów rozproszonych oparta na
+`/traces` to przeglądarka rozproszonych śladów o zasięgu systemowym, oparta na
 `OmnitronTraces.queryTraces`, `OmnitronTraces.getTrace` oraz
-`OmnitronTraces.getServiceMap`. Przejście z pola `traceId` we wpisie logu
-otwiera i ładuje pasujące ślady bezpośrednio w jednym zapytaniu, z zachowaniem
-kontekstu nawigacji. Zarówno wywołania RPC listy, jak i mapy usług uruchamiają
-się równolegle przez `Promise.allSettled` w 15-sekundowym cyklu odpytywania (z
-możliwością ręcznego odświeżenia przyciskiem na pasku narzędzi lub klawiszem
-`R`), dzięki czemu błąd jednego punktu końcowego wyświetla ostrzeżenie bez
-czyszczenia drugiego widoku.
+`OmnitronTraces.getServiceMap`. Przejście z identyfikatora `traceId` we wpisie
+dziennika otwiera i ładuje pasujące ślady bezpośrednio w jednym zapytaniu,
+zachowując kontekst nawigacji. Lista śladów odpytuje `queryTraces` co 15 sekund
+(zatrzymując odpytywanie, gdy otwarte jest okno szczegółów śladu; ręczne
+odświeżanie jest dostępne przyciskiem na pasku narzędzi lub klawiszem `R`).
 
-Filtruj listę ostatnich śladów (do 50 pasujących śladów stronicowanych przez
-`AdminDataTable`) według pól **Usługa**, **Operacja** oraz **Min. czas trwania
-(ms)** lub zresetuj wszystkie filtry jednym kliknięciem. Rozwinięcie wiersza
-śladu otwiera jego hierarchię **SpanWaterfall**, pokazującą usługę, operację,
-względny pasek osi czasu, czas trwania oraz etykietę statusu `ok` / `error` dla
-każdego odcinka. Obok listy **Mapa usług** zestawia w tabeli liczbę wywołań ze
-źródła do celu, średnie opóźnienie oraz odsetek błędów (wyróżniony, gdy wskaźnik
-błędów przekracza 5%).
+Filtruj listę ostatnich śladów (do 50 pasujących śladów, stronicowanych po 10
+wierszy na stronę przez `AdminDataTable`) według pól **Usługa**, **Operacja** i
+**Min. czas trwania (ms)** albo zresetuj wszystkie filtry jednym kliknięciem.
+Wybranie wiersza śladu otwiera modalne okno **Szczegóły śladu** renderujące
+**`TraceTimeline`**, które wyświetla dla każdego spanu usługę, operację,
+względny pasek osi czasu, czas trwania oraz znacznik statusu `ok` / `error`.
+Nad listą sekcja **Mapa usług** jest domyślnie zwinięta pod przełącznikiem; po
+rozwinięciu uruchamia własne odpytywanie `getServiceMap` co 15 sekund i zestawia
+w tabeli liczbę wywołań ze źródła do celu, średnie opóźnienie oraz odsetek
+błędów (wyróżniany zawsze, gdy `row.errorRate > 0`).
 
 ### Węzły {#nodes}
 
-`/nodes` — wykaz węzłów floty. Dla każdego węzła:
-- Status, nazwa hosta, znacznik czasu ostatniej aktywności.
-- Pasek dostępności (90 dni segmentów w kolorze zielonym, żółtym i czerwonym —
-  zasilany przez `getUptimeBar`).
-- Czas ostatniej odnotowanej kontroli kondycji odświeża się wraz ze statusem węzła, niezależnie od wolniejszej agregacji historycznej. Niedostępny odczyt historii zachowuje ostatnie dane i wyświetla ostrzeżenie.
+`/nodes` — inwentarz węzłów floty. Dla każdego węzła:
+- Status, nazwa hosta, znacznik czasu ostatniej widoczności.
+- Pasek dostępności (90 dni zielonych, żółtych i czerwonych segmentów — oparty
+  na `getUptimeBar`).
+- Czas ostatniego zapisanego testu kondycji odświeża się razem ze statusem węzła, niezależnie od wolniejszej agregacji danych historycznych. Niedostępny odczyt historii zachowuje ostatnie dane i wyświetla ostrzeżenie.
 - Test łączności SSH.
-- Akcje dla węzła: opróżnienie, usunięcie, edycja.
-- Edycja hosta, portu SSH, użytkownika lub metody uwierzytelniania węzła czyści wpisany szkic poświadczeń SSH i blokuje przycisk **Zapisz** do czasu jawnego wybrania klucza z listy lub hasła dla nowego miejsca docelowego; wykryte klucze nigdy nie są wybierane automatycznie. Zmiana nazwy węzła zachowuje zapisane poświadczenia. Zastąpienie zaszyfrowanego klucza wymaga podania nowego hasła klucza albo jawnego zaznaczenia opcji usunięcia zapisanego hasła klucza. Utrata dostępu do wykrywania kluczy czyści wyłącznie pola klucza i hasła klucza.
-- **Diagnostyka** raportuje uczestnictwo w klastrze, niezdrowe aplikacje węzła (wygaszając nieaktualne sprawdzenia gotowości zamiast przedstawiać dawne pozytywne wyniki jako bieżące) oraz operacje odbiorcy ogłaszane przez ten backend; filtry niezdrowych węzłów zachowują fokus podczas analizy zawężonej diagnostyki. Brak danych o uczestnictwie ze starszego demona jest wyświetlany jako stan nieznany.
+- Akcje dla węzła: opróżnienie (drain), usunięcie, edycja.
+- Zmiana hosta, portu SSH, użytkownika lub metody uwierzytelniania węzła czyści wszelkie wprowadzone wersje robocze poświadczeń SSH i blokuje przycisk **Zapisz** do czasu jawnego wybrania klucza z listy lub hasła dla nowego celu; wykryte klucze nigdy nie są zaznaczane automatycznie. Zmiana nazwy węzła zachowuje zapisane poświadczenia. Zastąpienie zaszyfrowanego klucza wymaga podania nowego hasła klucza albo jawnego zaznaczenia opcji usunięcia zapisanego hasła klucza. Utrata dostępu do wykrywania kluczy czyści wyłącznie pola klucza i hasła klucza.
+- **Diagnozuj** raportuje uczestnictwo w klastrze, niezdrowe aplikacje węzła (wygaszając nieaktualne testy gotowości zamiast przedstawiać dawne pozytywne wyniki jako bieżące) oraz operacje odbiorcy ogłaszane przez ten backend; filtry niezdrowych węzłów zachowują fokus podczas sprawdzania diagnostyki w wybranym zakresie. Brak dowodów uczestnictwa ze starszego demona jest wyświetlany jako stan nieznany.
 
-W sekcji **Węzły → Zarządzane aktualizacje backendu** administrator wybiera
+W sekcji **Węzły → Zarządzane aktualizacje backendów** administrator wybiera
 kompilację oraz kolejność serwerów. **Przygotuj z katalogu kontrolera**
-dystrybuuje pasujące zapieczętowane środowisko uruchomieniowe na każdy serwer.
-Przygotowanie natychmiast zwraca odnośnik i pokazuje postęp kwalifikacji. Przed
-wybraniem opcji **Zastosuj przejrzany plan** zweryfikuj kandydata, właściciela
-oraz cel wycofania dla każdego serwera. Osoby z dostępem do odczytu mogą ponownie
-otworzyć potwierdzenie, aby zobaczyć, co zostało ukończone i w którym miejscu
-wykonanie zostało zatrzymane. Zobacz [przekazanie floty](./backend-handoff.md#upgrade-a-fleet-of-managed-backends),
-aby poznać szczegóły przygotowania artefaktów, poleceń CLI oraz odzyskiwania.
+rozprowadza pasujące zapieczętowane środowisko uruchomieniowe na każdy serwer.
+Przygotowanie od razu zwraca odnośnik i pokazuje postęp kwalifikacji, bieżący
+licznik czasu, znaczniki **Aktualne podczas weryfikacji wstępnej** oraz
+`preflightSelectionRevision` w sekcji **Szczegóły właściciela i wycofywania**.
+Przed wybraniem **Zastosuj przejrzany plan** przejrzyj kandydata, właściciela
+oraz cel wycofania dla każdego serwera. Powtórzone lub puste parametry URL
+`?rollout=` są odrzucane z opcją resetu **Najnowsze wdrożenie**; zabezpieczenie
+oparte na `sessionStorage` dla danej karty oraz blokadzie żądań w toku
+uniemożliwia zduplikowane kliknięcia planowania/zastosowania podczas
+uzgadniania stanu, odrzuca nieaktualne lub wsteczne potwierdzenia
+(`discardSuperseded`), udostępnia kontrolki **Sprawdź status** i **Śledź
+żądanie** oraz automatycznie odświeża tabelę węzłów, gdy wdrożenie osiągnie
+stan końcowy. Przeglądający mogą ponownie otworzyć potwierdzenie, aby sprawdzić,
+co zostało ukończone i gdzie wykonanie się zatrzymało. Informacje o
+przygotowywaniu artefaktów, poleceniach CLI i odzyskiwaniu znajdziesz w
+[przekazywaniu floty](./backend-handoff.md#upgrade-a-fleet-of-managed-backends).
 
 ### Kopie zapasowe {#backups}
 
-Otwórz **Infrastruktura → Kopie zapasowe** (`/backups`, zakres systemowy), aby
-sprawdzić pokrycie kopiami zapasowymi, rekordy archiwów i potwierdzenia operacji
-bez uruchamiania mutacji. Strona wymaga co najmniej jednej z metod:
+Otwórz **Infrastruktura → Kopie zapasowe** (`/backups`, zasięg systemowy), aby
+sprawdzać pokrycie kopiami zapasowymi, wpisy archiwów i potwierdzenia operacji
+bez wykonywania mutacji. Strona wymaga co najmniej jednego z uprawnień:
 `OmnitronBackups.getBackupStatus`, `OmnitronBackups.listBackups` lub
 `OmnitronBackups.listOperations`. Zarówno **Kopie zapasowe**
 (`/backups?tab=archives|operations`), jak i **Ustawienia**
 (`/settings?tab=sessions|security|notifications`) obsługują adresy URL z
-parametrem `?tab=` nadające się do zapisania w zakładkach, historię Wstecz/Dalej
-przeglądarki oraz mechanizm zapasowy uwzględniający uprawnienia; **Ustawienia**
-ładują aktywne sesje na żądanie. Każda karta ładuje się niezależnie po otwarciu,
-udostępnia przycisk ręcznego **Odświeżania** i ukrywa poprzednie wiersze w razie
+parametrem `?tab=` możliwe do zapisania w zakładkach, historię przeglądarki
+Wstecz/Dalej oraz przełączenie uwzględniające uprawnienia; **Ustawienia** ładują
+aktywne sesje na żądanie. Każda karta ładuje się niezależnie po otwarciu, ma
+przycisk ręcznego odświeżania (**Odśwież**) i ukrywa poprzednie wiersze w razie
 niepowodzenia odczytu:
 
 - **Pokrycie** (`getBackupStatus`): ostrzeżenia o wstrzymaniu przyjmowania lub
   niepotwierdzonych operacjach, skonfigurowane harmonogramy (następne
-  uruchomienie, wynik ostatniego przebiegu, liczba niepowodzeń, pominięć i
+  uruchomienie, wynik ostatniego przebiegu, liczba błędów, pominięć i
   wykluczeń), zaplanowane wykluczenia oraz pokrycie dla poszczególnych stosów.
-- **Archiwa** (`listBackups`): tabela przeszukiwana według pochodzenia, bazy
-  danych, zasobnika lub identyfikatora archiwum wraz z datą UTC i rozmiarem,
-  wyraźnie oznaczająca starsze nieodnotowane pochodzenia oraz zakres treści
+- **Archiwa** (`listBackups`): tabela z możliwością wyszukiwania według źródła,
+  bazy danych, zasobnika lub identyfikatora archiwum wraz z datą UTC i
+  rozmiarem, wyraźnie oznaczająca starsze niezapisane źródła oraz zakres treści
   obiektów.
 - **Operacje** (`listOperations`): oczekujące i przejrzane potwierdzenia kopii
-  zapasowych oraz przywracania, w tym identyfikatory operacji i stany
+  zapasowych oraz przywracania, w tym identyfikatory operacji oraz stany
   `Reviewed · outcome still unknown`.
 
-Wyświetlane rekordy archiwów i nazwy harmonogramów pochodzą z indeksu
-kontrolera; nie weryfikują one osiągalności miejsca docelowego ani nie dowodzą
-gotowości do przywrócenia. Do mutacji i odzyskiwania operacyjnego użyj
-[`omnitron backup`](./cli.md#backups).
+Wyświetlane wpisy archiwów i nazwy harmonogramów pochodzą z indeksu kontrolera;
+nie potwierdzają one osiągalności miejsca docelowego ani gotowości do
+przywrócenia danych. Do wykonywania mutacji i odzyskiwania operacyjnego użyj
+polecenia [`omnitron backup`](./cli.md#backups).
 
 ### Projekty {#projects}
 
-`/projects` to systemowy rejestr projektów, odświeżany co 15 sekund, gdy karta
-jest widoczna, i odzwierciedlany przez przełącznik przestrzeni roboczej w
-nagłówku. Wyszukuj wpisane do rejestru projekty według nazwy lub ścieżki; każda
-karta wyświetla nazwę wyświetlaną projektu i identyfikator rejestru, liczbę
-aktywnych stosów względem łącznej liczby stosów w rejestrze (z rozróżnieniem
-głównych i importowanych źródeł konfiguracji), bezwzględną ścieżkę katalogu,
-włączone stosy oraz wiek wpisu w rejestrze; wybranie karty otwiera przestrzeń
-roboczą tego projektu. Edycje wpisu w rejestrze chronią przed nieaktualnymi
-przeglądami w przypadku równoczesnej zmiany metadanych projektu.
+`/projects` to rejestr projektów o zasięgu systemowym, odświeżany co 15 sekund,
+gdy karta jest widoczna, i odzwierciedlany w przełączniku przestrzeni roboczej w
+nagłówku. Wyszukuj zarejestrowane projekty po nazwie lub ścieżce; każda karta
+wyświetla nazwę wyświetlaną projektu i jego identyfikator w rejestrze, liczbę
+aktywnych stosów w porównaniu z łączną liczbą zarejestrowanych (z podziałem na
+główne i zaimportowane źródła konfiguracji), bezwzględną ścieżkę katalogu,
+włączone stosy oraz czas od rejestracji; wybranie karty otwiera przestrzeń
+roboczą tego projektu. Edycje rejestracji chronią przed nieaktualnymi przeglądami
+w przypadku równoczesnych zmian metadanych projektu.
 
-Dostępne akcje wynikają z uprawnień `OmnitronProject`:
+Dostępne akcje zależą od uprawnień `OmnitronProject`:
 
 - **Utwórz projekt** (`reviewProjectCreation` i `createProject`) — generuje
   szkielet przejrzanego projektu startowego.
-- **Dodaj istniejący projekt** (`addProject`) — dodaje do rejestru istniejący
-  katalog repozytorium zawierający konfigurację Omnitron (po uprzednim podglądzie
-  za pomocą `omnitron init --existing --check`).
+- **Dodaj istniejący projekt** (`addProject`) — rejestruje istniejący katalog
+  repozytorium zawierający konfigurację Omnitron (po podglądzie za pomocą
+  `omnitron init --existing --check`).
 - **Importuj stosy** (`importConfiguration`) — dołącza konfiguracje stosów z
   podkatalogów do wybranego projektu.
-- **Ustawienia projektu** (`updateProject`) — aktualizuje zapisaną ścieżkę
+- **Ustawienia projektu** (`updateProject`) — aktualizuje zarejestrowaną ścieżkę
   repozytorium i wyświetla listę dołączonych konfiguracji stosów.
-- **Usuń wpis z rejestru** (`removeProject`) — wyrejestrowuje projekt bez
-  usuwania jakichkolwiek plików ani zachowanych zasobów na dysku, wyświetlając
-  przyczyny blokady (w tym `runningStacks > 0`), gdy usunięcie jest zablokowane.
+- **Usuń rejestrację** (`removeProject`) — wyrejestrowuje projekt bez usuwania
+  jakichkolwiek plików ani zachowanych zasobów na dysku, pokazując przyczyny
+  blokady (w tym `runningStacks > 0`), gdy usunięcie jest zablokowane.
 
 ### System {#system}
 
-Otwórz `/system`, aby zbadać hosta, na którym działa daemon. Pole **Host** wybiera połączonego daemona lub zgłoszony węzeł sieci mesh, jeśli Twoja rola zezwala na zdalne odczyty. Wybrany węzeł oraz karta szczegółów znajdują się w adresie URL. Każdy odczyt identyfikuje raportującego hosta, czas zebrania danych oraz czas trwania pomiaru. Tryb **Live** odpytuje co pięć sekund, dopóki karta pozostaje widoczna. Wstrzymaj go, aby porównać wartości liczbowe, lub użyj przycisku **Refresh system snapshot**, aby wykonać pojedynczy odczyt.
+Otwórz `/system`, aby sprawdzić hosta, na którym działa daemon. Pole **Host** wybiera połączonego daemona lub zarejestrowany węzeł sieci mesh, gdy Twoja rola zezwala na zdalne odczyty. Wybrany węzeł i karta szczegółów są zapisywane w adresie URL. Każdy odczyt identyfikuje raportującego hosta, czas zebrania danych oraz czas trwania. Tryb **Na żywo** odpytuje co pięć sekund, gdy karta jest widoczna. Wstrzymaj go, aby porównać wartości, lub użyj przycisku **Odśwież migawkę systemu**, aby wykonać pojedynczy odczyt.
 
-W Omnitron 0.4.15 przycisk **Inspect storage** otwiera odczyty sprzętowe, gdy wybrany host zgłasza usterkę. Na karcie **Storage** stan sprzętu oraz pojemność systemu plików są widoczne niezależnie od siebie. Możesz sprawdzić, ilu członków lustra jest zsynchronizowanych, nawet jeśli system plików ma dużo wolnego miejsca. Zobacz [Diagnozowanie zdegradowanego lustra](diagnostics.md#host-storage-health).
+W Omnitron 0.4.15 przycisk **Sprawdź pamięć masową** otwiera odczyty sprzętowe, gdy wybrany host zgłasza usterkę. Na karcie **Pamięć masowa** stan sprzętu oraz pojemność systemu plików pozostają widoczne niezależnie od siebie. Możesz sprawdzić, ile składowych lustra jest zsynchronizowanych, nawet gdy system plików ma dużo wolnego miejsca. Zobacz [Diagnozowanie zdegradowanego lustra](diagnostics.md#host-storage-health).
 
-Kontroler odpytuje wybrany węzeł o jego własną migawkę poprzez uwierzytelnioną sieć mesh. Obie strony muszą obsługiwać ten odczyt. Jeśli starszy węzeł odrzuci poświadczenie sieci mesh, strona wskazuje nazwę węzła oraz uprawnienie wymagające sprawdzenia. Użytkownik z rolą viewer może wybrać węzeł. Poświadczenie węzła może odpowiadać wyłącznie za własnego hosta.
+Kontroler prosi wybrany węzeł o jego własną migawkę za pośrednictwem uwierzytelnionej sieci mesh. Obie strony muszą obsługiwać ten odczyt. Jeśli starszy węzeł odrzuci poświadczenie sieci mesh, strona wskazuje nazwę węzła oraz uprawnienie wymagające sprawdzenia. Użytkownik z rolą viewer może wybrać węzeł. Poświadczenie węzła może odpowiadać wyłącznie za własnego hosta.
 
-Obciążenie CPU, zadeklarowana pamięć, najbardziej zapełniony punkt montowania oraz przepustowość sieci tworzą zwięzłe podsumowanie. Karta **Overview** zawiera czas pracy (uptime) hosta i daemona, pamięć procesów, zgłoszoną kompilację oraz rozwijalne obciążenie poszczególnych rdzeni. Karta **Storage** wymienia wszystkie zgłoszone punkty montowania według stopnia wykorzystania wraz z liczbą dostępnych bajtów. Karta **Network** zawiera listę zgłoszonych interfejsów zewnętrznych wraz z obiema rodzinami adresów IP oraz prędkością łącza. W zaktualizowanych peerach szybkość agreguje aktywne interfejsy zewnętrzne, gdy tylko pojawią się próbki. Starsze peery raportują swój pierwotny zakres próbkowania sieci.
+Obciążenie CPU, pamięć zadeklarowana (committed), najbardziej zapełniony punkt montowania oraz przepustowość sieci są prezentowane we wspólnym, zwięzłym podsumowaniu. Karta **Przegląd** zawiera czas działania (uptime) hosta i daemona, zużycie pamięci procesu, raportowaną kompilację oraz rozwijane obciążenie poszczególnych rdzeni. Karta **Pamięć masowa** wyświetla wszystkie raportowane punkty montowania według stopnia wykorzystania wraz z liczbą dostępnych bajtów. Karta **Sieć** wymienia raportowane interfejsy zewnętrzne wraz z obiema rodzinami adresów IP i szybkością łącza. Na zaktualizowanych peerach szybkość transferu agreguje ruch z aktywnych interfejsów zewnętrznych, gdy tylko dostępne są próbki. Starsze peery raportują swój pierwotny zakres próbkowania sieci.
 
-Częściowa migawka wymienia każdy brakujący kolektor oraz przyczynę braku danych. Niedostępny peer zachowuje swój ostatni odczyt wraz z ostrzeżeniem. Przełączenie hostów czyści poprzedni odczyt. Migawka starsza niż 15 sekund jest oznaczana jako nieaktualna. Zdalny zegar wyprzedzający czas lokalny o ponad 15 sekund jest raportowany osobno. CLI oraz agenci mogą uzyskać tę samą migawkę za pomocą polecenia `omnitron --json system --node <id>`.
+Częściowa migawka wymienia każdy brakujący kolektor oraz powód jego braku. Niedostępny peer zachowuje swój ostatni odczyt wraz z ostrzeżeniem. Przełączenie hosta czyści poprzedni odczyt. Migawka starsza niż 15 sekund jest oznaczana jako nieaktualna. Zdalny zegar wyprzedzający lokalny o ponad 15 sekund jest raportowany osobno. CLI i agenci mogą uzyskać tę samą migawkę za pomocą polecenia `omnitron --json system --node <id>`.
 
 ### Kreator dashboardów {#dashboard-builder}
 
-Otwórz `/dashboard-builder`, wybierz dashboard, a następnie kliknij **Edit layout**. Przycisk **Add panel** pozwala wybrać liczbę aplikacji i sumy zasobów, zachowaną historię CPU lub pamięci, awarie i restarty, środowisko uruchomieniowe kontrolera lub aktywne alerty. Ustaw tytuł, szerokość oraz opcjonalną dokładną nazwę aplikacji. Panel aplikacji podąża za wybranym projektem i stosem. Panele kontrolera jawnie określają swój zakres.
+Otwórz `/dashboard-builder`, wybierz dashboard, a następnie kliknij **Edytuj układ**. Przycisk **Dodaj panel** pozwala wybrać liczbę aplikacji i sumaryczne zużycie zasobów, zachowaną historię obciążenia CPU lub pamięci, awarie i restarty, środowisko uruchomieniowe kontrolera lub aktywne alerty. Ustaw tytuł, szerokość oraz opcjonalną dokładną nazwę aplikacji. Panel aplikacji podąża za wybranym projektem i stosem. Panele kontrolera jawnie określają swój zakres.
 
-Użyj opcji panelu, aby go edytować, przesunąć wcześniej lub później (w tym za pomocą bezpośredniego przesuwania z klawiatury z ochroną przed konfliktami przy równoczesnej edycji układu) albo usunąć. Akcje te działają z poziomu klawiatury. Na wąskich ekranach karty układają się w pojedynczą kolumnę. Akcja **Data** na wykresie otwiera dokładne obserwacje stojące za danym wykresem. Wykresy historyczne korzystają z zachowanych próbek z ich oryginalnymi znacznikami czasu. Brakujące próbki pozostawiają luki. Niedostępne źródło lub brak uprawnień są sygnalizowane na panelu, którego problem dotyczy. Nieudane zapytanie o alerty nie może zostać zamienione na wartość równą zero.
+Użyj opcji panelu, aby go edytować, przesunąć wcześniej lub później (w tym za pomocą
+bezpośredniego przenoszenia z klawiatury z ochroną przed konfliktami przy równoczesnej edycji układu) albo
+go usunąć. Wszystkie te akcje są dostępne z poziomu klawiatury. Na wąskich ekranach karty układają się w pojedynczą kolumnę. Akcja **Dane** na wykresie otwiera dokładne obserwacje stojące za wykresem. Wykresy historyczne korzystają z zachowanych próbek z ich oryginalnymi znacznikami czasu. Brakujące próbki pozostawiają luki. Niedostępne źródło lub brak uprawnień są sygnalizowane na odpowiednim panelu. Nieudane żądanie pobrania alertów nie może zamienić się w zerową liczbę.
 
-Gdy tryb **Live** jest wstrzymany, wybranie innego źródła danych lub okna historii powoduje jednorazowy odczyt. Przycisk **Refresh** żąda kolejnej obserwacji.
+Gdy tryb **Na żywo** jest wstrzymany, wybór innego źródła danych lub okna historycznego wykonuje pojedynczy odczyt. Przycisk **Odśwież** żąda kolejnej obserwacji.
 
-Opcja **Dashboard options → Settings** zmienia nazwę, interwał odświeżania oraz okno historii. **New dashboard** tworzy pustą tablicę. **Duplicate** tworzy niezależny układ. **Export layout** i **Import layout** umożliwiają przenoszenie wersjonowanego formatu JSON między przeglądarkami. Import weryfikuje układ i tworzy osobny dashboard. Zmiany układu są zapisywane w bieżącej przeglądarce. Jeśli pamięć przeglądarki odmówi zapisu, wyeksportuj układ sesji przed jej zamknięciem. Dokument zawiera definicje paneli oraz filtry. Pomiary i uprawnienia pochodzą z docelowej instancji Console.
+**Opcje dashboardu → Ustawienia** zmienia nazwę, interwał odświeżania i okno historyczne. **Nowy dashboard** tworzy pustą tablicę. **Duplikuj** tworzy niezależny układ. **Eksportuj układ** i **Importuj układ** przenoszą wersjonowany plik JSON między przeglądarkami. Import weryfikuje układ i tworzy osobny dashboard. Zmiany układu są zapisywane w tej przeglądarce. Jeśli magazyn przeglądarki odrzuci zapis, wyeksportuj układ sesji przed zamknięciem. Dokument zawiera definicje paneli i filtry. Pomiary oraz uprawnienia pochodzą z odbierającej konsoli.
 
 ### Ustawienia {#settings}
 
-Strona `/settings` wykorzystuje cztery karty Prism dla zalogowanego konta oraz lokalnych preferencji alertów w przeglądarce:
+Strona `/settings` udostępnia cztery karty Prism do obsługi zalogowanego konta oraz lokalnych w przeglądarce
+preferencji alertów:
 
-- **General** — wyświetla profil bieżącego konta (nazwę użytkownika, nazwę wyświetlaną, rolę, identyfikator użytkownika) wraz z kartą **Backend runtime** (`BackendRuntimeCard`).
-- **Security** — samoobsługowa zmiana hasła walidowana po stronie klienta za pomocą `consolePasswordError` przed wywołaniem `OmnitronAuth.changePassword`.
-- **Sessions** — wyświetla listę aktywnych sesji z `OmnitronAuth.getActiveSessions`, oznacza sesję `current`, unieważnia pojedyncze pozostałe sesje poprzez `OmnitronAuth.signOut` oraz udostępnia przycisk **Revoke All Others**, gdy aktywna jest więcej niż jedna inna sesja.
-- **Notifications** — lokalne dla przeglądarki (`localStorage`) przełączniki powiadomień pulpitowych (proszące przy włączeniu o uprawnienie `Notification` w przeglądarce), alertów dźwiękowych oraz minimalnego progu ważności (`ALERT_SEVERITIES`: `info`, `warning`, `critical`).
+- **Ogólne** — wyświetla profil bieżącego konta (nazwę użytkownika, wyświetlaną nazwę,
+  rolę, identyfikator użytkownika) wraz z kartą **Środowisko uruchomieniowe backendu** (`BackendRuntimeCard`).
+- **Bezpieczeństwo** — samodzielna zmiana hasła walidowana po stronie klienta za pomocą
+  `consolePasswordError` przed wywołaniem `OmnitronAuth.changePassword`.
+- **Sesje** — wyświetla listę aktywnych sesji z `OmnitronAuth.getActiveSessions`,
+  oznacza sesję `current`, unieważnia pojedyncze sesje inne niż bieżąca przez
+  `OmnitronAuth.signOut` oraz udostępnia przycisk **Unieważnij wszystkie pozostałe**, gdy aktywna jest więcej niż jedna
+  inna sesja.
+- **Powiadomienia** — lokalne w przeglądarce (`localStorage`) przełączniki powiadomień
+  pulpitowych (proszące przy włączeniu o uprawnienie `Notification` przeglądarki), alertów
+  dźwiękowych oraz minimalnego progu ważności (`ALERT_SEVERITIES`: `info`,
+  `warning`, `critical`).
 
-Wybór motywu (**Light**, **Dark**, **Use system theme**) znajduje się w menu **Account** w nagłówku, a nie na osobnej karcie w Ustawieniach.
+Wybór motywu (**Jasny**, **Ciemny**, **Użyj motywu systemowego**) znajduje się w menu
+**Konto** w nagłówku, a nie na osobnej karcie ustawień.
 
 ## Przepływ uwierzytelniania {#auth-flow}
 
@@ -631,25 +694,28 @@ sequenceDiagram
   A-->>D: claims | reject
 ```
 
-Token dostępu jest przechowywany w `sessionStorage` pod kluczem `omnitron_token` (za pośrednictwem `SessionTokenStorage` z pakietu Prism). Wylogowanie czyści ten wpis i wywołuje `OmnitronAuth.signOut({ sessionId })`. Metody `signIn`, `validateToken`, `validateSession`, `refreshSession` oraz `signOut` deklarują anonimowy dostęp na warstwie transportu. Identyfikatory sesji pozostają poświadczeniami na okaziciela (bearer credentials); uwierzytelnione wylogowanie dodatkowo weryfikuje własność sesji.
+Token dostępu jest przechowywany w `sessionStorage` pod kluczem
+`omnitron_token` (za pośrednictwem `SessionTokenStorage` z Prism). Wylogowanie
+usuwa go i wywołuje `OmnitronAuth.signOut({ sessionId })`. Metody
+`signIn`, `validateToken`, `validateSession`, `refreshSession` oraz `signOut` deklarują anonimowy dostęp na poziomie transportu. Identyfikatory sesji pozostają poświadczeniami na okaziciela (bearer credentials); uwierzytelnione wylogowanie dodatkowo sprawdza właściciela sesji.
 
 ## RBAC w interfejsie użytkownika {#rbac-in-the-ui}
 
-Aplikacja webowa korzysta z trzech ról ludzkich daemona (`viewer`, `operator`, `admin`) za pośrednictwem `OmnitronAccess.describe()`. Odpowiedź jest budowana na podstawie aktywnych dekoratorów RPC oraz reguł autoryzacji. W przeglądarce nie jest utrzymywana żadna niezależna macierz ról.
+Aplikacja webowa korzysta z trzech ról ludzkich daemona (`viewer`, `operator`, `admin`) za pośrednictwem `OmnitronAccess.describe()`. Odpowiedź jest budowana na podstawie aktywnych dekoratorów RPC i reguł autoryzacji. W przeglądarce nie ma niezależnie utrzymywanej macierzy ról.
 
 | Obszar | Zachowanie |
 | --- | --- |
-| Nawigacja i chronione strony | Wyświetlane wyłącznie wtedy, gdy przyznano uprawnienie do wspierającej je metody odczytu (`/audit` wymaga zarówno `OmnitronAudit.available`, jak i `OmnitronAudit.list`; widok projektu `/pipelines` wymaga `OmnitronPipelines.listWorkspace`; `/backups` wymaga dowolnego uprawnienia odczytu `OmnitronBackups`) |
-| Kontrolki mutacji i okna dialogowe | Ukrywane w przypadku braku odpowiedniej zdolności (capability) RPC |
-| Access | Wyświetla uprawnienia do metod dla bieżącego konta; kontrolki kont administratorów wymagają własnych uprawnień |
-| Przestrzeń robocza SSH | Wyłącznie dla administratora, z weryfikacją aktywnej sesji oraz własności przy każdej operacji |
-| Settings | Preferencje bieżącego konta/sesji oraz zmiana hasła |
+| Nawigacja i chronione strony | Wyświetlane tylko wtedy, gdy przyznano odpowiadającą im metodę odczytu (`/audit` wymaga zarówno `OmnitronAudit.available`, jak i `OmnitronAudit.list`; projektowa strona `/pipelines` wymaga `OmnitronPipelines.listWorkspace`; `/backups` wymaga dowolnego uprawnienia odczytu `OmnitronBackups`) |
+| Kontrolki mutacji i okna dialogowe | Ukrywane, gdy brakuje odpowiadającego im uprawnienia RPC |
+| Dostęp | Wyświetla uprawnienia do metod przyznane bieżącemu kontu; kontrolki kont administratora wymagają własnych uprawnień |
+| Przestrzeń robocza SSH | Wyłącznie dla administratora, z bieżącą weryfikacją sesji i własności przy każdej operacji |
+| Ustawienia | Preferencje bieżącego konta/sesji oraz zmiany hasła |
 
-`useAccess()` i `Can` wykorzystują typowane zdolności `service.method`; `AccessBoundary` korzysta z wejścia uwierzytelniania Prism działającego wyłącznie w trybie strażnika (guard-only). Brak weryfikacji lub jej niepowodzenie nie przyznaje żadnych uprawnień. Daemon niezależnie egzekwuje uprawnienia dla każdego żądania. Zobacz [Dostęp do konsoli](./access.md), aby poznać ograniczenia i punkty rozszerzeń.
+`useAccess()` i `Can` wykorzystują typowane uprawnienia `service.method`; `AccessBoundary` używa punktu wejścia uwierzytelniania Prism wyłącznie w trybie strażnika (guard-only). Brak weryfikacji lub jej niepowodzenie nie przyznaje żadnych uprawnień. Daemon niezależnie egzekwuje uprawnienia dla każdego żądania. Ograniczenia i punkty rozszerzeń opisano w dokumencie [Dostęp do konsoli](./access.md).
 
 ## Przepływ zdarzeń w czasie rzeczywistym {#real-time-event-flow}
 
-Aplikacja webowa używa `OmnitronEvents` do aktualizacji na żywo:
+Aplikacja webowa wykorzystuje `OmnitronEvents` do aktualizacji na żywo:
 
 ```mermaid
 sequenceDiagram
@@ -668,11 +734,19 @@ sequenceDiagram
   W->>E: unsubscribe()
 ```
 
-Kanały są walidowane względem `ALL_EVENT_CHANNELS` (`'app.*'`, `'metrics.*'`, `'alert.*'`, `'*'` itd. — nieznane nazwy zwracają `400 Bad Request`), a metoda `unsubscribe()` nie przyjmuje argumentów, ponieważ zwalnia subskrypcję wywołującego peera. Console wykorzystuje dwa transporty dla jednego API Netron. Typowane wywołania, takie jak `OmnitronLogs.queryLogs` czy `OmnitronNodes.getKernelRollout`, używają transportu HTTP pod ścieżką `/netron/` (odróżniając niejednoznaczne zerwania transportu od potwierdzonych błędów za pomocą funkcji `isLostRpcAcknowledgement` z `@omnitron-dev/omnitron/dto/services`). Zdarzenia push korzystają z transportu WebSocket pod ścieżką `/ws`. Przeglądarka uwierzytelnia swojego peera Netron i subskrybuje zdarzenia poprzez `OmnitronEvents`.
+Kanały są walidowane względem `ALL_EVENT_CHANNELS` (`'app.*'`, `'metrics.*'`, `'alert.*'`, `'*'` itd. — nieznane nazwy zwracają `400 Bad Request`), a `unsubscribe()` nie przyjmuje argumentów, ponieważ zwalnia subskrypcję wywołującego peera. Konsola używa dwóch transportów dla jednego API Netron. Typowane wywołania, takie jak `OmnitronLogs.queryLogs` i `OmnitronNodes.getKernelRollout`, korzystają z transportu HTTP pod ścieżką `/netron/` (odróżniając niejednoznaczne zerwania transportu od potwierdzonych niepowodzeń za pomocą `isLostRpcAcknowledgement` z `@omnitron-dev/omnitron/dto/services`). Zdarzenia push korzystają z transportu WebSocket pod adresem `/ws`. Przeglądarka uwierzytelnia swojego peera Netron i subskrybuje zdarzenia przez `OmnitronEvents`.
 
-Aplikacja webowa subskrybuje zdarzenia przez pojedynczego klienta `DaemonWsClient` (`src/netron/ws-client.ts`), który zasila współdzielony magazyn czasu rzeczywistego. Pasek stanu utrzymuje subskrypcję przez cały czas działania uwierzytelnionej sesji Console, w tym przy bezpośrednim wejściu do widoków Access, Files lub Terminal. Subskrypcje poszczególnych stron współdzielą to samo połączenie; opuszczenie strony nie rozłącza paska stanu.
+Aplikacja webowa subskrybuje zdarzenia za pośrednictwem pojedynczego klienta `DaemonWsClient`
+(`src/netron/ws-client.ts`), który zasila współdzielony magazyn zdarzeń czasu rzeczywistego.
+Pasek stanu utrzymuje subskrypcję przez cały czas działania uwierzytelnionej konsoli,
+w tym przy bezpośrednim wejściu na strony Dostęp, Pliki lub Terminal. Subskrypcje stron współdzielą
+to samo połączenie; opuszczenie strony nie rozłącza paska stanu.
 
-Status **Live** oznacza, że zarówno uwierzytelnienie, jak i subskrypcja zdarzeń zakończyły się powodzeniem. Status **Polling** oznacza, że tryb push jest niedostępny, a aktualizacje są dostarczane przez ograniczone odpytywanie (polling). Zwolnienie ostatniego konsumenta natychmiast resetuje stan połączenia; uprzednio połączona strona nie może pozostawić nieaktualnego wskaźnika Live. Wylogowanie oraz unieważnienie sesji zamykają powiązane subskrypcje. Zasady te dotyczą każdej uprawnionej roli.
+**Na żywo** oznacza, że zarówno uwierzytelnienie, jak i subskrypcja zdarzeń zakończyły się powodzeniem.
+**Odpytywanie** oznacza, że mechanizm push jest niedostępny, a aktualizacje są dostarczane za pomocą ograniczonego odpytywania.
+Zwolnienie ostatniego konsumenta natychmiast resetuje stan połączenia; wcześniej
+połączona strona nie może pozostawić po sobie nieaktualnego wskaźnika Na żywo. Wylogowanie i unieważnione
+sesje zamykają swoje subskrypcje. Zasady te obowiązują każdą uprawnioną rolę.
 
 ## Tryby budowania i uruchamiania {#build--run-modes}
 
@@ -683,317 +757,351 @@ cd apps/omnitron/webapp
 pnpm dev                    # Vite dev server with HMR (port 9810)
 ```
 
-Klient RPC używa względnego `baseUrl`, dzięki czemu serwer deweloperski Vite przekierowuje ruch do daemona (zobacz `vite.config.ts`): `/netron/*` → `http://localhost:9801` (HTTP daemona) oraz `/ws` → transport WebSocket Netron daemona na porcie `:9802`. Daemon musi być już uruchomiony (`omnitron up`).
+Klient RPC używa względnego `baseUrl`, więc serwer deweloperski Vite
+pośredniczy w połączeniach do daemona (zobacz `vite.config.ts`): `/netron/*` →
+`http://localhost:9801` (HTTP daemona) oraz `/ws` → transport WebSocket Netron
+daemona na porcie `:9802`. Daemon musi być już
+uruchomiony (`omnitron up`).
 
-Serwer deweloperski celowo działa na porcie `9810`, poza zakresem `9800`–`9803`. Dawniej próbował zająć port `9802` — port WebSocket daemona — przez co nie mógł wystartować, gdy działał daemon, z którym miał się komunikować, a jego własne proxy `/ws` wskazywało na niego samego. Zaloguj się przy użyciu tego samego konta, z którego korzystasz w kompilacji produkcyjnej — migracja `001_initial_schema` przy pierwszym uruchomieniu daemona tworzy pojedynczego użytkownika `admin` z hasłem `admin`, które należy zmienić w Settings → Security przed wystawieniem usługi na zewnątrz. Uruchomienie Console ogranicza nasłuch do interfejsu loopback, dopóki to domyślne hasło pozostaje aktywne. Proces master odmawia publicznego udostępnienia TCP/HTTP/WebSocket, dopóki weryfikacja poświadczeń nie potwierdzi, że początkowe poświadczenia nie są już akceptowane; niedostępność tej weryfikacji również blokuje publikację.
+Serwer deweloperski celowo działa na porcie `9810`, poza zakresem `9800`–`9803`.
+Wcześniej próbował zająć port `9802` — port WebSocket daemona — przez co
+nie mógł uruchomić się, gdy działał daemon, z którym miał się komunikować,
+a jego własne proxy `/ws` wskazywało na samego siebie. Zaloguj się za pomocą tego samego konta, którego używasz w
+kompilacji produkcyjnej — migracja `001_initial_schema` przy pierwszym uruchomieniu daemona tworzy pojedynczego
+użytkownika `admin` z hasłem `admin`, a hasło
+musi zostać zmienione w sekcji Ustawienia → Bezpieczeństwo przed udostępnieniem usługi na zewnątrz. Podczas uruchamiania konsola przełącza się na interfejs loopback, dopóki te domyślne poświadczenia pozostają w użyciu. Węzeł master odrzuca publiczną rejestrację TCP/HTTP/WebSocket do czasu, aż weryfikacja poświadczeń potwierdzi, że domyślne poświadczenia nie są już akceptowane; niedostępność weryfikacji również blokuje publikację.
 
-### Kompilacja produkcyjna {#production-build}
+### Budowanie produkcyjne {#production-build}
 
 ```bash
 cd apps/omnitron/webapp
 pnpm build                  # Xec checks, bundles, stamps and publishes to dist/
 ```
 
-Skompilowana paczka trafia do katalogu `webapp/dist/`. **Nie** jest ona serwowana bezpośrednio przez daemona — polecenie `omnitron webapp start` uruchamia kontener `omnitron-nginx`, który montuje `dist/`, serwuje go na porcie `:9800` i pełni rolę odwrotnego proxy kierującego `/netron/*` do nasłuchu HTTP daemona (`:9801`), a `/ws` do jego transportu WebSocket (`:9802`).
+Skompilowany pakiet trafia do katalogu `webapp/dist/`. **Nie** jest on serwowany
+bezpośrednio przez daemona — `omnitron webapp start` uruchamia kontener
+`omnitron-nginx`, który montuje `dist/`, serwuje go na porcie
+`:9800` i przekazuje przez reverse proxy `/netron/*` do nasłuchującego portu HTTP daemona
+(`:9801`) oraz `/ws` do jego transportu WebSocket (`:9802`).
 
-Działający kontener nginx może odczytywać ten katalog bezpośrednio. Do weryfikacji w czasie, gdy Console obsługuje ruch, użyj [izolowanej kompilacji](#publishing-console-updates) z katalogu głównego repozytorium Omni. Katalog wyjściowy musi być nowy.
+Działający kontener nginx może odczytywać ten katalog bezpośrednio. Aby przeprowadzić walidację
+w trakcie obsługi ruchu przez konsolę, użyj [izolowanego budowania](#publishing-console-updates)
+z katalogu głównego repozytorium Omni. Katalog wyjściowy musi być nowy.
 
 ```bash
 pnpm exec xec build-console --out-dir /absolute/path/to/candidate
 ```
 
-Aktywuj backend i frontend razem, gdy zmiana dodaje usługi RPC. `OmnitronAccess` i `OmnitronTerminal` są dodawane podczas uruchamiania procesu master; samo skopiowanie zasobów przeglądarkowych nie jest w stanie ich aktywować. Zaplanuj restart daemona z uwzględnieniem nadzorowanych obciążeń, zweryfikuj nowe usługi przez CLI, a następnie przełącz serwowane zasoby. Zachowaj poprzednią wersję frontendu na wypadek wycofania zmian (rollback).
+Aktywuj backend i frontend razem, gdy zmiana dodaje usługi RPC.
+Usługi `OmnitronAccess` i `OmnitronTerminal` są rejestrowane podczas uruchamiania węzła master;
+samo skopiowanie zasobów przeglądarki nie może ich aktywować. Zaplanuj restart daemona z uwzględnieniem
+nadzorowanych obciążeń, zweryfikuj nowe usługi przez CLI, a następnie przełącz
+serwowane zasoby. Zachowaj poprzedni frontend, aby umożliwić wycofanie zmian (rollback).
 
-Przed restartem zapisz status każdej aplikacji oraz stan procesów potomnych, a nie tylko łączną liczbę instancji online. Sprawdź, czy natywne pliki wykonywalne nadal istnieją, czy zainstalowany graf zależności wskazuje właściwą instancję Titan oraz czy przechodzą testy niezmienności środowiska uruchomieniowego. Długo działające procesy mogą pozostawać w dobrym stanie nawet wtedy, gdy ich zależności na dysku stały się niekompatybilne z nowym uruchomieniem.
+Przed restartem zapisz status każdej aplikacji oraz stan jej procesów potomnych,
+a nie tylko łączną liczbę aplikacji w stanie online. Sprawdź, czy pliki wykonywalne kodu natywnego nadal istnieją,
+czy zainstalowany graf zależności rozwiązuje zamierzoną instancję Titan oraz
+czy kontrole niezmiennego środowiska uruchomieniowego kończą się powodzeniem. Długo działające procesy mogą pozostawać sprawne
+nawet po tym, jak ich zależności na dysku stały się niekompatybilne ze świeżym uruchomieniem.
 
-Zachowaj poprzedni backend, frontend, konfigurację, spójną migawkę bazy danych, pliki lockfile oraz rzeczywiste artefakty zależności. Sama rewizja źródeł ani manifest skrótów nie pozwalają odtworzyć niezarchiwizowanego środowiska uruchomieniowego połączonego w trybie deweloperskim. Nie zastępuj starego skrótu integralności eksperymentu, aby dopuścić nowe zależności; utwórz odrębną kontynuację i zachowaj jej dotychczasowe wyniki.
+Zachowaj poprzedni backend, frontend, konfigurację, spójną migawkę bazy
+danych, pliki blokady (lockfile) oraz rzeczywiste artefakty zależności. Sama rewizja źródeł ani
+manifest skrótów nie wystarczą do odtworzenia niezarchiwizowanego środowiska uruchomieniowego z powiązaniami deweloperskimi.
+Nie zastępuj starego skrótu integralności eksperymentu, aby dopuścić nowe zależności;
+zarejestruj odrębną kontynuację i zachowaj jej poprzednie wyniki.
 
-Po aktywacji zweryfikuj efektywne uprawnienia za pomocą `omnitron access show`, porównaj każdy wcześniej działający proces ze stanem bazowym oraz sprawdź kondycję aplikacji oprócz samego statusu procesów. Przetestuj widoki ról admin, operator i viewer, unieważnianie sesji oraz niezależnie zweryfikowane połączenie SSH. Upewnij się, że zmiany zaufania i zdarzenia cyklu życia terminala pojawiają się w widoku Audit. Po zakończeniu weryfikacji usuń tymczasowe konta testowe i zamknij testowe powłoki.
+Po aktywacji zweryfikuj efektywne uprawnienia za pomocą `omnitron access show`,
+porównaj każdy wcześniej działający proces ze stanem wyjściowym i sprawdź kondycję
+aplikacji oprócz samego statusu procesu. Przetestuj widoki ról admin, operator i viewer,
+unieważnianie sesji oraz niezależnie zweryfikowane połączenie SSH. Upewnij się, że
+zmiany zaufania i zdarzenia cyklu życia terminala pojawiają się w sekcji Audyt. Po weryfikacji usuń tymczasowe
+konta testowe i zamknij testowe powłoki.
 
 ### Otwieranie aplikacji webowej {#open-the-webapp}
 
-| Polecenie | Działanie |
+| Polecenie | Efekt |
 | ------- | ------ |
-| `omnitron webapp build` | Kompiluje paczkę (`vite build` → `dist/`) |
-| `omnitron webapp start [-f]` | Uruchamia kontener `omnitron-nginx` serwujący pliki statyczne i bramkę (`-f`/`--force` odtwarza kontener) |
+| `omnitron webapp build` | Kompiluje pakiet (`vite build` → `dist/`) |
+| `omnitron webapp start [-f]` | Uruchamia kontener `omnitron-nginx` serwujący pliki statyczne i bramę (`-f`/`--force` tworzy go od nowa) |
 | `omnitron webapp stop` | Zatrzymuje i usuwa kontener nginx |
-| `omnitron webapp status` | Raportuje, czy kontener konsoli działa / jest zdrowy |
+| `omnitron webapp status` | Raportuje, czy kontener konsoli działa / jest sprawny |
 | `omnitron webapp open` | Otwiera działającą aplikację webową w przeglądarce systemowej (najpierw ją uruchamia, jeśli jest zatrzymana) |
 
-Wszystkie polecenia cyklu życia Console obsługują flagę `--json`, zwracając pojedynczy ustrukturyzowany wynik bez opisowych komunikatów o postępie. Niepowodzenie kroku następczego po udanym uruchomieniu jest raportowane jako `outcome: "applied"`, zamiast sugerować, że Console została ponownie zatrzymana. Użyj `omnitron --json webapp status`, aby sprawdzić zaobserwowany stan kontenera; zobacz [Wyniki CLI i rezultaty cyklu życia](./cli.md#webapp-console-ui).
+Wszystkie polecenia cyklu życia konsoli obsługują flagę `--json` zwracającą jeden ustrukturyzowany wynik
+bez tekstowych komunikatów o postępie. Nieudana operacja następcza po udanym uruchomieniu jest raportowana jako
+`outcome: "applied"`, zamiast sugerować, że konsola została ponownie zatrzymana.
+Użyj polecenia `omnitron --json webapp status`, aby sprawdzić zaobserwowany stan kontenera;
+zobacz [Wyjście CLI i wyniki cyklu życia](./cli.md#webapp-console-ui).
 
 ## Przełącznik projektów {#project-switcher}
 
-Nagłówek wyświetla przestrzeń roboczą wskazywaną przez bieżący adres URL. Aby wrócić do wybranego projektu, użyj menu przestrzeni roboczej. Otwarcie linku do innego projektu przenosi do właściciela zasobu, również w nowej karcie. Przycisk Wstecz w przeglądarce przywraca poprzedni adres wraz z jego filtrem stosu.
+Nagłówek wyświetla obszar roboczy wskazany w bieżącym adresie URL. Aby wrócić do wcześniejszego projektu, użyj menu obszaru roboczego. Otwarcie linku do innego projektu przenosi do właściciela zasobu — także w nowej karcie. Przycisk Wstecz w przeglądarce przywraca poprzedni adres wraz z jego filtrem stosu.
 
 ## Puste i niedostępne dane {#empty--error-states}
 
-Zakończona inwentaryzacja bez żadnych wpisów wyświetla stan pusty. Błąd początkowego
-odczytu pokazuje komunikat o błędzie oraz akcję ponowienia próby. Gdy odświeżenie
-zakończy się niepowodzeniem po wcześniejszym udanym odczycie, strony zachowujące
-ostatnią obserwację oznaczają ją jako nieaktualną. Odmowa dostępu czyści chronione
-odczyty w danym widoku. Opóźniona odpowiedź z poprzedniego widoku nie może go
-ponownie wypełnić. Przed ponowieniem próby sprawdź bieżącą przestrzeń roboczą
+Zakończona inwentaryzacja bez żadnych wpisów wyświetla stan pusty. Niepowodzenie
+początkowego odczytu wyświetla odpowiedni błąd i akcję ponowienia próby. Gdy
+odświeżenie nie powiedzie się po wcześniejszym udanym odczycie, strony zachowujące
+ostatnią obserwację oznaczają ją jako nieaktualną. Odmowa dostępu czyści
+chronione odczyty w danym widoku. Spóźniona odpowiedź z poprzedniego widoku nie
+może ponownie go zapełnić. Przed ponowieniem próby sprawdź bieżący obszar roboczy
 oraz uprawnienia.
 
 ## Charakterystyka wydajności {#performance-characteristics}
 
-- **Dzielenie kodu (code-splitting)** — każda strona jest ładowana z użyciem `React.lazy`.
-- **HMR** — Vite + SWC; natychmiastowe w trybie deweloperskim.
-- **Odpytywanie (polling) + push** — strony odpytują demona w określonych
-  odstępach czasu, a współdzielony magazyn czasu rzeczywistego `zustand` aplikuje
-  wypchnięte zdarzenia; brak warstwy cache TanStack/React Query. `usePolledResource`
-  oraz `usePollingEffect` wiążą odpytywanie w `useLayoutEffect` (aktualizując
-  referencje wywołań zwrotnych dopiero po zatwierdzonych renderach), dzięki czemu
-  `<Suspense>` z biblioteki React rozłącza timery i wstrzymuje odczyty w tle,
-  gdy widok jest zawieszony lub ukryty, a zamontowane czytniki inwentaryzacji
-  pozostają dostępne podczas odpytywania w fazie layoutu.
+- **Podział kodu** — każda strona jest ładowana przez `React.lazy`.
+- **HMR** — Vite + SWC; natychmiastowe przeładowania w trybie deweloperskim.
+- **Odpytywanie + push** — strony cyklicznie odpytują demona, a współdzielony
+  magazyn czasu rzeczywistego `zustand` nakłada zdarzenia wysyłane w trybie push;
+  brak warstwy pamięci podręcznej TanStack/React Query. Hooki `usePolledResource`
+  i `usePollingEffect` podpinają odpytywanie w `useLayoutEffect` (aktualizując
+  referencje do wywołań zwrotnych dopiero po zatwierdzonych renderach), dzięki
+  czemu React `<Suspense>` odłącza timery i wstrzymuje odczyty w tle, gdy widok
+  jest zawieszony lub ukryty, a zamontowane czytniki inwentaryzacji pozostają
+  dostępne podczas odpytań w fazie layout.
 - **WebSocket** dla subskrybentów `OmnitronEvents` — jedno gniazdo
   `DaemonWsClient` na kartę.
 
 ## Dodawanie nowej strony {#adding-a-new-page}
 
-1. Umieść stronę w katalogu `src/pages/` i zarejestruj jej leniwą trasę w `src/routes/index.tsx`.
-2. Zadeklaruj zakres systemowy lub projektowy strony, wymagane uprawnienia RPC oraz obsługę filtra stosu w `src/routes/navigation.tsx`. Pasek boczny, paleta poleceń i strażnik tras odczytują tę samą definicję. Do tworzenia linków do zasobów używaj współdzielonego konstruktora adresów URL przestrzeni roboczej.
-3. Odczytuj dane za pośrednictwem typowanego serwisu Netron w `src/netron/client.ts`. Wykorzystuj ponownie współdzieloną inwentaryzację dla danych projektu oraz `usePolledResource` dla niezależnie odświeżanych odczytów.
-4. Przetestuj bezpośrednie wejście na stronę, przełączanie przestrzeni roboczych oraz rolę o najmniejszych uprawnieniach mogącą z niej korzystać.
+1. Umieść stronę w `src/pages/` i zarejestruj jej leniwie ładowaną trasę w `src/routes/index.tsx`.
+2. Zadeklaruj zakres systemowy lub projektowy strony, wymagane uprawnienia RPC oraz obsługę filtra stosu w `src/routes/navigation.tsx`. Pasek boczny, paleta poleceń i strażnik tras odczytują tę samą definicję. Do linków prowadzących do zasobów używaj współdzielonego kreatora adresów URL obszaru roboczego.
+3. Wykonuj odczyty przez typowaną usługę Netron w `src/netron/client.ts`. Dla danych projektu ponownie wykorzystuj współdzieloną inwentaryzację, a dla niezależnie odświeżanych odczytów — hook `usePolledResource`.
+4. Przetestuj bezpośrednie wejście na stronę, przełączanie obszaru roboczego oraz rolę o najmniejszych uprawnieniach, która może z niej korzystać.
 
 ## Antywzorce {#anti-patterns}
 
-- **Przechowywanie sekretów w `localStorage`.** Przechowuj tam wyłącznie token
-  uwierzytelniający; właściwym miejscem na rzeczywiste sekrety jest
+- **Przechowywanie sekretów w `localStorage`.** Trzymaj tam wyłącznie token
+  uwierzytelniający; właściwym miejscem na prawdziwe sekrety jest
   `OmnitronSecrets` po stronie demona.
 - **Odpytywanie zamiast subskrypcji.** Jeśli `OmnitronEvents` już emituje
-  daną zmianę, użyj go — oszczędza to demonowi wielu zbędnych zapytań RPC.
+  daną zmianę, skorzystaj z niego — oszczędza to demonowi wielu
+  wywołań RPC.
 - **Omijanie `AuthGuard`.** Każda chroniona trasa powinna znajdować się
   wewnątrz wrappera `<AuthGuard>`; doraźne sprawdzanie uprawnień na
-  poszczególnych stronach prowadzi do niespójności.
+  poszczególnych stronach prowadzi do rozbieżności.
 - **Bezpośrednie wywoływanie demona przez `fetch`.** Korzystaj z typowanych
-  proxy serwisów z `src/netron/client.ts` — przekazują one token typu bearer
-  i zapewniają pełne typowanie end-to-end na podstawie DTO demona.
+  obiektów proxy usług z `src/netron/client.ts` — przekazują one token
+  bearer i zapewniają pełne typowanie end-to-end na podstawie DTO demona.
 
 ## Administracja SSH i rolami {#ssh-and-role-administration}
 
-[Przestrzeń robocza SSH](./terminal.md) zapewnia niezależne karty terminala, widok podzielony, wyszukiwanie, przegląd wklejanej zawartości oraz współdzielony cykl życia CLI/backendu przez Xec. Jest ładowana leniwie i po pierwszym użyciu pozostaje zamontowana podczas nawigacji.
+[Obszar roboczy SSH](./terminal.md) udostępnia niezależne karty terminala, widok podzielony, wyszukiwanie, podgląd wklejanej zawartości oraz współdzielony cykl życia CLI/backendu przez Xec. Jest ładowany leniwie i po pierwszym użyciu pozostaje zamontowany podczas nawigacji.
 
-[Dostęp](./access.md) prezentuje politykę uruchomionego demona w odniesieniu do każdej roli użytkownika. Administratorzy mogą tworzyć konta, zmieniać role oraz unieważniać sesje. Zmiany kont i powiązane z nimi wpisy audytu są zatwierdzane wspólnie; zapytania o katalog kont nigdy nie zwracają skrótów haseł ani sekretów uwierzytelniania dwuskładnikowego.
+[Dostęp](./access.md) prezentuje każdej ludzkiej roli politykę działającego demona. Administratorzy mogą tworzyć konta, zmieniać role oraz unieważniać sesje. Zmiany kont i odpowiadające im wpisy audytu są zatwierdzane razem; zapytania do katalogu kont nigdy nie zwracają skrótów haseł ani sekretów drugiego składnika.
 
 ## Kompaktowa nawigacja i przewijanie {#compact-navigation-and-scrolling}
 
-Strony Console używają pojedynczej ścieżki okruszków (breadcrumb) do wskazywania lokalizacji i nawigacji. Ukryty nagłówek pierwszego poziomu oraz tytuł karty przeglądarki zachowują nazwę strony na potrzeby dostępności. Nadrzędne elementy ścieżki korzystają z routingu po stronie klienta, dzięki czemu przechodzenie między sekcjami zachowuje zamontowane przestrzenie robocze oraz ich sesje SSH. Akcje strony pozostają obok ścieżki okruszków; nagłówki treści nadal identyfikują karty i podsekcje.
+Strony Console korzystają z pojedynczej ścieżki nawigacyjnej (breadcrumbs) do określania lokalizacji i przechodzenia między widokami. Ukryty nagłówek pierwszego poziomu oraz tytuł karty przeglądarki zachowują nazwę strony na potrzeby dostępności. Elementy nadrzędne ścieżki używają routingu po stronie klienta, dzięki czemu przechodzenie między sekcjami zachowuje zamontowane obszary robocze i ich sesje SSH. Akcje strony pozostają obok ścieżki, a nagłówki w treści nadal identyfikują karty i podsekcje.
 
-Aktywny element paska bocznego wskazuje sekcję będącą właścicielem otwartego zasobu. Nadrzędne okruszki prowadzą do inwentaryzacji, które operator może odczytywać. Przycisk Wstecz w przeglądarce przywraca stronę odsyłającą z jej pierwotną przestrzenią roboczą i filtrem.
+Aktywny element paska bocznego wskazuje sekcję, do której należy otwarty zasób. Nadrzędne elementy ścieżki prowadzą do inwentaryzacji, które operator może odczytać. Przycisk Wstecz w przeglądarce przywraca stronę odsyłającą z jej oryginalnym obszarem roboczym i filtrem.
 
-Powłoka aplikacji zajmuje całą dostępną powierzchnię widoku (viewport). Jej nagłówek, nawigacja i pasek stanu pozostają w obrębie okna, podczas gdy zwykłe strony przewijają się w głównym obszarze. Panele SSH oraz płótno topologii zarządzają własnym przewijaniem wewnętrznym. Pasek stanu stopniowo ukrywa drugorzędne szczegóły na wąskich ekranach, zachowując informacje o połączeniu i kondycji aplikacji. Tokeny motywu Prism dostarczają kolory tła terminala, tekstu, kursora i zaznaczenia.
+Powłoka aplikacji zajmuje całe dostępne okno przeglądarki. Jej nagłówek, nawigacja i pasek stanu pozostają w obrębie okna, podczas gdy zwykłe strony przewijają się w obszarze głównym. Panele SSH i płótno topologii mają własne wewnętrzne przewijanie. Na wąskich ekranach pasek stanu stopniowo ukrywa drugorzędne szczegóły, zachowując informacje o stanie połączenia i aplikacji. Tokeny motywu Prism dostarczają kolory tła, tekstu, kursora i zaznaczenia terminala.
 
 
-### Informacje zwrotne dla operacji {#feedback-for-operations}
+### Informacja zwrotna dla operacji {#feedback-for-operations}
 
-Zadania wyzwalane przez użytkownika reagują natychmiast w miejscu wywołania akcji.
-Współdzielony komponent `OperationStatus` w Console pokazuje nazwę operacji,
-istotny kontekst oraz czas oczekiwania; przyciski ładowania MUI zapobiegają
-wielokrotnemu wysłaniu żądania. Po upływie dziesięciu sekund status wyraźnie
-informuje, że operacja nadal oczekuje na potwierdzenie. Są to wskaźniki
-oczekiwania, a nie szacunki postępu. Czytniki ekranu otrzymują status operacji
-bez odczytywania aktualizacji co sekundę; preferencje ograniczonego ruchu
-(reduced motion) są respektowane.
+Działania uruchamiane przez użytkownika reagują natychmiast w miejscu wywołania.
+Współdzielony komponent `OperationStatus` w Console wyświetla nazwę operacji,
+odpowiedni kontekst oraz czas oczekiwania, a przyciski ładowania MUI zapobiegają
+wielokrotnym wysłaniom. Po dziesięciu sekundach status wyraźnie informuje, że
+operacja nadal czeka na potwierdzenie. Są to wskaźniki oczekiwania, a nie
+szacunki postępu. Czytniki ekranu otrzymują status operacji bez odczytywania
+aktualizacji co sekundę; preferencje ograniczonego ruchu są respektowane.
 
-Z tego mechanizmu informacji zwrotnej korzystają: nawiązywanie i zamykanie
-połączeń SSH, otwieranie i zapisywanie plików, kontrolki transferu, zmiany kont
-i ról, importy stosów, odczyty/plany/zmiany topologii, zapisy definicji
-automatyzacji, czyszczenie wydań oraz ręczne odświeżanie węzłów. Błędy pozostają
-w oknie dialogowym lub przestrzeni roboczej, w której zażądano operacji. Mutacje
-nie są automatycznie ponawiane. Przekroczenie limitu czasu żądania nie może być
-przedstawiane jako dowód, że zdalna operacja zakończyła się niepowodzeniem lub
-została anulowana.
+Z tego mechanizmu korzystają: łączenie i zamykanie SSH, otwieranie i zapisywanie
+plików, sterowanie transferami, zmiany kont i ról, importowanie stosów,
+odczyty/plany/zmiany topologii, zapisywanie definicji automatyzacji, czyszczenie
+wydań oraz ręczne odświeżanie węzłów. Błędy pozostają w oknie dialogowym lub
+obszarze roboczym, z którego wywołano operację. Mutacje nie są ponawiane
+automatycznie. Przekroczenie limitu czasu żądania nie może być przedstawiane jako
+dowód, że zdalna operacja nie powiodła się lub została anulowana.
 
 Podczas odświeżania w tle bieżący autoryzowany widok może zachować ostatni udany
 odczyt. Jawne odświeżenie pokazuje własny stan oczekiwania. Transfery zachowują
-postęp bajtów/plików przekazywany przez demona; przesyłanie oczekujące na
-publikację nie oznacza zakończenia tylko dlatego, że wszystkie bajty zostały już
-wysłane.
+postęp bajtów/plików przekazywany przez demona; wysyłanie oczekujące na
+publikację nie oznacza zakończenia tylko dlatego, że przesłano już wszystkie bajty.
 
-Kontrakt projektowy dla każdej nowej akcji jest taki sam: natychmiastowe
-potwierdzenie przyjęcia, rzetelny stan oczekiwania, potwierdzony wynik albo
-błąd umożliwiający podjęcie działania oraz szczegóły na żądanie. Główną
-informację zwrotną należy umieszczać obok kontrolki inicjującej; należy unikać
-zduplikowanych banerów i okien dialogowych. Nieznany stan zakończenia jest
-odrębnym stanem, nigdy sukcesem ani zmyśloną wartością procentową. Fokus
-klawiatury i dostępne komunikaty o stanie są integralną częścią akcji, a nie
-dodatkowym trybem interakcji.
+Kontrakt projektowy każdej nowej akcji jest taki sam: natychmiastowe
+potwierdzenie przyjęcia, rzetelny stan oczekiwania, potwierdzony wynik albo błąd
+wskazujący dalsze kroki oraz szczegóły na żądanie. Główną informację zwrotną
+umieszczaj przy kontrolce inicjującej akcję; unikaj powielonych banerów i okien
+dialogowych. Nieznany stan zakończenia jest osobnym stanem — nigdy sukcesem ani
+sztucznie wyliczonym procentem. Fokus klawiatury i dostępne komunikaty o statusie
+stanowią część samej akcji, a nie dodatkowy tryb interakcji.
 
-Interfejs CLI i agenci muszą otrzymywać te same kategorie wyników oraz
-identyfikatory diagnostyczne co Console. W HTTP RPC stabilne kody liczbowe
-błędów rozróżniają odmowę dostępu (403), utraconą tożsamość (401), konflikty
-(409) oraz niedostępność organu autoryzującego (503). Ani wskaźnik ładowania
-(spinner), ani angielski komunikat błędu nie stanowią kontraktu automatyzacji.
+CLI i agenci muszą otrzymywać te same kategorie wyników oraz identyfikatory
+diagnostyczne co Console. W HTTP RPC stabilne numeryczne kody błędów rozróżniają
+odmowę dostępu (403), utratę tożsamości (401), konflikty (409) oraz niedostępność
+autorytetu (503). Ani spinner, ani angielski komunikat błędu nie stanowią
+kontraktu automatyzacji.
 
 ### Odczytywanie rozwiniętego zdarzenia dziennika {#reading-an-expanded-log-event}
 
-Rozwinięte zdarzenie kontynuuje wybrany wiersz na jednej powierzchni, z wąskim
-akcentem poziomu i wyrównanym kontekstem oddzielonym cienkimi separatorami.
-Wiadomości wielowierszowe zachowują podziały wierszy, a długie tokeny zawijają
-się w obrębie widoku. W wąskich oknach wiadomość przesuwa się poniżej czasu,
-aplikacji i poziomu, a pola metadanych układają się jedno pod drugim.
+Rozwinięte zdarzenie kontynuuje zaznaczony wiersz na jednej powierzchni, z wąskim
+akcentem poziomu oraz wyrównanym kontekstem oddzielonym cienkimi liniami.
+Wielowierszowe komunikaty zachowują podziały wierszy, a długie tokeny zawijają
+się w obrębie okna widoku. W wąskich oknach komunikat przenosi się pod znacznik
+czasu, nazwę aplikacji i poziom, a pola metadanych układają się jedno pod drugim.
 
-Naciśnięcie **Enter** lub **Spacji** na wierszu rozwija go. **Escape** zwija
-zdarzenie i przywraca fokus do elementu rozwijającego. Pola aplikacji, czasy
-zdarzenia i przechwycenia, strumień źródłowy, ślad (trace) oraz etykiety
-pozostają czytelne bez otwierania karty JSON. **Raw event** udostępnia pełny
-oryginalny rekord wraz z sekwencją przechwycenia i metadanymi odbioru.
-**Copy JSON** kopiuje ten rekord, a w razie błędu dostępu do schowka udostępnia
-tekst do ręcznego zaznaczenia.
+Naciśnięcie **Enter** lub **Spacji** na wierszu rozwija zdarzenie. **Escape**
+zwija je i przywraca fokus do kontrolki rozwijania. Pola aplikacji, czasy
+zdarzenia i przechwycenia, strumień źródłowy, ślad (trace) i etykiety pozostają
+czytelne bez otwierania karty JSON. **Surowe zdarzenie** pokazuje pełny oryginalny
+rekord, w tym sekwencję przechwycenia i metadane odbioru. **Kopiuj JSON** kopiuje
+ten rekord, a w razie błędu schowka udostępnia tekst możliwy do zaznaczenia.
 
 ### Tabele, filtry i nakładki {#tables-filters-and-overlays}
 
-Współdzielone komponenty `Table` oraz `AdminDataTable` z Prism zamykają
-przewijanie poziome wewnątrz `TableViewport`. Ustaw fokus na nazwanym obszarze
-tabeli, aby przewijać ją za pomocą klawiatury; wiersze z `onRowClick` obsługują
-również klawisze Enter i Spacja bez przechwytywania zagnieżdżonych linków ani
-przycisków. Paginacja pozostaje poza przewijanymi wierszami i dostosowuje układ,
-gdy jej kontener jest wąski. `maxHeight` ogranicza wysokość wierszy, a nie
-paginacji. Console nadaje szerokim tabelom operacyjnym minimalną czytelną
-szerokość, zamiast ściskać ich kolumny w obrębie okna.
+Współdzielone komponenty Prism `Table` i `AdminDataTable` zamykają poziome
+przewijanie wewnątrz `TableViewport`. Ustaw fokus na nazwanym regionie tabeli, aby
+przewijać ją klawiaturą; wiersze z `onRowClick` obsługują również klawisze Enter
+i Spacja bez przechwytywania zagnieżdżonych linków ani przycisków. Paginacja
+pozostaje poza przewijanymi wierszami i dostosowuje układ, gdy jej kontener jest
+wąski. `maxHeight` ogranicza wysokość wierszy, a nie paginacji. Console nadaje
+szerokim tabelom operacyjnym minimalną czytelną szerokość zamiast ściskać ich
+kolumny w oknie.
 
 Audyt to dostępna wyłącznie dla administratorów historia działań płaszczyzny
-sterowania we wszystkich projektach; selektor przestrzeni roboczej nie zawęża
-jej zakresu. Filtry zasobu, akcji i aktora są jawne. Każdy wiersz pokazuje
-kompaktowy znacznik czasu, akcję, wynik i aktora. Rozwiń go kliknięciem,
-klawiszem Enter lub Spacją, aby odczytać dokładny czas, zasób, pochodzenie oraz
-ustrukturyzowane szczegóły za pomocą tego samego mechanizmu renderowania pól co
-w dziennikach aplikacji. Escape zwija szczegóły. Długie identyfikatory zawijają
-się wewnątrz wiersza.
+sterowania ze wszystkich projektów; przełącznik obszaru roboczego jej nie zawęża.
+Filtry zasobu, akcji i aktora są jawne. Każdy wiersz pokazuje zwięzły znacznik
+czasu, akcję, wynik i aktora. Rozwiń wiersz kliknięciem, klawiszem Enter lub
+Spacją, aby odczytać dokładny czas, zasób, pochodzenie oraz ustrukturyzowane
+szczegóły za pomocą tego samego komponentu renderującego pola co w dziennikach
+aplikacji. Escape zwija szczegóły. Długie identyfikatory zawijają się wewnątrz
+wiersza.
 
-Odznaki aktorów zachowują rozróżnienie między **Local client** (`omnitron-local`,
-CLI lub MCP dopuszczone przez prywatne gniazdo Unix), **System** (własne
-działanie demona), **Service** (inny podmiot płaszczyzny sterowania) oraz
-**User** (konto Console). Pełna zapisana tożsamość pozostaje dostępna w
-szczegółach; odznaka nie wymyśla nazwy użytkownika ani nie łączy odrębnych
-podmiotów.
+Odznaki aktorów zachowują rozróżnienie między **Klientem lokalnym**
+(`omnitron-local`, CLI lub MCP dopuszczone przez prywatne gniazdo Unix),
+**Systemem** (własne działanie demona), **Usługą** (inny podmiot płaszczyzny
+sterowania) oraz **Użytkownikiem** (konto Console). Pełna zapisana tożsamość
+pozostaje dostępna w szczegółach; odznaka nie wymyśla nazwy użytkownika ani nie
+łączy odrębnych podmiotów.
 
-**Load older** zamraża widoczną stronę i podąża za identyfikatorem ostatniego
-wpisu. Serwer porządkuje wpisy o tym samym znaczniku czasu według ID oraz
-porównuje znaczniki czasu wewnątrz PostgreSQL, dzięki czemu niższa precyzja
-znaczników czasu w JavaScript nie powoduje pomijania rekordów. **Resume** lub
-**Refresh** przywraca najnowszą stronę. Usunięty kursor wymaga odświeżenia;
-niedostępna historia nie jest przedstawiana jako pusty, prawidłowy ślad audytu.
-Ustrukturyzowane szczegóły mają ograniczony rozmiar, a dane uwierzytelniające są
-redagowane zarówno przy zapisie, jak i przy odczycie, włącznie z zagnieżdżonymi
-tablicami ze starszych rekordów. Historyczne symbole zastępcze `[object]` nie
-pozwalają odzyskać informacji, które nigdy nie zostały zapisane.
+**Załaduj starsze** zamraża widoczną stronę i podąża za identyfikatorem ostatniego
+wpisu. Serwer rozstrzyga równe znaczniki czasu według ID i porównuje je wewnątrz
+PostgreSQL, dzięki czemu mniejsza precyzja znaczników czasu w JavaScript nie może
+pominąć rekordów. **Wznów** lub **Odśwież** przywraca najnowszą stronę. Usunięty
+kursor wymaga odświeżenia; niedostępna historia nie jest przedstawiana jako pusty,
+poprawny dziennik. Ustrukturyzowane szczegóły mają ograniczenie rozmiaru, a dane
+uwierzytelniające są maskowane zarówno przy zapisie, jak i przy odczycie — w tym
+zagnieżdżone tablice ze starszych rekordów. Historyczne symbole zastępcze
+`[object]` nie pozwalają odzyskać informacji, które nigdy nie zostały zapisane.
 
-Widok Dostęp używa kompaktowego menu akcji konta, zwijanej dokumentacji ról
-oraz możliwej do wyczyszczenia wyszukiwarki uprawnień z jawnym stanem braku
-dopasowań. Uprawnienia nadal pochodzą z demona; zmiana układu wizualnego nie
+Widok Dostęp używa kompaktowego menu akcji konta, zwijanego zestawienia ról
+oraz wyszukiwarki uprawnień z możliwością wyczyszczenia i jawnym stanem braku
+wyników. Uprawnienia nadal pochodzą z demona; zmiana układu wizualnego nie
 modyfikuje polityki.
 
 Formularze i menu dziedziczą nadpisania MUI z Prism. Okna dialogowe wypełniają
-małe widoki z użyciem `100dvh`; ich treść przewija się, podczas gdy przyciski
-akcji pozostają dostępne. Długie etykiety menu zawijają się, pary pól formularza
-układają się pionowo w małych oknach, a drugorzędne akcje konta zwracają fokus
-klawiatury do elementu wyzwalającego po ich zamknięciu. Otwórz okno dialogowe
-potwierdzenia, aby przejrzeć operację; samo otwarcie menu lub formularza niczego
-nie wykonuje.
+małe okna widoku z użyciem `100dvh`; ich zawartość się przewija, a przyciski
+akcji pozostają dostępne. Długie etykiety menu się zawijają, pary pól formularzy
+układają się jedno pod drugim w wąskich oknach, a drugorzędne akcje konta po
+zamknięciu przywracają fokus klawiatury do elementu wyzwalającego. Aby
+zweryfikować operację, otwórz okno potwierdzenia; samo otwarcie menu lub
+formularza nie wykonuje jej.
 
-Wybór przestrzeni roboczej korzysta z tego samego menu MUI oraz odstępów Prism
-co akcje wierszy, kontrolki Select i menu kontekstowe. Grupy menu mają
-symetryczne odstępy separatorów, a menu przewija się w obrębie widoku jako
-pojedynczy obszar nawigacji klawiaturą. Klawisze strzałek przemieszczają fokus
-między elementami; Home/End przenoszą na jego krańce. **Add project** otwiera
-istniejący formularz rejestracji i jest oferowane wyłącznie z uprawnieniem
+Wybór obszaru roboczego korzysta z tego samego menu MUI i odstępów Prism co akcje
+wierszy, kontrolki Select i menu kontekstowe. Grupy w menu mają symetryczne
+odstępy wokół separatorów, a menu przewija się w obrębie okna widoku jako
+pojedynczy region klawiatury. Klawisze strzałek przenoszą fokus między pozycjami;
+Home i End przechodzą do jego krańców. **Dodaj projekt** otwiera istniejący
+formularz rejestracji i jest dostępne wyłącznie z uprawnieniem
 `OmnitronProject.addProject`; otwarcie formularza niczego nie rejestruje.
 
-Wszystkie testy Console można uruchomić poleceniem `pnpm --dir apps/omnitron/webapp test`.
-Polecenie to obejmuje zarówno testy `test/webapp`, jak i testy kolokowane w
-`webapp/src`, korzystając z tych samych aliasów co zestaw pakietu, w tym z
-rzeczywistych punktów połączeń węzłów topologii.
+Wszystkie testy Console uruchamia polecenie `pnpm --dir apps/omnitron/webapp test`.
+W jego zakres wchodzą katalog `test/webapp` oraz testy umieszczone obok kodu w
+`webapp/src` — z użyciem tych samych aliasów co zestaw pakietu, łącznie z
+rzeczywistymi punktami połączeń węzłów topologii.
 
 Console przekazuje współdzielony obiekt `omnitronTheme` z Prism do `PrismProvider`.
 Motyw dostarcza jasne i ciemne powierzchnie, geometrię komponentów oraz stany
 interakcji.
 
-## Przestrzeń robocza automatyzacji {#automation-workspace}
+## Obszar roboczy automatyzacji {#automation-workspace}
 
-Administratorzy używają **Pipelines** do edytowania zależności zadań, wybierania celów wykonania oraz przeglądania dokładnej definicji przed rozpoczęciem uruchomienia. Otwórz zapisane uruchomienie, aby zbadać jego kroki i wyjście. [Wykonywanie i odzyskiwanie potoków](./automation.md)
+Administratorzy korzystają z **Pipelines**, aby edytować zależności zadań, wybierać cele wykonania i sprawdzać dokładną definicję przed uruchomieniem przebiegu. Otwórz zapisany przebieg, aby obejrzeć jego kroki i wynik. [Wykonywanie i odzyskiwanie pipeline'ów](./automation.md)
 
-**Flows** łączy źródła, decyzje i wyjścia. Administrator może przetestować przykładowe zdarzenie i sprawdzić proponowany efekt przed aktywowaniem grafu w wybranej przestrzeni roboczej. [Tworzenie przepływu zdarzeń](./flows.md)
+**Flows** łączy źródła, decyzje i wyjścia. Administrator może przetestować przykładowe zdarzenie i sprawdzić proponowany efekt przed aktywacją grafu w wybranym obszarze roboczym. [Tworzenie przepływu zdarzeń](./flows.md)
 
-**Agent Studio** łączy operatora z zespołem za pośrednictwem lokalnych konektorów subskrypcyjnych. W systemowej przestrzeni roboczej wywiad może zarekomendować szablon startowy projektu. W przestrzeni roboczej projektu konwersacja należy do tego projektu i może zostać ograniczona do jednego stosu. Szkice, załączniki oraz oczekujące wysyłki pozostają odizolowane w ramach pierwotnej konwersacji, a zduplikowane identyfikatory celów zapytań są odrzucane. Operator weryfikuje propozycję. Tworzenie plików oraz wdrażanie korzystają z uprawnień i procesu przeglądu właściwych dla swoich usług. [Wypróbuj Agent Studio](./studio.md#try-agent-studio)
+**Agent Studio** łączy operatora z zespołem poprzez lokalne konektory subskrypcji. W obszarze systemowym wywiad może zarekomendować szablon startowy projektu. W obszarze projektu rozmowa należy do tego projektu i może być ograniczona do jednego stosu. Szkice, załączniki oraz oczekujące wysyłki pozostają odizolowane w ramach pierwotnej rozmowy, a zduplikowane identyfikatory celów zapytań są odrzucane. Operator weryfikuje propozycję. Tworzenie plików i wdrażanie korzystają z uprawnień oraz procesu przeglądu odpowiednich usług. [Wypróbuj Agent Studio](./studio.md#try-agent-studio)
 
-## Konfiguracja trybu obserwacji {#watch-configuration}
+## Konfiguracja trybu watch {#watch-configuration}
 
-Ponowne włączenie obserwacji korzysta z ostatniej zaakceptowanej przez demona konfiguracji rozruchu lub przeładowania, w tym konfiguracji wybranej dla zarejestrowanego projektu. Nie wykrywa ono na nowo niepowiązanej konfiguracji z katalogu roboczego procesu wywołującego. Obserwatory budowania dla zarejestrowanych aplikacji pojawiają się w tym samym stanie obserwacji co klasyczne obserwatory plików.
+Ponowne włączenie trybu watch używa ostatniej zaakceptowanej konfiguracji uruchomienia lub przeładowania demona, w tym konfiguracji wybranej z zarejestrowanego projektu. Nie wyszukuje ono na nowo niepowiązanej konfiguracji z katalogu roboczego procesu wywołującego. Obserwatory kompilacji dla zarejestrowanych aplikacji pojawiają się w tym samym statusie trybu watch co klasyczne obserwatory plików.
 
-Odczyty definicji, wstępne kompilacje oraz przebudowania w trybie obserwacji
-rozwiązują etykiety źródeł kompilatora i komunikaty diagnostyczne względem
+Odczyty definicji, początkowe kompilacje oraz ponowne kompilacje w trybie watch
+rozwiązują etykiety źródłowe kompilatora i komunikaty diagnostyczne względem
 punktu wejściowego źródeł. Nie zależą one od katalogu roboczego procesu
-kontrolera. Źródła pakietów przestrzeni roboczej są kompilowane według tej
-samej polityki rozwiązywania; zainstalowane pakiety zachowują swoją
+kontrolera. Kod źródłowy pakietów przestrzeni roboczej jest kompilowany zgodnie
+z tą samą polityką rozwiązywania; zainstalowane pakiety zachowują swoją
 tożsamość zależności uruchomieniowych.
 
 
 ## Przestrzeń robocza plików {#file-workspace}
 
-Widok [Pliki](./files.md) udostępnia dwie niezależne lokalizacje węzłów w kartach, edycję tekstu z kontrolą wersji oraz trwałe kopiowanie między węzłami. Karty Prism i widoki tabel współdzielą powłokę Console; CodeMirror jest ładowany dopiero po otwarciu dokumentu. Wąskie okna zachowują oba panele za przełącznikiem A/B. Domyślnym katalogiem eksportowanym jest `/`, ograniczony uprawnieniami administratora oraz kontem systemowym demona; konfiguracja węzła może ograniczać katalogi główne, ustawiać je jako tylko do odczytu lub wyłączać dostęp. Wybranie jednego katalogu udostępnia jawne tryby pliku archiwum oraz pakowania i odtwarzania, z formatami rozpoznawanymi na wybranych węzłach. Postęp transferu rozróżnia migawki, kodowanie, bajty przesłane przez sieć, odtwarzanie oraz niepełną publikację; błędy czyszczenia zachowują dedykowaną akcję ponowienia.
+Moduł [Pliki](./files.md) udostępnia dwie niezależne lokalizacje węzłów z kartami, edycję tekstu z kontrolą wersji oraz trwałe kopiowanie między węzłami. Karty Prism i okna widokowe tabel współdzielą powłokę Console; edytor CodeMirror jest ładowany dopiero po otwarciu dokumentu. W wąskich oknach oba panele pozostają dostępne za przełącznikiem A/B. Domyślnie eksportowany jest katalog `/`, ograniczony uprawnieniami administratora oraz kontem systemowym demona; konfiguracja węzła może zawężać katalogi główne, ustawiać je w tryb tylko do odczytu lub wyłączać dostęp. Zaznaczenie jednego katalogu udostępnia jawne tryby pliku archiwum oraz pakowania i odtwarzania, z formatami wykrywanymi na wybranych węzłach. Postęp transferu rozróżnia migawki, kodowanie, bajty sieciowe, odtwarzanie oraz niepełną publikację; błędy czyszczenia zachowują dedykowaną akcję ponowienia próby.
 
 
 ## Wspólne kontrakty API {#shared-api-contracts}
 
-Console oraz CLI współdzielą kontrakty przesyłowe eksportowane przez `@omnitron-dev/omnitron/dto/services`. Zakres kopii zapasowych, zapytania audytowe, stan zdrowia węzłów, postęp wdrażania oraz postęp budowania wydań są deklarowane we wspólnej warstwie DTO; implementacje demona korzystają z tych samych definicji. Dotychczasowe eksporty typów usług pozostają dostępne dla zachowania zgodności. Sprawdzanie typów w Console nie ładuje implementacji demona, bazy danych ani usług, a tę granicę egzekwuje test regresyjny grafu kompilatora.
+Console i CLI współdzielą kontrakty komunikacyjne eksportowane przez `@omnitron-dev/omnitron/dto/services`. Pokrycie kopii zapasowych, zapytania audytowe, stan zdrowia węzła, postęp wdrażania oraz postęp kompilacji wydania są deklarowane we wspólnej warstwie DTO; implementacje demona korzystają z tych samych definicji. Istniejące eksporty typów usług pozostają dostępne dla zachowania kompatybilności. Sprawdzanie typów Console nie ładuje implementacji demona, bazy danych ani usług, a test regresyjny grafu kompilatora wymusza tę granicę.
 
 ## Publikowanie aktualizacji Console {#publishing-console-updates}
 
-Z poziomu kopii roboczej źródeł polecenie `pnpm --filter @omnitron/console build`
-sprawdza typy i buduje aplikację do katalogu tymczasowego przed publikacją.
-`omnitron webapp build` korzysta z tej samej ścieżki. Nigdy nie pozwala
+W kopii roboczej źródeł polecenie `pnpm --filter @omnitron/console build` sprawdza
+typy i buduje aplikację do katalogu tymczasowego przed publikacją. Polecenie
+`omnitron webapp build` korzysta z tej samej ścieżki. Nigdy nie pozwala ono
 narzędziu Vite opróżnić katalogu serwowanego przez nginx.
 
-Zasoby z haszami są przyjmowane przed atomową podmianą nowego kodu HTML, podczas
-gdy zamontowany katalog pozostaje na miejscu. Istniejące adresy URL nie mogą
-zmieniać swojej zawartości bajtowej. Publikator zachowuje co najmniej trzy
+Zasoby z hashem w nazwie są przyjmowane przed atomową podmianą nowego pliku HTML,
+podczas gdy zamontowany katalog pozostaje na miejscu. Istniejące adresy URL nie
+mogą zmieniać swojej zawartości bajtowej. Publikator zachowuje co najmniej trzy
 generacje oraz siedmiodniowy okres karencji; czyszczenie usuwa wyłącznie pliki
-odnotowane w jego rejestrze publikacji, których bajty nie uległy zmianie. Nigdy
-nie usuwa niepowiązanych plików. Rejestr oraz wyłączna blokada zapisu znajdują
-się obok `dist`, poza katalogiem głównym serwera WWW. Zabity proces publikatora
-pozostawia blokadę ze swoim PID do inspekcji; przed jej usunięciem należy
-upewnić się, że proces został zatrzymany.
+zapisane w jego rejestrze publikacji, których bajty nie uległy zmianie. Nigdy
+nie usuwa ono niepowiązanych plików. Rejestr oraz wyłączna blokada zapisu
+znajdują się obok katalogu `dist`, poza katalogiem głównym serwera WWW.
+Przerwany proces publikatora pozostawia blokadę z identyfikatorem PID do
+inspekcji; przed jej usunięciem upewnij się, że proces został zatrzymany.
 
 Mechanizm zamrażania środowiska uruchomieniowego odrzuca pakiet zawierający
 katalog `webapp` bez pliku `webapp/dist/index.html`. Przed zamrożeniem dołącz
 kompletną, wstępnie zbudowaną aplikację Console; pakiet celowo pozbawiony
-interfejsu całkowicie pomija katalog `webapp`. Nigdy nie modyfikuj zapieczętowanego
-środowiska uruchomieniowego w celu dodania brakujących zasobów: przygotuj
-kompletny artefakt, zweryfikuj go, a następnie aktywuj za pomocą przepływu pracy
-[przekazania backendu](./backend-handoff.md) i uzgodnij stan kontenera Console
-poleceniem `omnitron webapp start`.
+interfejsu graficznego całkowicie pomija katalog `webapp`. Nigdy nie modyfikuj
+opieczętowanego środowiska uruchomieniowego, aby dodać brakujące zasoby:
+przygotuj kompletny artefakt, zweryfikuj go, następnie aktywuj w ramach
+procedury [przekazania backendu](./backend-handoff.md) i uzgodnij stan
+kontenera Console poleceniem `omnitron webapp start`.
 
-Buforowane są wyłącznie pomyślne odpowiedzi dla zasobów: adresy URL z haszem
-zawartości są niezmienne; zasoby bez hasza wymagają ponownej walidacji po
-godzinie. Nieudane odpowiedzi, w tym brakujące chunki (404), używają nagłówka
-`Cache-Control: no-store`. Zapobiega to utrzymywaniu przeglądarki na uszkodzonej
-trasie po przywróceniu działania z powodu chwilowego braku pliku. Przeglądarki,
-które zapisały w pamięci podręcznej takie błędy ze starszych wersji, mogą wymagać
-twardego odświeżenia.
+Buforowane są wyłącznie poprawne odpowiedzi zasobów: adresy URL z hashem treści
+są niezmienne (immutable); zasoby bez hasha wymagają ponownej walidacji po
+godzinie. Nieudane odpowiedzi, w tym brakujące fragmenty kodu (404), używają
+nagłówka `Cache-Control: no-store`. Zapobiega to zatrzymaniu przeglądarki na
+uszkodzonej trasie po odzyskaniu sprawności z powodu chwilowo brakującego pliku.
+Przeglądarki, które zapisały takie błędy w pamięci podręcznej ze starszych
+wersji, mogą wymagać twardego odświeżenia.
 
 Otwarta karta zachowuje swoją załadowaną kompilację. Console porównuje swój
-identyfikator kompilacji z wersją w pliku `/console-version.json` za pomocą
+identyfikator kompilacji z wersją w pliku `/console-version.json` przy użyciu
 [monitora aktualizacji Prism](../frontend/prism/components.md#update-notices).
-Dwa komunikaty proponują przycisk **Reload** z różnych powodów.
+Dwa komunikaty oferują przycisk **Odśwież** z różnych powodów.
 
-- **Console update available.** Serwer zgłosił inny identyfikator kompilacji.
-- **This page could not load.** Nie udało się załadować zasobu. Sprawdź
+- **Dostępna jest aktualizacja Console.** Serwer zgłosił inny identyfikator
+  kompilacji.
+- **Nie udało się wczytać tej strony.** Nie udało się załadować zasobu. Sprawdź
   połączenie, zanim założysz, że dostępna jest nowa kompilacja.
 
-Nieudana trasa pozostawia otwarte edytory i terminale zamontowane. Zapisz
-wersję roboczą i sprawdź wszystkie oczekujące operacje przed wybraniem opcji
-**Reload**. Zabezpieczenie przed niezapisanymi zmianami w edytorze plików
-dotyczy również jawnego przeładowania. Console nie odświeża strony
-automatycznie ani nie powtarza poleceń.
+Awaria trasy pozostawia otwarte edytory i terminale zamontowane. Zapisz wersję
+roboczą i sprawdź wszystkie oczekujące operacje przed wybraniem opcji
+**Odśwież**. Ochrona przed utratą niezapisanych zmian w edytorze plików dotyczy
+również jawnego odświeżenia. Console nie odświeża strony automatycznie ani nie
+powtarza polecenia.
 
-Z katalogu głównego źródeł Omni użyj `pnpm exec xec build-console --out-dir`
-z nową lokalizacją docelową, aby sprawdzić, spakować i oznaczyć kandydata.
-Aby opublikować z przejrzanej kopii roboczej, uruchom poniższe polecenie.
-Buduje ono aplikację ponownie i aktualizuje `webapp/dist` w tej kopii roboczej.
+Z katalogu głównego źródeł Omni użyj polecenia
+`pnpm exec xec build-console --out-dir` z nową ścieżką docelową, aby sprawdzić,
+spakować i oznaczyć kompilację kandydującą. Aby opublikować z przejrzanej kopii
+roboczej, uruchom poniższe polecenie. Buduje ono aplikację ponownie i
+aktualizuje katalog `webapp/dist` tej kopii roboczej.
 
 ```bash
 pnpm exec xec build-console
@@ -1001,97 +1109,99 @@ pnpm exec xec build-console
 
 Zachowaj poprzednią przejrzaną kopię roboczą, blokadę oraz zasoby na potrzeby
 odzyskiwania. Aktualizacja samej aplikacji Console nie restartuje demona,
-aplikacji ani workerów eksperymentów. Aktualizacja kodu backendu pozostaje
-osobną [operacją konserwacji demona](./daemon.md#updating-a-source-runtime).
+aplikacji ani procesów roboczych eksperymentów. Aktualizacja kodu backendu
+pozostaje osobną [operacją konserwacji demona](./daemon.md#updating-a-source-runtime).
 
-Console konfiguruje silnik wykresów używany przez Prism wraz z rendererami
-wykresów liniowych/warstwowych i słupkowych, legendami, obsługą klawiatury,
-paskiem narzędzi, eksportem oraz adnotacjami. Pozostali konsumenci Prism
-zachowują swój domyślny silnik. Wprowadzając kolejny typ wykresu, dodaj
-odpowiednie importy w pliku `src/charts.ts` w Console. Chunki MUI/Emotion
-zachowują kolejność inicjalizacji ze źródeł; po zmianie reguł podziału na
-chunki przetestuj zbudowaną aplikację w przeglądarce, nie polegając wyłącznie
-na pomyślnym kodzie wyjścia bundlera.
+Console konfiguruje silnik wykresów używany przez Prism z rendererami wykresów
+liniowych/warstwowych oraz słupkowych, legendami, obsługą klawiatury, paskiem
+narzędzi, eksportem i adnotacjami. Pozostali odbiorcy Prism zachowują swój
+domyślny silnik. Wprowadzając kolejny typ wykresu, dodaj odpowiednie importy w
+pliku `src/charts.ts` w aplikacji Console. Pakiety MUI/Emotion zachowują
+źródłową kolejność inicjalizacji; po zmianie reguł podziału na fragmenty (chunking)
+przetestuj zbudowaną aplikację w przeglądarce, nie polegając wyłącznie na
+pomyślnym kodzie wyjścia bundlera.
 
-Zestaw testów regresyjnych publikatora obejmuje przerwaną podmianę kodu HTML,
+Zestaw testów regresyjnych publikatora obejmuje przerwanie podmiany pliku HTML,
 zasoby istniejących otwartych kart, konflikty niezmiennych adresów URL oraz
 ograniczoną retencję. Uruchom go poleceniem
 `pnpm --filter @omnitron-dev/omnitron test:console-publication`.
 
-### Pokrycie historyczne w diagnostyce węzłów {#historical-coverage-in-node-diagnostics}
+### Pokrycie historyczne w diagnostyce węzła {#historical-coverage-in-node-diagnostics}
 
-Odczyt replikacji oddziela zdrową bieżącą kolejkę od pokrycia z okresu przed
-wprowadzeniem trwałych potwierdzeń. Rozwiń sekcję **History before receipts · coverage and gaps**,
-aby zobaczyć każdy zaudytowany zakres źródłowy, liczbę sprawdzonych i oczekiwanych
-wierszy, istniejące i odtworzone rekordy, czas weryfikacji, zachowaną precyzję
-oraz niedostępną wcześniejszą historię. Korzysta to z tych samych dowodów co
-`omnitron node check`; zobacz [procedurę odzyskiwania](./cluster.md#history-before-delivery-receipts).
+Odczyt replikacji oddziela sprawną bieżącą kolejkę od pokrycia z okresu przed
+wprowadzeniem trwałych potwierdzeń. Rozwiń sekcję
+**Historia przed potwierdzeniami · pokrycie i luki**, aby sprawdzić każdy
+audytowany zakres źródłowy, liczbę sprawdzonych i oczekiwanych wierszy,
+istniejące oraz odtworzone rekordy, czas weryfikacji, zachowaną precyzję oraz
+niedostępną wcześniejszą historię. Korzysta ona z tych samych dowodów co
+polecenie `omnitron node check`; zobacz
+[procedurę odzyskiwania](./cluster.md#history-before-delivery-receipts).
 
-Gdy zweryfikowane odzyskiwanie zamyka znaną lukę, rozwinięta sekcja pokazuje
-jego wyjaśnienie, czas weryfikacji oraz osobne źródło dowodu. Oryginalny audyt
-pozostaje dostępny; żadne nierozwiązane ostrzeżenie nie zostaje wyczyszczone
-przez prawidłowy odczyt bieżącej kolejki.
+Gdy przejrzane odzyskiwanie zamyka znaną lukę, rozwijany panel pokazuje jego
+wyjaśnienie, czas weryfikacji oraz osobne źródło dowodu. Pierwotny audyt
+pozostaje dostępny; żadne nierozwiązane ostrzeżenie nie jest czyszczone przez
+poprawny odczyt bieżącej kolejki.
 
 
-### Bieżący strumień logów i pełna historia {#live-log-tail-and-complete-history}
+### Podgląd logów na żywo i pełna historia {#live-log-tail-and-complete-history}
 
-Karta aplikacji startuje z maksymalnie 200 wpisami logów. Przy użyciu kursora
-bieżący podgląd (live tail) odpytuje serwer co dwie sekundy w ograniczonym
-oknie do 50 pasujących zdarzeń na odpytanie i przechowuje w przeglądarce do
-2000 wierszy. Zapełnione okno jest wyraźnie oznaczane: nagły skok liczby zdarzeń
-może przekroczyć to, co wyświetla bieżący podgląd. Aby uzyskać pełny zapis
-przechowywany w bazie danych — w tym zdarzenia docierające z opóźnieniem,
-posiadające wcześniejsze znaczniki czasu źródła — użyj historycznego zakresu
-czasu oraz stronicowania. Wskaźniki przechwytywania/dziennika oraz potwierdzenia
-zapisu w bazie danych opisują trwałe składowanie niezależnie od tego
-ograniczonego widoku. Prawidłowy wskaźnik pozyskiwania danych nie oznacza, że
-każdy zapisany wiersz znajduje się obecnie na ekranie.
+Karta aplikacji uruchamia się z maksymalnie 200 wpisami logów. Przy użyciu
+kursora podgląd na żywo odpytuje serwer co dwie sekundy z ograniczonym oknem
+do 50 pasujących zdarzeń na odpytanie i przechowuje w przeglądarce do 2000
+wierszy. Zapełnione okno jest jawnie oznaczone: gwałtowny napływ zdarzeń może
+przekroczyć zakres wyświetlany w podglądzie na żywo. Aby przejrzeć pełny
+zachowany zapis w bazie danych — w tym późno docierające zdarzenia z
+wcześniejszymi źródłowymi znacznikami czasu — użyj historycznego zakresu czasu
+oraz stronicowania. Wskaźniki przechwytywania/dziennika oraz potwierdzeń bazy
+danych opisują trwałe składowanie niezależnie od tego ograniczonego widoku.
+Prawidłowy wskaźnik przyjmowania danych nie oznacza, że każdy zapisany wiersz
+jest obecnie widoczny na ekranie.
 
 
 ### Wydania i bieżące wdrożenia {#releases-and-current-deployments}
 
-Widok **Deployment state** na ekranie wydań oraz w szczegółach stosu łączy
-istniejącą inwentaryzację projektu z historią wdrożeń. Pokazuje faktyczną
-liczbę uruchomionych/skonfigurowanych aplikacji każdego stosu oraz osiągalność
-węzłów. Ostatnie odnotowane wdrożenie ma własną datę i osobny odnośnik. Liczba
-przechowywanych artefaktów kontrolera uwzględnia wybrany filtr projektu.
+Widok **Stan wdrożenia** na stronie Wydania oraz w szczegółach stosu łączy
+istniejącą inwentaryzację projektu z historią wdrożeń. Pokazuje on rzeczywistą
+liczbę działających i skonfigurowanych aplikacji każdego stosu oraz osiągalność
+węzłów. Ostatnie zapisane wdrożenie jest opatrzone datą i linkiem osobno.
+Liczba przechowywanych artefaktów kontrolera uwzględnia wybrany filtr projektu.
 Zbudowanie artefaktu nie uruchamia stosu. Administratorzy mogą otworzyć
-**Releases → Prune**, aby podejrzeć czyszczenie w zakresie projektu lub całego
-systemu (z ochroną aktywnych wyborów stosów) i potwierdzić usunięcie za pomocą
-zweryfikowanego skrótu SHA-256 `review` z podglądu.
+**Wydania → Wyczyść**, aby wyświetlić podgląd czyszczenia w zakresie projektu
+lub całego systemu (z ochroną aktywnych wyborów stosów) i potwierdzić usunięcie
+za pomocą przejrzanego skrótu SHA-256 `review` z podglądu.
 
-**History: test** to neutralna etykieta historyczna. **Git: no remote branch**
-opisuje obserwację kontroli wersji z czasu budowania, a nie wdrożenie lokalne.
-Procesy, które nie poświadczają swojego bieżącego wydania, wyświetlają
-komunikat **Current release not reported**. Nieudane odczyty i nieosiągalne
-węzły pozostają ze statusem nieznanym. Odświeżenia inwentaryzacji ponownie
-wykorzystują współdzielony magazyn przestrzeni roboczej; zmiana projektu
-odrzuca spóźnione odpowiedzi z poprzedniej przestrzeni roboczej.
+**Historia: test** jest neutralną etykietą historyczną. **Git: brak zdalnej
+gałęzi** opisuje obserwację z systemu kontroli wersji w chwili kompilacji, a
+nie lokalne wdrożenie. Procesy, które nie poświadczają swojego bieżącego wydania,
+wyświetlają komunikat **Nie zgłoszono bieżącego wydania**. Nieudane odczyty i
+nieosiągalne węzły pozostają nieznane. Odświeżanie inwentaryzacji ponownie
+wykorzystuje współdzielony magazyn przestrzeni roboczej; zmiana projektu odrzuca
+spóźnione odpowiedzi z poprzedniej przestrzeni roboczej.
 
-Zweryfikowane potwierdzenia uruchomienia pojawiają się niezależnie od historii
-wdrożeń, wraz z pokryciem na poszczególne węzły oraz konkretnymi przyczynami
-brakujących lub sprzecznych dowodów. Akcja **Inspect installed files** rozpoczyna
+Zweryfikowane potwierdzenia uruchomienia pojawiają się osobno względem historii
+wdrożeń, wraz z pokryciem dla poszczególnych węzłów oraz konkretnymi przyczynami
+braku lub sprzeczności dowodów. Opcja **Sprawdź zainstalowane pliki** uruchamia
 jawne porównanie tylko do odczytu z zachowanymi archiwami. Akcja wyświetla
-postęp i oddziela swój wynik opatrzony znacznikiem czasu od tożsamości
-uruchomienia: zmodyfikowane zainstalowane pliki, niejednoznaczne wydania bazowe
-oraz nieobsługiwane backendy węzłów nie stają się zweryfikowanym działającym
-wydaniem. Pasujące punkty wejścia są oznaczane jako sprawdzenia częściowe, a nie
-pełna weryfikacja integralności instalacji.
+postęp i zachowuje swój opatrzony znacznikiem czasu wynik oddzielnie od
+tożsamości uruchomienia: zmodyfikowane zainstalowane pliki, niejednoznaczne
+wydania bazowe oraz nieobsługiwane backendy węzłów nie stają się zweryfikowanym
+działającym wydaniem. Pasujące punkty wejściowe są oznaczane jako sprawdzenia
+częściowe, a nie potwierdzenie pełnej integralności instalacji.
 
-Polecenie `omnitron release status <project>` korzysta z tego samego modelu
-odczytu; dodaj flagę `--inspect-installed`, aby uzyskać to samo porównanie na
+Polecenie `omnitron release status <project>` używa tego samego modelu odczytu;
+dodaj flagę `--inspect-installed`, aby wykonać to samo porównanie plików na
 dysku na żądanie. Zobacz
 [Wydania i weryfikacja](./releases.md#understand-what-is-built-and-what-is-running),
-aby poznać granice dowodów, format JSON oraz kody wyjścia.
+aby poznać granice dowodowe, format JSON oraz kody wyjścia.
 
 ## Zobacz też {#see-also}
 
-- [CLI](./cli.md) — ta sama powierzchnia operatorska z poziomu terminala
-- [Dokumentacja usług](./services-reference.md) — każde wywołanie RPC, z którego
-  korzysta aplikacja webowa
+- [CLI](./cli.md) — ten sam interfejs operatorski w terminalu
+- [Dokumentacja usług](./services-reference.md) — wszystkie wywołania RPC
+  wykorzystywane przez aplikację webową
 - [Architektura](./architecture.md) — miejsce aplikacji webowej w systemie
 - [Prism](../frontend/prism/index.md) — dostarcza klienta RPC
   `@omnitron-dev/prism/netron` używanego przez aplikację webową oraz wybrane
-  komponenty interfejsu użytkownika (większość UI stanowi MUI)
-- [netron-browser](../frontend/netron/browser.md) — bazowy przeglądarkowy
-  transport RPC, na którym opiera się klient netron z Prism
+  komponenty UI (większość interfejsu opiera się na MUI)
+- [netron-browser](../frontend/netron/browser.md) — bazowy transport RPC dla
+  przeglądarki, na którym opiera się klient netron z Prism

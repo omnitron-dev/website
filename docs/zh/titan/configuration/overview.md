@@ -6,7 +6,7 @@ title: "配置"
 description: "适用于 Titan 应用的分层、可验证且支持热重载的配置系统。"
 locale: "zh"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "c6d85656dab426b0"
+canonicalSha256: "416d07e754694a65"
 ---
 
 # 配置 {#configuration}
@@ -44,7 +44,7 @@ class AppModule {}
 
 `ConfigModule.forRoot` 还支持传入 `defaults`（简写的内联默认值）、`cache: { enabled, ttl }`、`global` 和 `environment`。如需异步初始化，请使用 `ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })`；如需强类型的特性子配置树，请使用 `ConfigModule.forFeature(name, schema)`。
 
-> **`v0.4.46` 中使用 `ConfigModule` 的三个注意事项：**
+> **`v0.4.47` 中使用 `ConfigModule` 的三个注意事项：**
 > - **只要同时传入了 `sources`，`defaults` 就会被忽略** —— 如果你传入了 `sources`，请改将 `{ type: 'object', data: defaults }` 放在 `sources` 数组的第一项。
 > - `ConfigModule.forRootAsync({ imports })` **不会**将 `imports` 附加到返回的 `DynamicModule` 上 —— 请直接在你的根模块或特性模块中导入 `inject` 所需的模块。
 > - `ConfigModule.forFeature(name, schema)` 会将其经过校验的异步工厂 Provider 注册在 `createToken(\`Config:${name}\`)`（来自 `@omnitron-dev/titan/nexus`）下，因此请注入该 Token 以获取对应的强类型配置切片。
@@ -87,8 +87,8 @@ class UsersService {
 
 来自 `@omnitron-dev/titan/module/config` 的 `@InjectConfig()` 是 `@Inject(CONFIG_SERVICE_TOKEN)` 的参数装饰器简写形式 —— 它注入的是 **`ConfigService` 实例**，而不是原始配置对象。（注意：`@omnitron-dev/titan/decorators` 另行导出了一个由 Nexus 内部配置存储支持的 `@InjectConfig(path)` 装饰器。）
 
-:::warning{title="`v0.4.46` 中仅含元数据的配置装饰器"}
-`@omnitron-dev/titan/module/config` 中的 `@Config`、`@ConfigSchema`、`@Configuration`、`@ConfigWatch`、`@ConfigDefaults` 以及 `@ConfigProvider`（方法装饰器）在 `v0.4.46` 中仅为元数据存根（stub），**并未**接入 `ConfigModule`、`ConfigService` 或 Nexus DI（`@Config` 会读取 `this.__configService`，但没有任何地方设置该属性，因此它始终求值为 `undefined`）。请始终通过 `@Inject(CONFIG_SERVICE_TOKEN)`（或 `@InjectConfig()`）注入 `ConfigService`，并使用 `config.onChange(...)` 订阅配置变更。
+:::warning{title="`v0.4.47` 中仅含元数据的配置装饰器"}
+`@omnitron-dev/titan/module/config` 中的 `@Config`、`@ConfigSchema`、`@Configuration`、`@ConfigWatch`、`@ConfigDefaults` 以及 `@ConfigProvider`（方法装饰器）在 `v0.4.47` 中仅为元数据存根（stub），**并未**接入 `ConfigModule`、`ConfigService` 或 Nexus DI（`@Config` 会读取 `this.__configService`，但没有任何地方设置该属性，因此它始终求值为 `undefined`）。请始终通过 `@Inject(CONFIG_SERVICE_TOKEN)`（或 `@InjectConfig()`）注入 `ConfigService`，并使用 `config.onChange(...)` 订阅配置变更。
 :::
 
 ## 为何要在启动时验证 {#why-validate-at-boot}

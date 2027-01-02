@@ -6,7 +6,7 @@ title: "トレーシング"
 description: "依存関係ゼロの W3C 互換トレースコンテキスト伝播。"
 locale: "ja"
 canonicalId: "titan/tracing"
-canonicalSha256: "6563aa71251bb62d"
+canonicalSha256: "ce8330bf8e67437b"
 ---
 
 # トレーシング {#tracing}
@@ -115,7 +115,7 @@ const trace = parseTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba9
 const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
-`v0.4.46` において、`@omnitron-dev/titan/tracing` はスタンドアロンの伝播プリミティブです — Netron は RPC 呼び出し間で `traceparent` ヘッダーを自動的に抽出・注入**しません**。プロセス境界を越えてトレースを伝播する場合は、HTTP ミドルウェアで `extractTraceparent(req.headers)` + `withTrace` を接続し、送信呼び出しに `formatTraceparent(currentTrace())` を付与してください。
+`v0.4.47` において、`@omnitron-dev/titan/tracing` はスタンドアロンの伝播プリミティブです — Netron は RPC 呼び出し間で `traceparent` ヘッダーを自動的に抽出・注入**しません**。プロセス境界を越えてトレースを伝播する場合は、HTTP ミドルウェアで `extractTraceparent(req.headers)` + `withTrace` を接続し、送信呼び出しに `formatTraceparent(currentTrace())` を付与してください。
 
 ## 手動伝播 {#manual-propagation}
 

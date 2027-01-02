@@ -6,7 +6,7 @@ title: "コントラクト"
 description: "メソッドコントラクト — 入力と出力のスキーマを単一の宣言として結び付けます。"
 locale: "ja"
 canonicalId: "titan/validation/contracts"
-canonicalSha256: "f54ad809f9515db2"
+canonicalSha256: "391ed45abf57e69c"
 ---
 
 # コントラクト {#contracts}
@@ -44,7 +44,7 @@ class UsersService {
 TypeScript はクラスデコレーターを下から上へ実行し、`@Contract` は `'netron:service'` メタデータがすでに存在する場合にのみそこへマージされます。`@Contract(...)` を `@Service(...)` の**下**に配置すると、`@Service` が `'netron:service'` を `contract: undefined` で上書きしてしまいます。HTTP は `'validation:contract'` にフォールバックしますが、WebSocket、TCP、および Unix（`RemotePeer`）は `stub.definition.meta` のみを読み取るため、検証がサイレントにスキップされます。必ず `@Contract(...)` を `@Service(...)` の**上**に配置するか、`@Service({ name, version, contract })` を渡してください。
 :::
 
-各 `MethodContract` では、`input`、`output`、`errors`（`Record<httpStatus, ZodSchema>`）、`stream`、`options`（`ValidationOptions`）、および `http` 拡張（`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`）を宣言できます。`v0.4.46` におけるランタイムでの強制は、以下の 2 つのレイヤーに分かれています。
+各 `MethodContract` では、`input`、`output`、`errors`（`Record<httpStatus, ZodSchema>`）、`stream`、`options`（`ValidationOptions`）、および `http` 拡張（`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`）を宣言できます。`v0.4.47` におけるランタイムでの強制は、以下の 2 つのレイヤーに分かれています。
 
 1. **Netron RPC による自動入力検証（`validateMethodInput`）。** 受信するすべての HTTP、WebSocket、TCP、および Unix の RPC 呼び出しにおいて、Netron はハンドラーを呼び出す前に第 1 引数をメソッドの `input` スキーマに対してパースします。失敗すると、`ErrorCode.INVALID_ARGUMENT` を持つ `TitanError`（ステータス `400`、`details.fields` は `NODE_ENV === 'development'` の場合のみ含まれます）をスローします。Netron は `output` や `stream` の検証を自動的には実行**しません**。
 2. **`ValidationMiddleware` による完全な強制（`applyToInstance` / `wrapService`）。** `@omnitron-dev/titan/validation` の `new ValidationMiddleware(new ValidationEngine()).applyToInstance(instance)`（または `wrapService(instance, UsersContract)`）でサービスインスタンスをラップすると、`input`、`output`、および `stream` チャンクの検証が強制されます（また `wrapMethod(instance, method, middleware.getMethodContract(instance, method))` はメソッドレベルの `@Validate` デコレーターを強制します）。検証に失敗すると `ValidationError`（ステータス `422`）がスローされます。
@@ -165,7 +165,7 @@ async create(input: CreateUser) {
 
 ## `@Validate` と `@Contract` の使い分け {#when-to-use-validate-vs-contract}
 
-どちらのデコレーターも**同じ `MethodContract` 構造**を持ちます。`@Validate` は 1 つの `MethodContract` を受け取り、`@Contract` はそれらのマップを受け取ります。ただし `v0.4.46` では、Netron RPC ディスパッチによって自動的に強制されるのはクラスレベルの **`@Contract`**（しかも `input` のみ）だけです。メソッドレベルの **`@Validate`**、`@ValidateInput`、`@ValidateOutput`、および `output`/`stream` のチェックには、`new ValidationMiddleware(new ValidationEngine())`（`applyToInstance` / `wrapService` / `wrapMethod`）によるラップが必要です。
+どちらのデコレーターも**同じ `MethodContract` 構造**を持ちます。`@Validate` は 1 つの `MethodContract` を受け取り、`@Contract` はそれらのマップを受け取ります。ただし `v0.4.47` では、Netron RPC ディスパッチによって自動的に強制されるのはクラスレベルの **`@Contract`**（しかも `input` のみ）だけです。メソッドレベルの **`@Validate`**、`@ValidateInput`、`@ValidateOutput`、および `output`/`stream` のチェックには、`new ValidationMiddleware(new ValidationEngine())`（`applyToInstance` / `wrapService` / `wrapMethod`）によるラップが必要です。
 
 | `@Validate(mc)`（メソッド）を使う場合…           | `@Contract(c)`（クラス）を使う場合…         |
 | --------------------------------------------------- | ----------------------------------------------- |

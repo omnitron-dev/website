@@ -6,7 +6,7 @@ title: "Middleware RPC"
 description: "Opakowywanie pojedynczych wywołań dla zagadnień przekrojowych."
 locale: "pl"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "86e93258517c74f9"
+canonicalSha256: "fbe0f4f73137e58c"
 ---
 
 # Middleware RPC {#rpc-middleware}
@@ -162,7 +162,7 @@ metodzie metadane `reflect-metadata` (`METHOD_AUTH`, `METHOD_RATE_LIMIT`,
   middleware uwierzytelniania HTTP w Netron oraz przez wbudowaną ścieżkę
   dispatch w transportach WebSocket / TCP / Unix.
 - **`@RateLimit` i `@Cache` z `@omnitron-dev/titan/decorators`** w wersji
-  `v0.4.46` jedynie dołączają metadane — dispatcher Netron **nie** egzekwuje
+  `v0.4.47` jedynie dołączają metadane — dispatcher Netron **nie** egzekwuje
   ich automatycznie. Aby ograniczać liczbę żądań na poziomie pojedynczej metody,
   użyj `@RateLimit` z [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx)
   lub `BuiltInPolicies.rateLimit` wewnątrz `@Auth({ policies })`; dla limitów

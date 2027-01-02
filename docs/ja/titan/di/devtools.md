@@ -6,7 +6,7 @@ title: "開発者ツール（DevTools）"
 description: "実行時のコンテナを検査します — 依存関係グラフ、パフォーマンス、状態スナップショット。"
 locale: "ja"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "6e492726af153a58"
+canonicalSha256: "9a7bb485842587df"
 ---
 
 # コンテナのイントロスペクション {#container-introspection}
@@ -76,7 +76,7 @@ container.on(LifecycleEvent.BeforeResolve, onBeforeResolve);
 container.off(LifecycleEvent.BeforeResolve, onBeforeResolve);
 ```
 
-> **`LifecycleManager` はスタンドアロンです:** 各 `Container` はプライベートの `LifecycleManager` を所有しており、`v0.4.46` では `getLifecycleManager()` や `addObserver()` を公開していません。`AuditObserver` / `MemoryObserver` / `PerformanceObserver` を使ってスタンドアロンの `new LifecycleManager()` を構築しても、`container.on(...)` からイベントを転送しない限り、既存の `Container` からイベントを自動的に受け取ることは**ありません**。
+> **`LifecycleManager` はスタンドアロンです:** 各 `Container` はプライベートの `LifecycleManager` を所有しており、`v0.4.47` では `getLifecycleManager()` や `addObserver()` を公開していません。`AuditObserver` / `MemoryObserver` / `PerformanceObserver` を使ってスタンドアロンの `new LifecycleManager()` を構築しても、`container.on(...)` からイベントを転送しない限り、既存の `Container` からイベントを自動的に受け取ることは**ありません**。
 
 解決イベントは `BeforeResolve`（`'resolve:before'`）、`AfterResolve`（`'resolve:after'`）、`ResolveFailed`（`'resolve:failed'`）です。コンテナ、インスタンス、モジュール、キャッシュ、スコープ、ミドルウェアの各イベントを含む完全な `LifecycleEvent` マップについては、`src/nexus/lifecycle.ts` を参照してください。
 

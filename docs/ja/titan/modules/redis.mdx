@@ -5,7 +5,7 @@ title: "titan-redis モジュール"
 description: "Titan アプリケーション内で Redis 接続を設定し、そのライフサイクルを管理します。"
 locale: "ja"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "9be0376790e35876"
+canonicalSha256: "ae539589f4349188"
 ---
 
 # titan-redis {#titan-redis}
@@ -124,7 +124,7 @@ RedisModule.forRootAsync({
 | `onClientDestroyed` | `(namespace) => void` |
 | `healthCheck` | `{ enabled?, timeout?, interval? }` |
 | `scripts` | `Array<{ name, path?, content? }>` — 事前ロードする Lua スクリプト |
-| `pool` | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }`（宣言・予約済み、`v0.4.46` では未使用） |
+| `pool` | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }`（宣言・予約済み、`v0.4.47` では未使用） |
 | `isGlobal` | `boolean` |
 
 ## `IRedisClientOptions` {#iredisclientoptions}
@@ -155,7 +155,7 @@ RedisModule.forRootAsync({
 | `sentinelName` | `string` | — |
 | `tls` | `IRedisTlsOptions` | — |
 
-（`protocol?: 2 | 3` は `IRedisClientOptions` で宣言されていますが、`v0.4.46` では `NOT IMPLEMENTED` とマークされています。）
+（`protocol?: 2 | 3` は `IRedisClientOptions` で宣言されていますが、`v0.4.47` では `NOT IMPLEMENTED` とマークされています。）
 
 オプションの転送では未指定のフィールドが省略されるため（`exactOptionalPropertyTypes` と互換）、省略されたオプションが `commonOptions` やドライバーのデフォルト値を上書きすることはありません。一方、明示的な `false`、`0`、または `null` の設定（たとえば `maxRetriesPerRequest: null`）はそのまま保持され、Cluster ノードのデフォルト値は `redisOptions` 配下にルーティングされます。
 

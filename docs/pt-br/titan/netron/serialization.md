@@ -6,7 +6,7 @@ title: "Serialização"
 description: "msgpack como formato de transmissão — tipos, codecs personalizados e quando sobrescrever."
 locale: "pt-br"
 canonicalId: "titan/netron/serialization"
-canonicalSha256: "4c0302eaa8e53169"
+canonicalSha256: "44c3763e2c3348c1"
 ---
 
 # Serialização {#serialization}
@@ -84,7 +84,7 @@ quaisquer campos específicos da subclasse (`serviceId`, `requiredPermission`,
 caminhos internos do servidor. Os helpers internos `getSerializerErrorOptions()` e
 `setSerializerErrorOptions({ includeStackTraces: true })` existem em
 `netron/packet/serializer.ts` para diagnósticos internos e não são reexportados
-de `@omnitron-dev/titan/netron` na `v0.4.46`.
+de `@omnitron-dev/titan/netron` na `v0.4.47`.
 
 ## Tipos personalizados {#custom-types}
 

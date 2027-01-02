@@ -5,7 +5,7 @@ title: "Titan 캐시 (titan-cache)"
 description: "Titan에서 캐시 저장소를 선택하고 키 만료, 축출 및 무효화를 점검합니다."
 locale: "ko"
 canonicalId: "titan/modules/cache"
-canonicalSha256: "78cf2cb0ae45ba5b"
+canonicalSha256: "3d183723f97ca382"
 ---
 
 # titan-cache {#titan-cache}
@@ -90,7 +90,7 @@ TitanCacheModule.forRootAsync({
 | `maxSize`               | `number` (`> 0`이어야 하며, 그렇지 않으면 `LRUCache`/`LFUCache`가 `RangeError`를 발생시킴) | `1_000`       |
 | `evictionPolicy`        | `'lru' \| 'lfu'`가 구현되어 있으며, 선언된 다른 값은 LRU를 선택함           | `'lru'`       |
 | `enableStats`           | `boolean`                                                                   | `true`        |
-| `statsInterval`         | `number` (ms — `v0.4.46`에서 `NOT IMPLEMENTED`로 선언됨)                    | —             |
+| `statsInterval`         | `number` (ms — `v0.4.47`에서 `NOT IMPLEMENTED`로 선언됨)                    | —             |
 | `partitions`            | `ICachePartition[]`                                                         | —             |
 | `warmingStrategies`     | `ICacheWarmingStrategy[]` — 선언된 옵션이며 자동으로 실행되지 않음          | —             |
 | `useWeakRef`            | `boolean`                                                                   | `false`       |

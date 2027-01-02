@@ -6,7 +6,7 @@ title: "可觀測性"
 description: "日誌、指標、追蹤 — 可觀測性的三大支柱以及各自的使用方式。"
 locale: "zh-tw"
 canonicalId: "titan/best-practices/observability"
-canonicalSha256: "95dce026dfa349d4"
+canonicalSha256: "140733a4a7b4eb24"
 ---
 
 # 可觀測性 {#observability}
@@ -79,7 +79,7 @@ return await withTrace(span, () => this.fetch());
 
 不要為每個函式呼叫都建立 span。應為以下項目建立 span：
 
-- 傳入的 RPC / HTTP 呼叫（在入口中介軟體中串接 `extractTraceparent(req.headers)` + `withTrace` — Netron 在 `v0.4.46` 中不會自動擷取 `traceparent`）。
+- 傳入的 RPC / HTTP 呼叫（在入口中介軟體中串接 `extractTraceparent(req.headers)` + `withTrace` — Netron 在 `v0.4.47` 中不會自動擷取 `traceparent`）。
 - 傳出的 HTTP / DB / RPC 呼叫（明確注入 `formatTraceparent(currentTrace())`）。
 - 可能會失敗的長時間工作單元。
 

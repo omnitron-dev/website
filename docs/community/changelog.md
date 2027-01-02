@@ -9,11 +9,21 @@ description: What shipped in Omnitron, where to find the matching source and how
 # Release notes
 
 The [API index](../reference/api-index.mdx) covers the 35 packages in
-[Omnitron 0.4.46](https://github.com/omnitron-dev/omni/tree/v0.4.46).
+[Omnitron 0.4.47](https://github.com/omnitron-dev/omni/tree/v0.4.47).
 This page highlights changes that affect setup, application code and operations.
-For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.46/CHANGELOG.md).
+For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.47/CHANGELOG.md).
 
-## What shipped in 0.4.46 {#where-to-find-release-notes}
+## What shipped in 0.4.47 {#where-to-find-release-notes}
+
+| Area | What to check |
+| --- | --- |
+| Withdraw unclaimed storage jobs, recover proven commits and fence handoffs | [`TrustedJournal`](../omnitron/infrastructure.md#trusted-storage-jobs) on `@omnitron-dev/omnitron/storage-batch` adds `declineReady` (atomically transitioning unclaimed `'ready'` jobs to `'withdrawn'` and confirming `declined-ready` settlement) and `recoverCommitted` (single-attempt settlement after an unexpected fenced owner loss under a strictly newer execution grant). `runStorageBatch` / `bindStorageJob` verify persisted `jobVersion`, `withdrawalDigest` and `outstandingTopology` via `storageStatus` before execution, and the daemon drains unsettled storage holds (`StorageAdmission.assertDrained()`) before handoff or restart. |
+| Add bounded S3 prefix scans, single-attempt version deletes and route verification | [`@omnitron-dev/titan-storage`](../titan/modules/storage.md) adds [`S3Adapter#scanPrefix`](../titan/modules/storage.md#bounded-prefix-inventory) (bounded, uncached `ListObjectsV2` inventory that fails on incomplete pages or ordering errors), [`S3Adapter#deleteVersionOnce`](../titan/modules/storage.md#single-attempt-version-deletion) (`S3DeleteVersionOutcomeUnknownError` on unconfirmed deletes; never falls back to key-only deletion), and tightened pinned-destination key/method/path/host checks on single-attempt `PUT`, `HEAD` and `GET`. |
+| Stage and transfer Linux user-manager services under one Fleet review | [`omnitron service` / `omnitron fleet rollout`](../omnitron/cli.md#fleet-operations) add `user-operator`, `user-pair-prepare`, `user-pair-import` and `user-pair` operations (backed by `OmnitronNodes` admin RPCs and `stack maintenance --user-hold`), while [`xec host-operator --user-pair` and `xec update deploy`](../omnitron/cluster.md) coordinate `kind: 'user'` backend staging and resident user-manager handoff under one deployment review (`verifyManagedBoot`), plus `fleet rollout system-transition observe-external` and `xec update supersede-deploy` for reconciling independently accepted installs. |
+| Reuse verified local runtimes, incremental builds and shared SDK archives | Controller-only changes leave unrelated Turbo build keys intact (`OMNITRON_DEV_BUILD_ENV` allowlists extra build env vars), `xec update local-auto` reuses verified `--dry-run` plans, `copyRuntimeTree` overlaps independent package copies and preserves Node 22 binaries, [SDK recovery images](../omnitron/releases.md#local-sdk-development-and-registry-deployments) stream `>= 8 MiB` `node_modules` as indexed format-1 archives with shared archive verification across readers, and GitHub native builds download in bounded ranges (`xec update fetch --baseline-catalog`). |
+| Harden Prism focus/pagination/confirm guards and Console rollout reconciliation | [Prism](../frontend/prism/components.md) wraps `Select`/`TextField` and `Field.Select` to reset menu focus on rapid reopen without remounting, preserves keyed-row focus across `AdminDataTable` refreshes, hides page-size selectors when fixed (`usePageSizeOptions`), and guards `ConfirmDialog` synchronously against duplicate submission/dismissal. [Console](../omnitron/console.md) records per-tab submission markers to block duplicate deploys/rollouts, polls unconfirmed launches without re-sending start commands, reports `preflightSelectionRevision`, and keeps earlier Pipelines pages reachable on failed loads. |
+
+## What shipped in 0.4.46 {#release-0-4-46}
 
 | Area | What to check |
 | --- | --- |
@@ -134,7 +144,7 @@ For every release, see the [full changelog](https://github.com/omnitron-dev/omni
 | Find out why a node raised a storage alert | Inspect the reporting Linux node’s RAID and NVMe observations in Console. [Host storage health](../omnitron/diagnostics.md#host-storage-health) |
 | Build a documentation site | Lumen yields between pages during parallel rendering and can serve a published generation without loading its renderer. [Rendering a large corpus](../lumen/architecture.md#rendering-a-large-corpus) |
 
-The release also covers controller updates, release retention, Netron React and Prism. For the complete list and earlier releases, read the [repository changelog](https://github.com/omnitron-dev/omni/blob/v0.4.46/CHANGELOG.md).
+The release also covers controller updates, release retention, Netron React and Prism. For the complete list and earlier releases, read the [repository changelog](https://github.com/omnitron-dev/omni/blob/v0.4.47/CHANGELOG.md).
 
 ## Match an installation to its source {#versioning-policy}
 

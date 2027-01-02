@@ -5,7 +5,7 @@ title: "發布就緒狀態"
 description: "針對控制平面、執行、安全性、Console 與套件整合的循序實作與驗收計畫。"
 locale: "zh-tw"
 canonicalId: "omnitron/release-readiness"
-canonicalSha256: "6595ba32a8c892a9"
+canonicalSha256: "05c065ab86797f86"
 ---
 
 # 發布就緒狀態 {#release-readiness}
@@ -109,7 +109,7 @@ G05 可在沒有待處理的主動執行時期變更時先行準備。G07 會隨
 
 ## 目前實作證據 {#current-implementation-evidence}
 
-CI 會比對來自兩個獨立簽出的發布成品。Omnitron 0.4.46 使用已發布的 Xec `^0.13.11` 契約來進行持久性執行資源檢查與終止、保留發布產出，以及獨立的 `@xec-sh/ssh` API（並由 `scripts/ci/workspace-build.mjs` 驗證 Turbo 工作圖與輸入雜湊，且由 Xec 驗證封裝發布封存檔內自足的 source map）。提交的 lockfile 會記錄已解析的版本與完整性。發布準備階段會在變更版本或建置之前，同時檢查宣告版本與已安裝版本。資格驗證則會檢查實際的封存檔與已安裝的相依性圖譜；較早版本的發布回執無法讓已變更的候選版本取得資格。npm 交付路徑如下：
+CI 會比對來自兩個獨立簽出的發布成品。Omnitron 0.4.47 使用已發布的 Xec `^0.13.11` 契約來進行持久性執行資源檢查與終止、保留發布產出，以及獨立的 `@xec-sh/ssh` API（並由 `scripts/ci/workspace-build.mjs` 驗證 Turbo 工作圖與輸入雜湊，且由 Xec 驗證封裝發布封存檔內自足的 source map）。提交的 lockfile 會記錄已解析的版本與完整性。發布準備階段會在變更版本或建置之前，同時檢查宣告版本與已安裝版本。資格驗證則會檢查實際的封存檔與已安裝的相依性圖譜；較早版本的發布回執無法讓已變更的候選版本取得資格。npm 交付路徑如下：
 
 1. 發布並驗證提供這些契約的 Xec 套件。
 2. 產生真實的 registry lockfile 並驗證凍結的 Omnitron 安裝。

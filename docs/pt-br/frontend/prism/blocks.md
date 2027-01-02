@@ -6,7 +6,7 @@ title: "Blocos"
 description: "Composições de página inteira — adicione uma, preencha os slots e entregue uma tela."
 locale: "pt-br"
 canonicalId: "frontend/prism/blocks"
-canonicalSha256: "7796e8c166eaf1fb"
+canonicalSha256: "560ad2d168602b21"
 ---
 
 # Blocos {#blocks}
@@ -351,7 +351,7 @@ Por padrão, todos os controles da barra de ferramentas (`quickFilter`, `columnV
 `disableRowSelectionOnClick` têm padrão `true`, e `height` tem padrão `500`.
 `export.excel`, `export.fileName` e `columnVisibility.defaultModel` estão
 declarados em `DataGridToolbarConfig` para compatibilidade futura, mas não são conectados
-ao `DataGrid` do MUI X na `v0.4.46`; passe `columnVisibilityModel` ou `slotProps`
+ao `DataGrid` do MUI X na `v0.4.47`; passe `columnVisibilityModel` ou `slotProps`
 diretamente em `<DataGridBlock>` quando precisar de visibilidade inicial personalizada ou opções
 de exportação. Props adicionais de `<DataGridBlock>` incluem `error`, `errorMessage`,
 `onRetry`, `density`, `autoHeight`, `height`, `hideFooter`, `rowHeight`,

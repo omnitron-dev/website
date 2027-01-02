@@ -6,7 +6,7 @@ title: "Bộ phát sự kiện (eventemitter)"
 description: "Bộ phát sự kiện bất đồng bộ với các mẫu song song, tuần tự và rút gọn (parallel/serial/reduce)."
 locale: "vi"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "229fd88cc6dbcfda"
+canonicalSha256: "fbf1cccd06851386"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -211,7 +211,7 @@ mục được lưu (gọi `replay()` sau đó sẽ ném lỗi
 `EmitOptions.propagate`, `WildcardOptions.maxListeners`,
 `ListenerOptions.priority`, `ListenerOptions.circuitBreaker`, và
 `ErrorHandlingOptions` được khai báo trên các kiểu dữ liệu là
-`NOT IMPLEMENTED` trong phiên bản `v0.4.46`.
+`NOT IMPLEMENTED` trong phiên bản `v0.4.47`.
 
 ## Chỉ số đo lường {#metrics}
 

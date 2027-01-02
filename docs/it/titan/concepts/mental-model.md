@@ -6,7 +6,7 @@ title: "Modello mentale"
 description: "Come ragionare su un'applicazione Titan in esecuzione."
 locale: "it"
 canonicalId: "titan/concepts/mental-model"
-canonicalSha256: "8017e2ef1b5f0742"
+canonicalSha256: "92f493d7bc17eae7"
 ---
 
 # Modello mentale {#mental-model}
@@ -79,7 +79,7 @@ Ciò che *non* è visibile dal corpo del metodo — ma è reale:
 - Se installi `@omnitron-dev/titan/tracing` nel tuo middleware di ingresso
   (`extractTraceparent` + `withTrace`), `currentTrace()` rimane associato lungo l'intero
   scope asincrono (nota che Netron non propaga automaticamente gli header `traceparent` nella
-  `v0.4.46` — collega esplicitamente gli header in uscita tramite `formatTraceparent`).
+  `v0.4.47` — collega esplicitamente gli header in uscita tramite `formatTraceparent`).
 - Il comportamento su rete degli errori dipende dal trasporto:
   - Un `TitanError` (comprese sottoclassi come `NetronError`, `HttpError`,
     `ValidationError`) viaggia intatto con i suoi `code`, `httpStatus`, `message`
@@ -136,7 +136,7 @@ Il framework garantisce:
 
 È la stessa garanzia offerta dai moderni framework DI (Spring, Guice, Dagger).
 L'implementazione dello stato del ciclo di vita è disponibile nel
-[repository sorgente](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan/src/application/_internal/lifecycle-state.ts).
+[repository sorgente](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/titan/src/application/_internal/lifecycle-state.ts).
 Tale file sorgente non è un import di pacchetto supportato; utilizza le
 [API di applicazione e ciclo di vita](../../reference/api-index.mdx) pubbliche.
 

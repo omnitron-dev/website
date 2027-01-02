@@ -6,7 +6,7 @@ title: "6. Wdrożenie"
 description: "Spakuj API i portal z samouczka, zastosuj migracje bazy danych i udostępnij oba przez jedno źródło HTTPS."
 locale: "pl"
 canonicalId: "tutorial/deploy"
-canonicalSha256: "1ab3fedec6e05e0e"
+canonicalSha256: "401698645b2b3ef3"
 ---
 
 # Krok 6 — Wdrożenie {#step-6-deploy}
@@ -21,7 +21,7 @@ CLI do migracji jako zależność uruchomieniową (runtime) API, aby trafiło do
 katalogu wdrożeniowego.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.46
+pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.47
 pnpm install
 ```
 

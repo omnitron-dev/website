@@ -107,14 +107,14 @@ components, peers and route boundaries.
 | Subpath | What it exports |
 | ------- | --------------- |
 | `@omnitron-dev/prism` | Named imports across the public API; unused modules are discarded |
-| `@omnitron-dev/prism/ui` | Curated MUI v9 primitives (118 exports), `PrismThemeProvider`, `useTheme`, `useMediaQuery`, `PrismIconProvider`, `selectPrismIcons`, `multilineChipSx`, `Scrollbar`, and `PrismDatePicker` / `PrismTimePicker` / `PrismDateTimePicker` |
+| `@omnitron-dev/prism/ui` | Curated MUI v9 primitives (118 exports, with focus-resetting `Select` and `TextField` wrappers), `PrismThemeProvider`, `useTheme`, `useMediaQuery`, `PrismIconProvider`, `selectPrismIcons`, `multilineChipSx`, `Scrollbar`, and `PrismDatePicker` / `PrismTimePicker` / `PrismDateTimePicker` |
 | `@omnitron-dev/prism/theme` | `createPrismTheme()`, `createPrismThemeWithLocale()`, palette, typography, shadows, presets, color utilities, `iconFocusRingProps` |
 | `@omnitron-dev/prism/identity` | Shared Omnitron brand theme overrides (`omnitronTheme`), tokens and `<OmnitronMark>` / `<OmnitronBrand>` / `<OmnitronSplash>` |
 | `@omnitron-dev/prism/icons` | `PrismIconProvider`, `selectPrismIcons`, `ThemeModeIcon`, `ThemePickerIcon`, `CameraIcon`, `createPrismIcon`, `DuotoneIcon` and 45+ semantic icons |
 | `@omnitron-dev/prism/core` | `<PrismProvider>` (accepts `muiLocale`), `<ProviderStack>`, provider combinators (`composeProviders`, `createProviderStack`, `conditionalProvider`, `filterProviders`, `withProviderProps`), ARIA helpers (`SkipLink`, `srOnly`, `announceToScreenReader`, `useOverlayFocusReturn`) |
 | `@omnitron-dev/prism/core/ltr` | Fixed-LTR `<PrismProvider>`, `<PrismThemeScript>`, `createPrismSsrThemeScope` and `usePrismContext` without bundling `stylis-plugin-rtl` |
 | `@omnitron-dev/prism/layouts` | `<DashboardLayout>`, `<AuthCenteredLayout>` / `<AuthSplitLayout>` / `<AuthSimpleLayout>`, `<LayoutProvider>` |
-| `@omnitron-dev/prism/auth` | Standalone authentication views (`AuthView`, `LoginView`, `RegisterView`, `ForgotPasswordView`, `ResetPasswordView`) |
+| `@omnitron-dev/prism/auth` | Router-independent route guards and permission helpers (`AuthGuard`, `GuestGuard`, `RoleBasedGuard`, `hasRole`, `hasPermission`, `createConditionalRender`) |
 | `@omnitron-dev/prism/blocks` | `<AuthBlock>`, `<DashboardBlock>`, `<DataGridBlock>`, `useDataGridBlockContext`, `EmptyConfig`, `DashboardBlockLabels` |
 | `@omnitron-dev/prism/components` | Named imports from the component catalog (plus 38 per-component subpaths under `/components/*` — see [Components catalog](./components.md#opt-in-component-imports) — and 5 side-effectful `styles.css` subpaths for `content-renderer`, `knowledge-graph`, `map`, `research`, `research-editor`) |
 | `@omnitron-dev/prism/components/field/upload` | `FieldUpload`, `FieldUploadBox`, `FieldUploadAvatar` without date/time pickers or editor bundles |
@@ -128,7 +128,7 @@ components, peers and route boundaries.
 | `@omnitron-dev/prism/components/markdown-view` | `<MarkdownView>` sanitized Markdown + HTML renderer without syntax-highlighting grammars |
 | `@omnitron-dev/prism/components/emoji` | `<Emoji>` glyph renderer without the emoji-picker search catalogue |
 | `@omnitron-dev/prism/components/emoji-picker` | `<EmojiPicker>` alone — the dataset is ~80 kB gz |
-| `@omnitron-dev/prism/components/admin-filters/admin-data-table` | `<AdminDataTable>` without the full filter toolbar or icon barrel |
+| `@omnitron-dev/prism/components/admin-filters/admin-data-table` | `<AdminDataTable>` lean entry (`< 26 KB`, excluding `FilterToolbar`, `TextField`/`Select` and icon-profile validation) |
 | `@omnitron-dev/prism/components/admin-filters/status-chip` | `<StatusChip>` standalone status pill |
 | `@omnitron-dev/prism/update-monitor` | Server-neutral `createUpdateMonitor` (no `"use client"`, no React or MUI) |
 | `@omnitron-dev/prism/utils/format-crypto` | Server-neutral decimal and coin-amount formatting utilities (`formatCoinAmount`, `formatDecimalString`, `toScaledInteger`, `fromScaledInteger`, …) |

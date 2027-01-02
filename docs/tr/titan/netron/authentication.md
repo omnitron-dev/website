@@ -6,7 +6,7 @@ title: "Kimlik Doğrulama"
 description: "AuthenticationManager, AuthorizationManager, BuiltInPolicies ve AuthConfig referansı."
 locale: "tr"
 canonicalId: "titan/netron/authentication"
-canonicalSha256: "f4d49c82155319ec"
+canonicalSha256: "840d9a8e0764ad0e"
 ---
 
 # Kimlik Doğrulama {#authentication}
@@ -91,8 +91,8 @@ interface AuthConfig {
   scopes?:       string[];     // ALL OAuth2 scopes required
   policies?:     string[] | { all: string[] } | { any: string[] } | PolicyExpression;
   allowAnonymous?: boolean;
-  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.46
-  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.46
+  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.47
+  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.47
 }
 ```
 
@@ -142,7 +142,7 @@ const policies = [
   BuiltInPolicies.requireAnyRole(['admin', 'support']),
   BuiltInPolicies.requireAllRoles(['user', 'verified']),
   BuiltInPolicies.requirePermission('users:read'),
-  // 21 built-in helpers in v0.4.46: requireAuth, requireAnyPermission,
+  // 21 built-in helpers in v0.4.47: requireAuth, requireAnyPermission,
   // requirePermissionPattern, requireScope, requireAnyScope,
   // requireResourceOwner, requireTenantIsolation, requireAttribute,
   // requireEnvironment, requireFeatureFlag, requireIP, requireIPRange,
@@ -212,7 +212,7 @@ class Orders {
 
 ## Servis düzeyinde ACL'ler ve metot düzeyinde `@Auth` {#class-level-vs-method-level}
 
-:::warning{title="`@Auth` `v0.4.46` sürümünde yalnızca metot düzeyindedir"}
+:::warning{title="`@Auth` `v0.4.47` sürümünde yalnızca metot düzeyindedir"}
 `@Service` sınıf bildirimine `@Auth(...)` **koymayın**: `@Auth` bir metot dekoratörü olarak tiplenmiştir ve Netron'un yetkilendiricisi yalnızca metot düzeyindeki `METHOD_AUTH` üst verisini inceler (sınıf düzeyindeki `@Auth` veya `AuthConfig.inherit` / `override` alanlarını asla okumaz).
 :::
 

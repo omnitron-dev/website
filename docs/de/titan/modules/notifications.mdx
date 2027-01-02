@@ -5,7 +5,7 @@ title: "Benachrichtigungen (titan-notifications)"
 description: "Benachrichtigungskanäle auswählen, Nachrichten versenden und das Zustellungsergebnis prüfen."
 locale: "de"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "818619ce8a22565f"
+canonicalSha256: "63e5abefe8d3f978"
 ---
 
 # titan-notifications {#titan-notifications}
@@ -260,7 +260,7 @@ export async function attach(transport: MessagingTransport) {
 }
 ```
 
-Der Dekorator speichert Metadaten; der Host muss Handler registrieren und wieder deregistrieren. Seine Muster entsprechen Transport-Channels. `NOTIFICATIONS_EVENTS`-Namen sind Lifecycle-Topics auf `titan-events` und werden nicht automatisch erneut an Rotif publiziert. Abonnieren Sie diesen Event-Bus für Lifecycle-Beobachtungen. Optionen wie `exactlyOnce` beziehen sich auf die Deduplizierungsrichtlinie des Transports, nicht auf Exactly-Once-Ausführung externer Nebeneffekte. Beachten Sie, dass `SubscribeOptions.autoAck` und `prefetchCount` `NOT IMPLEMENTED` sind (sie werden von `RotifTransport.subscribe` ignoriert) und dass `DigestConfig` / `digest`-Benutzerpräferenzen in `v0.4.46` rein speicherbasiert sind (sie werden von `RedisPreferenceStore` ohne integrierten Digest-Scheduler persistiert).
+Der Dekorator speichert Metadaten; der Host muss Handler registrieren und wieder deregistrieren. Seine Muster entsprechen Transport-Channels. `NOTIFICATIONS_EVENTS`-Namen sind Lifecycle-Topics auf `titan-events` und werden nicht automatisch erneut an Rotif publiziert. Abonnieren Sie diesen Event-Bus für Lifecycle-Beobachtungen. Optionen wie `exactlyOnce` beziehen sich auf die Deduplizierungsrichtlinie des Transports, nicht auf Exactly-Once-Ausführung externer Nebeneffekte. Beachten Sie, dass `SubscribeOptions.autoAck` und `prefetchCount` `NOT IMPLEMENTED` sind (sie werden von `RotifTransport.subscribe` ignoriert) und dass `DigestConfig` / `digest`-Benutzerpräferenzen in `v0.4.47` rein speicherbasiert sind (sie werden von `RedisPreferenceStore` ohne integrierten Digest-Scheduler persistiert).
 
 ## Health-Indikator {#health-indicator}
 

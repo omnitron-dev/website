@@ -6,7 +6,7 @@ title: "서비스"
 description: "@Service, @Public, 서비스 디스크립터 및 피어."
 locale: "ko"
 canonicalId: "titan/netron/services"
-canonicalSha256: "786eb59d2b697944"
+canonicalSha256: "835fd8d8734cee5f"
 ---
 
 # 서비스 {#services}
@@ -174,7 +174,7 @@ class OrdersService {
 
 `@Service`는 임포트 시점에 클래스를 인스턴스화하지 않고도 프로토타입 메타데이터(`netron:public-fields`)에서 `@Public()` 인스턴스 필드를 탐색하며, 서브클래스는 부모 클래스를 변경하지 않고 필드 메타데이터를 상속하고 오버라이드할 수 있습니다. 핵심 Netron 와이어 태스크(`CORE_TASK_*`)는 명시적 와이어 이름(`TaskManager.addTask(fn, wireName)`)으로 등록되므로, 코드 난독화(minification)로 인해 라우팅이 깨지지 않습니다.
 
-`v0.4.46`에서 `@Auth(...)`는 **메서드 수준 전용 데코레이터**입니다. 클래스 선언에서는 컴파일되지 않으며, Netron의 메서드 인가 처리기(authorizer)는 클래스 수준의 `@Auth` 메타데이터(또는 `AuthConfig.inherit` / `override`)를 읽지 않습니다. 노출된 각 `@Public()` 메서드에 `@Auth(...)`(또는 `@Public({ auth: ... })`)를 선언하세요:
+`v0.4.47`에서 `@Auth(...)`는 **메서드 수준 전용 데코레이터**입니다. 클래스 선언에서는 컴파일되지 않으며, Netron의 메서드 인가 처리기(authorizer)는 클래스 수준의 `@Auth` 메타데이터(또는 `AuthConfig.inherit` / `override`)를 읽지 않습니다. 노출된 각 `@Public()` 메서드에 `@Auth(...)`(또는 `@Public({ auth: ... })`)를 선언하세요:
 
 ```typescript
 import { Service, Public, Auth } from '@omnitron-dev/titan/decorators';

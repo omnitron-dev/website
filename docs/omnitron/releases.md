@@ -46,6 +46,16 @@ An explicit one-shot rebuild or reviewed start also retains a recovery copy
 when the selection is already active. A Turbo cache hit can still replace files
 in the output directory.
 
+For `node_modules` trees of `8 MiB` or more, dev and registry recovery snapshots
+use **SDK recovery image format 1** — two private files (`data` as a sequential
+stream and `index` recording per-page SHA-256 digests, file digests, modes,
+timestamps, directories and symlinks). Restoring format-1 snapshots requires a
+CLI that supports image format 1 (earlier directory snapshots remain readable).
+`omnitron sdk dev --prepared` reads the live installation and recovery image
+concurrently, and `preflightRuntimeRegistrySdks` checks Git status upfront,
+verifies up to two SDK roots concurrently, and shares deterministic parsed
+archive evidence (`archiveScope`) across readers.
+
 From Omnitron 0.4.13, each SDK progress line names the next phase and
 gives the duration of the completed phase alongside total elapsed time.
 Inventory measures the selected files. Retention copies them and checks the
@@ -118,7 +128,7 @@ strict in-memory verification of exact LF text replacements across up to 16
 appears under `plan.before.rollbackPatch` (covered by the review digest), while
 the candidate release must move to a different `@omnitron-dev/prism` version and
 framework commit with **no** `@omnitron-dev/*` patches. See
-[SDK-REATTEST.md](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/SDK-REATTEST.md).
+[SDK-REATTEST.md](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/SDK-REATTEST.md).
 After stopping the applications that use the dev SDK, choose the command that matches the distribution in the project lockfile.
 
 | Project distribution | Return from development | Verification |
@@ -446,9 +456,12 @@ own compatible SDK without claiming newer launch-receipt capabilities.
 
 The optional `NODE_OPTIONS=--max-old-space-size=<MiB>` setting must match the
 value recorded in the archive. Additional module paths, loaders and preloads cannot
-be attested. After start, the owner verifies the application entry point, runtime and
-installed file tree. The launch receipt lets CLI and Console distinguish delivery
-history from the release a process is actually running.
+be attested. Release bootstrap verification inspects Git trees in bounded
+batches, frozen application verification computes `treeSha256` in a single pass
+(and classic launches skip redundant pre-introspection verification), and after
+start the owner verifies the application entry point, runtime and installed file
+tree. The launch receipt lets CLI and Console distinguish delivery history from
+the release a process is actually running.
 
 ### Interpret a remote start after a lost reply {#remote-start-evidence}
 
@@ -1140,7 +1153,7 @@ printf 'sha512-%s\n' "$(openssl dgst -sha512 -binary "$scratch"/*.tgz | openssl 
 ```
 
 Compare the SHA-512 of the downloaded bytes with both the registry integrity
-and the preparation receipt (Omnitron 0.4.46 pins Xec `0.13.11` and Kysera
+and the preparation receipt (Omnitron 0.4.47 pins Xec `0.13.11` and Kysera
 `0.10.8`). Once the whole batch matches, update the
 manifests and lockfile together. Keep any minimum-release-age exception
 scoped to an exact, verified package version. Run two builds from separate
@@ -1531,7 +1544,7 @@ the archive over stdin, `omnitron fleet review-static` inspects refusal evidence
 read-only, `omnitron fleet select-static` checks or switches the direct selector,
 and `omnitron fleet gateway-operation` handles an approved publication. Run the
 reviewed deployment workflow instead of calling these workers manually. See the
-[host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/HOST-UPGRADES.md).
+[host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/HOST-UPGRADES.md).
 
 For additive PostgreSQL migrations that require staging a compatible same-SDK
 return release (`xec recovery-handlers`), verifying historical registry

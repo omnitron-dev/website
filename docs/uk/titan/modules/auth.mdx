@@ -5,7 +5,7 @@ title: "Модуль titan-auth"
 description: "Налаштуйте перевірку JWT та підключіть автентифіковану ідентичність до сервісних викликів Titan."
 locale: "uk"
 canonicalId: "titan/modules/auth"
-canonicalSha256: "3a26e1d94b9bfedf"
+canonicalSha256: "8f8cd582d0eec675"
 ---
 
 # titan-auth {#titan-auth}
@@ -81,7 +81,7 @@ export function verifyPairedGrant(
 | `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | Підписання та перевірка Ed25519 із розділенням за доменом для значень `RecoveryDomain` (`'grant'`, `'receipt'`, `'begin'`, `'claim'`, `'cancel'`, `'pair'` тощо) |
 | `parseRecoveryReceipt(value, intent)` | Перевіряє довготривалий `RecoveryReceipt` зі статусом `'applied' \| 'fenced'` відносно початкового `RecoveryIntent` |
 
-Зберігайте оновлення облікових даних, відкликання сесій і фінальну квитанцію в одній транзакції бази даних, спільній для всіх реплік застосунку. Якщо відповідь загубилася, знайдіть квитанцію за початковою операцією. Netron не записує корисне навантаження відновлення до свого журналу аудиту. Обробники, орієнтовані на браузер, можуть використовувати `readRequestOrigin` з `@omnitron-dev/titan/netron/auth` для перевірки фактичного origin запиту. [Процес відновлення власника](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Протокол і критерії приймання](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+Зберігайте оновлення облікових даних, відкликання сесій і фінальну квитанцію в одній транзакції бази даних, спільній для всіх реплік застосунку. Якщо відповідь загубилася, знайдіть квитанцію за початковою операцією. Netron не записує корисне навантаження відновлення до свого журналу аудиту. Обробники, орієнтовані на браузер, можуть використовувати `readRequestOrigin` з `@omnitron-dev/titan/netron/auth` для перевірки фактичного origin запиту. [Процес відновлення власника](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Протокол і критерії приймання](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Міжсерверні HTTP-читання {#server-to-server-http-reads}
 

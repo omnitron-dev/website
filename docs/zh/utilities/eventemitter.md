@@ -6,7 +6,7 @@ title: "事件发射器"
 description: "支持并行、串行和归约模式的异步事件发射器。"
 locale: "zh"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "229fd88cc6dbcfda"
+canonicalSha256: "fbf1cccd06851386"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -163,7 +163,7 @@ await bus.replay({ event: 'user.created' });
 // Re-fires matching events through the bus (useful for debugging / disaster recovery)
 ```
 
-默认底层采用 `MemoryEventStorage`（一种有界缓冲区）；你也可以传入实现了 `EventStorage` 接口的自定义 `storage`。如果你希望手动组装历史记录系统，包中也导出了 `EventHistory` / `MemoryEventStorage` 类。在 `enableHistory` 中设置 `metadataOnly: true` 一旦启用便具有粘性（sticky），存储的条目将省略事件载荷（此时调用 `replay()` 会抛出 `'Cannot replay metadata-only history'` 错误）。另请注意，在 `v0.4.46` 中，`EmitOptions.propagate`、`WildcardOptions.maxListeners`、`ListenerOptions.priority`、`ListenerOptions.circuitBreaker` 以及 `ErrorHandlingOptions` 在类型定义上均标注为 `NOT IMPLEMENTED`（尚未实现）。
+默认底层采用 `MemoryEventStorage`（一种有界缓冲区）；你也可以传入实现了 `EventStorage` 接口的自定义 `storage`。如果你希望手动组装历史记录系统，包中也导出了 `EventHistory` / `MemoryEventStorage` 类。在 `enableHistory` 中设置 `metadataOnly: true` 一旦启用便具有粘性（sticky），存储的条目将省略事件载荷（此时调用 `replay()` 会抛出 `'Cannot replay metadata-only history'` 错误）。另请注意，在 `v0.4.47` 中，`EmitOptions.propagate`、`WildcardOptions.maxListeners`、`ListenerOptions.priority`、`ListenerOptions.circuitBreaker` 以及 `ErrorHandlingOptions` 在类型定义上均标注为 `NOT IMPLEMENTED`（尚未实现）。
 
 ## 指标采集 {#metrics}
 

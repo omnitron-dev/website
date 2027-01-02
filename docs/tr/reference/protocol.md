@@ -5,7 +5,7 @@ title: "Protokol ve HTTP temel bileşenleri"
 description: "Sunucu ve tarayıcı istemcileri tarafından kullanılan paylaşılan aktarım sözleşmeleri ve HTTP mekanizmaları."
 locale: "tr"
 canonicalId: "reference/protocol"
-canonicalSha256: "5058269f56c5825e"
+canonicalSha256: "24f0ed378fda1819"
 ---
 
 # Protokol ve HTTP temel bileşenleri {#protocol-and-http-primitives}
@@ -80,7 +80,7 @@ her iki eşin de uzlaşması gerekir.
 
 Yardımcı tipler arasında `CacheOptions`, `CacheStats`, `RetryOptions`,
 `RetryStats`, `CircuitBreakerOptions` ve `QueryOptions` yer alır
-(`QueryOptions.customMiddleware` tip üzerinde tanımlanmış olsa da `v0.4.46`
+(`QueryOptions.customMiddleware` tip üzerinde tanımlanmış olsa da `v0.4.47`
 sürümünde çalışma zamanında uygulanmadığını unutmayın).
 Bu giriş noktası bir `RequestBatcher` dışa aktarmaz.
 

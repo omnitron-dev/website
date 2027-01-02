@@ -6,7 +6,7 @@ title: "Serializacja"
 description: "msgpack jako format przesyłowy — typy, niestandardowe kodeki, kiedy nadpisywać."
 locale: "pl"
 canonicalId: "titan/netron/serialization"
-canonicalSha256: "4c0302eaa8e53169"
+canonicalSha256: "44c3763e2c3348c1"
 ---
 
 # Serializacja {#serialization}
@@ -86,7 +86,7 @@ aby uniknąć wycieku wewnętrznych ścieżek serwera. Wewnętrzne funkcje pomoc
 `getSerializerErrorOptions()` oraz
 `setSerializerErrorOptions({ includeStackTraces: true })` istnieją w
 `netron/packet/serializer.ts` na potrzeby wewnętrznej diagnostyki i nie są
-reeksportowane z `@omnitron-dev/titan/netron` w wersji `v0.4.46`.
+reeksportowane z `@omnitron-dev/titan/netron` w wersji `v0.4.47`.
 
 ## Typy niestandardowe {#custom-types}
 

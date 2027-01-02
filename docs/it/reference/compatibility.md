@@ -5,7 +5,7 @@ title: "Compatibilità e stato"
 description: "Requisiti di runtime, confini dei pacchetti, gestione delle versioni e distinzione tra API implementate e proposte di progettazione."
 locale: "it"
 canonicalId: "reference/compatibility"
-canonicalSha256: "8df1bacb37ff901a"
+canonicalSha256: "b42719a612b51724"
 ---
 
 # Compatibilità e stato {#compatibility-and-status}
@@ -29,7 +29,7 @@ L'[indice delle API](./api-index.mdx) registra uno snapshot Git delle esportazio
 
 ## API implementate rispetto alla progettazione {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) ed [Event flows](../omnitron/flows.md) includono flussi di lavoro disponibili dalla versione 0.4.15 (release attuale: `0.4.46`). Le pagine contrassegnate come **Design proposal** o **Design RFC** descrivono garanzie aggiuntive o comportamenti a livello applicativo. La [sezione dedicata all'autorizzazione](../auth/index.md) include tali proposte di progettazione; non è un interruttore che installa un sistema completo di permessi.
+[Agent Studio](../omnitron/studio.md#team-room) ed [Event flows](../omnitron/flows.md) includono flussi di lavoro disponibili dalla versione 0.4.15 (release attuale: `0.4.47`). Le pagine contrassegnate come **Design proposal** o **Design RFC** descrivono garanzie aggiuntive o comportamenti a livello applicativo. La [sezione dedicata all'autorizzazione](../auth/index.md) include tali proposte di progettazione; non è un interruttore che installa un sistema completo di permessi.
 
 Il daemon definisce i ruoli operatore `admin`, `operator` e `viewer`. L'accesso viene verificato rispetto all'elenco esplicito dei ruoli di ciascun metodo. Le credenziali del control plane utilizzano un'identità di servizio separata. Consulta [Auth & RBAC](../omnitron/auth-rbac.md) per i relativi confini; le applicazioni definiscono i propri ruoli per gli utenti finali.
 

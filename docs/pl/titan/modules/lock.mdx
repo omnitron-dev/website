@@ -1,33 +1,45 @@
 ---
 id: "pl/titan/modules/lock"
 slug: "/pl/docs/titan/modules/lock"
-title: "titan-lock — blokady rozproszone"
-description: "Pozyskiwanie, odnawianie i zwalnianie blokady opartej na Redisie oraz obsługa utraty własności."
+title: "Moduł titan-lock"
+description: "Uzyskuj, odnawiaj i zwalniaj blokadę opartą na Redisie oraz obsługuj utratę własności."
 locale: "pl"
 canonicalId: "titan/modules/lock"
-canonicalSha256: "adb69dc464913286"
+canonicalSha256: "345209a6896d26c8"
 ---
 
 # titan-lock {#titan-lock}
 
 <span class="module-badge">oficjalny · @omnitron-dev/titan-lock</span>
 
-Rozproszone blokady oparte na Redisie z własnością opartą na UUIDv7, atomowym zwalnianiem typu compare-and-delete za pomocą skryptów Lua, dzierżawą TTL z automatycznym przedłużaniem, konfigurowalnymi ponowieniami z liniowym opóźnieniem (linear backoff) oraz śledzeniem błędów per operacja w celu ograniczenia spamu w logach przy utrzymującej się rywalizacji o zasób.
+Rozproszone blokady oparte na Redisie z własnością opartą na UUIDv7, atomowym
+zwalnianiem „compare-and-delete” realizowanym przez skrypt Lua, dzierżawą TTL
+z automatycznym przedłużaniem, konfigurowalnymi ponowieniami z liniowym
+wycofywaniem (backoff) oraz śledzeniem błędów per operacja w celu ograniczenia
+spamu w logach przy utrzymującej się rywalizacji o zasób.
 (`LockModule` jest eksportowany jako alias dla `TitanLockModule`.)
 
-Wymaga [`titan-redis`](./redis.mdx) (zależność peer).
+Wymaga [`titan-redis`](./redis.mdx) (zależność równorzędna).
 
 ```bash
 pnpm add @omnitron-dev/titan-lock @omnitron-dev/titan-redis
 ```
 
-Dzierżawa w Redisie może wygasnąć podczas wstrzymania procesu lub podziału sieci (partition). Odnawianie i własność oparta na UUID zapobiegają niektórym wyścigom, ale nie izolują (nie stosują fencingu wobec) zewnętrznych zapisów ani nie gwarantują wykonania dokładnie raz (exactly-once). Do spełnienia takich wymagań należy użyć transakcyjnej idempotentności lub fencingu po stronie warstwy pamięci. Moduł nie posiada hooka zamykania (shutdown hook), który zwalniałby wszystkie aktywne blokady.
+Dzierżawa w Redisie może wygasnąć podczas pauzy procesu lub partycji sieciowej.
+Odnawianie i własność oparta na UUID zapobiegają części wyścigów, ale nie
+odgradzają (fencing) zapisów zewnętrznych ani nie gwarantują efektów
+exactly-once. W takich przypadkach należy stosować idempotentność
+transakcyjną lub mechanizmy fencingu po stronie warstwy składowania.
+Moduł nie rejestruje haka zamykania (shutdown hook), który zwalniałby
+wszystkie aktywne blokady.
 
-## Kiedy jest potrzebny {#when-you-need-it}
+## Kiedy tego potrzebujesz {#when-you-need-it}
 
-- **Zadania koordynowane dzierżawą w ramach klastra** — wiele podów uruchamiających ten sam harmonogram; tylko jeden powinien wykonać dane uruchomienie.
-- **Sekcje krytyczne między procesami** — zapis płatności, opróżnianie kolejki, alokacja unikalnego zasobu.
-- **Koordynowane migracje** — tylko jeden pod wykonuje aktualizację schematu.
+- **Zadania koordynowane dzierżawą w całej flocie** — wiele podów uruchamia
+  ten sam harmonogram; tylko jeden powinien wykonać dane uruchomienie.
+- **Sekcje krytyczne między procesami** — zapis płatności, opróżnienie kolejki,
+  alokacja unikalnego zasobu.
+- **Koordynowane migracje** — tylko jeden pod przeprowadza aktualizację schematu.
 
 ## Szybki start {#quickstart}
 
@@ -64,16 +76,16 @@ TitanLockModule.forRootAsync({
 
 ## `ILockModuleOptions` {#ilockmoduleoptions}
 
-| Opcja               | Typ           | Wartość domyślna |
-| ------------------- | ------------- | ---------------- |
-| `defaultTtl`        | `number` (ms) | `30_000`         |
-| `keyPrefix`         | `string`      | `'lock'`         |
-| `defaultRetries`    | `number`      | `3`              |
-| `defaultRetryDelay` | `number` (ms) | `100`            |
-| `redisClientName`   | `string`      | —                |
-| `isGlobal`          | `boolean`     | `false`          |
+| Opcja               | Typ           | Domyślnie   |
+| ------------------- | ------------- | ----------- |
+| `defaultTtl`        | `number` (ms) | `30_000`    |
+| `keyPrefix`         | `string`      | `'lock'`    |
+| `defaultRetries`    | `number`      | `3`         |
+| `defaultRetryDelay` | `number` (ms) | `100`       |
+| `redisClientName`   | `string`      | —           |
+| `isGlobal`          | `boolean`     | `false`     |
 
-## `DistributedLockService` — API {#distributedlockservice--the-api}
+## `DistributedLockService` — interfejs API {#distributedlockservice--the-api}
 
 ```typescript
 import { DistributedLockService, LOCK_SERVICE_TOKEN } from '@omnitron-dev/titan-lock';
@@ -91,7 +103,7 @@ class BillingService {
 }
 ```
 
-### Niskopoziomowe — jawne pozyskiwanie i zwalnianie {#low-level--explicit-acquire--release}
+### Niskopoziomowe — jawne przejmowanie i zwalnianie {#low-level--explicit-acquire--release}
 
 | Metoda                           | Zwraca           | Przeznaczenie                                                                      |
 | -------------------------------- | ---------------- | ---------------------------------------------------------------------------------- |
@@ -99,9 +111,13 @@ class BillingService {
 | `releaseLock(key, lockId)`       | `boolean`        | `true`, jeśli zwolniono; `false`, jeśli wywołujący nie jest właścicielem           |
 | `extendLock(key, lockId, ttlMs)` | `boolean`        | `true`, jeśli przedłużono; `false`, jeśli wywołujący nie jest właścicielem         |
 | `isLocked(key)`                  | `boolean`        | Sprawdzenie informacyjne — zwraca `false` przy błędach Redisa                      |
-| `getLockTtl(key)`                | `number` (ms)    | Informacyjny pozostały TTL; `-1` brak wygaśnięcia, `-2` nie istnieje lub błąd Redisa |
+| `getLockTtl(key)`                | `number` (ms)    | Informacyjny pozostały czas TTL; `-1` brak wygasania, `-2` nie istnieje lub błąd Redisa |
 
-Metody `acquireLock()` i `withLock()` stosują tryb fail-closed przy błędach Redisa, podczas gdy `isLocked()` (`false`) i `getLockTtl()` (`-2`) stosują tryb fail-open dla sprawdzeń informacyjnych — nigdy nie używaj `if (!(await isLocked(k)))` jako mechanizmu wzajemnego wykluczania.
+Metody `acquireLock()` oraz `withLock()` przy błędach Redisa działają w trybie
+fail-closed (odmawiają dostępu), natomiast `isLocked()` (`false`) i
+`getLockTtl()` (`-2`) przy sprawdzeniach informacyjnych działają w trybie
+fail-open — nigdy nie używaj `if (!(await isLocked(k)))` jako warunku
+wzajemnego wykluczania.
 
 ```typescript
 const lockId = await this.locks.acquireLock('jobs:cleanup', 60_000);
@@ -126,7 +142,7 @@ try {
 async withLock<T>(
   key: string,
   fn: () => Promise<T>,
-  options: LockWithOptions & { skipOnLockFailure: true },
+  options: IWithLockOptions & { skipOnLockFailure: true },
 ): Promise<T | undefined>;
 async withLock<T>(
   key: string,
@@ -143,7 +159,11 @@ async withLock<T>(
 ): Promise<T>;
 ```
 
-Zwróć uwagę, że mimo nazwy opcji `exponentialBackoff`, wersja `v0.4.46` oblicza liniowe opóźnienie `retryDelay * (attempt + 1)` między próbami, a `IDistributedLockService.withLock` deklaruje wyłącznie pojedynczą sygnaturę `Promise<T>` (użyj `DistributedLockService`, gdy polegasz na przeciążeniu `Promise<T | undefined>`).
+Zwróć uwagę, że mimo nazwy opcji `exponentialBackoff` wersja `v0.4.47`
+wylicza między próbami opóźnienie liniowe `retryDelay * (attempt + 1)`, a
+`IDistributedLockService.withLock` deklaruje wyłącznie pojedynczą sygnaturę
+`Promise<T>` (użyj `DistributedLockService`, gdy polegasz na przeciążeniu
+zwracającym `Promise<T | undefined>`).
 
 ```typescript
 // Skip if someone else has the lock (idempotent scheduled task)
@@ -158,11 +178,21 @@ if (result === undefined) {
 }
 ```
 
-Domyślnie (`autoRenew: true`) metoda `withLock` próbuje przedłużać dzierżawę co `ttl / 3` podczas wykonywania `fn`. Zablokowana pętla zdarzeń lub awaria Redisa/sieci nadal może doprowadzić do wygaśnięcia blokady. Utrata dzierżawy zatrzymuje odnawianie, ale nie anuluje `fn` ani nie izoluje (nie stosuje fencingu wobec) zewnętrznych zapisów. Użyj idempotentności lub fencingu wszędzie tam, gdzie nakładające się wykonywanie pracy jest niebezpieczne.
+Domyślnie (`autoRenew: true`) `withLock` próbuje przedłużać dzierżawę co
+`ttl / 3` w trakcie wykonywania `fn`. Zablokowana pętla zdarzeń lub awaria
+Redisa bądź sieci nadal może doprowadzić do wygaśnięcia blokady. Utrata
+dzierżawy zatrzymuje odnawianie, ale nie przerywa `fn` ani nie odgradza jej
+zapisów zewnętrznych. Stosuj idempotentność lub fencing tam, gdzie nakładające
+się wykonanie byłoby niebezpieczne.
 
 ## Dekorator `@WithDistributedLock` {#withdistributedlock-decorator}
 
-Opakowuje metodę w pozyskiwanie i zwalnianie blokady. Zwraca `undefined`, gdy pozyskanie się nie powiedzie, w tym przy rywalizacji o blokadę i błędach Redisa. W przeciwieństwie do `withLock`, dekorator nie odnawia dzierżawy. Zapobiega nakładającym się wywołaniom tylko tak długo, jak długo ta dzierżawa pozostaje ważna; kolejny wywołujący może uruchomić się po zwolnieniu blokady w tym samym interwale harmonogramu.
+Opakowuje metodę w przejęcie i zwolnienie blokady. Zwraca `undefined`, gdy
+przejęcie się nie powiedzie, w tym przy rywalizacji o blokadę oraz błędach
+Redisa. W przeciwieństwie do `withLock` dekorator nie odnawia dzierżawy.
+Zapobiega nakładającemu się wejściu do metody wyłącznie dopóki dzierżawa
+pozostaje ważna; późniejsze wywołanie może zostać uruchomione po jej zwolnieniu
+w tym samym interwale harmonogramu.
 
 ```typescript
 import { Cron, CronExpression } from '@omnitron-dev/titan-scheduler';
@@ -183,7 +213,13 @@ class ScheduledTasksService {
 }
 ```
 
-> **Wymaganie dotyczące podłączenia (wiring).** Dekorator wyszukuje usługę blokad na instancji pod nazwą właściwości `__lockService__` i rzuca wyjątek, jeśli jej brakuje. Jego argument `ttlMs` ma domyślną wartość `60_000` ms (a nie domyślną wartość modułu równą `30_000` ms). Opcjonalnie wstrzyknij `loggerModule` lub `logger` do logowania debugowego — jeśli żadne z nich nie jest obecne, logowanie debugowe jest po cichu pomijane (nie ma fallbacku do `console`).
+> **Wymaganie dotyczące powiązania zależności.** Dekorator wyszukuje serwis
+> blokad na instancji pod nazwą właściwości `__lockService__` i rzuca wyjątek,
+> jeśli jej brakuje. Jego argument `ttlMs` przyjmuje domyślnie `60_000` ms
+> (a nie domyślną wartość modułu `30_000` ms). Opcjonalnie wstrzyknij
+> `loggerModule` lub `logger`, aby uzyskać logi debugowania — jeśli żadne
+> z nich nie jest obecne, logowanie debugowe jest po cichu pomijane (nie ma
+> awaryjnego zapisu do `console`).
 
 `Lock` jest eksportowany jako alias dla `WithDistributedLock`.
 
@@ -206,9 +242,10 @@ sequenceDiagram
   R-->>B: OK   (acquired)
 ```
 
-### Osadzone skrypty Lua {#embedded-lua-scripts}
+### Wbudowane skrypty Lua {#embedded-lua-scripts}
 
-`releaseLock` i `extendLock` używają skryptów Lua, aby operacje „check-then-delete” / „check-then-extend” były atomowe:
+Metody `releaseLock` i `extendLock` wykorzystują skrypty Lua, aby operacje
+„sprawdź i usuń” oraz „sprawdź i przedłuż” były atomowe:
 
 ```lua
 -- release: only delete if I own the lock
@@ -228,31 +265,51 @@ else
 end
 ```
 
-ID blokady to UUIDv7 generowany przy każdym pozyskaniu. Własności nie można podrobić. Jeśli posiadacz blokady ulegnie awarii przed jej zwolnieniem, TTL powoduje wygaśnięcie klucza i inny proces może przejąć blokadę.
+Identyfikator blokady to UUIDv7 generowany przy każdym przejęciu. Własności
+nie można sfałszować. Jeśli posiadacz blokady zakończy działanie przed jej
+zwolnieniem, klucz wygaśnie po upływie TTL i inny proces będzie mógł przejąć
+blokadę.
 
 ## Śledzenie błędów {#failure-tracking}
 
-Każda operacja ma własny `FailureTracker` (jeden dla `acquireLock`, jeden dla `releaseLock`, jeden dla `extendLock` oraz jeden współdzielony przez odczyty statusu `isLocked` / `getLockTtl`), indeksowany według nazwy blokady (`acquire:<key>`, `release:<key>`, …). Tracker kategoryzuje strumień błędów (first / continuing / persistent / suppress / recovery) i loguje tylko na odpowiednim poziomie. Rezultat: pojedyncza hałaśliwa blokada w warunkach rywalizacji nie zalewa logów tysiącami identycznych ostrzeżeń.
+Każda operacja ma własny obiekt `FailureTracker` (jeden dla `acquireLock`,
+jeden dla `releaseLock`, jeden dla `extendLock` oraz jeden współdzielony
+przez odczyty statusu `isLocked` / `getLockTtl`), kluczowany według nazwy
+blokady (`acquire:<key>`, `release:<key>`, …). Tracker kategoryzuje strumień
+awarii (pierwsza / utrzymująca się / trwała / tłumienie / odzyskanie)
+i loguje wyłącznie na odpowiednim poziomie. Efekt: pojedyncza „głośna” blokada
+w warunkach dużej rywalizacji nie zaleje logów tysiącami identycznych ostrzeżeń.
 
 ## Tokeny {#tokens}
 
-| Token                                                                                      |
-| ------------------------------------------------------------------------------------------ |
-| `LOCK_SERVICE_TOKEN`                                                                       |
-| `LOCK_OPTIONS_TOKEN`                                                                       |
-| `LOCK_REDIS_TOKEN` (używany przy podłączaniu nazwanego klienta Redisa przez `redisClientName`) |
-| `DEFAULT_LOCK_PREFIX` (= `'lock'`)                                                         |
+| Token                                                                                   |
+| --------------------------------------------------------------------------------------- |
+| `LOCK_SERVICE_TOKEN`                                                                    |
+| `LOCK_OPTIONS_TOKEN`                                                                    |
+| `LOCK_REDIS_TOKEN` (używany podczas podłączania nazwanego klienta Redisa przez `redisClientName`) |
+| `DEFAULT_LOCK_PREFIX` (= `'lock'`)                                                      |
 
 ## Antywzorce {#anti-patterns}
 
-- **Używanie blokad tam, gdzie wystarczyłaby idempotentność.** Blokada to stan koordynacji. Jeśli Twoja operacja jest idempotentna (zapis z unikalnym ograniczeniem, upsert itp.), wybierz to rozwiązanie zamiast blokady.
-- **Długo utrzymywane blokady podczas wolnych operacji I/O.** 60-sekundowa blokada wokół wywołania sieciowego to 60-sekundowe okno na nieaktualność danych. Albo przedłużaj ją okresowo (`extendLock`), albo podziel pracę na mniejsze transakcje.
-- **Zapominanie o `try/finally` przy ręcznym pozyskiwaniu.** Awaria między `acquireLock` a `releaseLock` pozostawia blokadę zajętą aż do wygaśnięcia TTL. Używaj `withLock`, kiedy tylko możesz.
-- **Zbyt krótki TTL dla wykonywanej pracy.** Blokada wygasa w trakcie zadania; inny proces je przejmuje; oba działają jednocześnie; wzajemne wykluczanie zostaje złamane. Dobierz TTL = (maksymalny oczekiwany czas trwania × 2) i przedłużaj w razie potrzeby.
-- **Zbyt długi TTL.** Posiadacz blokady, który uległ awarii, blokuje pracę aż do wygaśnięcia TTL. Utrzymuj krótki TTL i przedłużaj go za pomocą mechanizmu heartbeat.
+- **Używanie blokad tam, gdzie wystarczyłaby idempotentność.** Blokada to stan
+  koordynacji. Jeśli operacja jest idempotentna (zapis z ograniczeniem
+  unikalności, upsert itp.), wybierz ją zamiast blokady.
+- **Długo utrzymywane blokady wokół wolnego I/O.** 60-sekundowa blokada wokół
+  wywołania sieciowego to 60-sekundowe okno nieaktualności danych. Okresowo ją
+  przedłużaj (`extendLock`) albo podziel pracę na mniejsze transakcje.
+- **Zapominanie o `try/finally` przy ręcznym przejmowaniu.** Awaria między
+  `acquireLock` a `releaseLock` pozostawia blokadę zajętą aż do wygaśnięcia TTL.
+  Używaj `withLock`, kiedy tylko możesz.
+- **Zbyt krótki TTL względem wykonywanej pracy.** Blokada wygasa w trakcie
+  zadania; przejmuje ją inny proces; oba działają jednocześnie i wzajemne
+  wykluczanie zostaje złamane. Dobierz TTL = (maksymalny oczekiwany czas
+  trwania × 2) i w razie potrzeby go przedłużaj.
+- **Zbyt długi TTL.** Awaria posiadacza blokady wstrzymuje pracę aż do
+  wygasnięcia TTL. Utrzymuj krótki TTL i przedłużaj go w rytmie heartbeat.
 
-## Zobacz też {#see-also}
+## Zobacz także {#see-also}
 
-- [`titan-scheduler`](./scheduler.mdx) — połącz z `@WithDistributedLock`
-- [`titan-redis`](./redis.mdx) — bazowy klient
-- [Odporność / Wyłącznik obwodu (Circuit Breaker)](../resilience/circuit-breaker.md) — połącz z blokadami, gdy zablokowana operacja korzysta z niestabilnego backendu
+- [`titan-scheduler`](./scheduler.mdx) — łącz z `@WithDistributedLock`
+- [`titan-redis`](./redis.mdx) — klient bazowy
+- [Odporność / Circuit Breaker](../resilience/circuit-breaker.md) — łącz
+  z blokadami, gdy chroniona praca odwołuje się do niestabilnego backendu

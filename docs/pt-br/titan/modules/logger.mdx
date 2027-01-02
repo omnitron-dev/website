@@ -1,50 +1,56 @@
 ---
 id: "pt-br/titan/modules/logger"
 slug: "/pt-br/docs/titan/modules/logger"
-title: "Módulo LoggerModule"
-description: "Configure o logging estruturado da aplicação, os contextos filhos e o transporte que recebe os registros."
+title: "Módulo Logger"
+description: "Configure o logging estruturado da aplicação, contextos filhos e o transporte que recebe os registros."
 locale: "pt-br"
 canonicalId: "titan/modules/logger"
-canonicalSha256: "6cccc09d381f46ee"
+canonicalSha256: "eac64a736ecddb0e"
 ---
 
-# Módulo LoggerModule {#loggermodule}
+# Módulo Logger {#loggermodule}
 
 <span class="module-badge">integrado · @omnitron-dev/titan · /module/logger</span>
 
 Logging estruturado baseado em pino com seis níveis, loggers filhos com
-contexto vinculado, um pipeline de processadores (transformação / descarte),
-redação nativa do pino, fan-out para streams brutos e `ITransport`, pretty-print
-opcional, vinculação automática por serviço, injeção de propriedade baseada em
-decoradores e autoinstrumentação em nível de método. **Carregado automaticamente**
-como módulo principal por toda aplicação Titan (a menos que
-`disableCoreModules: true`). Nenhuma instalação adicional é necessária — vem
-incluído em `@omnitron-dev/titan`.
+contexto vinculado, um pipeline de processadores (transformar / descartar),
+mascaramento nativo do pino, fan-out para streams brutos e `ITransport`,
+pretty-print opcional em TTY, vinculação preguiçosa (lazy) do nome da
+classe via `@Logger()` e auto-instrumentação em nível de método.
+**Carregado automaticamente** como um módulo central por toda aplicação
+Titan (a menos que `disableCoreModules: true`). Nenhuma instalação extra
+é necessária — já vem incluído em `@omnitron-dev/titan`.
 
-Por padrão, o logger grava **JSON estruturado**, um registro por linha, em um
-destino stdout assíncrono (ou um `multistream` do pino sobre stdout mais
-quaisquer `destinations`/`transports` extras que você fornecer). Defina
-`prettyPrint` para obter saída colorida e legível por humanos em desenvolvimento.
-Ele é construído sobre [pino](https://getpino.io); seu JSON é o formato esperado
-por coletores de logs (Loki, ELK, Datadog).
+Por padrão, o logger grava **JSON estruturado**, um registro por linha,
+em um destino stdout assíncrono (ou um `multistream` do pino sobre stdout
+mais quaisquer `destinations`/`transports` extras que você fornecer). A
+saída formatada (`prettyPrint`) só é ativada quando
+`process.stdout.isTTY === true` (e é habilitada automaticamente em
+`development` em um TTY, a menos que `prettyPrint: false`); stdout sem
+TTY (pipes, Docker sem TTY, daemons do Omnitron) recusa a saída
+formatada com um aviso único e permanece em JSON de uma linha. Ele é
+construído sobre o [pino](https://getpino.io); seu JSON é o que
+coletores de logs (Loki, ELK, Datadog) esperam.
 
 ## Quando você precisa dele {#when-you-need-it}
 
-- **Todo serviço de backend.** Um logger estruturado é indispensável para
+- **Todo serviço de backend.** Um logger estruturado é indispensável
+  para produção.
+- **Propagação de contexto por chamada.** IDs de trace, IDs de
+  requisição e IDs de usuário anexados a cada linha de log
+  automaticamente por meio de loggers filhos.
+- **Múltiplos destinos.** Stdout assíncrono para ingestão, além de
+  streams brutos extras em `destinations` e/ou sinks `ITransport`
+  (arquivo, socket, sink ClickHouse / Loki / OTLP).
+- **Pipeline de transformação / descarte.** Enriqueça cada linha, ou
+  descarte registros ruidosos, por meio do pipeline `processors` (executa
+  no caminho crítico e é herdado por loggers filhos).
+- **Mascaramento seletivo.** Remova cabeçalhos de autenticação e PII via
+  `redact` nativo do pino (ou um `RedactionProcessor`) antes que cheguem
+  à saída.
+- **Saída legível em desenvolvimento.** `prettyPrint` para linhas
+  coloridas e legíveis por humanos localmente; JSON estruturado em
   produção.
-- **Propagação de contexto por chamada.** IDs de rastreamento, IDs de requisição
-  e IDs de usuário anexados automaticamente a cada linha de log por meio de
-  loggers filhos.
-- **Múltiplos destinos.** Stdout assíncrono para ingestão, além de streams brutos
-  extras em `destinations` e/ou sinks `ITransport` (arquivo, socket, sink
-  ClickHouse / Loki / OTLP).
-- **Pipeline de transformação / descarte.** Enriqueça cada linha ou descarte
-  registros ruidosos por meio do pipeline `processors` (executado no caminho
-  crítico e herdado por loggers filhos).
-- **Redação seletiva.** Remova cabeçalhos de autenticação e PII usando o recurso
-  nativo `redact` do pino (ou um `RedactionProcessor`) antes que cheguem à saída.
-- **Saída legível em desenvolvimento.** `prettyPrint` para linhas coloridas e
-  legíveis localmente; JSON estruturado em produção.
 
 ## Início rápido {#quickstart}
 
@@ -76,21 +82,22 @@ import { LoggerModule, RedactionProcessor } from '@omnitron-dev/titan/module/log
 class AppModule {}
 ```
 
-> **Pretty-print, processadores e transportes funcionam em conjunto.** Defina
-> `prettyPrint` para saída colorida em dev (via pino-pretty); deixe-o desativado
-> para JSON estruturado em produção. `processors` são executados em cada linha e
-> podem transformar ou descartar registros; `transports` recebem cada registro
-> analisado fora do caminho crítico. O `RedactionProcessor` acima realmente faz
-> a redação — embora, para redação simples por caminho, a opção `redact` seja
-> mais simples e otimizada para o pino. Veja
-> [Processadores](#redaction-and-enrichment) e
+> **Pretty-print, processadores e transports funcionam em conjunto.**
+> Defina `prettyPrint` para obter uma saída colorida em desenvolvimento
+> (via pino-pretty); deixe-o desativado para JSON estruturado em
+> produção. Os `processors` são executados em cada linha e podem
+> transformar ou descartar registros; os `transports` recebem cada
+> registro analisado (parsed) fora do caminho crítico. O
+> `RedactionProcessor` acima realmente mascara os dados — embora, para
+> mascaramento simples de caminhos, a opção `redact` seja mais simples e
+> otimizada pelo pino. Veja [Processadores](#redaction-and-enrichment) e
 > [Sinks extras](#extra-sinks-destinations-and-transports) abaixo.
 
 ## A interface `ILogger` {#the-ilogger-interface}
 
-Assinaturas no estilo Pino, **com o objeto primeiro** (o objeto vinculado vem
-primeiro e depois uma mensagem opcional). Seis níveis, além de introspecção de
-nível e um auxiliar de medição de tempo:
+Assinaturas no estilo do Pino, **objeto primeiro** (o objeto vinculado
+vem primeiro, depois uma mensagem opcional). Seis níveis, além de
+introspecção de nível e um helper de temporização:
 
 ```typescript
 interface ILogger {
@@ -123,18 +130,19 @@ interface ILogger {
 }
 ```
 
-> **Chamadas com o objeto primeiro.** Como as assinaturas seguem o estilo Pino,
-> passe o contexto estruturado como primeiro argumento e a mensagem como segundo:
-> `logger.error({ err, userId }, 'repo failed')`. A forma de argumento único com
-> string `logger.info('done')` também funciona.
+> **Chamadas com objeto primeiro.** Como as assinaturas seguem o estilo
+> do Pino, passe o contexto estruturado como primeiro argumento e a
+> mensagem como segundo: `logger.error({ err, userId }, 'repo failed')`.
+> A forma com string única `logger.info('done')` também funciona.
 
 ## Uso em um serviço {#usage-in-a-service}
 
-Injete o **`ILogger`** via `LOGGER_TOKEN` (o alias conveniente que o módulo
-deriva do logger raiz) — ou use o decorador de propriedade `@Logger()` (abaixo).
-O `LoggerService` injetado via DI é o *módulo* (`ILoggerModule`: `create` /
-`child` / `setLevel` / …), não um `ILogger`; obtenha um logger via
-`loggerService.logger` ou `loggerService.create(name)`.
+Injete o **`ILogger`** via `LOGGER_TOKEN` (o alias conveniente que o
+módulo deriva do logger raiz) — ou use o decorador de propriedade
+`@Logger()` (abaixo). O `LoggerService` injetado via DI é o *módulo*
+(`ILoggerModule`: `create` / `child` / `setLevel` / …), não um
+`ILogger`; obtenha um logger via `loggerService.logger` ou
+`loggerService.create(name)`.
 
 ```typescript
 import { Service, Inject } from '@omnitron-dev/titan';
@@ -158,14 +166,16 @@ class UsersService {
 }
 ```
 
-Para uma tag por serviço, vincule-a com um logger filho
-(`this.logger.child({ service: 'UsersService' })`) — não há vinculação
-automática pelo nome da classe.
+Ao injetar `LOGGER_TOKEN` diretamente, você recebe o `ILogger` raiz —
+vincule uma tag por serviço com `this.logger.child({ service: 'UsersService' })`
+(ou use o decorador de propriedade `@Logger(name?)` abaixo, que vincula
+de forma preguiçosa `name || this.constructor?.name` via
+`LoggerService.create(...)`).
 
 ## Loggers filhos por requisição {#per-request-child-loggers}
 
-Para contexto no escopo da requisição (IDs de rastreamento, IDs de usuário, IDs
-de requisição), leia `getCurrentInvocationContext()` de
+Para contexto com escopo de requisição (IDs de trace, IDs de usuário,
+IDs de requisição), leia `getCurrentInvocationContext()` de
 `@omnitron-dev/titan/netron` e `currentTrace()` de
 `@omnitron-dev/titan/tracing`:
 
@@ -208,22 +218,30 @@ class UsersService {
 }
 ```
 
+`@Logger(name?)` resolve `LOGGER_SERVICE_TOKEN` de forma preguiçosa por
+meio da referência reversa do contêiner no primeiro acesso à propriedade
+e vincula `name || this.constructor?.name || 'Logger'`. Acessar a
+propriedade dentro do construtor *antes* que o contêiner seja anexado
+retorna um logger nulo compartilhado sem armazená-lo em cache, de modo
+que os acessos após a construção resolvam o logger real.
+
 ### `@Log()` — logging automático de métodos {#log--method-auto-logging}
 
 ```typescript
 @Public()
-@Log()                                  // logs entry + exit at debug
+@Log()                                  // logs entry + exit at info (default)
 async findById(id: string) { /* … */ }
 
 @Public()
-@Log({ level: 'info', includeArgs: true, includeResult: false })
+@Log({ level: 'debug', includeArgs: true, includeResult: false })
 async create(input: CreateInput) { /* … */ }
 ```
 
-Opções: `level` (`'trace'|'debug'|'info'|'warn'|'error'`), `includeArgs`,
-`includeResult`, `message`. A instância do método deve expor um logger (uma
-propriedade `logger` / `_logger` / `log`) ou o decorador não executará nada
-silenciosamente.
+Opções: `level` (`'trace'|'debug'|'info'|'warn'|'error'`, padrão `'info'`;
+`@Monitor()` registra conclusões bem-sucedidas em `'debug'`),
+`includeArgs`, `includeResult`, `message`. A instância do método precisa
+expor um logger (uma propriedade `logger` / `_logger` / `log`) ou o
+decorador não fará nada silenciosamente.
 
 ### `@Monitor()` — instrumentação de desempenho {#monitor--performance-instrumentation}
 
@@ -233,26 +251,26 @@ silenciosamente.
 async heavyComputation(input: Input) { /* … */ }
 ```
 
-## Serviços e auxiliares {#services-and-helpers}
+## Serviços e helpers {#services-and-helpers}
 
 | Símbolo               | Finalidade                                             |
 | --------------------- | ------------------------------------------------------ |
-| `LoggerService`       | Gerenciador de logger injetado via DI (`ILoggerModule`): `create` / `child` / `setLevel` / getter `logger` |
-| `ConsoleTransport`    | Exemplo incluído de `ITransport`; o construtor aceita um `ILogger` opcional (posicional). Registrado via `transports`, seu método `write()` recebe cada registro analisado fora do caminho crítico |
-| `RedactionProcessor`  | `ILogProcessor` integrado; oculta caminhos separados por ponto (`string[]` posicional). Executa no caminho crítico como qualquer processador; para redação simples por caminho, a opção `redact` é mais simples e otimizada para o pino |
-| `createNullLogger()`  | Retorna um `ILogger` que descarta tudo (para testes) |
-| `isLogger(value)`     | Type guard                                             |
+| `LoggerService`       | Gerenciador de logger injetado por DI (`ILoggerModule`): `create` / `child` / `setLevel` / getter `logger` |
+| `ConsoleTransport`    | Exemplo integrado de `ITransport`; o construtor recebe um `ILogger` opcional (posicional). Registrado via `transports`, seu método `write()` recebe cada registro analisado fora do caminho crítico |
+| `RedactionProcessor`  | `ILogProcessor` integrado; mascara caminhos separados por ponto (`string[]` posicional). Executa no caminho crítico como qualquer processador; para mascaramento simples de caminhos, a opção `redact` é mais simples + otimizada pelo pino |
+| `createNullLogger()`  | Retorna um `ILogger` que descarta tudo (testes) |
+| `isLogger(value)`     | Type guard                                            |
 
 ## Sinks extras: `destinations` e `transports` {#extra-sinks-destinations-and-transports}
 
-Duas formas complementares de distribuir registros além do stdout.
+Duas maneiras complementares de distribuir registros além do stdout.
 
 **`destinations` — streams brutos do Pino.** Cada um recebe a linha JSON
-serializada como um chunk, conectada diretamente ao `multistream` do Pino. O
-stdout é sempre o primeiro stream, e cada stream do usuário é encapsulado de
-forma assíncrona para que um consumidor lento não trave o caminho crítico (o
-ramo de seleção de streams de `LoggerService.initialize`, mais
-`wrapAsyncStream`):
+serializada como um chunk, conectado diretamente ao `multistream` do Pino.
+O stdout é sempre o primeiro stream, e cada stream do usuário é envolvido
+em `LogSinkGuard` (`packages/titan/src/modules/logger/sink-guard.ts`)
+para que um consumidor lento ou com falha fique limitado a 1 MiB e
+isolado do caminho crítico e dos streams irmãos:
 
 ```typescript
 import { Writable } from 'node:stream';
@@ -271,15 +289,15 @@ LoggerModule.forRoot({
 })
 ```
 
-**`transports` — sinks que recebem objetos.** O método `write(record)` de um
-`ITransport` registrado **é chamado para cada linha de log**, recebendo o
-registro totalmente serializado **convertido de volta em um objeto**, após o
-pipeline de processadores e apenas para logs que passaram pelo filtro de nível.
-A entrega é adiada por uma macrotask (fora do caminho crítico do Pino) e cada
-transporte é isolado em um try/catch, de modo que um transporte lento ou que
-lance exceções não bloqueie nem interrompa o logging. `flush()` é aguardado por
-`LoggerService.flush()` (`LoggerService.createTransportFanout` e
-`LoggerService.flush`):
+**`transports` — sinks que recebem objetos.** O método `write(record)` de
+um `ITransport` registrado **é chamado para cada linha de log**,
+recebendo o registro totalmente serializado **analisado de volta para um
+objeto**, após o pipeline de processadores e apenas para logs que
+passaram pelo filtro de nível. A entrega é adiada em uma macrotask (fora
+do caminho crítico do Pino) e cada transport é isolado em try/catch, de
+modo que um transport lento ou que lance exceções não pode bloquear nem
+quebrar o logging. `flush()` é aguardado por `LoggerService.flush()`
+(`LoggerService.createTransportFanout` e `LoggerService.flush`):
 
 ```typescript
 import type { ITransport } from '@omnitron-dev/titan/module/logger';
@@ -303,69 +321,72 @@ LoggerModule.forRoot({
 })
 ```
 
-> **Configure os transportes em `forRoot`.** O stream de fan-out que aciona
-> `ITransport.write()` é criado na inicialização, e somente quando pelo menos um
-> transporte está registrado nesse momento (o ramo multistream de
-> `LoggerService.initialize`). Portanto, `addTransport()` após a inicialização
-> entrega registros **apenas se** o logger tiver iniciado com ≥1 transporte; com
-> zero transportes na inicialização não há stream de fan-out, então o `write()`
-> de um `addTransport()` posterior não receberá registros (seu `flush()` ainda
-> será executado). Registre os transportes antecipadamente para garantir a
-> entrega.
+> **Configure os transports no `forRoot`.** O stream de fan-out que
+> aciona `ITransport.write()` é criado na inicialização, e somente quando
+> pelo menos um transport está registrado nesse momento (a ramificação
+> multistream de `LoggerService.initialize`). Portanto, `addTransport()`
+> após a inicialização entrega registros **apenas se** o logger começou
+> com ≥1 transport; com zero transports na inicialização não há stream de
+> fan-out, então o `write()` de um `addTransport()` posterior não
+> receberá registros (seu `flush()` ainda será executado). Registre os
+> transports antecipadamente para garantir a entrega.
 
-Use **`destinations`** para sinks de bytes brutos (arquivos, sockets, um coletor
-do sistema operacional) e **`transports`** quando precisar do objeto de registro
-analisado, isolamento do caminho crítico ou um ciclo de vida com `flush()`.
-**Não há `FileTransport`** nem rotação integrada — use um stream rotativo em
-`destinations`, ou envie o stdout usando um coletor de logs em nível de sistema
-operacional.
+Use **`destinations`** para sinks de bytes brutos (arquivos, sockets, um
+coletor do SO) e **`transports`** quando você quiser o objeto do registro
+analisado, isolamento do caminho crítico ou um ciclo de vida `flush()`.
+**Não existe `FileTransport`** nem rotação integrada — use um stream
+rotativo em `destinations`, ou envie o stdout com um coletor de logs em
+nível de SO.
 
-→ Veja [Logging / Transportes](../logging/transports.md).
+→ Veja [Logging / Transports](../logging/transports.md).
 
 ## Falhas de entrega e saída limitada {#delivery-failures-and-bounded-output}
 
-Cada destino bruto, incluindo o stdout, possui um limite de falha independente.
-Um `ENOSPC`, exceção síncrona de escrita, erro de callback ou erro emitido pelo
-stream não pode abortar a entrega para destinos saudáveis nem escapar da chamada
-de logging. O stdout em JSON usa o destino assíncrono do Pino mesmo quando um
-journal durável também está configurado. Cada fila de encaminhamento é limitada
-a 1 MiB; o buffer nativo do stdout é limitado separadamente a 1 MiB. O estouro
-de capacidade é contabilizado, em vez de permitir que uma saída indisponível
-consuma memória ilimitada do processo.
+Todo destino bruto, incluindo o stdout, possui uma fronteira de falha
+independente. Um `ENOSPC`, exceção síncrona de escrita, erro de callback
+ou erro emitido pelo stream não pode abortar a entrega para destinos
+saudáveis nem escapar da chamada de logging. O stdout JSON usa o destino
+assíncrono do Pino mesmo quando um journal durável também está
+configurado. Cada fila de encaminhamento é limitada a 1 MiB; o buffer
+nativo do stdout é limitado separadamente a 1 MiB. O estouro de
+capacidade é contabilizado, em vez de permitir que uma saída
+indisponível consuma memória ilimitada do processo.
 
-`LoggerService.getSinkHealth()` retorna, por sink, os bytes pendentes, escritas
-com falha, bytes não confirmados, bytes descartados e o erro atual. Novas
-tentativas para registros futuros aplicam backoff de um a trinta segundos. Uma
-escrita que não seja confirmada em até trinta segundos permanece incerta;
-nenhuma outra escrita é admitida naquele sink subjacente até que a operação
-original seja concluída. Um destino fechado deve ser substituído por seu
-proprietário. Chamadas `ITransport` têm um orçamento de observação de cinco
-segundos; uma chamada que excede o tempo limite permanece em andamento e não é
-duplicada. Outros transportes continuam recebendo o registro de forma
-independente.
+`LoggerService.getSinkHealth()` retorna os bytes pendentes, escritas com
+falha, bytes não confirmados, bytes descartados e o erro atual por sink.
+As novas tentativas para registros futuros aplicam backoff de um a
+trinta segundos. Uma escrita que não é confirmada dentro de trinta
+segundos permanece incerta; nenhuma outra escrita é admitida naquele sink
+subjacente até que a operação original seja concluída. Um destino
+fechado precisa ser substituído por seu proprietário. Chamadas de
+`ITransport` têm um orçamento de observação de cinco segundos; uma
+chamada que excede o tempo limite permanece em voo e não é duplicada.
+Outros transports continuam recebendo o registro de forma independente.
 
-A proteção não reproduz registros cuja entrega parcial é desconhecida. Um sink
-recuperado pode aceitar registros futuros enquanto mantém seus contadores
-históricos de lacunas. `flush()` aguarda destinos saudáveis e agrega falhas de
-entrega; ele rejeita quando qualquer sink tem uma lacuna não resolvida ou
-histórica de não confirmação/descarte. Isso é evidência de entrega, não uma
-garantia de que todo stream gravável execute `fsync`. Um destino de journal
-durável síncrono é invocado antes que a chamada de logging retorne; o isolamento
-de falhas ainda permite que a aplicação continue quando esse sink falha.
-Inspecione as evidências de entrega e aguarde `flush()` onde a confirmação for
-necessária. O código de encerramento não deve interpretar um flush rejeitado como
+O guard não reproduz registros cuja entrega parcial é desconhecida. Um
+sink recuperado pode aceitar registros futuros enquanto mantém seus
+contadores históricos de lacunas. `flush()` aguarda destinos saudáveis e
+agrega falhas de entrega; ele rejeita quando qualquer sink tem uma lacuna
+não resolvida ou histórica de não confirmação/descarte. Isso é evidência
+de entrega, não uma garantia de que todo stream gravável executa `fsync`.
+Um destino de journal durável síncrono é invocado antes de a chamada de
+logging retornar; o isolamento de falhas ainda permite que a aplicação
+continue quando esse sink falha. Inspecione as evidências de entrega e
+aguarde `flush()` onde a confirmação for necessária. O código de
+encerramento (shutdown) não deve interpretar um flush rejeitado como
 durabilidade bem-sucedida.
 
-## Redação e enriquecimento {#redaction-and-enrichment}
+## Mascaramento e enriquecimento {#redaction-and-enrichment}
 
-A redação tem dois caminhos funcionais. Para **redação simples por caminho**,
-prefira a **opção nativa `redact` do pino** — `LoggerService` a repassa
-diretamente para o pino ao construir o logger raiz
-(`redact: config.redact || []` em `LoggerService.initialize`). Ela executa
-dentro da serialização do pino, no caminho crítico, para todas as linhas,
-incluindo loggers filhos; é otimizada para o pino e oferece suporte à sintaxe de
-caminhos do pino (curingas `*`, notação de colchetes) e à forma de objeto para
-um censor personalizado:
+O mascaramento tem dois caminhos funcionais. Para **mascaramento simples
+de caminhos**, prefira a **opção nativa `redact` do pino** — o
+`LoggerService` a repassa diretamente ao pino ao construir o logger raiz
+(`redact: config.redact || []` em `LoggerService.initialize`). Ela
+executa dentro da serialização do pino, no caminho crítico, para cada
+linha, incluindo loggers filhos; `ILoggerModuleOptions.redact` aceita um
+`string[]` de caminhos do pino (curingas `*`, notação de colchetes) —
+para strings de censura personalizadas ou mascaramento condicional, use
+um `ILogProcessor`:
 
 ```typescript
 LoggerModule.forRoot({
@@ -373,15 +394,16 @@ LoggerModule.forRoot({
 })
 ```
 
-A lista também pode vir de `ConfigService` em `logger.redact` (lida na
-inicialização em `getConfiguration`). O Titan não redige nada por padrão
-(`redact: config.redact || []`) — defina a lista por aplicação.
+A lista também pode vir do `ConfigService` em `logger.redact` (lida na
+inicialização em `getConfiguration`). O Titan não mascara nada por
+padrão (`redact: config.redact || []`) — defina a lista por aplicação.
 
-Para **lógica arbitrária de transformação/descarte** (redação condicional,
-regras entre campos, valores calculados ou descarte de um registro), use o
-pipeline `processors` — ele executa no caminho crítico e é herdado por loggers
-filhos. O `RedactionProcessor` incluído cobre o caso simples de caminhos
-separados por ponto e realmente realiza a redação quando registrado:
+Para **lógica arbitrária de transformação/descarte** (mascaramento
+condicional, regras entre campos, valores calculados ou descarte de um
+registro), use o pipeline `processors` — ele executa no caminho crítico e
+é herdado por loggers filhos. O `RedactionProcessor` integrado cobre o
+caso simples de caminhos separados por ponto e realmente mascara quando
+registrado:
 
 ```typescript
 import { RedactionProcessor } from '@omnitron-dev/titan/module/logger';
@@ -389,22 +411,23 @@ import { RedactionProcessor } from '@omnitron-dev/titan/module/logger';
 LoggerModule.forRoot({ processors: [new RedactionProcessor(['ssn', 'creditCard'])] });
 ```
 
-Para as demais necessidades de formatação:
+Para as demais necessidades de modelagem:
 
-- **Campos estáticos em todas as linhas** → `base`
-  (`forRoot({ base: { region, version } })`) ou `setContext(...)`, ambos os
-  quais fluem para os bindings do pino (com menos cerimônia do que um
+- **Campos estáticos em cada linha** → `base`
+  (`forRoot({ base: { region, version } })`) ou `setContext(...)`, ambos
+  fluindo para os bindings do pino (menos cerimônia do que um
   processador).
-- **Contexto por requisição** (ID de rastreamento, ID de usuário) → um **logger
-  filho** — veja
-  [Loggers filhos por requisição](#per-request-child-loggers). Essa é a forma
-  idiomática de anexar campos por escopo.
-- **Transformar ou descartar por linha** → uma entrada em `processors`. Cada um
-  executa em toda chamada de log e retorna o registro modificado, ou
-  `null`/`undefined` para descartá-lo (`LoggerService.runProcessors`).
+- **Contexto por requisição** (ID de trace, ID de usuário) → um **logger
+  filho** — veja [Loggers filhos por requisição](#per-request-child-loggers).
+  Esta é a maneira idiomática de anexar campos por escopo.
+- **Transformar ou descartar por linha** → uma entrada em `processors`.
+  Cada uma executa em toda chamada de log e retorna o registro
+  modificado, ou `null`/`undefined` para descartá-lo
+  (`LoggerService.runProcessors`).
 - **Filtragem por nível** → defina o nível (`forRoot({ level })` ou
-  `setLevel`); o pino descarta registros abaixo do limiar antes de serializar
-  (mais barato do que um processador de descarte para um corte puro por nível).
+  `setLevel`); o pino descarta registros abaixo do limite antes de
+  serializar (mais barato do que um processador de descarte para um corte
+  puro de nível).
 
 → Veja [Logging / Processadores](../logging/processors.md).
 
@@ -423,27 +446,28 @@ flowchart LR
   Fan --> T1[ITransport.write parsed record]
 ```
 
-O pipeline `processors` é executado primeiro (por meio do hook `logMethod` do
-pino, herdado por loggers filhos) e pode descartar um registro. O fan-out é o
-`multistream` do pino sobre stdout — JSON ou pino-pretty quando `prettyPrint`
-está definido — mais quaisquer streams em `destinations` e um stream de fan-out
-que aciona os sinks `ITransport` fora do caminho crítico. A redação acontece
-dentro da serialização do pino (`redact`) e/ou como um processador.
+O pipeline `processors` executa primeiro (por meio do hook `logMethod` do
+pino, herdado por loggers filhos) e pode descartar um registro. O
+fan-out é o `multistream` do pino sobre stdout — JSON, ou pino-pretty
+quando `prettyPrint` está definido — além de quaisquer streams em
+`destinations` e um stream de fan-out que aciona sinks `ITransport` fora
+do caminho crítico. O mascaramento acontece dentro da serialização do
+pino (`redact`) e/ou como um processador.
 
 ## Tokens {#tokens}
 
 | Token                       | Finalidade                           |
 | --------------------------- | ------------------------------------ |
 | `LOGGER_TOKEN`              | `ILogger` padrão                     |
-| `LOGGER_SERVICE_TOKEN`      | Wrapper `LoggerService`              |
+| `LOGGER_SERVICE_TOKEN`      | Wrapper de `LoggerService`           |
 | `LOGGER_OPTIONS_TOKEN`      | Opções resolvidas                    |
 | `LOGGER_TRANSPORTS_TOKEN`   | Transportes registrados              |
 | `LOGGER_PROCESSORS_TOKEN`   | Processadores registrados            |
 
 ## Definindo o nível via configuração / em tempo de execução {#setting-the-level-from-config--at-runtime}
 
-Quando o ConfigModule está carregado, o logger lê suas configurações iniciais do
-namespace `logger.*` **uma única vez na construção** — `logger.level`,
+Quando o ConfigModule é carregado, o logger lê suas configurações iniciais do
+namespace `logger.*` **uma vez na construção** — `logger.level`,
 `logger.prettyPrint`, `logger.redact`, `logger.base` e assim por diante
 (`LoggerService.getConfiguration`):
 
@@ -452,9 +476,9 @@ logger:
   level: debug
 ```
 
-Não há **nenhuma assinatura ativa para `config:changed`** — editar o arquivo
-em tempo de execução não altera o nível de um logger já construído. Para mudar
-o nível em um processo em execução, chame `setLevel()` imperativamente no
+Não há **nenhuma assinatura ativa de `config:changed`** — editar o arquivo
+em tempo de execução não altera o nível de um logger já construído. Para alterar
+o nível em um processo em execução, chame `setLevel()` de forma imperativa no
 `LoggerService` (ou em qualquer `ILogger`):
 
 ```typescript
@@ -463,30 +487,30 @@ loggerService.setLevel('debug');   // or: logger.setLevel('debug')
 
 ## Antipadrões {#anti-patterns}
 
-- **`console.log` em serviços.** Ignora o framework — sem contexto
-  por serviço, sem nível de log, sem formatação JSON. Sempre use
+- **`console.log` em serviços.** Ignora o framework — sem
+  contexto por serviço, sem nível, sem formatação JSON. Sempre use
   o logger injetado.
 - **Registrar logs em loops intensivos.** Um log `debug` dentro de um
-  loop com 100 mil iterações inunda a saída mesmo se for filtrado. Mova o
+  loop de 100 mil iterações inunda a saída mesmo quando é filtrado. Mova o
   log para fora do loop ou eleve o nível.
-- **Dados pessoais (PII) em logs sem ocultação.** Defina a opção `redact` (nativa
-  do pino, mais simples para ocultar caminhos) — ou um `RedactionProcessor` /
-  processador customizado para lógica condicional — para qualquer dado enviado para fora do host.
-- **Adicionar o primeiro `ITransport` após a inicialização.** O stream de distribuição (fan-out) é
-  criado em `forRoot` apenas quando ≥1 transporte é registrado nesse momento; uma chamada
-  posterior a `addTransport()` em um logger que começou sem nenhum não entregará
-  `write()`. Registre os transportes antecipadamente.
+- **Dados pessoais (PII) em logs sem mascaramento.** Defina a opção `redact` (nativa
+  do pino, a mais simples para mascaramento por caminho) — ou um `RedactionProcessor` /
+  processador personalizado para lógica condicional — para qualquer dado enviado para fora do host.
+- **Adicionar o primeiro `ITransport` após a inicialização.** O stream de fan-out é
+  criado em `forRoot` apenas quando ≥1 transporte está registrado nesse momento; uma
+  chamada posterior a `addTransport()` em um logger que começou sem nenhum não
+  entregará `write()`. Registre os transportes antecipadamente.
 - **Trabalho pesado em um `processor.process()`.** Ele é executado em cada linha
-  (após o filtro de nível). Mantenha-o leve; transfira envios custosos
-  para um `ITransport`, que executa fora do caminho crítico.
-- **Streams síncronos em `destinations` bloqueando o event loop.** Cada
-  stream do usuário é encapsulado de forma assíncrona, mas um stream que executa uma syscall
-  bloqueante em `_write` ainda trava a execução; mantenha destinos extras assíncronos e não bloqueantes.
+  (após o filtro de nível). Mantenha-o leve; delegue envios custosos
+  para um `ITransport`, que roda fora do caminho crítico.
+- **Streams `destinations` síncronos bloqueando o event loop.** Cada
+  stream do usuário recebe um wrapper assíncrono, mas um stream que executa uma
+  syscall bloqueante em `_write` ainda trava a execução; mantenha os destinos extras assíncronos / não bloqueantes.
 
 ## Veja também {#see-also}
 
 - [Logging / Visão Geral](../logging/overview.md) — guia conceitual
 - [Logging / Transportes](../logging/transports.md) — stdout assíncrono, `destinations`, destinos `ITransport`
-- [Logging / Processadores](../logging/processors.md) — pipeline de transformação / descarte + ocultação de dados
+- [Logging / Processadores](../logging/processors.md) — pipeline de transformação / descarte + mascaramento
 - [Logging / Loggers Filhos](../logging/child-loggers.md) — contexto vinculado
 - [Rastreamento](../tracing.md) — correlação automática com linhas de log

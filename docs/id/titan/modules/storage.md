@@ -5,17 +5,17 @@ title: "Penyimpanan titan-storage"
 description: "Penyimpanan objek lokal dan S3 di balik satu kontrak adaptor streaming."
 locale: "id"
 canonicalId: "titan/modules/storage"
-canonicalSha256: "e1a9899d2412659e"
+canonicalSha256: "ea6e54161bc7641f"
 ---
 
 # Penyimpanan titan-storage {#titan-storage}
 
 `@omnitron-dev/titan-storage` menyediakan `StorageAdapter`, `LocalAdapter`,
 `S3Adapter`, `S3Destination`, `S3PutOutcomeUnknownError`,
-`S3PutAcknowledgementError`, `StorageModule`, serta token injeksi
-`STORAGE_ADAPTER`. Paket ini mengelola byte objek dan siklus hidup adaptor.
-Catatan akun, otorisasi, tenant, kuota, tautan berbagi, dan metadata aplikasi
-tetap menjadi tanggung jawab kode aplikasi.
+`S3PutAcknowledgementError`, `S3DeleteVersionOutcomeUnknownError`,
+`StorageModule`, dan token injeksi `STORAGE_ADAPTER`. Paket ini mengelola byte
+objek dan siklus hidup adaptor. Data akun, otorisasi, tenant, kuota, tautan
+berbagi, dan metadata aplikasi tetap menjadi tanggung jawab kode aplikasi.
 
 ```ts
 import { Module, Inject, Injectable } from '@omnitron-dev/titan';
@@ -43,12 +43,12 @@ export class ReportsModule {}
 ```
 
 Modul ini menyediakan `StorageModule.forRoot({ backend: 's3' | 'local' })` (tanpa
-opsi `forRootAsync` atau `isGlobal`) dan mendaftarkan satu adaptor yang dipilih
+opsi `forRootAsync` atau `isGlobal`) dan mendaftarkan satu adaptor terpilih
 menggunakan dependensi konfigurasi dan logger dari Titan. Paket ini saat ini
 menyertakan dependensi S3 SDK; memilih backend lokal akan menghindari inisialisasi
-klien S3, tetapi tidak menghapus paket-paket tersebut dari instalasi. Kedua
+klien S3, namun tidak menghapus paket-paket tersebut dari instalasi. Kedua
 adaptor mengimplementasikan antarmuka streaming sisi server yang sama; ini bukan
-klien unggahan browser.
+klien unggah untuk browser.
 
 ## Konfigurasi dan siklus hidup {#configuration-and-lifecycle}
 
@@ -59,57 +59,67 @@ klien unggahan browser.
 
 Jika `storage.s3` tidak ada, S3 membaca `S3_ENDPOINT`, `S3_ACCESS_KEY`,
 `S3_SECRET_KEY`, dan `S3_BUCKET` dari environment — keempat variabel tersebut
-harus diatur atau inisialisasi akan melempar error. Sediakan kredensial melalui
-konfigurasi runtime. Inisialisasi lokal menyelesaikan path yang dikonfigurasi
+harus diatur atau inisialisasi akan melempar error. Berikan kredensial melalui
+konfigurasi runtime. Inisialisasi lokal me-resolve path yang dikonfigurasi
 terhadap direktori kerja aplikasi tanpa membuat file. Operasi penyimpanan
-pertama membuat dan memvalidasi root; operasi yang berjalan bersamaan berbagi
-pekerjaan ini. Oleh karena itu, adaptor lokal yang tidak digunakan tidak
-menyentuh sistem file ketika provider lain melayani aplikasi. Inisialisasi yang
-gagal akan diteruskan ke setiap pemanggil yang menunggu dan dapat dicoba ulang
-setelah masalah penyimpanan diperbaiki.
+pertama akan membuat dan memvalidasi root; operasi konkuren berbagi pekerjaan
+ini. Oleh karena itu, adaptor lokal yang tidak digunakan akan membiarkan sistem
+file tetap tidak tersentuh saat provider lain melayani aplikasi. Inisialisasi
+yang gagal akan diteruskan ke setiap pemanggil yang menunggu dan dapat dicoba
+ulang setelah masalah penyimpanan diperbaiki.
 
-Inisialisasi S3 membuat dua klien SDK yang berbagi satu kumpulan soket HTTP —
-klien percobaan ulang standar dan klien percobaan tunggal khusus untuk penulisan
-`singleAttempt: true` — dan tidak mencatat nilai bucket atau endpoint ke log.
-`toJSON()` mengembalikan `{ backend: 's3' }` sehingga serialisasi adaptor tidak
-dapat membocorkan konfigurasi, kredensial, atau klien. `onDestroy()` menghancurkan
-kedua klien dan menghapus tujuan aktif. Kepemilikan siklus hidup berada pada
-Titan ketika adaptor didaftarkan sebagai provider modul. Pemanggil yang
-mengonstruksi adaptor secara langsung harus memanggil siklus hidupnya sendiri.
+Inisialisasi S3 membuat dua klien SDK yang berbagi satu pool soket HTTP —
+klien standar yang melakukan percobaan ulang dan klien percobaan tunggal
+khusus untuk penulisan `singleAttempt: true` — serta tidak mencatat nilai
+bucket maupun endpoint ke log. `toJSON()` mengembalikan `{ backend: 's3' }`
+sehingga serialisasi adaptor tidak dapat membocorkan konfigurasi, kredensial,
+atau klien. `onDestroy()` menghancurkan kedua klien dan menghapus destinasi
+aktif. Kepemilikan siklus hidup berada pada Titan saat adaptor didaftarkan
+sebagai provider modul. Pemanggil yang mengonstruksi adaptor secara langsung
+harus memanggil siklus hidupnya sendiri.
 
-### Mengunci tujuan S3 {#pinning-an-s3-destination}
+### Menetapkan pin destinasi S3 {#pinning-an-s3-destination}
 
-Ketika operasi penyimpanan harus menargetkan satu bucket dan endpoint yang telah
-ditinjau — tidak pernah ke endpoint AWS sekitar atau konfigurasi runtime yang
-dimodifikasi — kunci sebuah `S3Destination` (`endpoint`, `bucket`, `region`,
-`forcePathStyle`) yang dimuat dari rencana tepercaya yang independen:
+Saat operasi penyimpanan harus menargetkan satu bucket dan endpoint yang telah
+ditinjau — bukan endpoint AWS ambient atau konfigurasi runtime yang dimodifikasi —
+tetapkan pin pada `S3Destination` (`endpoint`, `bucket`, `region`, `forcePathStyle`)
+yang dimuat dari rencana tepercaya yang independen:
 
 - `S3Adapter.createVerified(config, logger, expected)` menginisialisasi adaptor
   baru dan memverifikasi rute aktifnya tanpa melakukan panggilan jaringan, serta
-  menghancurkan adaptor jika verifikasi gagal (pemanggil tetap memiliki
-  tanggung jawab atas `onDestroy()`).
-- Pada adaptor yang diinjeksi DI, persempit dengan `storage instanceof S3Adapter`
-  dan panggil `storage.assertDestination(expected)` setelah inisialisasi.
+  menghancurkan adaptor jika verifikasi gagal (pemanggil tetap memiliki tanggung
+  jawab atas `onDestroy()`).
+- Pada adaptor yang diinjeksi melalui DI, persempit tipe dengan
+  `storage instanceof S3Adapter` lalu panggil `storage.assertDestination(expected)`
+  setelah inisialisasi.
 - `endpoint` harus berupa origin HTTP atau HTTPS yang eksplisit dan bebas
-  kredensial (tanpa userinfo, awalan path, string kueri, atau fragmen); `bucket`,
-  `region` (default `'us-east-1'`), dan `forcePathStyle` (default `true`) harus
-  cocok secara persis.
-- Setelah dikunci, middleware memverifikasi baik konfigurasi saat ini maupun
-  permintaan HTTP yang diselesaikan (`protocol`, `hostname`, `port`, dan awalan
-  path bucket) sebelum setiap pengiriman SDK — **termasuk percobaan ulang**,
+  kredensial (tanpa userinfo, prefiks path, string kueri, atau fragmen);
+  `bucket`, `region` (default `'us-east-1'`), dan `forcePathStyle` (default
+  `true`) harus sama persis.
+- Setelah di-pin, middleware memverifikasi konfigurasi saat ini maupun permintaan
+  HTTP yang telah di-resolve (`protocol`, `hostname`, `port`, dan prefiks path
+  bucket) sebelum setiap pengiriman SDK — **termasuk percobaan ulang**,
   `getSignedUrl()`, dan `getStorageInfo()` (bahkan sebelum mengembalikan
-  penggunaan yang di-cache).
-- Setiap ketidakcocokan tujuan, rute yang tidak valid, atau penyimpangan
-  konfigurasi akan melempar error yang telah disanitasi
-  `S3 destination is unavailable or has changed` tanpa membocorkan kredensial,
-  URL, atau nama bucket. Adaptor yang sudah dikunci menolak inisialisasi ulang
-  (`onInit()` melempar error bahkan setelah `onDestroy()`); buat `S3Adapter`
-  baru setelah mengubah pengaturan atau merotasi kredensial.
+  penggunaan yang di-cache). Pada operasi percobaan tunggal
+  `put(..., { singleAttempt: true })`, `head()`, `get()`, `deleteVersionOnce()`,
+  dan `scanPrefix()`, adaptor yang di-pin juga memberlakukan key objek yang
+  tidak ambigu (tanpa segmen titik, garis miring terbalik, atau karakter kontrol),
+  memverifikasi metode HTTP yang diserialisasi secara persis, path yang di-escape,
+  `host`, parameter kueri, dan tidak adanya `x-amz-copy-source` tepat sebelum
+  transport, serta memeriksa ulang pin aktif saat kembali (mencegah pengiriman
+  duplikat pada `putOnce` dan menghancurkan respons `GET`/`HEAD` yang terlambat
+  jika terjadi pergeseran destinasi).
+- Setiap ketidakcocokan destinasi, rute tidak valid, atau pergeseran konfigurasi
+  akan melempar error yang telah disanitasi `S3 destination is unavailable or has changed`
+  tanpa membocorkan kredensial, URL, atau nama bucket. Adaptor yang di-pin
+  menolak inisialisasi ulang (`onInit()` melempar error bahkan setelah
+  `onDestroy()`); buatlah `S3Adapter` baru setelah mengubah pengaturan atau
+  merotasi kredensial.
 
-Penguncian (pinning) memverifikasi rute permintaan yang diselesaikan terhadap
-rencana yang Anda harapkan; fitur ini tidak dapat mengidentifikasi apa yang
+Penetapan pin memverifikasi rute permintaan yang telah di-resolve terhadap
+rencana yang Anda harapkan; mekanisme ini tidak dapat mengidentifikasi apa yang
 berada di balik nama DNS atau proxy, membatalkan permintaan yang sudah dikirim,
-atau membuktikan otorisasi pemanggil.
+ataupun membuktikan otorisasi pemanggil.
 
 ```ts
 import {
@@ -140,33 +150,32 @@ export async function withPinnedStorage<T>(
 }
 ```
 
-Baik `LocalAdapter.exists()` maupun `S3Adapter.exists()` mengembalikan `false`
-**hanya** untuk objek yang tidak ada (`ENOENT` secara lokal; HTTP 404 `NotFound`
-atau `NoSuchKey` pada S3) sembari membiarkan error izin (403), path yang tidak
-aman, kegagalan koneksi, dan error yang ambigu tetap diteruskan. Penghitungan
-penggunaan akan gagal pada direktori yang tidak dapat dibaca alih-alih
-mengembalikan total parsial yang tampak lengkap. Simpan data persisten di luar
-runtime aplikasi dan execution-owner yang tersegel.
+`LocalAdapter.exists()` dan `S3Adapter.exists()` mengembalikan `false` **hanya**
+untuk objek yang tidak ada (`ENOENT` secara lokal; HTTP 404 `NotFound` atau
+`NoSuchKey` di S3), sementara error izin (403), path tidak aman, kegagalan
+koneksi, dan error yang ambigu tetap diteruskan. Penghitungan penggunaan akan
+gagal pada direktori yang tidak dapat dibaca alih-alih mengembalikan total
+parsial yang tampak lengkap. Simpan data persisten di luar runtime aplikasi
+yang tersegel dan runtime execution-owner.
 
 ## Operasi {#operations}
 
-Berikan kunci objek asli ke adaptor S3 saat menyalin. Kunci seperti `каталог/a b%20.png` mempertahankan spasi maupun `%20` literalnya. Adaptor akan menyandikan header salinan.
+Teruskan kunci objek asli ke adaptor S3 saat menyalin. Kunci seperti `каталог/a b%20.png` mempertahankan spasi maupun `%20` literalnya. Adaptor akan mengenkode header penyalinan.
 
-| Cakupan | Metode |
+| Permukaan | Metode |
 | --- | --- |
 | Byte dan metadata objek | `put`, `get`, `head`, `exists` |
 | Pencatatan daftar dan penyalinan | `list`, `copy` |
-| Penghapusan | `delete`, `deleteMany` dengan kegagalan per kunci |
+| Penghapusan | `delete`, `deleteMany` dengan kegagalan per kunci, `deleteVersionOnce` (S3 berversi) |
 | Pengiriman sementara | `getSignedUrl` |
 | Unggahan multipart | `createMultipartUpload`, `uploadPart`, `listParts`, `completeMultipartUpload`, `abortMultipartUpload` |
-| Penggunaan | `getStorageInfo` |
+| Penggunaan | `getStorageInfo`, `scanPrefix` (inventaris S3 terbatas tanpa cache) |
 
-`put` menerima `Readable` atau `Buffer` Node dan `PutOptions`; `get` mengembalikan
-stream beserta metadata konten serta mendukung rentang byte dan pembacaan
-bersyarat. `list` menggunakan token kelanjutan (continuation token) dan dapat
-mengelompokkan awalan (prefix). Hasil penyalinan dan unggahan membawa ETag dan
-dapat membawa ID versi backend. Jangan menyimpulkan pembuatan versi dari kolom
-hasil yang bersifat opsional.
+`put` menerima `Readable` atau `Buffer` Node serta `PutOptions`; `get` mengembalikan
+stream dengan metadata konten serta mendukung rentang byte dan pembacaan bersyarat.
+`list` menggunakan token kelanjutan dan dapat mengelompokkan prefiks. Hasil penyalinan dan unggahan
+membawa ETag dan dapat membawa ID versi backend. Jangan menyimpulkan pembuatan versi dari
+kolom hasil yang bersifat opsional.
 
 | Kontrak opsi | Kolom |
 | --- | --- |
@@ -177,62 +186,52 @@ hasil yang bersifat opsional.
 | `ListOptions` | `prefix`, `delimiter`, `maxKeys`, `continuationToken` |
 
 `get(key, { signal })` dan `head(key, { signal })` menerima `AbortSignal` pada
-`S3Adapter` maupun `LocalAdapter`: pembatalan akan menghentikan permintaan SDK
-atau sistem file yang tertunda, menghancurkan stream S3 yang belum diklaim di
-tengah header, dan menghentikan stream yang dikembalikan (termasuk pembacaan
-rentang byte).
+`S3Adapter` maupun `LocalAdapter`: pembatalan akan membatalkan permintaan SDK atau sistem file
+yang tertunda, menghancurkan stream S3 yang belum diklaim di tengah pemrosesan header, dan menghentikan
+stream yang dikembalikan (termasuk pembacaan rentang byte).
 
-`S3Adapter` menyimpan cache hasil `getStorageInfo()` selama `60_000` md
-(`STORAGE_INFO_CACHE_TTL`), menggabungkan pemindaian bucket dingin yang berjalan
-bersamaan di seluruh pemanggil (mengisi cache hanya pada penelusuran yang
-selesai penuh, mengembalikan salinan dangkal, dan membatalkan pemindaian aktif
-pada `onDestroy()` atau inisialisasi ulang), menolak token paginasi S3 yang
-hilang, kosong, siklik, atau tidak maju pada `list()`, `listParts()`, dan
-`getStorageInfo()`, serta mengembalikan `contentType: ''` pada entri `list()`
-(gunakan `head()` untuk tipe konten yang tersimpan). Periksa penghitung
-transpor baca S3 dan antrean soket agen HTTP melalui
-`S3Adapter.getReadMetrics(): S3ReadMetrics` (yang mengekspos `S3ReadCounters`
-numerik untuk `GET`/`HEAD`/`LIST` ditambah `pool: { active, idle, queued }`,
-tidak termasuk `ListParts` dan penunggu yang dibatalkan, tanpa kunci, bucket,
-endpoint, atau header). Pada `LocalAdapter`, `put()` menghitung ETag MD5 dan
-mengabaikan `checksumSHA256`, `contentLength`, serta `singleAttempt`; `get()`
-melempar `new Error('Not Modified')` saat ketidakcocokan bersyarat; `list()`
-menetapkan default `maxKeys` ke `1000` (melempar `RangeError` pada nilai yang
-tidak valid); `uploadPart()` memvalidasi `partNumber` dalam rentang `1..10000`;
-dan `getSignedUrl()` mengembalikan URI `file` lokal placeholder yang membawa
-`?expires=<ms>`.
+`S3Adapter` menyimpan hasil `getStorageInfo()` dalam cache selama `60_000` md (`STORAGE_INFO_CACHE_TTL`),
+menggabungkan pemindaian bucket dingin secara bersamaan di seluruh pemanggil (mengisi cache hanya
+saat penelusuran selesai penuh, mengembalikan salinan dangkal, dan membatalkan pemindaian aktif saat
+`onDestroy()` atau inisialisasi ulang), menolak token paginasi S3 yang hilang, kosong, siklis, atau tidak maju
+pada `list()`, `listParts()`, dan `getStorageInfo()`, serta
+mengembalikan `contentType: ''` pada entri `list()` (gunakan `head()` untuk tipe konten
+yang tersimpan). Periksa penghitung transport pembacaan S3 dan antrean soket agen HTTP melalui
+metode instans `storage.getReadMetrics(): S3ReadMetrics` pada `S3Adapter` yang telah
+diinisialisasi (mengekspos `S3ReadCounters` numerik untuk `GET`/`HEAD`/`LIST` beserta
+`pool: { active, idle, queued }`, mengecualikan `ListParts` dan penunggu yang dibatalkan,
+tanpa kunci, bucket, endpoint, atau header; melempar galat jika dipanggil sebelum `onInit()`). Pada `LocalAdapter`, `put()` menghitung ETag MD5 dan mengabaikan
+`checksumSHA256`, `contentLength`, dan `singleAttempt`; `get()` melempar `new Error('Not Modified')`
+saat ketidakcocokan bersyarat; `list()` mengatur default `maxKeys` ke `1000` (melempar
+`RangeError` pada nilai yang tidak valid); `uploadPart()` memvalidasi `partNumber` dalam `1..10000`; dan `getSignedUrl()`
+mengembalikan URI `file` lokal placeholder yang membawa `?expires=<ms>`.
 
 ### Unggahan S3 percobaan tunggal {#single-attempt-s3-uploads}
 
-Berikan `singleAttempt: true` di `PutOptions` ketika sebuah unggahan termasuk
-dalam pekerjaan yang dikontrol kapasitasnya atau dilacak idempotensinya dan S3
-SDK tidak boleh mencoba ulang `PutObject` secara otomatis. Adaptor mengirimkan
-permintaan tersebut melalui klien terisolasinya (`maxAttempts: 1`,
-`followRegionRedirects: false`) tanpa memengaruhi PUT biasa, pembacaan,
-penyalinan, unggahan multipart, atau pemanggil lain yang berjalan bersamaan.
+Teruskan `singleAttempt: true` dalam `PutOptions` saat suatu unggahan termasuk dalam
+pekerjaan yang dikendalikan kapasitasnya atau dilacak idempotensinya dan SDK S3 tidak boleh mencoba ulang
+`PutObject` secara otomatis. Adaptor mengirimkan permintaan tersebut melalui klien
+terisolasinya (`maxAttempts: 1`, `followRegionRedirects: false`) tanpa memengaruhi
+PUT biasa, pembacaan, penyalinan, unggahan multipart, atau pemanggil bersamaan.
 
-- **Penolakan pra-pengiriman atau penolakan eksplisit** diteruskan tanpa
-  perubahan: kegagalan validasi, penandatanganan, atau tujuan terkunci sebelum
-  pengiriman jaringan, HTTP `3xx` (termasuk `301`/`307` tanpa mengikuti
-  pengalihan), `4xx` eksplisit kecuali `408`, HTTP `507`, dan
-  `XMinioStorageFull`.
-- **Kegagalan pasca-pengiriman yang ambigu** (koneksi terputus, `408`, `5xx`
-  selain `507`/`XMinioStorageFull`) melempar `S3PutOutcomeUnknownError`
-  (`code: 'S3_PUT_OUTCOME_UNKNOWN'`, `cause` dipertahankan; `error.key`
-  mengembalikan kunci objek sembari tetap menyembunyikannya dari `error.message`
-  dan serialisasi JSON).
-- **ETag yang hilang atau kosong** pada keberhasilan `singleAttempt: true`
-  melempar `S3PutAcknowledgementError` (`code: 'S3_PUT_ACKNOWLEDGEMENT_MISSING'`,
-  bukan `S3PutOutcomeUnknownError`). PUT biasa tetap mempertahankan perilaku
-  pengembalian `{ etag }` yang sudah ada.
+- **Penolakan pra-pengiriman atau eksplisit** diteruskan tanpa perubahan: kegagalan validasi,
+  penandatanganan, atau tujuan tersemat sebelum pengiriman jaringan, HTTP `3xx`
+  (termasuk `301`/`307` tanpa mengikuti pengalihan), `4xx` eksplisit kecuali
+  `408`, HTTP `507`, dan `XMinioStorageFull`.
+- **Kegagalan pasca-pengiriman yang ambigu** (koneksi terputus, `408`, `5xx` selain
+  `507`/`XMinioStorageFull`) melempar `S3PutOutcomeUnknownError`
+  (`code: 'S3_PUT_OUTCOME_UNKNOWN'`, `cause` dipertahankan; `error.key` mengembalikan
+  kunci objek sembari menjaganya di luar `error.message` dan serialisasi JSON).
+- **ETag yang hilang atau kosong** pada keberhasilan `singleAttempt: true` melempar
+  `S3PutAcknowledgementError` (`code: 'S3_PUT_ACKNOWLEDGEMENT_MISSING'`, bukan
+  `S3PutOutcomeUnknownError`). PUT biasa mempertahankan perilaku pengembalian `{ etag }`
+  yang sudah ada.
 
-Catat kunci objek unik, ID operasi, dan digest yang diharapkan sebelum
-pengiriman, rekonsiliasi hasil yang tidak pasti dengan `head(key)` dan
-`get(key)` pada adaptor yang sama, dan andalkan bukti aplikasi yang tahan lama
-alih-alih memperlakukan error unggahan atau pembacaan berikutnya sebagai bukti
-komit aplikasi. `singleAttempt` hanya membatasi percobaan ulang SDK — opsi ini
-tidak mencegah pemutaran ulang (replay) oleh pemanggil atau percobaan ulang oleh
-proxy.
+Catat kunci objek unik, ID operasi, dan digest yang diharapkan sebelum pengiriman,
+rekonsiliasi hasil yang tidak pasti dengan `head(key)` dan `get(key)` pada adaptor
+yang sama, serta andalkan bukti aplikasi yang persisten alih-alih memperlakukan galat unggahan
+atau pembacaan berikutnya sebagai bukti commit aplikasi. `singleAttempt` hanya membatasi
+percobaan ulang SDK — opsi ini tidak mencegah pemutaran ulang pemanggil atau percobaan ulang proksi.
 
 ```ts
 import {
@@ -266,25 +265,65 @@ export async function uploadOnce(
 }
 ```
 
+### Penghapusan versi percobaan tunggal (`deleteVersionOnce`) {#single-attempt-version-deletion}
+
+Pada bucket S3 berversi yang disematkan, panggil
+`storage.deleteVersionOnce(expected, key, versionId)` untuk menghapus satu versi objek
+immutabel yang telah ditinjau melalui klien percobaan tunggal yang terisolasi
+(`maxAttempts: 1`, `followRegionRedirects: false`):
+
+- Menolak **sebelum pengiriman** (`Invalid S3 version deletion target`) pada
+  `versionId` yang kosong/hanya spasi/non-cetak/terlalu panjang (`> 1024`), literal
+  `'null'`/`'undefined'`/`'*'` (tidak peka huruf besar/kecil), atau `key` yang ambigu (segmen
+  titik, garis miring terbalik, karakter kontrol, `> 1024` byte UTF-8, Unicode
+  tidak valid).
+- Memverifikasi `expected` terhadap penyematan aktif, memeriksa metode `DELETE`, host,
+  jalur yang di-escape, dan kueri `versionId` yang terserialisasi persis (menolak parameter
+  kueri tambahan selain `x-id=DeleteObject`) tepat sebelum transport, dan
+  memeriksa ulang penyematan aktif saat kembali.
+- Mengembalikan `{ versionId }` **hanya** pada HTTP `204` dengan
+  `VersionId === versionId` yang cocok dan `!DeleteMarker`. Status pasca-pengiriman lainnya,
+  tanda terima yang hilang/tidak cocok, pergeseran tujuan, atau kegagalan transport
+  melempar `S3DeleteVersionOutcomeUnknownError`
+  (`code: 'S3_DELETE_VERSION_OUTCOME_UNKNOWN'`). Jangan pernah mencoba ulang secara membabi buta atau beralih
+  ke `delete()` yang hanya menggunakan kunci; rekonsiliasi `(key, versionId)` yang tepat sebelum
+  melepaskan kuota.
+
+### Inventaris prefiks terbatas (`scanPrefix`) {#bounded-prefix-inventory}
+
+Untuk rekonsiliasi kuota terhadap status S3 langsung, panggil
+`storage.scanPrefix(expected, prefix, { signal, maxPages })` pada `S3Adapter`
+yang disematkan. Tidak seperti `getStorageInfo()`, `scanPrefix` tidak pernah bergabung dengan cache
+penggunaan 60 detik:
+
+- Memvalidasi `prefix` yang tidak kosong dan terbentuk dengan baik (`<= 1024` byte UTF-8) serta bilangan bulat aman
+  `maxPages >= 1` (`Invalid S3 prefix scan bounds`), dan memverifikasi
+  permintaan `GET` `ListObjectsV2` yang terserialisasi persis (`list-type=2`, `max-keys=1000`,
+  `prefix`, `continuation-token`, tanpa `delimiter` atau parameter tambahan) pada setiap halaman.
+- Menerapkan pengurutan kunci byte UTF-8 yang ketat dan gagal secara eksplisit pada ukuran yang hilang,
+  negatif, atau tidak aman, `CommonPrefixes`, kunci berulang, atau paginasi yang tidak lengkap /
+  terlampaui (`Incomplete or inconsistent S3 prefix page`,
+  `Invalid S3 prefix object`, `Unordered S3 prefix objects`,
+  `S3 prefix scan exceeded its page limit`), dan hanya mengembalikan `{ usedBytes, objectCount }`
+  setelah halaman terakhir terverifikasi.
+
 ### Tanda terima penghapusan massal {#bulk-deletion-receipts}
 
-`S3Adapter.deleteMany(keys)` mengambil snapshot dan menduplikasi `keys` di awal
-(memutasi array input setelah pemanggilan tidak berpengaruh; ejaan kunci literal
-yang tepat tetap dipertahankan) serta memvalidasi bahwa setiap entri adalah
-string yang tidak kosong sebelum mengirim batch apa pun (`Invalid S3 deletion key`).
-Kunci dikirim dalam batch berisi `1_000` kunci (`S3_DELETE_BATCH`, `Quiet: false`)
-dan setiap kunci yang diminta di setiap batch harus muncul **tepat satu kali**
-di `Deleted` dan `Errors` dengan ejaan yang cocok:
+`S3Adapter.deleteMany(keys)` mengambil snapshot dan menduplikasi ulang `keys` di awal (memutasi
+array input setelah pemanggilan tidak berpengaruh; ejaan kunci literal yang tepat tetap
+dipertahankan) dan memvalidasi bahwa setiap entri adalah string tidak kosong sebelum mengirim
+batch apa pun (`Invalid S3 deletion key`). Kunci dikirim dalam batch berisi `1_000` kunci
+(`S3_DELETE_BATCH`, `Quiet: false`) dan setiap kunci yang diminta di setiap batch harus
+muncul **tepat satu kali** di seluruh `Deleted` dan `Errors` dengan ejaan yang cocok:
 
 - Kunci yang hilang ditolak dengan `Incomplete S3 deletion result`.
-- Kunci yang kosong, duplikat, bertentangan (berada di `Deleted` dan `Errors`),
-  atau tidak terkait ditolak dengan `Unexpected or repeated S3 deletion result`.
-- Error per kunci jatuh kembali ke `Message || Code || 'Deletion failed'`.
+- Kunci yang kosong, duplikat, kontradiktif (berada di `Deleted` maupun `Errors`), atau tidak terkait
+  ditolak dengan `Unexpected or repeated S3 deletion result`.
+- Galat per kunci menggunakan cadangan `Message || Code || 'Deletion failed'`.
 
-Penolakan akan langsung berhenti sebelum batch berikutnya dikirim. Batch
-sebelumnya mungkin sudah menghapus objek, sehingga pemanggil harus merekonsiliasi
-kunci sebelumnya saat terjadi penolakan dan tetap memeriksa `errors` setiap kali
-promise terselesaikan.
+Penolakan berhenti segera sebelum batch berikutnya dikirim. Batch sebelumnya
+mungkin telah menghapus objek, sehingga pemanggil harus merekonsiliasi kunci sebelumnya saat
+penolakan dan tetap memeriksa `errors` kapan pun promise terselesaikan.
 
 ### Baca/tulis streaming dan URL bertanda tangan {#streaming-and-signed-urls}
 
@@ -346,33 +385,30 @@ export async function uploadLargeObject(
 }
 ```
 
-Untuk penyimpanan lokal, berikan akses tulis eksklusif kepada layanan ke root-nya.
-Operasi objek menolak path yang keluar dari root dan symlink di bawahnya.
+Untuk penyimpanan lokal, berikan layanan akses tulis eksklusif ke root-nya.
+Operasi objek menolak jalur yang keluar dari root dan tautan simbolis di bawahnya.
 Direktori `.uploads` dan file pendamping `.meta.json` adalah milik adaptor.
-Kursor daftar merupakan milik awalan dan pembatas (delimiter) yang menerbitkannya.
-Satu halaman menghitung objek maupun awalan yang dikelompokkan terhadap `maxKeys`.
+Kursor daftar merupakan milik prefiks dan pembatas yang menerbitkannya.
+Satu halaman menghitung baik objek maupun prefiks yang dikelompokkan terhadap `maxKeys`.
 
-ID unggahan multipart terikat pada kunci objek aslinya. Finalisasi memvalidasi
-nomor bagian (part number) dan ETag yang diberikan lalu merakit objek pada
-sistem file yang sama sebelum mengganti isinya. Tanda terima bagian yang buruk
-akan membiarkan isi sebelumnya tetap tersedia dan bagian yang telah diunggah
-siap untuk dicoba ulang.
+ID unggahan multipart terikat pada kunci objek aslinya. Finalisasi
+memvalidasi nomor bagian dan ETag yang diberikan serta merakit objek pada
+sistem file yang sama sebelum mengganti isinya. Tanda terima bagian yang buruk membiarkan
+isi sebelumnya tetap tersedia dan bagian yang telah diunggah siap untuk dicoba ulang.
 
-Gunakan `listParts` untuk mendapatkan nomor bagian dan ETag otoritatif dari
-backend sebelum menyelesaikan unggahan multipart. Pencatatan multipart lokal
-disimpan di memori dan akan hilang saat proses dimulai ulang; gunakan backend
-yang tahan lama ketika batasan tersebut tidak dapat diterima. Perilaku URL
-bertanda tangan adaptor lokal juga memerlukan rute pengiriman HTTP aplikasi.
-Pelaporan penggunaan S3 di-cache; fitur ini bukan gerbang kuota atomik.
+Gunakan `listParts` untuk memperoleh nomor bagian dan ETag otoritatif backend
+sebelum menyelesaikan unggahan multipart. Pembukuan multipart lokal berada di memori
+dan hilang saat proses dimulai ulang; gunakan backend yang persisten jika batasan tersebut tidak
+dapat diterima. Perilaku URL bertanda tangan milik adaptor lokal juga memerlukan rute pengiriman
+HTTP aplikasi. Pelaporan penggunaan S3 disimpan dalam cache; fitur ini bukan gerbang kuota atomik.
 
 ## Batas aplikasi {#application-boundary}
 
-Selesaikan kunci objek yang diizinkan sebelum memanggil adaptor. Terapkan
-kepemilikan sumber daya, kebijakan akses, batas unggahan, dan perubahan metadata
-transaksional di layanan aplikasi. Jangan pernah menyimpulkan otorisasi hanya
-dari keberhasilan operasi penyimpanan. Error penghapusan sebagian harus tetap
-terlihat oleh pekerjaan pembersihan (cleanup jobs).
+Selesaikan kunci objek yang diizinkan sebelum memanggil adaptor. Terapkan kepemilikan
+sumber daya, kebijakan akses, batas unggahan, dan perubahan metadata transaksional dalam
+layanan aplikasi. Jangan pernah menyimpulkan otorisasi hanya dari operasi penyimpanan yang
+berhasil. Galat penghapusan parsial harus tetap terlihat oleh pekerjaan pembersihan.
 
-Lihat [batasan komposisi](../../foundations/composition.md),
+Lihat [batas komposisi](../../foundations/composition.md),
 [kebijakan akses bersama](../../auth/access-policy.md), dan
-[indeks API](../../reference/api-index.mdx) untuk tipe yang diekspor secara lengkap.
+[indeks API](../../reference/api-index.mdx) untuk tipe lengkap yang diekspor.

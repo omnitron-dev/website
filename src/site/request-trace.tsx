@@ -5,7 +5,7 @@ import { versionLiterals } from './version-literals.tsx';
 import { localizeRoute, resolveLocale, type SiteLocale } from './i18n.ts';
 import { ISLAND_STRINGS } from './island-locales.ts';
 
-// Sampled from the published 0.4.46 quickstart, changing just the client
+// Sampled from the published 0.4.47 quickstart, changing just the client
 // service name for the second call. Keep the request IDs so readers can
 // correlate envelopes. Nothing in this component invokes a service.
 const calls = [
@@ -61,7 +61,7 @@ export function RequestTrace({ overview = false, locale: rawLocale = 'en' }: { o
     : t.guideSteps.map(([title, caption], i) => [title, caption, guideAnchors[i]!] as const);
   return <section className="request-trace" aria-label={t.regionAria} data-result={success ? 'ok' : 'missing'}>
     <div className="trace-meta">
-      <span>{t.recordedCallsPrefix} 0.4.46</span>
+      <span>{t.recordedCallsPrefix} 0.4.47</span>
       {overview && <span>POST /netron/invoke</span>}
     </div>
     <NetworkPath success={success} />

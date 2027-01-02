@@ -6,7 +6,7 @@ title: "Alat Pengembang (DevTools)"
 description: "Inspeksi container saat runtime — graf dependensi, performa, dan snapshot state."
 locale: "id"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "6e492726af153a58"
+canonicalSha256: "9a7bb485842587df"
 ---
 
 # Introspeksi Container {#container-introspection}
@@ -97,7 +97,7 @@ container.off(LifecycleEvent.BeforeResolve, onBeforeResolve);
 
 > **`LifecycleManager` bersifat mandiri:** Setiap `Container` memiliki
 > `LifecycleManager` privat dan tidak mengekspos `getLifecycleManager()` ataupun
-> `addObserver()` pada `v0.4.46`. Membuat
+> `addObserver()` pada `v0.4.47`. Membuat
 > `new LifecycleManager()` mandiri dengan `AuditObserver` / `MemoryObserver` /
 > `PerformanceObserver` **tidak** akan otomatis menerima event dari
 > `Container` yang sudah ada kecuali Anda meneruskan event dari `container.on(...)` ke

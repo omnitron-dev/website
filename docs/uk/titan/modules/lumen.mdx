@@ -3,29 +3,35 @@ sidebar_position: 10
 id: "uk/titan/modules/lumen"
 slug: "/uk/docs/titan/modules/lumen"
 title: "Модуль titan-lumen"
-description: "Сервіси документів, відкриті через Netron, проєкція доступу, надійне редагування з перевіркою ревізій та інтеграція HTTP MCP для застосунків Titan."
+description: "Сервіси документів через Netron, проєкція доступу, надійне редагування з перевіркою ревізій та інтеграція HTTP MCP для застосунків Titan."
 locale: "uk"
 canonicalId: "titan/modules/lumen"
-canonicalSha256: "3a6623d0f8369236"
+canonicalSha256: "d91f8a17f98bc0fe"
 ---
 
-# Модуль titan-lumen {#titan-lumen}
+# titan-lumen {#titan-lumen}
 
 <span class="module-badge">офіційний · @omnitron-dev/titan-lumen</span>
 
-`@omnitron-dev/titan-lumen` розміщує сервіси документів Lumen усередині застосунку Titan. Модуль забезпечує читання та пошук документів із проєкцією прав клієнта, контракти символів TypeScript, видобування графа теорем, явно авторизоване виконання коду в інтерактивному середовищі QuickJS, редагування наживо з перевіркою ревізій на базі даних та адаптер HTTP MCP на основі Netron.
+`@omnitron-dev/titan-lumen` розміщує сервіси документів Lumen усередині застосунку
+Titan. Він забезпечує читання й пошук документів із проєкцією прав викликача,
+контракти символів TypeScript, витягування графів теорем, явно авторизоване
+виконання в пісочниці QuickJS, інтерактивне редагування на базі БД із перевіркою
+ревізій та адаптер HTTP MCP на основі Netron.
 
 ## Встановлення {#installation}
 
 ```bash
-pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.46
+pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.47
 ```
 
-Однорангова залежність (peer dependency): `@omnitron-dev/titan`. Додайте `@omnitron-dev/titan-database` (із PostgreSQL або файловою SQLite), якщо вмикаєте надійне редагування `liveEdit`.
+Однорангова залежність (peer dependency): `@omnitron-dev/titan`. Додайте `@omnitron-dev/titan-database` (із
+PostgreSQL або файловим SQLite), якщо вмикаєте надійне інтерактивне редагування `liveEdit`.
 
 ## Реєстрація модуля {#registering-the-module}
 
-Зареєструйте `LumenModule` за допомогою `forRoot` або `forRootAsync`, а потім відкрийте отриманий `LumenService` на вузлі Netron вашого застосунку:
+Зареєструйте `LumenModule` через `forRoot` або `forRootAsync`, а потім надайте
+доступ до отриманого `LumenService` через Netron-вузол вашого застосунку:
 
 ```typescript
 import { Application, Module } from '@omnitron-dev/titan';
@@ -48,50 +54,64 @@ if (peer) {
 }
 ```
 
-Головний застосунок керує власними слухачами HTTP/WebSocket і постачальником автентифікації. `LumenService` зчитує ролі та ідентичність клієнта з активного контексту виклику Netron (`getCurrentInvocationContext`); прямі внутрішньопроцесні звернення поза допущеним викликом виконуються анонімно. Порожній корпус повертає порожні результати; відсутність налаштованого каталогу призводить до явної помилки.
+Головний застосунок володіє власними HTTP/WebSocket-слухачами та провайдером
+автентифікації. `LumenService` зчитує ролі й ідентифікатор викликача з активного
+контексту виклику Netron (`getCurrentInvocationContext`); прямі внутрішньопроцесні
+читання поза допущеним викликом виконуються анонімно. Порожній корпус повертає
+порожні результати; відсутність налаштованого каталогу завершується явною помилкою.
 
 ## Параметри {#options}
 
-`LumenModuleOptions` налаштовує кореневі каталоги корпусу, політику доступу, виконання в інтерактивному середовищі та опційне надійне редагування:
+`LumenModuleOptions` налаштовує корені корпусу, політику доступу, виконання
+пісочниці та опційне надійне редагування:
 
-| Параметр | За замовчуванням | Дія |
+| Параметр | За замовчуванням | Вплив |
 | --- | --- | --- |
 | `docsDir` | `'docs'` (`DEFAULT_DOCS_DIR`) | Кореневий каталог файлів корпусу `.md`, `.mdx` і `.pdx` |
 | `sourceDir` | — | Опційний корінь вихідного коду TypeScript, який сканує `getSymbolContract` |
-| `sourceAccess` | `'internal'` | Мінімальний рівень доступу, потрібний для `getSymbolContract`; правила на рівні файлів можуть лише посилювати його |
+| `sourceAccess` | `'internal'` | Мінімальний рівень доступу, необхідний для `getSymbolContract`; правила рівня файлу можуть лише посилювати його |
 | `knowledgeBaseAccess` | — | Опційний мінімальний рівень доступу, що застосовується під час запитів до підключеної `KnowledgeBase` |
-| `corpusLimits` | — | Обмеження `{ maxEntries?, maxBytes?, maxDepth? }` для повного сканування корпусу; перевищення ліміту завершується помилкою замість повернення неповного результату |
+| `corpusLimits` | — | Обмежує `{ maxEntries?, maxBytes?, maxDepth? }` під час повного сканування корпусу; перевищення межі завершується помилкою замість повернення часткового результату |
 | `knowledgeBase` / `kbEnabled` | — | Опційний екземпляр `@omnitron-dev/kb`, інтегрований у `search` |
-| `enablePlayground` | `false` | Вмикає `executePlayground` в обмеженому робочому потоці, де виконується QuickJS WASM |
-| `accessFilter` | — | Параметри `DocumentAccessOptions`, що передаються до `AccessFilterService` |
-| `liveEdit` | — | Вмикає `LiveEditService` (`{ corpusId, connectionName?, maxPatchBytes?, maxDocumentBytes? }`) |
+| `enablePlayground` | `false` | Вмикає `executePlayground` в обмеженому робочому потоці з QuickJS WASM |
+| `accessFilter` | — | Об'єкт `DocumentAccessOptions`, який передається до `AccessFilterService` |
+| `liveEdit` | — | Вмикає `LiveEditService` (`{ corpusId, connectionName?, maxPatchBytes?, maxDocumentBytes?, bus?, workflow?, shareSelections?, resolveMentionTargets? }`) |
 | `global` | `false` | Реєструє експорти модуля глобально |
 
 ## Інтерфейс Netron RPC (`Lumen`) {#netron-rpc-surface}
 
-`LumenService` реєструється в Netron під іменем сервісу `Lumen` і відкриває **38** RPC-методів `@Public`, які реалізують `LumenServiceContract`:
+`LumenService` реєструється під назвою сервісу Netron `Lumen` і відкриває **38**
+`@Public` RPC-методів, що реалізують `LumenServiceContract`:
 
 | Група | Методи | Авторизація |
 | --- | --- | --- |
-| **Читання, пошук і контракти** | `search`, `getDocument`, `getPublishedDocument`, `getSymbolContract`, `getTheoremGraph` | Допущений клієнт (дозволено анонімний доступ; `getSymbolContract` перевіряє `sourceAccess`) |
-| **Інтерактивне середовище** | `executePlayground` | `lumen.playground.execute` + `enablePlayground: true` |
-| **Редагування наживо та присутність виділення** | `getEditableDocument`, `saveLiveEdit`, `readLiveEdits`, `subscribeLiveEdits` (WS), `updateLiveSelection` (WS), `unsubscribeLiveEdits` (WS) | `lumen.documents.write` |
+| **Читання, пошук і контракти** | `search`, `getDocument`, `getPublishedDocument`, `getSymbolContract`, `getTheoremGraph` | Допущений викликач (анонімний доступ дозволено; `getSymbolContract` забезпечує дотримання `sourceAccess`) |
+| **Пісочниця** | `executePlayground` | `lumen.playground.execute` + `enablePlayground: true` |
+| **Інтерактивне редагування та присутність виділення** | `getEditableDocument`, `saveLiveEdit`, `readLiveEdits`, `subscribeLiveEdits` (WS), `updateLiveSelection` (WS), `unsubscribeLiveEdits` (WS) | `lumen.documents.write` |
 | **Історія ревізій** | `listLiveRevisions`, `getLiveRevision`, `restoreLiveRevision` | `lumen.documents.write` |
 | **Обговорення та згадки** | `listLiveDiscussions`, `getLiveDiscussion`, `writeLiveDiscussion`, `listLiveMentionTargets` | `lumen.documents.write` |
 | **Пропозиції** | `listLiveSuggestions`, `writeLiveSuggestion` | `lumen.documents.write` |
-| **Процеси рецензування, маршрути й аналітика** | `getLiveWorkflow`, `listLiveWorkflow`, `writeLiveWorkflow`, `createLiveReviewTemplate`, `listLiveReviewers`, `suggestLiveReviewers`, `getLiveReviewOverview`, `subscribeLiveReviewOverview` (WS), `unsubscribeLiveReviewOverview` (WS), `getLiveReviewAnalytics` | `lumen.documents.write` |
+| **Робочі процеси рецензування, маршрути й аналітика** | `getLiveWorkflow`, `listLiveWorkflow`, `writeLiveWorkflow`, `createLiveReviewTemplate`, `listLiveReviewers`, `suggestLiveReviewers`, `getLiveReviewOverview`, `subscribeLiveReviewOverview` (WS), `unsubscribeLiveReviewOverview` (WS), `getLiveReviewAnalytics` | `lumen.documents.write` |
 | **Сповіщення та особиста скринька** | `listLiveNotifications`, `markLiveNotificationRead`, `listLiveInbox`, `markLiveInboxRead`, `markLiveInboxReadThrough`, `subscribeLiveInbox` (WS), `unsubscribeLiveInbox` (WS) | `lumen.documents.write` |
 
-`saveLiveEdit` підтримує режими `'append'`, `'replace'`, `'line-range'` і `'range'` (`LiveRangeEdit` із напіввідкритими зміщеннями UTF-16 `from`/`to` від нуля та ідемпотентним `operationId`), повертаючи курсорні сторінки з можливістю відновлення через `readLiveEdits`. Передані клієнтом ролі або додаткові аргументи ніколи не надають прав `lumen.documents.write` чи `lumen.playground.execute`; ідентичність визначається виключно з допущеного контексту виклику Netron.
+`saveLiveEdit` підтримує `'append'`, `'replace'`, `'line-range'` і `'range'`
+(`LiveRangeEdit` із напіввідкритими зміщеннями UTF-16 `from`/`to` з відліком від нуля та
+ідемпотентним `operationId`), повертаючи сторінки з курсором із можливістю відновлення через
+`readLiveEdits`. Передані викликачем ролі чи додаткові аргументи ніколи не надають прав
+`lumen.documents.write` або `lumen.playground.execute`; ідентичність надходить виключно
+з допущеного контексту виклику Netron.
 
-## Надійне редагування наживо та спільні робочі процеси {#durable-live-editing}
+## Надійне інтерактивне редагування та спільні робочі процеси {#durable-live-editing}
 
-Без `liveEdit` сервіс `LumenService` обслуговує файли з `docsDir` лише для читання й відхиляє записи. Щоб надійно зберігати редагування, обговорення, пропозиції, процеси рецензування та стан особистої скриньки між перезапусками:
+Без `liveEdit` сервіс `LumenService` віддає файли з `docsDir` лише для читання та
+відхиляє записи. Щоб надійно зберігати редагування, обговорення, пропозиції, робочі
+процеси рецензування та стан особистої скриньки між перезапусками:
 
-1. Налаштуйте `TitanDatabaseModule` із PostgreSQL або файловою SQLite.
-2. Послідовно застосуйте експортовані міграції схеми через процес міграцій вашого застосунку (`LiveEditService` ніколи не виконує DDL під час виконання):
-   - Основне авторство та співпраця: `lumenAuthoringMigration` (`lumen_001_durable_authoring`), `lumenCollaborationMigration` (`lumen_002_collaboration`), `lumenRevisionHistoryMigration` (`lumen_003_revision_history`), `lumenDiscussionMigration` (`lumen_004_discussions`), `lumenSuggestionMigration` (`lumen_005_suggestions`), `lumenNotificationMigration` (`lumen_006_notifications`).
-   - Процеси рецензування, маршрути, нагадування та скринька: `lumenWorkflowMigration` (`lumen_007_workflow`), `lumenInboxMigration` (`lumen_008_inbox`), `lumenStageMigration` (`lumen_009_stages`), `lumenReminderMigration` (`lumen_010_reminders`), `lumenEscalationMigration` (`lumen_011_escalations`), `lumenRouteMigration` (`lumen_012_review_routes`), `lumenReviewerLoadMigration` (`lumen_013_reviewer_load`), `lumenRebalanceMigration` (`lumen_014_review_rebalance`).
+1. Налаштуйте `TitanDatabaseModule` із PostgreSQL або файловим SQLite.
+2. Послідовно застосуйте експортовані міграції схеми через процес міграцій
+   вашого застосунку (`LiveEditService` ніколи не виконує DDL під час роботи):
+   - Базове авторство та спільна робота: `lumenAuthoringMigration` (`lumen_001_durable_authoring`), `lumenCollaborationMigration` (`lumen_002_collaboration`), `lumenRevisionHistoryMigration` (`lumen_003_revision_history`), `lumenDiscussionMigration` (`lumen_004_discussions`), `lumenSuggestionMigration` (`lumen_005_suggestions`), `lumenNotificationMigration` (`lumen_006_notifications`).
+   - Робочі процеси рецензування, маршрути, нагадування та скринька: `lumenWorkflowMigration` (`lumen_007_workflow`), `lumenInboxMigration` (`lumen_008_inbox`), `lumenStageMigration` (`lumen_009_stages`), `lumenReminderMigration` (`lumen_010_reminders`), `lumenEscalationMigration` (`lumen_011_escalations`), `lumenRouteMigration` (`lumen_012_review_routes`), `lumenReviewerLoadMigration` (`lumen_013_reviewer_load`), `lumenRebalanceMigration` (`lumen_014_review_rebalance`).
 3. Передайте `liveEdit` до `LumenModule.forRoot`:
 
 ```typescript
@@ -108,15 +128,39 @@ const docs = LumenModule.forRoot({
 });
 ```
 
-`corpusId` має бути стабільним ідентифікатором (1–128 символів, що відповідають шаблону `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`), спільним для кожного екземпляра, який обслуговує той самий корпус. Недоступна база даних або відсутня таблиця міграцій призводить до явної помилки замість відкату до застарілих файлів на диску.
+`corpusId` має бути стабільним ідентифікатором (1–128 символів, що відповідають
+`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`), спільним для кожного екземпляра, який обслуговує
+той самий корпус. Недоступна база даних або відсутня таблиця міграцій призводить до явної
+помилки замість відкату до застарілих файлів на диску.
 
-Для розгортань із кількома екземплярами синхронізуйте редагування наживо, присутність виділення та оновлення огляду рецензування між екземплярами Netron за допомогою `createRedisLiveEditBus` (і іменування каналів із `liveEditChannels`). Клієнти слухають push-завдання Netron: `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK` і `LIVE_REVIEW_OVERVIEW_TASK`. Метод `LiveEditService.getLiveReviewOverview` приймає опційний `readSignal?: AbortSignal`, об'єднаний із сигналом завершення роботи сервісу: коли клієнт скасовує підписку, від'єднується, втрачає доступ до рецензування або сервер зупиняється, сканування коректно переривається на межах SQL-сторінок і рядків без надсилання неповних звітів чи виклику `onVisible`/`onDeadline`, що дозволяє новій підписці повторно використати той самий ідентифікатор подання, доки поточний SQL-запит завершується. Коли зареєстровано `titan-scheduler`, `LumenModule` автоматично знаходить опційний `ReminderScheduler` для планування надійних нагадувань для кожного рецензента та ескалацій етапів.
+Для розгортань із кількома екземплярами передайте `createRedisLiveEditBus(...)` через
+`liveEdit.bus` (з іменуванням каналів із `liveEditChannels`), щоб синхронізувати
+інтерактивні редагування, присутність виділення (`shareSelections`) та оновлення огляду рецензування
+між екземплярами Netron. Клієнти прослуховують push-завдання Netron `LIVE_EDIT_TASK`,
+`LIVE_INBOX_TASK` та `LIVE_REVIEW_OVERVIEW_TASK`.
+`LiveEditService.getLiveReviewOverview` приймає опційний `readSignal?: AbortSignal`,
+поєднаний із сигналом зупинки сервісу: коли клієнт відписується,
+відключається, втрачає доступ до рецензування або сервер зупиняється, сканування чисто переривається на
+межах SQL-сторінок і рядків без видачі часткових звітів чи виклику
+`onVisible`/`onDeadline`, що дозволяє новій підписці повторно використати той самий ідентифікатор
+подання, поки завершується єдиний активний SQL-запит.
+Коли зареєстровано `titan-scheduler`, `LumenModule` автоматично розв'язує
+опційний `ReminderScheduler` для планування надійних нагадувань про рецензування для кожного
+рецензента та ескалацій етапів.
 
-Передайте вихідний `content`, отриманий із `getEditableDocument`, до компонента Prism [`ResearchEditor` / `CollaborativeResearchEditor`](../../frontend/prism/research.md) (`initialSource`), а потім надішліть `snapshot.getSource()` (або діапазонні патчі через `createNetronResearchTransport`) до `saveLiveEdit` із точними значеннями `baseRevision` та SHA-256 `baseHash`. У разі розбіжності повертається `{ success: false, conflict: true }`, а не перезаписуються новіші редагування. Проєктований Markdown із `getDocument` призначений лише для читання чи експорту, але не для перезапису вихідних документів.
+Передайте початковий `content`, повернутий з `getEditableDocument`, до компонента Prism
+[`ResearchEditor` / `CollaborativeResearchEditor`](../../frontend/prism/research.md)
+(`initialSource`), а потім надішліть `snapshot.getSource()` (або діапазонні патчі через
+`createNetronResearchTransport`) у `saveLiveEdit` із точними `baseRevision`
+та SHA-256 `baseHash`. Невідповідність повертає `{ success: false, conflict: true }`
+замість перезапису новіших редагувань. Проєктований Markdown із `getDocument` призначений
+для читання чи експорту, але ніколи — для перезапису вихідних документів.
 
 ## Адаптер HTTP MCP {#http-mcp-adapter}
 
-`LumenMcpAdapter` відкриває `search_corpus` і `get_document` через Streamable HTTP MCP (лише `POST`), переспрямовуючи кожен запит безпосередньо до вбудованого HTTP-обробника Netron головного застосунку (`rpcPath`, за замовчуванням `'/netron/invoke'`):
+`LumenMcpAdapter` відкриває `search_corpus` і `get_document` через Streamable
+HTTP MCP (лише `POST`), переспрямовуючи кожен запит безпосередньо до нативного
+HTTP-обробника Netron хоста (`rpcPath`, за замовчуванням `'/netron/invoke'`):
 
 ```typescript
 import { LumenMcpAdapter } from '@omnitron-dev/titan-lumen';
@@ -132,26 +176,30 @@ function createMcpAdapter(http: HttpNativeServer) {
 }
 ```
 
-Адаптер не створює другого HTTP-слухача або окремого стека автентифікації: вхідні заголовки авторизації проходять крізь `http.handleRequest`, тому механізм допуску Netron і `AccessFilterService` застосовують ту саму політику, що й для прямих RPC-викликів. За замовчуванням `allowedHostnames` і `allowedOriginHostnames` обмежують запити адресами `localhost`, `127.0.0.1` та `[::1]`.
+Адаптер не створює другого HTTP-слухача чи окремого стека автентифікації:
+вхідні заголовки авторизації проходять через `http.handleRequest`, тож допуск Netron
+і `AccessFilterService` застосовують ту саму політику, що й для прямих RPC-викликів.
+За замовчуванням `allowedHostnames` і `allowedOriginHostnames` обмежують запити до
+`localhost`, `127.0.0.1` та `[::1]`.
 
-## Токени DI та експорти {#di-tokens}
+## DI-токени та експорти {#di-tokens}
 
 | Експорт | Тип | Призначення |
 | --- | --- | --- |
-| `LUMEN_OPTIONS_TOKEN` | Токен DI | Визначений об'єкт `LumenModuleOptions` |
+| `LUMEN_OPTIONS_TOKEN` | DI-токен | Розв'язані параметри `LumenModuleOptions` |
 | `LumenService` | Сервіс | Реалізація Netron `@Service({ name: 'Lumen' })` |
-| `AccessFilterService` | Сервіс | Проєкція доступу на рівні документів і розділів |
+| `AccessFilterService` | Сервіс | Проєкція доступу до документів і розділів |
 | `LiveEditService` | Сервіс | Збереження редагувань у базі даних із перевіркою ревізій |
 | `lumenAuthoringMigration` … `lumenRebalanceMigration` | Міграції (14) | Адитивні контракти схеми бази даних (`lumen_001`–`lumen_014`) |
-| `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK`, `LIVE_REVIEW_OVERVIEW_TASK` | Константи | Назви push-завдань Netron WebSocket для редагувань наживо, оновлень скриньки й оглядів рецензування |
-| `createRedisLiveEditBus`, `liveEditChannels` | Функції | Міжпримірниковий міст Redis pub/sub для виділень і подій авторства наживо |
+| `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK`, `LIVE_REVIEW_OVERVIEW_TASK` | Константи | Назви push-завдань WebSocket Netron для інтерактивних редагувань, оновлень скриньки та оглядів рецензування |
+| `createRedisLiveEditBus`, `liveEditChannels` | Функції | Багатоекземплярний міст Redis pub/sub для виділень і подій інтерактивного авторства |
 | `ReminderScheduler` | Тип | Опційний порт планувальника, що автоматично підключається з `SCHEDULER_SERVICE` |
 | `LumenMcpAdapter` | Клас | Адаптер Streamable HTTP MCP, який делегує запити до Netron HTTP |
-| `DEFAULT_DOCS_DIR`, `DEFAULT_MAX_PATCH_BYTES`, `DEFAULT_MAX_DOCUMENT_BYTES` | Константи | Шляхи за замовчуванням та граничні розміри в байтах |
+| `DEFAULT_DOCS_DIR`, `DEFAULT_MAX_PATCH_BYTES`, `DEFAULT_MAX_DOCUMENT_BYTES` | Константи | Шляхи та обмеження розміру в байтах за замовчуванням |
 
-## Дивіться також {#see-also}
+## Див. також {#see-also}
 
 - [Огляд Lumen](../../lumen/overview.md) — статичні збірки, CLI та локальний MCP
-- [Архітектура Lumen](../../lumen/architecture.md) — парсинг, проєкція та етапи верифікації
-- [Робочі простори для досліджень](../../frontend/prism/research.md) — `ResearchDocument`, `ResearchEditor` та `KnowledgeGraph`
-- [Довідник токенів і RPC](./tokens-reference.mdx) — токени DI та сервіси Titan, доступні через мережевий протокол
+- [Архітектура Lumen](../../lumen/architecture.md) — парсинг, проєкція та контрольні етапи перевірки
+- [Дослідницькі робочі простори](../../frontend/prism/research.md) — `ResearchDocument`, `ResearchEditor` і `KnowledgeGraph`
+- [Довідник токенів і RPC](./tokens-reference.mdx) — DI-токени та сервіси Titan, доступні через мережу

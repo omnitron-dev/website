@@ -5,7 +5,7 @@ title: "Basis Data Titan"
 description: "Konfigurasikan akses basis data, migrasi, dan batas transaksi dalam aplikasi Titan."
 locale: "id"
 canonicalId: "titan/modules/database"
-canonicalSha256: "36b0ef7393b1e11d"
+canonicalSha256: "41d2d292ace42a35"
 ---
 
 # Basis Data Titan {#titan-database}
@@ -293,13 +293,13 @@ memperbaiki skema secara otomatis.
 | `defaultSchema`         | `string` — prefiks skema default                                     |
 | `circuitBreaker` / `healthCheck` / `logger` | Hook ketahanan (*resilience*), kesehatan, dan logger opsional |
 
-:::note{title="Opsi yang dideklarasikan tetapi belum diimplementasikan di `v0.4.46`"}
+:::note{title="Opsi yang dideklarasikan tetapi belum diimplementasikan di `v0.4.47`"}
 `migrations`, `autoMigrate`, `failOnMigrationError`, `queryTimeout`,
 `statementTimeout`, semua field `transactionOptions` kecuali
 `defaultIsolationLevel`, serta field `PoolConfig` selain `max`,
 `idleTimeoutMillis`, dan `acquireTimeoutMillis` (yang dipetakan ke
 `connectionTimeoutMillis` PostgreSQL) dideklarasikan pada antarmuka TypeScript sebagai
-`NOT IMPLEMENTED` dan tidak memiliki efek saat runtime di `v0.4.46`.
+`NOT IMPLEMENTED` dan tidak memiliki efek saat runtime di `v0.4.47`.
 :::
 
 ## `DatabaseConnection` {#databaseconnection}
