@@ -6,7 +6,7 @@ title: "身分驗證"
 description: "AuthenticationManager、AuthorizationManager、BuiltInPolicies 與 AuthConfig。"
 locale: "zh-tw"
 canonicalId: "titan/netron/authentication"
-canonicalSha256: "840d9a8e0764ad0e"
+canonicalSha256: "8db9496d94a979fd"
 ---
 
 # 身分驗證 {#authentication}
@@ -91,8 +91,8 @@ interface AuthConfig {
   scopes?:       string[];     // ALL OAuth2 scopes required
   policies?:     string[] | { all: string[] } | { any: string[] } | PolicyExpression;
   allowAnonymous?: boolean;
-  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.47
-  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.47
+  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.48
+  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.48
 }
 ```
 
@@ -142,7 +142,7 @@ const policies = [
   BuiltInPolicies.requireAnyRole(['admin', 'support']),
   BuiltInPolicies.requireAllRoles(['user', 'verified']),
   BuiltInPolicies.requirePermission('users:read'),
-  // 21 built-in helpers in v0.4.47: requireAuth, requireAnyPermission,
+  // 21 built-in helpers in v0.4.48: requireAuth, requireAnyPermission,
   // requirePermissionPattern, requireScope, requireAnyScope,
   // requireResourceOwner, requireTenantIsolation, requireAttribute,
   // requireEnvironment, requireFeatureFlag, requireIP, requireIPRange,
@@ -212,7 +212,7 @@ class Orders {
 
 ## 服務層級 ACL 與方法層級 `@Auth` {#class-level-vs-method-level}
 
-:::warning{title="`@Auth` 在 `v0.4.47` 中僅支援方法層級"}
+:::warning{title="`@Auth` 在 `v0.4.48` 中僅支援方法層級"}
 請**勿**將 `@Auth(...)` 放置在 `@Service` 類別宣告上：`@Auth` 的型別為方法裝飾器，且 Netron 的授權器僅會檢查方法層級的 `METHOD_AUTH` 中繼資料（完全不會讀取類別層級的 `@Auth` 或 `AuthConfig.inherit`／`override`）。
 :::
 

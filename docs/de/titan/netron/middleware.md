@@ -6,7 +6,7 @@ title: "RPC-Middleware"
 description: "Aufrufbezogenes Wrapping für Querschnittsbelange."
 locale: "de"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "fbe0f4f73137e58c"
+canonicalSha256: "1850507527fd9815"
 ---
 
 # RPC-Middleware {#rpc-middleware}
@@ -119,7 +119,7 @@ Titan liefert außerdem vorgefertigte Middleware-Factories auf `NetronBuiltinMid
 Methoden-Decorators (`@Auth`, `@RateLimit`, `@Cache`) aus `@omnitron-dev/titan/decorators` sind **keine** Middleware-Klassen – sie schreiben `reflect-metadata` auf die Methode (`METHOD_AUTH`, `METHOD_RATE_LIMIT`, `METHOD_CACHE`).
 
 - **`@Auth` (und `@Public({ auth })`)** WIRD automatisch von Netrons HTTP-Auth-Middleware und vom Inline-Dispatch-Pfad auf WebSocket / TCP / Unix durchgesetzt.
-- **`@RateLimit` und `@Cache` aus `@omnitron-dev/titan/decorators`** hängen in `v0.4.47` lediglich Metadaten an – der Netron-Dispatcher setzt sie **nicht** automatisch durch. Verwenden Sie für methodenbezogenes Rate-Limiting `@RateLimit` aus [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) oder `BuiltInPolicies.rateLimit` innerhalb von `@Auth({ policies })`; für listener-weite Request-Budgets konfigurieren Sie `TransportRequestLimiter` / `options.rateLimit` auf dem Transport-Server.
+- **`@RateLimit` und `@Cache` aus `@omnitron-dev/titan/decorators`** hängen in `v0.4.48` lediglich Metadaten an – der Netron-Dispatcher setzt sie **nicht** automatisch durch. Verwenden Sie für methodenbezogenes Rate-Limiting `@RateLimit` aus [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) oder `BuiltInPolicies.rateLimit` innerhalb von `@Auth({ policies })`; für listener-weite Request-Budgets konfigurieren Sie `TransportRequestLimiter` / `options.rateLimit` auf dem Transport-Server.
 
 ```typescript
 import { Public, Auth } from '@omnitron-dev/titan/decorators';

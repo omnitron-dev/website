@@ -6,7 +6,7 @@ title: "패키지 레지스트리"
 description: "토큰 없이 배포된 패키지를 설치하고, 패키지 소스를 확인하며, 라우팅 또는 무결성 오류를 해결합니다."
 locale: "ko"
 canonicalId: "getting-started/package-registry"
-canonicalSha256: "bcfe969d9b975c44"
+canonicalSha256: "348fcc887a9599d0"
 ---
 
 # Omnitron 레지스트리에 연결하기 {#connect-to-the-omnitron-registry}
@@ -25,10 +25,10 @@ canonicalSha256: "bcfe969d9b975c44"
 프로젝트 설정을 변경하기 전에 [빠른 시작](./quickstart.md)에서 사용하는 정확한 Titan 릴리스를 확인하세요.
 
 ```bash
-npm view @omnitron-dev/titan@0.4.47 version --registry=https://registry.omnitron.dev/
+npm view @omnitron-dev/titan@0.4.48 version --registry=https://registry.omnitron.dev/
 ```
 
-출력으로 `0.4.47`가 예상됩니다. 이는 특정 패키지에 대해 배포된 메타데이터를 확인합니다. 레지스트리 루트나 ping만으로는 해당 버전을 사용할 수 있는지 확인할 수 없습니다.
+출력으로 `0.4.48`가 예상됩니다. 이는 특정 패키지에 대해 배포된 메타데이터를 확인합니다. 레지스트리 루트나 ping만으로는 해당 버전을 사용할 수 있는지 확인할 수 없습니다.
 
 ## 2. 프로젝트 레지스트리 설정 {#project}
 

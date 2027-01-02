@@ -5,7 +5,7 @@ title: "titan-scheduler Modülü"
 description: "Cron, aralık ve tek seferlik işleri zamanlayın; nasıl çalıştıklarını ve durduklarını inceleyin."
 locale: "tr"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "9d5d0e8ca48d5213"
+canonicalSha256: "6017778073d1b14e"
 ---
 
 # titan-scheduler {#titan-scheduler}
@@ -122,7 +122,7 @@ aşağıdaki [Dağıtık koordinasyon](#distributed-coordination) bölümüne ba
 | `queueTimeout`      | `number` (ms)                                                                 | —             |
 | `observerTimeout`   | `number` (ms) — iş dinleyicileri ile `onSuccess`/`onError` için ortak aşama bazlı süre sınırı (`1..2_147_483_647`, aksi halde `BadRequest` fırlatır) | `5_000` |
 | `maxPendingObservers` | `number` — yürütücü başına çözümlenmemiş maksimum asenkron gözlemci geri çağrısı sayısı (pozitif güvenli tam sayı, aksi halde `BadRequest` fırlatır; `SchedulerExecutor.getPendingObserverCount()` ile inceleyin) | `100` |
-| `debug`             | `boolean` (`NOT IMPLEMENTED` — `v0.4.47` sürümünde bunu okuyan hiçbir şey yoktur) | `false`    |
+| `debug`             | `boolean` (`NOT IMPLEMENTED` — `v0.4.48` sürümünde bunu okuyan hiçbir şey yoktur) | `false`    |
 | `shutdownTimeout`   | `number` (ms) — zarif kapanma süresi                                          | `30_000`      |
 | `healthCheck`       | `{ enabled, path? }`                                                          | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — genel dinleyiciler                                         | —             |

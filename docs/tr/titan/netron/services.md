@@ -6,7 +6,7 @@ title: "Servisler"
 description: "@Service, @Public, servis tanımlayıcıları ve eşler."
 locale: "tr"
 canonicalId: "titan/netron/services"
-canonicalSha256: "835fd8d8734cee5f"
+canonicalSha256: "2b81a2e652698acb"
 ---
 
 # Servisler {#services}
@@ -229,7 +229,7 @@ miras alır ve geçersiz kılabilir. Çekirdek Netron ağ görevleri (`CORE_TASK
 küçültmenin (minification) yönlendirmeyi asla bozmaması için açık ağ adlarıyla
 (`TaskManager.addTask(fn, wireName)`) kaydedilir.
 
-`@Auth(...)`, `v0.4.47` sürümünde **yalnızca metot düzeyinde bir
+`@Auth(...)`, `v0.4.48` sürümünde **yalnızca metot düzeyinde bir
 dekoratördür** — bir sınıf bildirimi üzerinde derlenmez ve Netron'ın metot
 yetkilendiricisi sınıf düzeyindeki `@Auth` meta verilerini (veya
 `AuthConfig.inherit` / `override` ayarlarını) asla okumaz. `@Auth(...)`

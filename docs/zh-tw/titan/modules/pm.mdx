@@ -5,7 +5,7 @@ title: "titan-pm 程序管理"
 description: "監督應用程式工作程序、進行跨程序通訊並管理工作程序生命週期。"
 locale: "zh-tw"
 canonicalId: "titan/modules/pm"
-canonicalSha256: "4ff9e81b33fca06d"
+canonicalSha256: "4b96038de983da99"
 ---
 
 # titan-pm {#titan-pm}
@@ -253,7 +253,7 @@ await supervisor.start();
 
 ### 方法層級 — 可觀測性（僅中繼資料） {#method-level--observability}
 
-:::warning{title="`v0.4.47` 中的僅中繼資料裝飾器"}
+:::warning{title="`v0.4.48` 中的僅中繼資料裝飾器"}
 `@omnitron-dev/titan-pm` 中的 `@Trace()`、`@Metric()`、`@Validate()`、`@Cache()`、`@RateLimit()` 與 `@Actor()` 僅會記錄中繼資料（在背景工作執行時期中為 `NOT IMPLEMENTED`——背景工作僅讀取 `@Public`、`@HealthCheck` 與 `@OnShutdown`，且 `@Metric(name?)` 會忽略 `name`）。切勿從 `@omnitron-dev/titan-pm` 匯入 `@RateLimit` 並預期其會強制執行限制；請改用 `@omnitron-dev/titan-ratelimit`。
 :::
 

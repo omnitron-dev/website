@@ -5,7 +5,7 @@ title: "Модуль ConfigModule"
 description: "Завантажуйте джерела конфігурації, валідуйте їхні значення та керуйте змінами за допомогою вбудованого ConfigModule."
 locale: "uk"
 canonicalId: "titan/modules/config"
-canonicalSha256: "8857b1c3e13d4596"
+canonicalSha256: "c06bd11845a33552"
 ---
 
 # ConfigModule {#configmodule}
@@ -129,8 +129,8 @@ class UsersService {
 
 ## Декоратори {#decorators}
 
-:::warning{title="Декоратори лише для метаданих у `v0.4.47`"}
-Використовуйте `@Inject(CONFIG_SERVICE_TOKEN)` або `@InjectConfig()` (ін'єкцію `ConfigService` через параметр/властивість) разом із `config.onChange(...)` для актуального читання та підписки на гаряче перезавантаження. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` і `@ConfigProvider` (**метод**-декоратор) лише записують метадані Reflect і не мають споживача DI або спостерігача під час виконання у `v0.4.47`; так само `@Config(path)` читає токени `this.__configService` / `Config:<path>`, які не підключаються автоматично через `ConfigModule.forRoot` (дивіться [Конфігурація / Огляд](../configuration/overview.md)).
+:::warning{title="Декоратори лише для метаданих у `v0.4.48`"}
+Використовуйте `@Inject(CONFIG_SERVICE_TOKEN)` або `@InjectConfig()` (ін'єкцію `ConfigService` через параметр/властивість) разом із `config.onChange(...)` для актуального читання та підписки на гаряче перезавантаження. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` і `@ConfigProvider` (**метод**-декоратор) лише записують метадані Reflect і не мають споживача DI або спостерігача під час виконання у `v0.4.48`; так само `@Config(path)` читає токени `this.__configService` / `Config:<path>`, які не підключаються автоматично через `ConfigModule.forRoot` (дивіться [Конфігурація / Огляд](../configuration/overview.md)).
 :::
 
 ```typescript
@@ -140,7 +140,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| Декоратор                  | Ціль         | Ефект у `v0.4.47`                                       |
+| Декоратор                  | Ціль         | Ефект у `v0.4.48`                                       |
 | -------------------------- | ------------ | ------------------------------------------------------- |
 | `@InjectConfig()`          | param / prop | Ін'єктує `ConfigService` (`CONFIG_SERVICE_TOKEN`)       |
 | `@Config(path, default?)`  | prop / param | Метадані / геттер, що читає `this.__configService` (не підключається автоматично) |

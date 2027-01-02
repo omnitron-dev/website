@@ -6,7 +6,7 @@ title: "Authentifizierung"
 description: "AuthenticationManager, AuthorizationManager, BuiltInPolicies und AuthConfig."
 locale: "de"
 canonicalId: "titan/netron/authentication"
-canonicalSha256: "840d9a8e0764ad0e"
+canonicalSha256: "8db9496d94a979fd"
 ---
 
 # Authentifizierung {#authentication}
@@ -122,8 +122,8 @@ interface AuthConfig {
   scopes?:       string[];     // ALL OAuth2 scopes required
   policies?:     string[] | { all: string[] } | { any: string[] } | PolicyExpression;
   allowAnonymous?: boolean;
-  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.47
-  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.47
+  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.48
+  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.48
 }
 ```
 
@@ -174,7 +174,7 @@ const policies = [
   BuiltInPolicies.requireAnyRole(['admin', 'support']),
   BuiltInPolicies.requireAllRoles(['user', 'verified']),
   BuiltInPolicies.requirePermission('users:read'),
-  // 21 built-in helpers in v0.4.47: requireAuth, requireAnyPermission,
+  // 21 built-in helpers in v0.4.48: requireAuth, requireAnyPermission,
   // requirePermissionPattern, requireScope, requireAnyScope,
   // requireResourceOwner, requireTenantIsolation, requireAttribute,
   // requireEnvironment, requireFeatureFlag, requireIP, requireIPRange,
@@ -254,7 +254,7 @@ Sicherheitsbausteine:
 
 ## Service-ACLs vs. methodenbezogenes `@Auth` {#class-level-vs-method-level}
 
-:::warning{title="`@Auth` ist in `v0.4.47` nur auf Methodenebene verfügbar"}
+:::warning{title="`@Auth` ist in `v0.4.48` nur auf Methodenebene verfügbar"}
 Platzieren Sie `@Auth(...)` **nicht** auf einer `@Service`-Klassendeklaration: `@Auth` ist
 als Methoden-Decorator typisiert, und der Authorizer von Netron prüft ausschließlich methodenbezogene
 `METHOD_AUTH`-Metadaten (er liest niemals klassenbezogenes `@Auth` oder

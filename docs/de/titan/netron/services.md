@@ -6,7 +6,7 @@ title: "Dienste"
 description: "@Service, @Public, Service-Deskriptoren und Peers."
 locale: "de"
 canonicalId: "titan/netron/services"
-canonicalSha256: "835fd8d8734cee5f"
+canonicalSha256: "2b81a2e652698acb"
 ---
 
 # Dienste {#services}
@@ -174,7 +174,7 @@ Das ist beabsichtigt. Unzusammenhängende Methoden in einen einzigen Dienst zu p
 
 `@Service` erkennt `@Public()`-Instanzfelder aus Prototyp-Metadaten (`netron:public-fields`), ohne die Klasse beim Import zu instanziieren, und Unterklassen erben Feld-Metadaten und können sie überschreiben, ohne ihre Elternklasse zu mutieren. Netron-Kern-Wire-Tasks (`CORE_TASK_*`) werden mit expliziten Wire-Namen registriert (`TaskManager.addTask(fn, wireName)`), sodass Minifizierung das Routing niemals beeinträchtigt.
 
-`@Auth(...)` ist in `v0.4.47` **ausschließlich ein Methoden-Decorator** — er kompiliert nicht auf einer Klassendeklaration, und der Methoden-Authorizer von Netron liest niemals klassenweite `@Auth`-Metadaten (oder `AuthConfig.inherit` / `override`). Deklarieren Sie `@Auth(...)` (oder `@Public({ auth: ... })`) auf jeder freigegebenen `@Public()`-Methode:
+`@Auth(...)` ist in `v0.4.48` **ausschließlich ein Methoden-Decorator** — er kompiliert nicht auf einer Klassendeklaration, und der Methoden-Authorizer von Netron liest niemals klassenweite `@Auth`-Metadaten (oder `AuthConfig.inherit` / `override`). Deklarieren Sie `@Auth(...)` (oder `@Public({ auth: ... })`) auf jeder freigegebenen `@Public()`-Methode:
 
 ```typescript
 import { Service, Public, Auth } from '@omnitron-dev/titan/decorators';

@@ -6,7 +6,7 @@ title: "Các Decorator"
 description: "Mọi decorator mà Titan cung cấp — công dụng, thời điểm sử dụng và cách import."
 locale: "vi"
 canonicalId: "titan/decorators/index"
-canonicalSha256: "ad88120cf59749de"
+canonicalSha256: "82f9e70a74cf1979"
 ---
 
 # Các Decorator {#decorators}
@@ -16,7 +16,7 @@ Các decorator của Titan được cung cấp từ hai đường dẫn:
 | Đường dẫn import | Phạm vi |
 | -------------------------------------- | ----------------------------------------------------------- |
 | `@omnitron-dev/titan` | Bộ lõi: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy` |
-| `@omnitron-dev/titan/decorators` | Bộ đầy đủ: toàn bộ các decorator ở trên cùng với `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor`, và các hàm trợ giúp tạo decorator tùy chỉnh (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` — lưu ý `CustomDecoratorConfig.hooks.onResolve` chưa được triển khai ở runtime trong `v0.4.47`) |
+| `@omnitron-dev/titan/decorators` | Bộ đầy đủ: toàn bộ các decorator ở trên cùng với `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor`, và các hàm trợ giúp tạo decorator tùy chỉnh (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` — lưu ý `CustomDecoratorConfig.hooks.onResolve` chưa được triển khai ở runtime trong `v0.4.48`) |
 
 Với mã nguồn hằng ngày, hãy import bộ lõi từ entry point chính. Chỉ dùng
 subpath `/decorators` khi bạn cần các decorator mở rộng.
@@ -292,7 +292,7 @@ class UsersService {
 }
 ```
 
-> **Điều phối RPC tự động vs. `ValidationMiddleware`:** Trong `v0.4.47`, quá trình
+> **Điều phối RPC tự động vs. `ValidationMiddleware`:** Trong `v0.4.48`, quá trình
 > điều phối RPC của Netron **chỉ** thực thi các schema `input` của `@Contract(...)`
 > ở cấp độ class (ném ra `TitanError` `400 INVALID_ARGUMENT`). Hãy đặt `@Contract`
 > **phía trên** `@Service` (hoặc truyền `contract` bên trong `@Service({ name, version, contract })`)

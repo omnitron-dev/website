@@ -6,7 +6,7 @@ title: "테마"
 description: "팔레트, 타이포그래피, 그림자, 다크 모드, 프리셋을 다룹니다."
 locale: "ko"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "7f9da457fa62b672"
+canonicalSha256: "39a3d0925456a44a"
 ---
 
 # 테마 {#theme}
@@ -156,7 +156,7 @@ export function App() {
 
 `PrismProvider`는 사용자가 **저장(Save)**을 선택하기 전에 색상, 대비, 프리셋 또는 글꼴 크기 변경을 미리 보고자 하는 폼을 위해 `appearance` prop을 지원합니다. 초안(draft)은 폼에 유지하십시오. 미리보기할 필드만 전달하고, 라이트 또는 다크 모드를 미리 볼 때는 `mode`를 별도로 전달하십시오. **취소(Cancel)**는 초안을 지우고 저장된 외관을 복원합니다. 페이지를 새로고침해도 초안은 폐기됩니다.
 
-원격 환경설정을 저장하려면 서버가 초안을 수락할 때까지 기다린 다음, 확정된 값을 `useSettingsStore.getState().updateSettings(values)`로 적용하십시오. 저장에 실패하면 재시도할 수 있도록 초안을 유지하십시오. [Provider 구현](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/prism/src/core/provider-root.tsx)
+원격 환경설정을 저장하려면 서버가 초안을 수락할 때까지 기다린 다음, 확정된 값을 `useSettingsStore.getState().updateSettings(values)`로 적용하십시오. 저장에 실패하면 재시도할 수 있도록 초안을 유지하십시오. [Provider 구현](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/prism/src/core/provider-root.tsx)
 
 ### RTL 번들이 없는 고정 LTR Provider (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 

@@ -6,7 +6,7 @@ title: "Tema"
 description: "Paleta, tipografia, sombras, modo escuro, predefinições."
 locale: "pt-br"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "7f9da457fa62b672"
+canonicalSha256: "39a3d0925456a44a"
 ---
 
 # Tema {#theme}
@@ -215,7 +215,7 @@ restaura a aparência salva. Recarregar a página também descarta o rascunho.
 
 Para salvar uma preferência remota, aguarde o servidor aceitar o rascunho e, em seguida,
 aplique os valores confirmados com `useSettingsStore.getState().updateSettings(values)`.
-Se o salvamento falhar, mantenha o rascunho disponível para nova tentativa. [Implementação do provedor](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/prism/src/core/provider-root.tsx)
+Se o salvamento falhar, mantenha o rascunho disponível para nova tentativa. [Implementação do provedor](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/prism/src/core/provider-root.tsx)
 
 ### Provedor LTR fixo sem bundle RTL (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 

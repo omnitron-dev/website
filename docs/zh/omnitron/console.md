@@ -6,7 +6,7 @@ title: "Web 控制台"
 description: "查找目标应用，结合查看就绪状态与指标数据，并将 Console 视图与只读 CLI 检查进行对比。"
 locale: "zh"
 canonicalId: "omnitron/console"
-canonicalSha256: "28c47afd7cadf1e6"
+canonicalSha256: "8047ff9893b906ea"
 ---
 
 # Web 控制台 {#web-console}
@@ -17,7 +17,7 @@ Console 可帮助你回答两个不同的问题。**进程是否在线？**
 在你运维的安装实例上，请先运行 `omnitron webapp status`。当 Console 正在运行时，打开该报告中的 URL 并登录。如果 Console 处于停止状态，快捷命令 `omnitron webapp open` 也可以启动一个临时的 Console。
 使用 status 命令进行只读检查。
 
-本指南基于 [0.4.47 版 Console](https://github.com/omnitron-dev/omni/tree/v0.4.47/apps/omnitron/webapp) 编写。
+本指南基于 [0.4.48 版 Console](https://github.com/omnitron-dev/omni/tree/v0.4.48/apps/omnitron/webapp) 编写。
 它与 CLI 使用相同的 Netron RPC 服务。所选工作区和你的权限决定了哪些数据和操作可用。
 
 ## 解读告警 {#read-a-warning}

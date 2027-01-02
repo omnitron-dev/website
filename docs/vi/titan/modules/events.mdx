@@ -5,7 +5,7 @@ title: "Hệ thống sự kiện Titan (titan-events)"
 description: "Phát và xử lý các sự kiện ứng dụng có kiểu dữ liệu rõ ràng với event bus của Titan."
 locale: "vi"
 canonicalId: "titan/modules/events"
-canonicalSha256: "1e4f193fad517cce"
+canonicalSha256: "3b85e7a5359ea45a"
 ---
 
 # Hệ thống sự kiện Titan (titan-events) {#titan-events}
@@ -79,8 +79,8 @@ class WelcomeMailer {
 | ------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
 | `wildcard`          | `boolean` — bật các pattern `*` / `**`                                                                        | `true`                                    |
 | `delimiter`         | `string` — ký tự phân tách namespace                                                                          | `'.'`                                     |
-| `maxListeners`      | `number` (được khai báo trên options; chưa được `EnhancedEventEmitter` chuyển tiếp tới `setMaxListeners` ở phiên bản `v0.4.47`) | `100`                                     |
-| `verboseMemoryLeak` | `boolean` (`CHƯA ĐƯỢC TRIỂN KHAI` ở phiên bản `v0.4.47`)                                                     | —                                         |
+| `maxListeners`      | `number` (được khai báo trên options; chưa được `EnhancedEventEmitter` chuyển tiếp tới `setMaxListeners` ở phiên bản `v0.4.48`) | `100`                                     |
+| `verboseMemoryLeak` | `boolean` (`CHƯA ĐƯỢC TRIỂN KHAI` ở phiên bản `v0.4.48`)                                                     | —                                         |
 | `history`           | `{ enabled, maxSize?, ttl?, metadataOnly? }`                                                                  | `maxSize: 1_000`                          |
 | `metrics`           | `{ enabled, slowThreshold?, sampleRate? }`                                                                    | `slowThreshold: 100ms`, `sampleRate: 1.0` |
 | `onError`           | `(error, event, data) => void`                                                                                | —                                         |

@@ -5,7 +5,7 @@ title: "설정 모듈 (ConfigModule)"
 description: "내장 ConfigModule을 사용하여 설정 소스를 불러오고, 값을 검증하며, 변경 사항을 관리합니다."
 locale: "ko"
 canonicalId: "titan/modules/config"
-canonicalSha256: "8857b1c3e13d4596"
+canonicalSha256: "c06bd11845a33552"
 ---
 
 # 설정 모듈 (ConfigModule) {#configmodule}
@@ -132,8 +132,8 @@ class UsersService {
 
 ## 데코레이터 {#decorators}
 
-:::warning{title="`v0.4.47`의 메타데이터 전용 데코레이터"}
-실시간 조회 및 핫 리로드 구독에는 `@Inject(CONFIG_SERVICE_TOKEN)` 또는 `@InjectConfig()`(`ConfigService`의 파라미터/프로퍼티 주입)와 `config.onChange(...)`를 함께 사용하세요. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults`, 그리고 **메서드** 데코레이터인 `@ConfigProvider`는 Reflect 메타데이터만 기록하며 `v0.4.47`에서는 런타임 DI 또는 감시자 소비자가 없습니다. 마찬가지로 `@Config(path)`도 `ConfigModule.forRoot`에 의해 자동으로 연결되지 않는 `this.__configService` / `Config:<path>` 토큰을 참조합니다([설정 / 개요](../configuration/overview.md) 참고).
+:::warning{title="`v0.4.48`의 메타데이터 전용 데코레이터"}
+실시간 조회 및 핫 리로드 구독에는 `@Inject(CONFIG_SERVICE_TOKEN)` 또는 `@InjectConfig()`(`ConfigService`의 파라미터/프로퍼티 주입)와 `config.onChange(...)`를 함께 사용하세요. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults`, 그리고 **메서드** 데코레이터인 `@ConfigProvider`는 Reflect 메타데이터만 기록하며 `v0.4.48`에서는 런타임 DI 또는 감시자 소비자가 없습니다. 마찬가지로 `@Config(path)`도 `ConfigModule.forRoot`에 의해 자동으로 연결되지 않는 `this.__configService` / `Config:<path>` 토큰을 참조합니다([설정 / 개요](../configuration/overview.md) 참고).
 :::
 
 ```typescript
@@ -143,7 +143,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| 데코레이터 | 대상 | `v0.4.47`에서의 동작 |
+| 데코레이터 | 대상 | `v0.4.48`에서의 동작 |
 | -------------------------- | -------- | ------------------------------------------------------- |
 | `@InjectConfig()` | param / prop | `ConfigService`(`CONFIG_SERVICE_TOKEN`) 주입 |
 | `@Config(path, default?)` | prop / param | `this.__configService`를 읽는 메타데이터/게터(자동 연결 안 됨) |

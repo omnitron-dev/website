@@ -348,7 +348,7 @@ By default, all toolbar controls (`quickFilter`, `columnVisibility`,
 `disableRowSelectionOnClick` default to `true`, and `height` defaults to `500`.
 `export.excel`, `export.fileName`, and `columnVisibility.defaultModel` are
 declared on `DataGridToolbarConfig` for forward compatibility but are not wired
-into MUI X `DataGrid` in `v0.4.47`; pass `columnVisibilityModel` or `slotProps`
+into MUI X `DataGrid` in `v0.4.48`; pass `columnVisibilityModel` or `slotProps`
 directly on `<DataGridBlock>` when you need custom initial visibility or export
 options. Additional `<DataGridBlock>` props include `error`, `errorMessage`,
 `onRetry`, `density`, `autoHeight`, `height`, `hideFooter`, `rowHeight`,

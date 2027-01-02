@@ -6,7 +6,7 @@ title: "Bảng điều khiển web"
 description: "Tìm đúng ứng dụng, đọc trạng thái sẵn sàng cùng các chỉ số đo lường, và đối chiếu chế độ xem trên Console với lệnh kiểm tra CLI chỉ đọc."
 locale: "vi"
 canonicalId: "omnitron/console"
-canonicalSha256: "28c47afd7cadf1e6"
+canonicalSha256: "8047ff9893b906ea"
 ---
 
 # Bảng điều khiển web {#web-console}
@@ -20,7 +20,7 @@ Console đang chạy, hãy mở URL trong báo cáo đó và đăng nhập. Lệ
 `omnitron webapp open` cũng có thể khởi chạy một phiên bản Console tạm thời nếu nó đang dừng.
 Hãy dùng lệnh status khi cần kiểm tra ở chế độ chỉ đọc.
 
-Hướng dẫn này dựa trên [Console 0.4.47](https://github.com/omnitron-dev/omni/tree/v0.4.47/apps/omnitron/webapp).
+Hướng dẫn này dựa trên [Console 0.4.48](https://github.com/omnitron-dev/omni/tree/v0.4.48/apps/omnitron/webapp).
 Console sử dụng cùng các dịch vụ Netron RPC như CLI. Không gian làm việc được chọn
 và quyền hạn của bạn sẽ quyết định dữ liệu và hành động nào khả dụng.
 

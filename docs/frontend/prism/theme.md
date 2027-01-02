@@ -212,7 +212,7 @@ restores the saved appearance. Reloading the page also discards the draft.
 
 To save a remote preference, wait for the server to accept the draft, then
 apply the confirmed values with `useSettingsStore.getState().updateSettings(values)`.
-If saving fails, keep the draft available for retry. [Provider implementation](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/prism/src/core/provider-root.tsx)
+If saving fails, keep the draft available for retry. [Provider implementation](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/prism/src/core/provider-root.tsx)
 
 ### Fixed-LTR provider without RTL bundle (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 

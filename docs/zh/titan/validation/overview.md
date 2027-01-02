@@ -6,7 +6,7 @@ title: "校验"
 description: "服务边界处基于 Schema 的输入校验。"
 locale: "zh"
 canonicalId: "titan/validation/overview"
-canonicalSha256: "9a2e8d464d062b81"
+canonicalSha256: "1b2435235b6d89b9"
 ---
 
 # 校验 {#validation}
@@ -63,7 +63,7 @@ class UsersService {
 
 ### 方法级 `@Validate` 与 `ValidationMiddleware` {#method-level-validate-and-validationmiddleware}
 
-方法装饰器 `@Validate({ input?, output?, options? })`、`@ValidateInput(schema, options?)` 和 `@ValidateOutput(schema, options?)` 会在方法上记录校验元数据，但**在 `v0.4.47` 中，Netron RPC 分发不会自动调用 `ValidationMiddleware`**。要强制执行 `@Validate`、`@ValidateInput`、`@ValidateOutput` 或契约的 `output` / `stream` 校验（失败时抛出状态码为 `422` 的 `ValidationError`），请从 `@omnitron-dev/titan/validation` 构造 `new ValidationMiddleware(new ValidationEngine())`，并调用 `applyToInstance(instance)` / `wrapService(instance, contract)`（对于仅使用 `@Validate` 的方法，可调用 `wrapMethod(instance, method, middleware.getMethodContract(instance, method))`）：
+方法装饰器 `@Validate({ input?, output?, options? })`、`@ValidateInput(schema, options?)` 和 `@ValidateOutput(schema, options?)` 会在方法上记录校验元数据，但**在 `v0.4.48` 中，Netron RPC 分发不会自动调用 `ValidationMiddleware`**。要强制执行 `@Validate`、`@ValidateInput`、`@ValidateOutput` 或契约的 `output` / `stream` 校验（失败时抛出状态码为 `422` 的 `ValidationError`），请从 `@omnitron-dev/titan/validation` 构造 `new ValidationMiddleware(new ValidationEngine())`，并调用 `applyToInstance(instance)` / `wrapService(instance, contract)`（对于仅使用 `@Validate` 的方法，可调用 `wrapMethod(instance, method, middleware.getMethodContract(instance, method))`）：
 
 ```typescript
 import {
@@ -155,7 +155,7 @@ TypeScript 类型 `z.infer<typeof OrderSchema>` 即为方法体内部接收到�
 @Validate({ input: Schema, options: { mode: 'strict' } })       // unknown keys rejected
 ```
 
-其他生效的 `ValidationOptions` 字段包括 `abortEarly`、`coerce` 和 `errorFormat`（`'simple' | 'detailed'`）。在 `v0.4.47` 中，`cacheValidators`、`lazyCompilation` 以及单次调用的 `errorMap` 虽然存在于类型定义中，但在运行时无效（no-op）——已编译的校验器会无条件缓存，且自定义错误映射必须通过 `z.setErrorMap(...)` 全局注册。未知键的默认处理行为取决于具体 Schema（普通的 `z.object` 会剥离未知键，除非应用了 `.strict()` / `.passthrough()`）；在生产环境的 API 中，建议显式指定该行为。
+其他生效的 `ValidationOptions` 字段包括 `abortEarly`、`coerce` 和 `errorFormat`（`'simple' | 'detailed'`）。在 `v0.4.48` 中，`cacheValidators`、`lazyCompilation` 以及单次调用的 `errorMap` 虽然存在于类型定义中，但在运行时无效（no-op）——已编译的校验器会无条件缓存，且自定义错误映射必须通过 `z.setErrorMap(...)` 全局注册。未知键的默认处理行为取决于具体 Schema（普通的 `z.object` 会剥离未知键，除非应用了 `.strict()` / `.passthrough()`）；在生产环境的 API 中，建议显式指定该行为。
 
 ## 延伸阅读 {#read-on}
 

@@ -6,7 +6,7 @@ title: "Paket @omnitron-dev/testing"
 description: "Utilitas pengujian lintas-runtime — helper asinkron, adaptor runtime, tipe mock."
 locale: "id"
 canonicalId: "testing/testing-package"
-canonicalSha256: "708c72172b855fda"
+canonicalSha256: "06c08da1d0dd730b"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -57,7 +57,7 @@ module mocking tetap spesifik untuk Node/Vitest.)
 
 **Catatan penting fake timer:** `fakeTimers` berfungsi di Node/Vitest dan Deno
 (`FakeTime`), tetapi di **Bun** `fakeTimers` mendelegasikan ke `timerUtils` dan bertindak sebagai
-no-op diam-diam di `v0.4.47` (periksa `supportsFakeTimers()` /
+no-op diam-diam di `v0.4.48` (periksa `supportsFakeTimers()` /
 `skipIfNoFakeTimers()`). Ekspor runtime root juga mencakup `isNode`, `isBun`,
 `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`,
 `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`,
@@ -246,7 +246,7 @@ await assertRejects(service.load('missing'), NotFoundError);
 ```
 
 Selalu teruskan string, RegExp, atau konstruktor error yang diharapkan sebagai argumen kedua
-(mengabaikan `expectedError` memiliki bug di `v0.4.47` di mana error asersi
+(mengabaikan `expectedError` memiliki bug di `v0.4.48` di mana error asersi
 dari promise yang ter-resolve tertangkap dan ditelan).
 
 ## Helper umum — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
@@ -319,9 +319,9 @@ describe('users service', () => {
 
 `TestModule` juga mengekspos `mock()`, `stub()`, `override(token).useValue / useClass / useFactory`, `spy()`, `get()`, `resetMocks()`, `clearMocks()`, dan `restore()`.
 
-:::warning{title="`createTestModule` dan `TestModule.createApplication()` di `v0.4.47`"}
+:::warning{title="`createTestModule` dan `TestModule.createApplication()` di `v0.4.48`"}
 - `createTestModule({ modules })` memanggil `Container.loadModule` secara langsung, yang hanya membaca field milik sendiri `module.name` / `module.providers` / `module.imports` dan mengabaikan metadata dekorator `@Module(...)`. Meneruskan `new AppModule()` untuk kelas yang didekorasi `@Module` akan mendaftarkan nol provider, dan meneruskan deskriptor `DynamicModule` tanpa `.name` (seperti `DatabaseTestingModule.forTest(...)` atau `TitanDatabaseModule.forRoot(...)`) akan gagal pada TypeScript dan melempar `Circular module dependency detected: undefined -> undefined` saat runtime. Muat kelas `@Module` dan `DynamicModule` melalui `Application.create({ modules: [...], processHandlers: false, disableGracefulShutdown: true })` (atau `new Application(...)` + `app.registerModule(...)` + `app.register(..., { override: true })`).
-- `TestModule.createApplication()` **tidak** menjalankan aplikasi, dan pada `v0.4.47` metode ini mencoba menetapkan ulang properti `container` milik `Application` yang hanya memiliki getter (`TypeError` dalam mode ketat ESM). Khususkan penggunaan `createTestModule` untuk pengujian tingkat container melalui `mod.getContainer()`.
+- `TestModule.createApplication()` **tidak** menjalankan aplikasi, dan pada `v0.4.48` metode ini mencoba menetapkan ulang properti `container` milik `Application` yang hanya memiliki getter (`TypeError` dalam mode ketat ESM). Khususkan penggunaan `createTestModule` untuk pengujian tingkat container melalui `mod.getContainer()`.
 :::
 
 `testModule()` melakukan hal yang sama dengan builder yang lancar (`withModule`, `withProvider`, `withMock`, `withConfig`, `withAutoMock`):
@@ -348,7 +348,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Perhatikan dua catatan penting pada `v0.4.47` untuk `TestApplication`: `bootstrap()` meneruskan `gracefulShutdown: false` (yang diabaikan `Application` dan digantikan oleh `disableGracefulShutdown` / `processHandlers`), dan `override()` menyentuh map `container.bindings` yang tidak ada (`TypeError`); untuk menimpa provider modul secara bersih, gunakan `new Application({ processHandlers: false, disableGracefulShutdown: true })` dengan `app.registerModule(...)` dan `app.register(token, def, { override: true })` sebelum `app.start()`.
+Perhatikan dua catatan penting pada `v0.4.48` untuk `TestApplication`: `bootstrap()` meneruskan `gracefulShutdown: false` (yang diabaikan `Application` dan digantikan oleh `disableGracefulShutdown` / `processHandlers`), dan `override()` menyentuh map `container.bindings` yang tidak ada (`TypeError`); untuk menimpa provider modul secara bersih, gunakan `new Application({ processHandlers: false, disableGracefulShutdown: true })` dengan `app.registerModule(...)` dan `app.register(token, def, { override: true })` sebelum `app.start()`.
 
 ### Fixture {#fixtures}
 

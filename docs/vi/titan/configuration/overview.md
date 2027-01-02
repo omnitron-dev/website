@@ -6,7 +6,7 @@ title: "Cấu hình"
 description: "Cấu hình phân lớp, có kiểm tra hợp lệ và nạp lại nóng cho các ứng dụng Titan."
 locale: "vi"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "416d07e754694a65"
+canonicalSha256: "73f144a1243cbda8"
 ---
 
 # Cấu hình {#configuration}
@@ -51,7 +51,7 @@ class AppModule {}
 `ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })`, và
 cho các nhánh tính năng có kiểu dữ liệu, hãy dùng `ConfigModule.forFeature(name, schema)`.
 
-> **Ba lưu ý về `ConfigModule` trong `v0.4.47`:**
+> **Ba lưu ý về `ConfigModule` trong `v0.4.48`:**
 > - `defaults` sẽ **bị bỏ qua bất cứ khi nào `sources` cũng được truyền vào** — nếu bạn truyền
 >   `sources`, hãy đặt `{ type: 'object', data: defaults }` ở vị trí đầu tiên trong `sources`
 >   thay thế.
@@ -108,10 +108,10 @@ viết tắt cho `@Inject(CONFIG_SERVICE_TOKEN)` — nó inject
 `@omnitron-dev/titan/decorators` export một decorator `@InjectConfig(path)` riêng biệt
 được hỗ trợ bởi kho lưu trữ cấu hình nội bộ của Nexus.)
 
-:::warning{title="Các decorator cấu hình chỉ lưu metadata trong `v0.4.47`"}
+:::warning{title="Các decorator cấu hình chỉ lưu metadata trong `v0.4.48`"}
 `@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`,
 `@ConfigDefaults` và `@ConfigProvider` (một decorator phương thức) từ
-`@omnitron-dev/titan/module/config` chỉ là các stub lưu metadata trong `v0.4.47` và
+`@omnitron-dev/titan/module/config` chỉ là các stub lưu metadata trong `v0.4.48` và
 **không** được kết nối vào `ConfigModule`, `ConfigService` hay Nexus DI (`@Config`
 đọc `this.__configService`, vốn không được thiết lập ở đâu cả, nên nó luôn trả về
 `undefined`). Luôn inject `ConfigService` thông qua `@Inject(CONFIG_SERVICE_TOKEN)`

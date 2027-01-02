@@ -519,17 +519,19 @@ on those protocols from this specific process.
 ```typescript
 scaling: {
   strategy:        'auto' | 'fixed',
-  maxInstances:    10,
-  targetCPU:       70,         // % per instance
-  targetMemory:    80,         // % heap
-  queueThreshold:  100,        // pending RPC calls before scale-up
-  cooldownPeriod:  60_000,
+  maxInstances:    10,         // default: instances * 4
+  targetCPU:       70,         // default: 70 (% per instance)
+  targetMemory:    80,         // default: 80 (% heap)
+  queueThreshold:  100,        // default: 10 pending RPC calls before scale-up
+  cooldownPeriod:  60_000,     // default: 30_000 ms
 }
 ```
 
 `auto` strategy uses `titan-pm` autoscaler — the orchestrator
-adds / removes workers based on the targets. `fixed` keeps the
-declared `instances` count regardless of load.
+adds / removes workers based on the targets (defaulting to
+`maxInstances: instances * 4`, `targetCPU: 70`, `targetMemory: 80`,
+`queueThreshold: 10`, and `cooldownPeriod: 30_000` when omitted). `fixed` keeps
+the declared `instances` count regardless of load.
 
 #### Per-process auth {#per-process-auth}
 
@@ -610,7 +612,7 @@ App- and process-level `hooks` carry the same shape:
 ```typescript
 hooks: {
   beforeCreate?: () => Promise<void>;
-  afterCreate?:  (app: any) => Promise<void>;
+  afterCreate?:  (app: any, RootModule?: ModuleConstructor) => Promise<void>;
   beforeStart?:  (app: any) => Promise<void>;
   prepare?:      (app: any, signal: AbortSignal) => Promise<PreparedOperation>; // required when activation: 'after-ready'
   afterStart?:   (app: any) => Promise<void>;
@@ -623,7 +625,13 @@ hooks: {
 }
 ```
 
-Process-level hooks override app-level. Use `beforeStart` for
+Process-level hooks override app-level. For class module entries (including
+named exports), `afterCreate(app, RootModule)` receives the exact loaded
+`ModuleConstructor` passed to `Application.create` so worker-local bindings and
+[`@omnitron-dev/omnitron/storage-bootstrap`](./infrastructure.md#storage-roots-and-batch-reservations)
+share class identity without double-bundle mismatches (absent for factory or
+namespace fallbacks; existing single-argument `afterCreate(app)` hooks remain
+compatible). Use `beforeStart` for
 schema sanity checks, `prepare` (with `activation: 'after-ready'` on single-instance
 processes, in place of `afterStart`) to gate activation on verified worker and probe
 readiness (when any process declares `activation`, default `shutdown.timeout`
@@ -684,7 +692,7 @@ interface IDaemonConfig {
   httpRateLimit?:    { windowMs?, maxRequests?, globalMaxRequests?, trustProxy?, enabled?, whitelist?: string[] }; // legacy alias
   releaseBuildConcurrency?: number;
   executionHost?:    { enabled: boolean; directory?: string }; // resident execution owner toggle and state dir
-  files?:            { enabled?: boolean; roots?: Array<{ id: string; label: string; path: string; readOnly?: boolean }> };
+  files?:            { enabled?: boolean; roots?: Array<{ id: string; label: string; path: string; readOnly?: boolean; protectedPaths?: string[] }> };
   healthMonitor?: { intervalMs?, concurrency?, offlineTimeoutMs?, startupTimeoutMs?, ...retentionDays? }; // intervalMs defaults to 60 000 ms in DEFAULT_DAEMON_CONFIG
   applicationReadiness?: Record<string, AppReadinessConfig>; // qualified app names, HTTP fallback
   backups?: { databaseTimeoutMs?: number; scheduledDatabaseExclusions?: string[] };
@@ -900,7 +908,7 @@ directory. Manual override is rarely needed.
 
 ## File workspace exports {#file-workspace-exports}
 
-`files` in `~/.omnitron/config.json` configures administrator file access per node; it is not a project ecosystem setting. Omission exposes the `/` filesystem within daemon OS permissions. Set `enabled: false` or `roots: []` to disable exports. An explicit `roots` array replaces the default with `{ id, label, path, readOnly? }` entries. See [File workspace](./files.md#configure-access-per-node) for configuration examples and boundaries.
+`files` in `~/.omnitron/config.json` configures administrator file access per node; it is not a project ecosystem setting. Omission exposes the `/` filesystem within daemon OS permissions. Set `enabled: false` or `roots: []` to disable exports. An explicit `roots` array replaces the default with `{ id, label, path, readOnly?, protectedPaths? }` entries (up to 128 root-relative protected paths per root). See [File workspace](./files.md#configure-access-per-node) for configuration examples and boundaries.
 
 ## See also {#see-also}
 

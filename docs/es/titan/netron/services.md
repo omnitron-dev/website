@@ -6,7 +6,7 @@ title: "Servicios"
 description: "@Service, @Public, descriptores de servicio y peers."
 locale: "es"
 canonicalId: "titan/netron/services"
-canonicalSha256: "835fd8d8734cee5f"
+canonicalSha256: "2b81a2e652698acb"
 ---
 
 # Servicios {#services}
@@ -231,7 +231,7 @@ de Netron (`CORE_TASK_*`) se registran con nombres de red explícitos
 (`TaskManager.addTask(fn, wireName)`), por lo que la minificación nunca rompe el
 enrutamiento.
 
-`@Auth(...)` es **únicamente un decorador a nivel de método** en `v0.4.47` — no
+`@Auth(...)` es **únicamente un decorador a nivel de método** en `v0.4.48` — no
 compila sobre una declaración de clase, y el autorizador de métodos de Netron
 nunca lee metadatos `@Auth` a nivel de clase (ni `AuthConfig.inherit` /
 `override`). Declara `@Auth(...)` (o `@Public({ auth: ... })`) en cada método

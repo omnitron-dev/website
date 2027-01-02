@@ -5,7 +5,7 @@ title: "Harmonogram zadań titan-scheduler"
 description: "Planuj zadania cron, interwałowe i jednorazowe oraz monitoruj sposób ich uruchamiania i zatrzymywania."
 locale: "pl"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "9d5d0e8ca48d5213"
+canonicalSha256: "6017778073d1b14e"
 ---
 
 # Harmonogram zadań titan-scheduler {#titan-scheduler}
@@ -117,7 +117,7 @@ zobacz sekcję [Koordynacja rozproszona](#distributed-coordination) poniżej.
 | `queueTimeout`      | `number` (ms)                                                                 | —             |
 | `observerTimeout`   | `number` (ms) — wspólny limit czasu na fazę dla nasłuchiwaczy zadań oraz `onSuccess`/`onError` (`1..2_147_483_647`, w przeciwnym razie rzuca `BadRequest`) | `5_000` |
 | `maxPendingObservers` | `number` — maksymalna liczba nierozwiązanych asynchronicznych wywołań zwrotnych obserwatora na jeden egzekutor (dodatnia bezpieczna liczba całkowita, w przeciwnym razie rzuca `BadRequest`; sprawdź przez `SchedulerExecutor.getPendingObserverCount()`) | `100` |
-| `debug`             | `boolean` (`NOT IMPLEMENTED` — nic nie odczytuje tej opcji w `v0.4.47`)        | `false`       |
+| `debug`             | `boolean` (`NOT IMPLEMENTED` — nic nie odczytuje tej opcji w `v0.4.48`)        | `false`       |
 | `shutdownTimeout`   | `number` (ms) — okno łagodnego zamykania                                      | `30_000`      |
 | `healthCheck`       | `{ enabled, path? }`                                                          | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — globalni nasłuchiwacze                                     | —             |

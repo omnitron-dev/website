@@ -6,7 +6,7 @@ title: "Emissor de eventos (eventemitter)"
 description: "Emissor de eventos assíncrono com padrões paralelo/serial/reduce."
 locale: "pt-br"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "fbf1cccd06851386"
+canonicalSha256: "b266b752a53089e0"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -211,7 +211,7 @@ omite os payloads dos eventos nas entradas armazenadas (chamar
 também que `EmitOptions.propagate`, `WildcardOptions.maxListeners`,
 `ListenerOptions.priority`, `ListenerOptions.circuitBreaker` e
 `ErrorHandlingOptions` estão declarados nos tipos como `NOT IMPLEMENTED`
-na `v0.4.47`.
+na `v0.4.48`.
 
 ## Métricas {#metrics}
 

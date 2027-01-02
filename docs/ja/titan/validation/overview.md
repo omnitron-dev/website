@@ -6,7 +6,7 @@ title: "バリデーション"
 description: "サービス境界におけるスキーマ駆動の入力バリデーション。"
 locale: "ja"
 canonicalId: "titan/validation/overview"
-canonicalSha256: "9a2e8d464d062b81"
+canonicalSha256: "1b2435235b6d89b9"
 ---
 
 # バリデーション {#validation}
@@ -63,7 +63,7 @@ Netron RPC 呼び出しで自動 `@Contract` 入力バリデーションが失�
 
 ### メソッドレベルの `@Validate` と `ValidationMiddleware` {#method-level-validate-and-validationmiddleware}
 
-メソッドデコレーター `@Validate({ input?, output?, options? })`、`@ValidateInput(schema, options?)`、および `@ValidateOutput(schema, options?)` はメソッドにバリデーションメタデータを記録しますが、**`v0.4.47` では Netron RPC ディスパッチが `ValidationMiddleware` を自動的に呼び出すことはありません**。`@Validate`、`@ValidateInput`、`@ValidateOutput`、またはコントラクトの `output` / `stream` バリデーション（ステータス `422` の `ValidationError` をスロー）を適用するには、`@omnitron-dev/titan/validation` から `new ValidationMiddleware(new ValidationEngine())` を構築し、`applyToInstance(instance)` / `wrapService(instance, contract)`（`@Validate` のみを使用するメソッドの場合は `wrapMethod(instance, method, middleware.getMethodContract(instance, method))`）を呼び出してください。
+メソッドデコレーター `@Validate({ input?, output?, options? })`、`@ValidateInput(schema, options?)`、および `@ValidateOutput(schema, options?)` はメソッドにバリデーションメタデータを記録しますが、**`v0.4.48` では Netron RPC ディスパッチが `ValidationMiddleware` を自動的に呼び出すことはありません**。`@Validate`、`@ValidateInput`、`@ValidateOutput`、またはコントラクトの `output` / `stream` バリデーション（ステータス `422` の `ValidationError` をスロー）を適用するには、`@omnitron-dev/titan/validation` から `new ValidationMiddleware(new ValidationEngine())` を構築し、`applyToInstance(instance)` / `wrapService(instance, contract)`（`@Validate` のみを使用するメソッドの場合は `wrapMethod(instance, method, middleware.getMethodContract(instance, method))`）を呼び出してください。
 
 ```typescript
 import {
@@ -155,7 +155,7 @@ const OrderSchema = z.object({
 @Validate({ input: Schema, options: { mode: 'strict' } })       // unknown keys rejected
 ```
 
-その他の有効な `ValidationOptions` フィールドには、`abortEarly`、`coerce`、`errorFormat`（`'simple' | 'detailed'`）があります。`v0.4.47` では、`cacheValidators`、`lazyCompilation`、および呼び出し単位の `errorMap` は型定義上に存在するものの実行時には何もしません（no-op）。コンパイル済みバリデーターは無条件にキャッシュされ、カスタムエラーマップは `z.setErrorMap(...)` を使ってグローバルに登録する必要があります。未知のキーに対する正確なデフォルト動作はスキーマに依存します（通常の `z.object` は `.strict()` や `.passthrough()` を適用しない限り未知のキーを除去します）。本番環境の API では明示的に指定してください。
+その他の有効な `ValidationOptions` フィールドには、`abortEarly`、`coerce`、`errorFormat`（`'simple' | 'detailed'`）があります。`v0.4.48` では、`cacheValidators`、`lazyCompilation`、および呼び出し単位の `errorMap` は型定義上に存在するものの実行時には何もしません（no-op）。コンパイル済みバリデーターは無条件にキャッシュされ、カスタムエラーマップは `z.setErrorMap(...)` を使ってグローバルに登録する必要があります。未知のキーに対する正確なデフォルト動作はスキーマに依存します（通常の `z.object` は `.strict()` や `.passthrough()` を適用しない限り未知のキーを除去します）。本番環境の API では明示的に指定してください。
 
 ## 関連ドキュメント {#read-on}
 

@@ -26,7 +26,7 @@ The [API index](./api-index.mdx) records a Git snapshot of the public exports. C
 
 ## Implemented API versus design {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) and [Event flows](../omnitron/flows.md) include workflows available since 0.4.15 (current release: `0.4.47`). Pages marked **Design proposal** or **Design RFC** describe additional guarantees or application-level behaviour. The
+[Agent Studio](../omnitron/studio.md#team-room) and [Event flows](../omnitron/flows.md) include workflows available since 0.4.15 (current release: `0.4.48`). Pages marked **Design proposal** or **Design RFC** describe additional guarantees or application-level behaviour. The
 [authorisation section](../auth/index.md) includes such designs; it is not
 a switch that installs a complete permissions system.
 

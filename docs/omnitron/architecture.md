@@ -174,8 +174,9 @@ process is local.
 
 ### Remote RPC {#2-public-tcp-plane--tcp00009700}
 
-The configured TCP listener serves authenticated remote clients. The default
-host setting is `127.0.0.1`; a usable remote deployment needs an intentional
+The configured TCP listener serves authenticated remote clients. When `host` is
+omitted, `effectiveBindHost()` defaults to `127.0.0.1` for `master` (the default
+role) and `0.0.0.0` for `slave`; a usable remote deployment needs an intentional
 listener and network policy. RPC authentication is not transport encryption:
 configure the secure network or transport appropriate to the deployment.
 

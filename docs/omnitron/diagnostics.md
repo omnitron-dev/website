@@ -24,6 +24,7 @@ omnitron --json health
 omnitron --json doctor
 omnitron --json doctor --volumes-only
 omnitron --json doctor --compare-volumes baseline-volumes.json
+omnitron --json doctor --storage-job policy.json
 omnitron logs omnitron -n 100
 omnitron inspect project/stack/application
 omnitron migrate status --daemon
@@ -31,8 +32,13 @@ omnitron migrate status --daemon
 
 `doctor --volumes-only` inspects mounted host volumes on demand (grouping by socket
 fingerprint, device and filesystem ID, flagging `capacityVaries`, `infra.minio-capacity`,
-`infra.storage-reserve`, `infra.volume-capacity` and `infra.health-probe`), while
-`--compare-volumes <file>` diffs a saved volume snapshot (`infra.volume-comparison`).
+`infra.storage-reserve`, `infra.volume-capacity` and `infra.health-probe`),
+`--compare-volumes <file>` diffs a saved volume snapshot (`infra.volume-comparison`),
+and `--storage-job <file>` (mutually exclusive with `--compare-volumes`) checks
+a local `StorageJobPolicy` JSON against one `OmnitronInfra.observeStorage()`
+reading without reserving space or verifying writes (`data.jobCoverage`,
+`writeVerified: false`, finding `infra.storage-job` on incomplete coverage;
+`data.complete` continues to reflect built-in checks only).
 
 The Console's node diagnostics show the same health indicators as the CLI. The
 `runtime-diagnostics` indicator retains unresolved runtime failures. Expand
@@ -575,6 +581,10 @@ repeated periodic gauges (`sampledOut` vs `droppedSamples`; see
 [virtual-host reserve protection](./observability.md#virtual-host-reserve-protection)).
 Trusted batch schedulers backed by [`openStorageJournal`](./infrastructure.md#trusted-storage-jobs)
 raise `StorageJournalFullError` (`reason: 'limit' | 'storage'`) when the journal
-quota or slot limit is reached, expose `declineReady` and `recoverCommitted` on
-`TrustedJournal`, and reconcile interrupted submissions via `reconcile(id)` on
-the `bindStorageJob(...)` handle without issuing new reservations.
+quota or slot limit is reached, retain ready versioned reservations across
+capacity refusals until verified withdrawal via `declineReady`, expose
+`recoverCommitted` plus read-only `readObligation` and `readClaim` (for
+evidenced `storage-job/2` approvals) on `TrustedJournal`, reconcile interrupted
+submissions via `reconcile(id)` on the `bindStorageJob(...)` handle without
+issuing new reservations, and attach dedicated trusted workers via
+`@omnitron-dev/omnitron/storage-bootstrap`.

@@ -71,8 +71,8 @@ testing.
 | Icon-only actions | Supply a clear accessible name such as `aria-label`; use [`iconFocusRingProps`](./theme.md#mixins) for compact circular icon focus rings |
 | Inputs | Associate labels and descriptions; connect validation errors to the field |
 | Dialogs and drawers | Verify initial focus, Escape behaviour and focus restoration |
-| Tables & comparisons | Preserve headings; expose sort state, localize `AdminDataTable` checkboxes with `selectionLabels`, supply stable row keys (`rowKey` or `row.id`) so `AdminDataTable` can park and restore keyboard focus across background `refreshing` updates, and use [`ComparisonScale`](./components.md#table) for shared-range numeric comparisons |
-| Interactive targets & disabled controls | Breadcrumb links enforce `24 × 24` px targets; unavailable `Editor` toolbar actions are truly disabled and skipped in Tab order; set `interactive={false}` on decorative [`MapMarker`](./maps.md#mapmarker) labels to apply `inert` |
+| Tables & comparisons | Preserve headings; expose sort state, localize `AdminDataTable` checkboxes with `selectionLabels`, supply stable row keys (`rowKey` or `row.id`) so `AdminDataTable` can park and restore keyboard focus across background `refreshing` updates (including inside expanded keyed detail rows) and across keyboard pagination transitions (including pages that become empty), and use [`ComparisonScale`](./components.md#table) for shared-range numeric comparisons |
+| Interactive targets & disabled controls | Breadcrumb links enforce `24 × 24` px targets; scrollable `Tabs` use inset focus outlines (`outlineOffset: -4`) so focus rings stay unclipped at both scroller edges; `ConfirmDialog` moves focus onto `[role="dialog"]` when busy disables an action button so `Escape` stays inside the dialog; unavailable `Editor` toolbar actions are truly disabled and skipped in Tab order; set `interactive={false}` on decorative [`MapMarker`](./maps.md#mapmarker) labels to apply `inert` |
 | Async results | Provide loading, empty and failure states; announce meaningful changes |
 | Status colours | Include text or an icon shape in addition to colour |
 | Motion | Respect reduced-motion preferences |
@@ -95,7 +95,8 @@ Escape and focus-restoration behaviour; disabling it to compensate for
 an animation can strand keyboard users. Prism's `Select`, `TextField` (with
 `select`), `Field.Select`, and table pagination menus also reset roving menu
 focus to the selected option on rapid Escape + reopen without remounting the
-field. Where an interaction needs immediate
+field. In `AdminDataTable`, any open portalled rows-per-page menu is dismissed
+immediately if a read interrupts it. Where an interaction needs immediate
 visual removal, the MUI `Menu` exported from `@omnitron-dev/prism/ui` accepts
 `transitionDuration={{ exit: 0 }}` through its ordinary public API.
 

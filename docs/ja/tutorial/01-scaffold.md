@@ -6,7 +6,7 @@ title: "1. スキャフォールド"
 description: "空のフォルダー → 動作するモノレポ → 「hello world」Titan アプリ。"
 locale: "ja"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "5595f5c3a6c04b26"
+canonicalSha256: "06911835983a7146"
 ---
 
 # ステップ 1 — スキャフォールド {#step-1-scaffold}
@@ -107,7 +107,7 @@ cd apps/api
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@omnitron-dev/titan": "0.4.47"
+    "@omnitron-dev/titan": "0.4.48"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
@@ -186,7 +186,7 @@ api ready on http://127.0.0.1:3001
 別のターミナルで、ワークスペースのルートから実行します。
 
 ```bash
-pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.47
+pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.48
 node --input-type=module <<'JS'
 import { createClient } from '@omnitron-dev/netron-browser';
 const client = createClient({ url: 'http://127.0.0.1:3001' });

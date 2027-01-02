@@ -6,7 +6,7 @@ title: "Injection contextuelle"
 description: "Résolvez différents fournisseurs en fonction du contexte d'exécution — utilisateur actuel, environnement, indicateurs de fonctionnalité, locataire."
 locale: "fr"
 canonicalId: "titan/di/contextual-injection"
-canonicalSha256: "b6a4be3835113072"
+canonicalSha256: "0110e674ca9222c4"
 ---
 
 # Injection contextuelle {#contextual-injection}
@@ -17,7 +17,7 @@ locataire actif, l'environnement ou un indicateur de fonctionnalité. Même
 dépendance, implémentation différente, choisie par requête ou par portée.
 
 L'ensemble du sous-système réside dans
-[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/titan/src/nexus/context.ts).
+[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/titan/src/nexus/context.ts).
 Il comporte quatre composants principaux :
 
 - **`ContextProvider`** — un conteneur clé/valeur de valeurs de contexte

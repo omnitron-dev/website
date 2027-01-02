@@ -6,7 +6,7 @@ title: "Utilitaires communs"
 description: "Prédicats de type, assistants de promesses, outils pour objets, structures de données."
 locale: "fr"
 canonicalId: "utilities/common"
-canonicalSha256: "0762f323ba7c476f"
+canonicalSha256: "ab3fcbe939cd0d70"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -41,7 +41,7 @@ Vérifié par rapport à `packages/common/src/`.
 
 Plus de 50 fonctions de prédicat à l'exécution retournant `boolean` (remarque :
 seuls `isBigInt`, `isAsyncGenerator` et `Array.isArray` déclarent un affinage
-de garde de type TypeScript `is X` dans `v0.4.47` ; les autres prédicats
+de garde de type TypeScript `is X` dans `v0.4.48` ; les autres prédicats
 retournent un simple `boolean`) :
 
 ```typescript

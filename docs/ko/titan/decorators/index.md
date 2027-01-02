@@ -6,7 +6,7 @@ title: "데코레이터"
 description: "Titan이 제공하는 모든 데코레이터 — 각 데코레이터의 역할, 사용 시점, 그리고 가져올(import) 경로를 안내합니다."
 locale: "ko"
 canonicalId: "titan/decorators/index"
-canonicalSha256: "ad88120cf59749de"
+canonicalSha256: "82f9e70a74cf1979"
 ---
 
 # 데코레이터 {#decorators}
@@ -16,7 +16,7 @@ Titan의 데코레이터는 두 가지 경로에서 제공됩니다.
 | 가져오기 경로                          | 제공 범위                                                   |
 | -------------------------------------- | ----------------------------------------------------------- |
 | `@omnitron-dev/titan`                  | 핵심 세트: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy` |
-| `@omnitron-dev/titan/decorators`       | 전체 세트: 위 항목 전체에 더해 `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor` 및 커스텀 데코레이터 헬퍼(`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` — `v0.4.47`에서는 `CustomDecoratorConfig.hooks.onResolve`가 런타임에 구현되어 있지 않음에 유의하세요) |
+| `@omnitron-dev/titan/decorators`       | 전체 세트: 위 항목 전체에 더해 `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor` 및 커스텀 데코레이터 헬퍼(`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` — `v0.4.48`에서는 `CustomDecoratorConfig.hooks.onResolve`가 런타임에 구현되어 있지 않음에 유의하세요) |
 
 일상적인 코드에서는 메인 엔트리에서 핵심 세트를 가져와 사용하고, 추가 기능이 필요할 때 `/decorators` 하위 경로를 사용하세요.
 
@@ -249,7 +249,7 @@ class UsersService {
 }
 ```
 
-> **자동 RPC 디스패치 vs `ValidationMiddleware`:** `v0.4.47`에서 Netron RPC 디스패치는 클래스 수준의 `@Contract(...)` `input` 스키마만 강제 적용합니다(실패 시 `TitanError` `400 INVALID_ARGUMENT`를 throw). WebSocket / TCP / Unix 트랜스포트가 계약(contract) 메타데이터를 전달받을 수 있도록 `@Contract`는 `@Service` **위에** 배치하거나 `@Service({ name, version, contract })` 내부에 `contract`를 전달하세요. 메서드 데코레이터(`@Validate`, `@ValidateInput`, `@ValidateOutput`, `@NoValidation`, `@WithValidationOptions`)와 `output`/`stream` 검사는 `@omnitron-dev/titan/validation`의 `new ValidationMiddleware(new ValidationEngine())`(`applyToInstance` / `wrapService` / `wrapMethod`)로 래핑한 경우에만 실행됩니다.
+> **자동 RPC 디스패치 vs `ValidationMiddleware`:** `v0.4.48`에서 Netron RPC 디스패치는 클래스 수준의 `@Contract(...)` `input` 스키마만 강제 적용합니다(실패 시 `TitanError` `400 INVALID_ARGUMENT`를 throw). WebSocket / TCP / Unix 트랜스포트가 계약(contract) 메타데이터를 전달받을 수 있도록 `@Contract`는 `@Service` **위에** 배치하거나 `@Service({ name, version, contract })` 내부에 `contract`를 전달하세요. 메서드 데코레이터(`@Validate`, `@ValidateInput`, `@ValidateOutput`, `@NoValidation`, `@WithValidationOptions`)와 `output`/`stream` 검사는 `@omnitron-dev/titan/validation`의 `new ValidationMiddleware(new ValidationEngine())`(`applyToInstance` / `wrapService` / `wrapMethod`)로 래핑한 경우에만 실행됩니다.
 
 `@Validate`는 단순 스키마나 매개변수 데코레이터가 아니라 `MethodContract` 객체(`{ input?, output?, errors?, stream?, options? }`)를 받는 **메서드** 데코레이터입니다. `@omnitron-dev/titan/decorators`에서 제공하는 기타 유효성 검사 내보내기 항목으로는 `ValidateInput`, `ValidateOutput`, `NoValidation`, `WithValidationOptions`, `Contract`, `contract`, `contractBuilder`, 그리고 `Contracts`(`Contracts.crud(...)` 등의 템플릿 네임스페이스)가 있습니다.
 

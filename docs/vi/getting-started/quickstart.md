@@ -6,7 +6,7 @@ title: "Hướng dẫn nhanh"
 description: "Biên dịch một service Titan, gắn kết HTTP transport và gọi nó từ một client có định kiểu."
 locale: "vi"
 canonicalId: "getting-started/quickstart"
-canonicalSha256: "500f8e26be71f49e"
+canonicalSha256: "1bf663a1889701fb"
 ---
 
 # Service đầu tiên của bạn {#your-first-service}
@@ -21,7 +21,7 @@ Ví dụ này chạy mà không cần cơ sở dữ liệu, Docker hay superviso
 
 Client gửi một yêu cầu `POST` tới `/netron/invoke`. Cả hai lời gọi dưới đây đều đến
 cùng một server. Chuyển đổi giữa các phiên bản để so sánh các phản hồi được ghi lại từ SDK
-0.4.47. Trang này không gửi bất kỳ yêu cầu nào tới máy của bạn.
+0.4.48. Trang này không gửi bất kỳ yêu cầu nào tới máy của bạn.
 
 <RequestTrace hydrate="visible" locale="vi" />
 
@@ -38,7 +38,7 @@ cd signal-service
 npm init -y
 npm pkg set type=module
 npm config set registry=https://registry.omnitron.dev/ --location=project
-npm install --save-exact @omnitron-dev/titan@0.4.47 @omnitron-dev/netron-browser@0.4.47
+npm install --save-exact @omnitron-dev/titan@0.4.48 @omnitron-dev/netron-browser@0.4.48
 npm install -D --save-exact @typescript/typescript6@6.0.2 @types/node@26.6.6
 mkdir src
 ```

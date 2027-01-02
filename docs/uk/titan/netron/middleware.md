@@ -6,7 +6,7 @@ title: "Проміжне ПЗ RPC"
 description: "Обгортання кожного виклику для наскрізних завдань."
 locale: "uk"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "fbe0f4f73137e58c"
+canonicalSha256: "1850507527fd9815"
 ---
 
 # Проміжне ПЗ RPC {#rpc-middleware}
@@ -119,7 +119,7 @@ Titan також постачає готові фабрики проміжног
 Декоратори методів (`@Auth`, `@RateLimit`, `@Cache`) з `@omnitron-dev/titan/decorators` **не** є класами проміжного ПЗ — вони записують метадані `reflect-metadata` на метод (`METHOD_AUTH`, `METHOD_RATE_LIMIT`, `METHOD_CACHE`).
 
 - **`@Auth` (та `@Public({ auth })`)** застосовується автоматично за допомогою HTTP-проміжного ПЗ автентифікації Netron і вбудованого шляху диспетчеризації у WebSocket / TCP / Unix.
-- **`@RateLimit` і `@Cache` з `@omnitron-dev/titan/decorators`** у версії `v0.4.47` лише прикріплюють метадані — диспетчер Netron **не** застосовує їх автоматично. Для обмеження частоти викликів на рівні методу використовуйте `@RateLimit` з [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) або `BuiltInPolicies.rateLimit` всередині `@Auth({ policies })`; для спільних бюджетів запитів на рівні слухача налаштуйте `TransportRequestLimiter` / `options.rateLimit` на транспортному сервері.
+- **`@RateLimit` і `@Cache` з `@omnitron-dev/titan/decorators`** у версії `v0.4.48` лише прикріплюють метадані — диспетчер Netron **не** застосовує їх автоматично. Для обмеження частоти викликів на рівні методу використовуйте `@RateLimit` з [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) або `BuiltInPolicies.rateLimit` всередині `@Auth({ policies })`; для спільних бюджетів запитів на рівні слухача налаштуйте `TransportRequestLimiter` / `options.rateLimit` на транспортному сервері.
 
 ```typescript
 import { Public, Auth } from '@omnitron-dev/titan/decorators';

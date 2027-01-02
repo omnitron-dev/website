@@ -6,7 +6,7 @@ title: "Como contribuir"
 description: "Configure o repositório de código-fonte ou de documentação e verifique uma alteração pontual."
 locale: "pt-br"
 canonicalId: "community/contributing"
-canonicalSha256: "c4cce922706936e8"
+canonicalSha256: "9704c3f4b9207475"
 ---
 
 # Como contribuir {#contributing}
@@ -209,7 +209,7 @@ uma única vez, adiciona sua proveniência exata de código-fonte, valida-o (inc
 source maps autocontidos dentro dos arquivos empacotados) e retém o lote
 imutável resultante antes da aceitação do consumidor. As verificações do consumidor leem esses mesmos
 bytes de arquivo; elas nunca empacotam um substituto. Esse contrato exige o
-Xec Ops publicado. Para o Omnitron 0.4.47, o workspace e a CLI fixam pacotes Xec
+Xec Ops publicado. Para o Omnitron 0.4.48, o workspace e a CLI fixam pacotes Xec
 compatíveis em `^0.13.11`. Mantenha o lockfile versionado.
 
 Se a aceitação falhar, repita `--prepare` a partir do mesmo commit limpo e das mesmas entradas.

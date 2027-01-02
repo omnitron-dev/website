@@ -2,21 +2,21 @@
 id: "de/frontend/prism/accessibility"
 slug: "/de/docs/frontend/prism/accessibility"
 title: "Barrierefreiheit"
-description: "Simulation von Sehbeeinträchtigungen, Tastaturinteraktion und barrierefreie Komposition mit Prism."
+description: "Simulation der Sehwahrnehmung, Tastaturinteraktion und barrierefreie Komposition mit Prism."
 locale: "de"
 canonicalId: "frontend/prism/accessibility"
-canonicalSha256: "360d51da6d1ec533"
+canonicalSha256: "1bebba442f335ccb"
 ---
 
 # Barrierefreiheit {#accessibility}
 
-Der Accessibility-Subpath von Prism exportiert Tools zur **Simulation von Sehbeeinträchtigungen**:
+Der Accessibility-Subpath von Prism exportiert Tools zur **Simulation der Sehwahrnehmung**:
 `VisionModeProvider`, `useVisionMode`, `getVisionModeStyles` und
-`VISION_MODE_OPTIONS`. Allgemeine Hilfsfunktionen für ARIA, Skip-Links, Fokus und Tastatur
+`VISION_MODE_OPTIONS`. Allgemeine Hilfsfunktionen für ARIA, Skip-Links, Fokus und Tastatursteuerung
 befinden sich in `@omnitron-dev/prism/core` (`SkipLink`, `srOnly`, `focusVisibleStyles`,
 `announceToScreenReader`, `ARIA_LABELS`, `generateAriaId`,
 `combineAriaDescribedBy`, `getAriaExpanded`, `handleListKeyDown` und
-`useOverlayFocusReturn`). Die Barrierefreiheit von Komponenten hängt zudem von den Beschriftungen,
+`useOverlayFocusReturn`). Die Barrierefreiheit einer Komponente hängt außerdem von den Beschriftungen,
 der Semantik und dem Fokusverhalten ab, die von der Anwendung bereitgestellt werden.
 
 ## Farbwahrnehmung simulieren {#simulate-colour-perception}
@@ -51,7 +51,7 @@ export function Preview() {
 }
 ```
 
-Die verfügbaren Modi sind `normal`, `protanopia`, `deuteranopia`, `tritanopia` und
+Die Modi sind `normal`, `protanopia`, `deuteranopia`, `tritanopia` und
 `achromatopsia`. Der Hook stellt außerdem `toggle`, `reset` und `isFiltered` bereit.
 Der Provider installiert SVG-Filter und wendet den ausgewählten Modus global an.
 Verwenden Sie ihn in einer Entwicklungs- oder Vorschauoberfläche mit einer sichtbaren Zurücksetzen-Schaltfläche.
@@ -59,54 +59,57 @@ Verwenden Sie ihn in einer Entwicklungs- oder Vorschauoberfläche mit einer sich
 | Provider-Option | Bedeutung |
 | --- | --- |
 | `defaultMode` | Ausgangsmodus, wenn keine gespeicherte Einstellung Vorrang hat |
-| `storageKey` | Persistenzschlüssel; standardmäßig `prism-vision-mode` |
+| `storageKey` | Schlüssel für die Persistierung; Standardwert ist `prism-vision-mode` |
 | `disablePersistence` | Startet, ohne die gespeicherte Einstellung zu lesen oder zu schreiben |
-| `attributeName` | Für den Filter verwendetes Attribut; standardmäßig `data-vision` |
+| `attributeName` | Für den Filter verwendetes Attribut; Standardwert ist `data-vision` |
 
-Die Simulation hilft dabei, farbabhängige Unterscheidungen zu erkennen. Sie misst jedoch keinen
-Kontrast, weist keine Konformität nach und ersetzt keine Tests mit der Tastatur oder mit assistiven Technologien.
+Die Simulation hilft dabei, farbabhängige Unterscheidungen zu erkennen. Sie misst weder
+Kontraste noch weist sie Konformität nach oder ersetzt Tests mit Tastatur und unterstützenden Technologien.
 
-## Barrierefreie Ansichten zusammenstellen {#compose-accessible-screens}
+## Barrierefreie Ansichten gestalten {#compose-accessible-screens}
 
-| Bereich | Verantwortung der Anwendung |
+| Oberfläche | Verantwortung der Anwendung |
 | --- | --- |
-| Reine Icon-Aktionen | Vergeben Sie einen eindeutigen barrierefreien Namen wie `aria-label`; verwenden Sie [`iconFocusRingProps`](./theme.md#mixins) für kompakte kreisförmige Icon-Fokusringe |
-| Eingabefelder | Verknüpfen Sie Labels und Beschreibungen; verbinden Sie Validierungsfehler mit dem jeweiligen Feld |
-| Dialoge und Drawer | Überprüfen Sie den initialen Fokus, das Escape-Verhalten und die Fokuswiederherstellung |
-| Tabellen & Vergleiche | Behalten Sie Überschriften bei; machen Sie den Sortierstatus zugänglich, lokalisieren Sie `AdminDataTable`-Checkboxen mit `selectionLabels`, geben Sie stabile Zeilenschlüssel (`rowKey` oder `row.id`) an, damit `AdminDataTable` den Tastaturfokus bei `refreshing`-Updates im Hintergrund zwischenspeichern und wiederherstellen kann, und verwenden Sie [`ComparisonScale`](./components.md#table) für numerische Vergleiche über einen gemeinsamen Wertebereich |
-| Interaktive Ziele & deaktivierte Steuerelemente | Breadcrumb-Links erzwingen eine Zielgröße von `24 × 24` px; nicht verfügbare `Editor`-Toolbar-Aktionen sind tatsächlich deaktiviert und werden in der Tab-Reihenfolge übersprungen; setzen Sie `interactive={false}` bei rein dekorativen [`MapMarker`](./maps.md#mapmarker)-Labels, um `inert` anzuwenden |
+| Reine Icon-Aktionen | Geben Sie einen klaren barrierefreien Namen wie `aria-label` an; verwenden Sie [`iconFocusRingProps`](./theme.md#mixins) für kompakte, kreisförmige Icon-Fokusringe |
+| Eingabefelder | Verknüpfen Sie Labels und Beschreibungen; verbinden Sie Validierungsfehler mit dem Feld |
+| Dialoge und Drawer | Prüfen Sie den initialen Fokus, das Escape-Verhalten und die Wiederherstellung des Fokus |
+| Tabellen & Vergleiche | Behalten Sie Überschriften bei; legen Sie den Sortierzustand offen, lokalisieren Sie Checkboxen von `AdminDataTable` über `selectionLabels`, vergeben Sie stabile Zeilenschlüssel (`rowKey` oder `row.id`), damit `AdminDataTable` den Tastaturfokus über Hintergrund-Updates mit `refreshing` hinweg (einschließlich innerhalb aufgeklappter Detailzeilen mit Schlüssel) sowie über Seitenwechsel per Tastatur hinweg (einschließlich leer werdender Seiten) parken und wiederherstellen kann, und verwenden Sie [`ComparisonScale`](./components.md#table) für numerische Vergleiche über einen gemeinsamen Wertebereich |
+| Interaktive Ziele & deaktivierte Steuerelemente | Breadcrumb-Links erzwingen eine Zielgröße von `24 × 24` px; scrollbare `Tabs` verwenden innenliegende Fokus-Outlines (`outlineOffset: -4`), damit Fokusringe an beiden Scroll-Rändern unbeschnitten bleiben; `ConfirmDialog` verschiebt den Fokus auf `[role="dialog"]`, wenn ein Busy-Zustand eine Aktionsschaltfläche deaktiviert, sodass `Escape` innerhalb des Dialogs bleibt; nicht verfügbare Aktionen in der `Editor`-Toolbar sind tatsächlich deaktiviert und werden in der Tab-Reihenfolge übersprungen; setzen Sie `interactive={false}` bei dekorativen [`MapMarker`](./maps.md#mapmarker)-Labels, um `inert` anzuwenden |
 | Asynchrone Ergebnisse | Stellen Sie Lade-, Leer- und Fehlerzustände bereit; kündigen Sie relevante Änderungen an |
 | Statusfarben | Ergänzen Sie Farben stets durch Text oder eine Icon-Form |
-| Bewegung | Respektieren Sie Präferenzen für reduzierte Bewegung |
+| Bewegung | Berücksichtigen Sie Einstellungen für reduzierte Bewegung |
 
 Beginnen Sie mit der Semantik des zugrunde liegenden Steuerelements. Vermeiden Sie es, einen
-Button durch ein klickbares `div` zu ersetzen. Benutzerdefinierte Renderer und Slots können die
-Semantik entfernen, die eine Standardkomponente mitbringt – testen Sie daher die endgültige Komposition.
+Button durch ein klickbares `div` zu ersetzen. Benutzerdefinierte Renderer und Slots können
+die von einer Standardkomponente bereitgestellte Semantik entfernen; testen Sie daher die endgültige Komposition.
 
 ## Menüs und Popovers {#menus-and-popovers}
 
 Unter `createPrismTheme` oder `PrismProvider` geben Menüs, Select-Dropdowns und
-Popovers die Zeigereingabe frei, sobald `open` auf `false` wechselt. Ihre Exit-Animation
-kann im DOM noch zu Ende laufen, der nächste Klick auf ein benachbartes Steuerelement
-funktioniert jedoch sofort. Geöffnete Overlays behalten das Click-Away-Verhalten, die Tastaturnavigation
-und die Fokuswiederherstellung von MUI bei. Wenn ein Menü innerhalb eines Dialogs geschlossen wird, bleibt
+Popovers die Zeigereingabe frei, sobald `open` zu `false` wird. Ihre Exit-Animation
+kann im DOM noch zu Ende laufen, aber der nächste Klick auf ein benachbartes Steuerelement
+funktioniert sofort. Geöffnete Overlays behalten das Click-Away-Verhalten, die Tastaturnavigation
+und die Fokuswiederherstellung von MUI bei. Beim Schließen eines Menüs innerhalb eines Dialogs bleibt
 der übergeordnete Dialog modal.
 
-Halten Sie den Trigger gemountet und geben Sie ihm einen barrierefreien Namen. Nutzen Sie das native
-Escape- und Fokuswiederherstellungsverhalten; es zu deaktivieren, um eine Animation zu
-kompensieren, kann Tastaturnutzer aussperren. Prisms `Select`, `TextField` (mit
-`select`), `Field.Select` sowie Tabellen-Paginierungsmenüs setzen beim schnellen Schließen per Escape und erneutem Öffnen außerdem den Roving-Menüfokus auf die ausgewählte Option zurück, ohne das Feld neu zu mounten. Wenn eine Interaktion eine sofortige
-visuelle Entfernung erfordert, akzeptiert das aus `@omnitron-dev/prism/ui` exportierte MUI-`Menu`
+Halten Sie den Trigger eingehängt und geben Sie ihm einen barrierefreien Namen. Nutzen Sie das native
+Escape- und Fokuswiederherstellungsverhalten; es zu deaktivieren, um eine Animation
+auszugleichen, kann Tastaturnutzer aussperren. `Select`, `TextField` (mit
+`select`), `Field.Select` und Tabellen-Paginierungsmenüs von Prism setzen außerdem den Roving-Menüfokus
+bei schnellem Escape + erneutem Öffnen auf die ausgewählte Option zurück, ohne das Feld
+neu zu mounten. In `AdminDataTable` wird jedes geöffnete, über ein Portal gerenderte Zeilen-pro-Seite-Menü
+sofort geschlossen, wenn ein Lesevorgang es unterbricht. Wo eine Interaktion eine sofortige
+visuelle Entfernung erfordert, akzeptiert das aus `@omnitron-dev/prism/ui` exportierte MUI `Menu`
 `transitionDuration={{ exit: 0 }}` über seine reguläre öffentliche API.
 
-Testen Sie den ersten Klick nach der Auswahl, das sofortige erneute Öffnen, Escape gefolgt
-von Tab sowie Menüs innerhalb von Dialogen. Ein Test, der einen blockierten Klick so lange wiederholt, bis
-eine Animation endet, kann einen verlorenen ersten Klick verdecken.
+Testen Sie den ersten Klick nach einer Auswahl, das sofortige erneute Öffnen, Escape gefolgt
+von Tab sowie Menüs innerhalb von Dialogen. Ein Test, der einen blockierten Klick so lange wiederholt,
+bis eine Animation endet, kann einen verloren gegangenen ersten Klick verbergen.
 
-## Überprüfungsschleife {#verification-loop}
+## Verifizierungsschleife {#verification-loop}
 
 Navigieren Sie durch eine repräsentative Ansicht ausschließlich mit Tab, Shift+Tab, Enter, Leertaste
-und Escape. Prüfen Sie den sichtbaren Fokus in beiden Themes und testen Sie anschließend die Zoom-Stufe sowie einen schmalen
-Viewport. Führen Sie die `pnpm -F @omnitron-dev/prism test:a11y`-Suite des Repositories
-für die zugehörige Testanwendung aus und ergänzen Sie Prüfungen für Ihre eigenen Ansichten.
+und Escape. Prüfen Sie den sichtbaren Fokus in beiden Themes und testen Sie anschließend den Zoom sowie einen schmalen
+Viewport. Führen Sie die Suite `pnpm -F @omnitron-dev/prism test:a11y` des Repositorys
+für dessen Testanwendung aus und ergänzen Sie Prüfungen für Ihre eigenen Ansichten.
 Lesen Sie [React-Testing](../../testing/react.md) für Beispiele auf Komponentenebene.

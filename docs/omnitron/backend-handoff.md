@@ -187,7 +187,7 @@ During an approved maintenance window, preserve the current configuration, proje
 
 The directory must belong to the daemon user, have mode `0700`, and be short enough for Unix socket paths (the longest generated socket must fit within 100 bytes). Checkpoints and sockets use `0600`. Configuration must be serializable; executable hooks belong in application bootstrap modules.
 
-Start from a sealed backend artifact and verify application health, readiness, child PIDs, pool membership and registered runtime integrity. Application bootstrap workers use their application's installed Omnitron adapter and Titan instance, preserving DI identity independently of the backend's dependency tree. An incompatible or missing adapter is refused with an explicit error.
+Start from a sealed backend artifact and verify application health, readiness, child PIDs, pool membership and registered runtime integrity. Application bootstrap workers use their application's installed Omnitron adapter and Titan instance, preserving DI identity independently of the backend's dependency tree (class module entries also receive the exact loaded `RootModule` constructor in `afterCreate(app, RootModule)`, and trusted owners attach dedicated single-claim storage executors via `@omnitron-dev/omnitron/storage-bootstrap`). An incompatible or missing adapter is refused with an explicit error.
 
 ## Build and seal {#build-and-seal}
 
@@ -252,11 +252,22 @@ gateway generations), replacement verifies **both** candidate and rollback
 adoption before delegating to an existing guardian and again against the frozen
 checkpoint before retirement, distinguishing container vs. peer refusals via
 typed issue codes (`inspection-unavailable`, `ownership-unverified`, `unhealthy`,
-`probe-unverified`, `peer-unverified`, `peer-unhealthy`). `omnitron backend select <sha256> --check`
-additionally reports `directPairRestartProtocol: 1` when direct cold A→C replacement
-is supported and `infrastructure.ownerActions` (`redeliver` / `inspect-receipt`) for
-user-service controller-managed apps that need a fresh delivery or receipt inspection
-before an owner switch. Activation repeats validation before retirement. Changed database migration files are refused by default. A compatible master schema expansion requires the separate, exact plan described below. A replacement also inspects the existing migration journal through Omnitron’s shared Kysera runner before opening public ingress. Pending, changed or unapproved unknown migrations refuse readiness; this check never creates history or applies migrations. Legacy records without checksums remain explicitly unverified by `omnitron migrate verify --daemon`. Applying a migration separately does not bypass the artifact compatibility check.
+`probe-unverified`, `probe-pending`, `peer-unverified`, `peer-unhealthy`). During
+post-start acceptance on an unchanged, fully matched running allocation,
+`probe-pending` (stale or failed native probe on a still-healthy generation)
+defers acceptance within the observation deadline rather than failing
+immediately. `omnitron backend select <sha256> --check`
+additionally supports `--check-return <selected-sha256>` (incompatible with
+`--schema-plan`) to verify deployment and return runtimes, bidirectional
+migrations and live cold-start infrastructure previews in one read-only
+inspection (`returnCheck`), and reports `directPairRestartProtocol: 1` when
+direct cold A→C replacement is supported and `infrastructure.ownerActions`
+(`redeliver` / `inspect-receipt`) for user-service controller-managed apps that
+need a fresh delivery or receipt inspection before an owner switch.
+`omnitron --json backend install` reports `receiverRetentionProtocol: 1` on
+administrative receiver installs and emits `RuntimeCopyRefused`
+(`kind: 'runtime-copy-refused'`) when pre-copy reserve checks refuse before
+copying. Activation repeats validation before retirement. Changed database migration files are refused by default. A compatible master schema expansion requires the separate, exact plan described below. A replacement also inspects the existing migration journal through Omnitron’s shared Kysera runner before opening public ingress. Pending, changed or unapproved unknown migrations refuse readiness; this check never creates history or applies migrations. Legacy records without checksums remain explicitly unverified by `omnitron migrate verify --daemon`. Applying a migration separately does not bypass the artifact compatibility check.
 
 The replacement proceeds through these boundaries:
 
@@ -337,8 +348,11 @@ Additional targeted recovery and upgrade controls:
   `code: 'execution-busy'` during shutdown/startup; reuses a verified installed
   runtime and matching prepared plan from a preceding `--dry-run`, builds the
   controller incrementally via Turbo while resolving the controller verifier
-  from its own package, and honors `OMNITRON_DEV_BUILD_ENV` for explicitly
-  allowlisted compiler environment variables),
+  from its own package, honors `OMNITRON_DEV_BUILD_ENV` for explicitly
+  allowlisted compiler environment variables, and after acceptance hands cleanup
+  to a detached background worker recorded in `runtime/accepted-cleanup.json`
+  while releasing obsolete role references in `runtime/local-updates/` only
+  across an unbroken chain of accepted owner handoffs),
   `pnpm exec xec update revalidate <project> <stack> --reader-commit <sha>`
   (`stack revalidate --checkout-restart`) when bridging a prior local backend
   that predates checkout gateway restart recovery, or
@@ -620,9 +634,13 @@ On Linux, the complete guardian cgroup must contain only the recorded guardian
 and backend, with no occupied descendants. A refusal reports the relative group
 and expected/observed PIDs separately from frozen or ambiguous group state.
 A health inspection can briefly start another process in the root group.
-During preparation, Omnitron can wait up to 1.5 seconds between full inspections
-when both original processes are present. It verifies the same process lifetimes
-and accepts the plan only after the extra process leaves. If the refusal persists,
+During preparation and at the post-drain stop-boundary check in
+`applySupervisorTransition`, Omnitron can wait up to 1.5 seconds between full
+inspections when both original processes are present (`observeServiceFence`
+with a `revalidate` callback). It verifies the same process lifetimes and
+revalidates owner inventory, boot record, transition plan, selection and
+activation after the transient child exits before stopping the guardian unit
+(never repeating prepare, activation or retirement). If the refusal persists,
 inspect the reported PIDs. A missing process, an occupied descendant or an
 ambiguous group state fails inspection. Review and apply check the current scope
 immediately, including the check before stopping the unit.

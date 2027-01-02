@@ -6,7 +6,7 @@ title: "Генератор cuid"
 description: "Устойчивые к коллизиям, безопасные для URL уникальные идентификаторы для распределённых систем."
 locale: "ru"
 canonicalId: "utilities/cuid"
-canonicalSha256: "00246b8f431e4548"
+canonicalSha256: "0e7fd10cf9773a35"
 ---
 
 # @omnitron-dev/cuid {#omnitron-dev-cuid}
@@ -157,7 +157,7 @@ class UsersTable {
 ## Где используется в стеке {#where-its-used-in-the-stack}
 
 - **`@omnitron-dev/netron-browser`** — клиентские идентификаторы корреляции
-  и запросов (внутренний потребитель пакета в версии `v0.4.47`).
+  и запросов (внутренний потребитель пакета в версии `v0.4.48`).
 - **Код приложений** — безопасные для URL идентификаторы, которыми удобно
   делиться (короче 36-символьного UUID). Серверные пакеты Titan/Omnitron
   используют `generateUuidV7()` из `@omnitron-dev/titan/utils` или UUID из

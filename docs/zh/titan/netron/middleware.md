@@ -6,7 +6,7 @@ title: "RPC 中间件"
 description: "用于横切关注点的单次调用包装。"
 locale: "zh"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "fbe0f4f73137e58c"
+canonicalSha256: "1850507527fd9815"
 ---
 
 # RPC 中间件 {#rpc-middleware}
@@ -119,7 +119,7 @@ Titan 还在 `NetronBuiltinMiddleware` 和 `HttpBuiltinMiddleware`（`@omnitron-
 来自 `@omnitron-dev/titan/decorators` 的方法装饰器（`@Auth`、`@RateLimit`、`@Cache`）**并非**中间件类——它们只是将 `reflect-metadata` 元数据标记到方法上（`METHOD_AUTH`、`METHOD_RATE_LIMIT`、`METHOD_CACHE`）。
 
 - **`@Auth`（以及 `@Public({ auth })`）**会由 Netron 的 HTTP 认证中间件以及 WebSocket / TCP / Unix 的内联分发路径自动强制执行。
-- **来自 `@omnitron-dev/titan/decorators` 的 `@RateLimit` 和 `@Cache`** 在 `v0.4.47` 中仅负责附加元数据——Netron 分发器**不会**自动执行它们。如需按方法进行速率限制，请使用来自 [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) 的 `@RateLimit`，或在 `@Auth({ policies })` 中使用 `BuiltInPolicies.rateLimit`；如需针对整个监听器设置请求预算，请在传输服务器上配置 `TransportRequestLimiter` / `options.rateLimit`。
+- **来自 `@omnitron-dev/titan/decorators` 的 `@RateLimit` 和 `@Cache`** 在 `v0.4.48` 中仅负责附加元数据——Netron 分发器**不会**自动执行它们。如需按方法进行速率限制，请使用来自 [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) 的 `@RateLimit`，或在 `@Auth({ policies })` 中使用 `BuiltInPolicies.rateLimit`；如需针对整个监听器设置请求预算，请在传输服务器上配置 `TransportRequestLimiter` / `options.rateLimit`。
 
 ```typescript
 import { Public, Auth } from '@omnitron-dev/titan/decorators';

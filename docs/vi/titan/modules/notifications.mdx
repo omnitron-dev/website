@@ -5,7 +5,7 @@ title: "Mô-đun titan-notifications"
 description: "Chọn kênh thông báo, điều phối gửi tin nhắn và kiểm tra kết quả phân phối."
 locale: "vi"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "63e5abefe8d3f978"
+canonicalSha256: "7c8ded8a92b3fda5"
 ---
 
 # Mô-đun titan-notifications {#titan-notifications}
@@ -267,7 +267,7 @@ vào event bus đó để quan sát vòng đời. Các tùy chọn như `exactly
 chính sách khử trùng lặp (deduplication) của transport, chứ không phải side effect bên ngoài đúng một lần (exactly-once). Lưu ý
 rằng `SubscribeOptions.autoAck` và `prefetchCount` hiện ở trạng thái `NOT IMPLEMENTED` (bị bỏ qua
 bởi `RotifTransport.subscribe`), và cấu hình `DigestConfig` / tùy chọn người dùng `digest`
-chỉ mang tính lưu trữ trong `v0.4.47` (được lưu bởi `RedisPreferenceStore` mà không có
+chỉ mang tính lưu trữ trong `v0.4.48` (được lưu bởi `RedisPreferenceStore` mà không có
 bộ lập lịch digest tích hợp sẵn).
 
 ## Chỉ báo sức khỏe {#health-indicator}

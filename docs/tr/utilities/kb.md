@@ -6,7 +6,7 @@ title: "Bilgi Tabanı"
 description: "Bilgi tabanı çatısı — kod zekâsı + anlamsal arama."
 locale: "tr"
 canonicalId: "utilities/kb"
-canonicalSha256: "b2676b9caa170972"
+canonicalSha256: "380f5816a1e01d3f"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -84,7 +84,7 @@ export default defineKnowledge({
 });
 ```
 
-`defineKnowledge`, makul varsayılanları (`symbols: true`, standart bir dekoratör kümesi, `entryPoints: ['src/index.ts']`, `specs: './specs'`) doldurur. (`relationships` yapılandırma tipinde yer alır ancak `v0.4.47` sürümünde keşif veya indeksleme tarafından okunmaz.) Keşif mekanizması tüm çalışma alanında `kb/kb.config.ts` dosyalarını tarar ve indeksleyici sonuçları merkezi depoda birleştirir.
+`defineKnowledge`, makul varsayılanları (`symbols: true`, standart bir dekoratör kümesi, `entryPoints: ['src/index.ts']`, `specs: './specs'`) doldurur. (`relationships` yapılandırma tipinde yer alır ancak `v0.4.48` sürümünde keşif veya indeksleme tarafından okunmaz.) Keşif mekanizması tüm çalışma alanında `kb/kb.config.ts` dosyalarını tarar ve indeksleyici sonuçları merkezi depoda birleştirir.
 
 ## CLI {#cli}
 
@@ -103,7 +103,7 @@ omnitron kb query "how do I expose a service over Netron with auth"
 omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
-*(Not: `--watch` CLI seçenek ayrıştırıcısı tarafından kabul edilir ve tipte `IKbModuleConfig.watchMode` mevcuttur, ancak izleme modu `v0.4.47` sürümünde henüz uygulanmamıştır — `omnitron kb index` tek seferlik bir yeniden indeksleme çalıştırır ve sonlanır.)*
+*(Not: `--watch` CLI seçenek ayrıştırıcısı tarafından kabul edilir ve tipte `IKbModuleConfig.watchMode` mevcuttur, ancak izleme modu `v0.4.48` sürümünde henüz uygulanmamıştır — `omnitron kb index` tek seferlik bir yeniden indeksleme çalıştırır ve sonlanır.)*
 
 → [Omnitron MCP sayfası](../omnitron/mcp.md) ajan entegrasyonunu ayrıntılı olarak ele alır.
 
@@ -139,7 +139,7 @@ const stats      = await kb.status();
 await kb.close();
 ```
 
-`KnowledgeBaseConfig` ayrıca `builtinSpecs` ve `usePrebuilt` seçeneklerini de kabul eder. `IQueryOptions.includeScores`, `IQueryResult.scores`, `IKbModuleConfig.watchMode` ve `IKbModuleConfig.additionalSpecs` alanlarının tiplerde tanımlandığını ancak `v0.4.47` sürümünde `NOT IMPLEMENTED` olarak işaretlendiğini unutmayın. Kök dışa aktarımlar ayrıca `SpecsManager` ve `SpecsParser` bileşenlerini de içerir.
+`KnowledgeBaseConfig` ayrıca `builtinSpecs` ve `usePrebuilt` seçeneklerini de kabul eder. `IQueryOptions.includeScores`, `IQueryResult.scores`, `IKbModuleConfig.watchMode` ve `IKbModuleConfig.additionalSpecs` alanlarının tiplerde tanımlandığını ancak `v0.4.48` sürümünde `NOT IMPLEMENTED` olarak işaretlendiğini unutmayın. Kök dışa aktarımlar ayrıca `SpecsManager` ve `SpecsParser` bileşenlerini de içerir.
 
 Dönüş yapıları MCP araç yanıtlarını birebir yansıtır — bkz. [Omnitron MCP](../omnitron/mcp.md#kb-tools).
 
@@ -203,7 +203,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="`v0.4.47` sürümünde `KnowledgeBaseModule.forRoot` uyumluluğu"}
+:::note{title="`v0.4.48` sürümünde `KnowledgeBaseModule.forRoot` uyumluluğu"}
 `@omnitron-dev/kb/titan` ayrıca `module: 'KnowledgeBaseModule'` (bir dize) değerini bir sınıf yapıcısı yerine atayan `KnowledgeBaseModule.forRoot(...)` metodunu da dışa aktarır. Titan'ın `ModuleRegistry` bileşeni `DynamicModule.module` üzerinde bir sınıf yapıcısı gerektirir (Nexus `{ provide, useValue }` sağlayıcı nesnelerini desteklese de); bu nedenle yukarıda gösterildiği gibi `KnowledgeBase` / `SurrealKbStore` bileşenlerini doğrudan `[TOKEN, { useValue }]` ile kaydedin.
 :::
 

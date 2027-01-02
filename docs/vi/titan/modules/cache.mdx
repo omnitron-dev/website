@@ -5,7 +5,7 @@ title: "Bộ nhớ đệm titan-cache"
 description: "Chọn kho bộ nhớ đệm và kiểm tra thời hạn khóa, loại bỏ (eviction) và vô hiệu hóa (invalidation) trong Titan."
 locale: "vi"
 canonicalId: "titan/modules/cache"
-canonicalSha256: "3d183723f97ca382"
+canonicalSha256: "fbb3a76359613761"
 ---
 
 # Bộ nhớ đệm titan-cache {#titan-cache}
@@ -98,7 +98,7 @@ TitanCacheModule.forRootAsync({
 | `maxSize`               | `number` (phải `> 0`; nếu không `LRUCache`/`LFUCache` sẽ ném `RangeError`)                                    | `1_000`  |
 | `evictionPolicy`        | `'lru' \| 'lfu'` được triển khai; các giá trị được khai báo khác sẽ chọn LRU                                  | `'lru'`  |
 | `enableStats`           | `boolean`                                                                                                     | `true`   |
-| `statsInterval`         | `number` (ms — được khai báo là `NOT IMPLEMENTED` trong `v0.4.47`)                                            | —        |
+| `statsInterval`         | `number` (ms — được khai báo là `NOT IMPLEMENTED` trong `v0.4.48`)                                            | —        |
 | `partitions`            | `ICachePartition[]`                                                                                           | —        |
 | `warmingStrategies`     | `ICacheWarmingStrategy[]` — tùy chọn được khai báo; không tự động chạy                                        | —        |
 | `useWeakRef`            | `boolean`                                                                                                     | `false`  |

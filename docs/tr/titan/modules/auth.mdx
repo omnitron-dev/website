@@ -5,7 +5,7 @@ title: "titan-auth Kimlik Doğrulama"
 description: "JWT doğrulamasını yapılandırın ve kimliği doğrulanmış kimliği Titan servis çağrılarına bağlayın."
 locale: "tr"
 canonicalId: "titan/modules/auth"
-canonicalSha256: "8f8cd582d0eec675"
+canonicalSha256: "421a7a26f37cdd78"
 ---
 
 # titan-auth {#titan-auth}
@@ -70,7 +70,7 @@ export function verifyPairedGrant(
 | `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | `RecoveryDomain` değerleri (`'grant'`, `'receipt'`, `'begin'`, `'claim'`, `'cancel'`, `'pair'` vb.) genelinde alan ayrımlı (domain-separated) Ed25519 imzalama ve doğrulama |
 | `parseRecoveryReceipt(value, intent)` | Kalıcı bir `'applied' \| 'fenced'` `RecoveryReceipt` kaydını, kaynağı olan `RecoveryIntent` ile karşılaştırarak doğrular |
 
-Kimlik bilgisi güncellemesini, oturum iptalini ve nihai alındıyı (receipt), tüm uygulama replikaları tarafından paylaşılan tek bir veritabanı işlemi (transaction) içinde tutun. Bir yanıt kaybolduğunda, özgün işlemi kullanarak alındıyı sorgulayın. Netron, kurtarma yüklerini (payload) denetim izinden (audit trail) hariç tutar. Tarayıcıya dönük işleyiciler (handler), gerçek istek kaynağını (origin) kontrol etmek için `@omnitron-dev/titan/netron/auth` içindeki `readRequestOrigin` işlevini kullanabilir. [Sahip iş akışı](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protokol ve kabul kriterleri](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+Kimlik bilgisi güncellemesini, oturum iptalini ve nihai alındıyı (receipt), tüm uygulama replikaları tarafından paylaşılan tek bir veritabanı işlemi (transaction) içinde tutun. Bir yanıt kaybolduğunda, özgün işlemi kullanarak alındıyı sorgulayın. Netron, kurtarma yüklerini (payload) denetim izinden (audit trail) hariç tutar. Tarayıcıya dönük işleyiciler (handler), gerçek istek kaynağını (origin) kontrol etmek için `@omnitron-dev/titan/netron/auth` içindeki `readRequestOrigin` işlevini kullanabilir. [Sahip iş akışı](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protokol ve kabul kriterleri](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Sunucudan sunucuya HTTP okumaları {#server-to-server-http-reads}
 

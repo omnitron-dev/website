@@ -5,7 +5,7 @@ title: "titan-database Modülü"
 description: "Bir Titan uygulamasında veritabanı erişimini, migrasyonları ve transaction sınırlarını yapılandırın."
 locale: "tr"
 canonicalId: "titan/modules/database"
-canonicalSha256: "41d2d292ace42a35"
+canonicalSha256: "505312dfd78e95eb"
 ---
 
 # titan-database Modülü {#titan-database}
@@ -314,13 +314,13 @@ onarmaz.
 | `defaultSchema` | `string` — varsayılan şema ön eki |
 | `circuitBreaker` / `healthCheck` / `logger` | İsteğe bağlı dayanıklılık, sağlık denetimi ve günlükleyici kancaları |
 
-:::note{title="`v0.4.47` sürümünde bildirilen ancak uygulanmamış seçenekler"}
+:::note{title="`v0.4.48` sürümünde bildirilen ancak uygulanmamış seçenekler"}
 `migrations`, `autoMigrate`, `failOnMigrationError`, `queryTimeout`,
 `statementTimeout`, `defaultIsolationLevel` dışındaki tüm
 `transactionOptions` alanları ve `max`, `idleTimeoutMillis` ile
 `acquireTimeoutMillis` (PostgreSQL `connectionTimeoutMillis` alanına
 eşlenir) dışındaki `PoolConfig` alanları TypeScript arayüzlerinde
-`NOT IMPLEMENTED` olarak bildirilmiştir ve `v0.4.47` sürümünde
+`NOT IMPLEMENTED` olarak bildirilmiştir ve `v0.4.48` sürümünde
 çalışma zamanında hiçbir etkisi yoktur.
 :::
 

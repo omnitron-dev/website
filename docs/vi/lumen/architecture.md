@@ -5,7 +5,7 @@ title: "Kiến trúc Lumen"
 description: "Theo dõi hành trình của một tài liệu qua quá trình phân tích cú pháp, ánh xạ quyền truy cập, kết xuất tĩnh, tìm kiếm cục bộ và kích hoạt trên trình duyệt."
 locale: "vi"
 canonicalId: "lumen/architecture"
-canonicalSha256: "908e48c4c3f6220b"
+canonicalSha256: "4b7e480009bcc570"
 ---
 
 # Kiến trúc Lumen {#lumen-architecture}
@@ -115,7 +115,7 @@ cùng nhau trong chunk ban đầu (`$initial`) để các kiểu được kết 
 áp dụng trước khi các bộ nhớ đệm client dùng chung khởi tạo, trong khi các ví dụ tương tác tải lười
 tiếp tục được tách theo yêu cầu. Các bên sử dụng theo lập trình bọc quá trình tải kho tài liệu,
 kiểm tra và kết xuất trong `withLumenProject(root, async ({ config, build }) => { ... })`.
-[Trình kết xuất tĩnh](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/lumen/src/ssg/ssg-engine.ts)
+[Trình kết xuất tĩnh](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Định dạng và các entry point runtime {#formats-and-runtime-entry-points}
 

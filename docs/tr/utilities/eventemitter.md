@@ -6,7 +6,7 @@ title: "Olay Yayıcı (eventemitter)"
 description: "Paralel, sıralı ve indirgeme (reduce) kalıplarına sahip asenkron olay yayıcı."
 locale: "tr"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "fbf1cccd06851386"
+canonicalSha256: "b266b752a53089e0"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -163,7 +163,7 @@ await bus.replay({ event: 'user.created' });
 // Re-fires matching events through the bus (useful for debugging / disaster recovery)
 ```
 
-Varsayılan olarak `MemoryEventStorage` (sınırlı bir tampon bellek) ile desteklenir; `EventStorage` arayüzünü uygulayan özel bir `storage` geçirebilirsiniz. Geçmişi elle bağlamak isterseniz `EventHistory` / `MemoryEventStorage` sınıfları da dışa aktarılmıştır. `enableHistory` üzerinde `metadataOnly: true` ayarlamak etkinleştirildikten sonra kalıcıdır (sticky) ve saklanan kayıtlardan olay yüklerini (payload) çıkarır (bu durumda `replay()` çağırmak `'Cannot replay metadata-only history'` hatası fırlatır). Ayrıca `EmitOptions.propagate`, `WildcardOptions.maxListeners`, `ListenerOptions.priority`, `ListenerOptions.circuitBreaker` ve `ErrorHandlingOptions` seçeneklerinin `v0.4.47` sürümünde tür tanımlarında `NOT IMPLEMENTED` olarak bildirildiğini unutmayın.
+Varsayılan olarak `MemoryEventStorage` (sınırlı bir tampon bellek) ile desteklenir; `EventStorage` arayüzünü uygulayan özel bir `storage` geçirebilirsiniz. Geçmişi elle bağlamak isterseniz `EventHistory` / `MemoryEventStorage` sınıfları da dışa aktarılmıştır. `enableHistory` üzerinde `metadataOnly: true` ayarlamak etkinleştirildikten sonra kalıcıdır (sticky) ve saklanan kayıtlardan olay yüklerini (payload) çıkarır (bu durumda `replay()` çağırmak `'Cannot replay metadata-only history'` hatası fırlatır). Ayrıca `EmitOptions.propagate`, `WildcardOptions.maxListeners`, `ListenerOptions.priority`, `ListenerOptions.circuitBreaker` ve `ErrorHandlingOptions` seçeneklerinin `v0.4.48` sürümünde tür tanımlarında `NOT IMPLEMENTED` olarak bildirildiğini unutmayın.
 
 ## Metrikler {#metrics}
 

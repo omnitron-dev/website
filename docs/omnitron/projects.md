@@ -334,5 +334,13 @@ journal revision. Even a change from a remote to a local declaration does not er
 remote obligations. Deployments made before this journal existed require an audited
 initial inventory; unavailable historical sources remain explicit gaps.
 Docker inventory must be readable on every participating node; an unavailable
-Docker daemon is not interpreted as an empty inventory. These boundaries keep the
-full lifecycle gate open until allocation migration and fleet acceptance pass.
+Docker daemon is not interpreted as an empty inventory. For remote stacks on
+Linux user-manager hosts, `omnitron stack maintenance --user-hold` pins strictly
+to the stack's selected remote release and enrolled recipient (see
+[Linux system delivery](./cluster.md#linux-system-delivery)), and confirmed
+remote deployments in the controller's default private store automatically
+retire unreferenced obsolete application archives once two replacements have
+confirmed while preserving rollback (see
+[post-confirmation archive retirement](./releases.md#post-confirmation-archive-retirement)).
+These boundaries keep the full lifecycle gate open until allocation migration
+and fleet acceptance pass.

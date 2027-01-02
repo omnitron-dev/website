@@ -52,9 +52,13 @@ stream and `index` recording per-page SHA-256 digests, file digests, modes,
 timestamps, directories and symlinks). Restoring format-1 snapshots requires a
 CLI that supports image format 1 (earlier directory snapshots remain readable).
 `omnitron sdk dev --prepared` reads the live installation and recovery image
-concurrently, and `preflightRuntimeRegistrySdks` checks Git status upfront,
-verifies up to two SDK roots concurrently, and shares deterministic parsed
-archive evidence (`archiveScope`) across readers.
+concurrently, `preflightRuntimeRegistrySdks` checks Git status upfront,
+verifies up to three independent SDK roots concurrently
+(`REGISTRY_PROJECT_CONCURRENCY = 3`) with cross-peer registration link rechecks
+on every completion and before each new slot, shares deterministic parsed
+archive evidence (`archiveScope`) across readers, and lets long directory walks
+dynamically borrow idle worker threads at run boundaries (`>= 128` entries
+remaining) as shorter checks finish.
 
 From Omnitron 0.4.13, each SDK progress line names the next phase and
 gives the duration of the completed phase alongside total elapsed time.
@@ -128,7 +132,7 @@ strict in-memory verification of exact LF text replacements across up to 16
 appears under `plan.before.rollbackPatch` (covered by the review digest), while
 the candidate release must move to a different `@omnitron-dev/prism` version and
 framework commit with **no** `@omnitron-dev/*` patches. See
-[SDK-REATTEST.md](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/SDK-REATTEST.md).
+[SDK-REATTEST.md](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/SDK-REATTEST.md).
 After stopping the applications that use the dev SDK, choose the command that matches the distribution in the project lockfile.
 
 | Project distribution | Return from development | Verification |
@@ -1076,6 +1080,10 @@ archive SHA-256 **and byte count** against every matching project manifest.
 The result separates a retained base release from installed modifications. A
 changed bootstrap or different reported framework build is **modified**. Reused
 artifacts can match several releases: all candidates remain visible as ambiguous.
+On frozen installations, `InstalledArtifactObservation` may also carry up to two
+`retentionPins` (`{ releaseId, manifestSha256 }` from the private v2 receipt,
+cleared on `changed-during-inspection`) as positive retention hints only — never
+proof of loaded code and never permission to delete unpinned releases.
 A matching bootstrap is only a partial installation check; other files and loaded
 memory have not been proven. Disk observations never create launch receipts.
 Missing archives, unsupported node backends, unavailable build stamps, catalog
@@ -1153,7 +1161,7 @@ printf 'sha512-%s\n' "$(openssl dgst -sha512 -binary "$scratch"/*.tgz | openssl 
 ```
 
 Compare the SHA-512 of the downloaded bytes with both the registry integrity
-and the preparation receipt (Omnitron 0.4.47 pins Xec `0.13.11` and Kysera
+and the preparation receipt (Omnitron 0.4.48 pins Xec `0.13.11` and Kysera
 `0.10.8`). Once the whole batch matches, update the
 manifests and lockfile together. Keep any minimum-release-age exception
 scoped to an exact, verified package version. Run two builds from separate
@@ -1306,6 +1314,32 @@ Retaining an artifact is only one part of recovery. A previous application
 must still be compatible with the current schema. See
 [Production readiness](../deployment/production-readiness.md).
 
+### Post-confirmation archive retirement {#post-confirmation-archive-retirement}
+
+In the controller's default daemon-private release store (skipped whenever
+`OMNITRON_RELEASES_DIR` is set, builds are running or queued, audit is
+unavailable, or any stack has unfinished operations, incomplete placement
+evidence or unconfirmed application releases), a fresh confirmed deployment or
+handoff automatically retires unreferenced obsolete application archives:
+
+- **Protected sets:** retains the 5 newest complete builds per physical project
+  (`project` + `omni` identity), active stack selections, launch confirmations,
+  active deployment targets and rollback releases, worker/consumer releases,
+  imported producer chains, checkouts with `src/`, and active `files:job:*`
+  transfers.
+- **Consumed grant release:** releases a consumed Files publication grant only
+  after walking an unbroken confirmed deployment chain back at least two
+  confirmed replacements (`depth >= 2`, preserving rollback) and verifying the
+  single completed transfer job against the physical release directory inode.
+- **Atomic detachment:** under the SQLite writer lock, rechecks ownership,
+  atomically renames `<release>/artifacts` to `<release>/.retired-artifacts`,
+  and unlinks only verified `.tar.gz` archives. The release directory,
+  `statics/` gateway paths, `manifest.json` and preparation logs stay intact,
+  installed worker trees are untouched, retired releases drop from deployable
+  listings (`loadRelease` rejects with `'The release archives have been
+  retired'`), and the outcome is audited as `release.retention.archived` or
+  `release.retention.deferred`.
+
 ## Project tool integration {#project-tool-integration}
 
 Application-specific probes and account tools belong to the application
@@ -1366,7 +1400,13 @@ Use `--help` on a command for its complete option set.
 
 Remote application installation uses a separate directory identified by package
 version and artifact digest. Reinstalling a package version does not clear the
-currently running directory. A failed transfer, archive validation or target check
+currently running directory. Reopening an already-prepared remote publication
+reuses its recorded application paths (both the primary
+`directory`/`treeSha256` and managed-handoff `requestDirectory`/`requestTreeSha256`
+plus `installationDigest`) and validates the full directory, account and pair
+map **before** extracting or touching any application — refusing any changed
+pair or directory mismatch rather than allocating extra UUID collision
+directories. A failed transfer, archive validation or target check
 leaves existing application files in place. Checked releases never install
 packages on arrival. The explicit legacy development bundle path has separate
 installation and engine checks; it is not a fallback for a rejected checked release.
@@ -1544,7 +1584,7 @@ the archive over stdin, `omnitron fleet review-static` inspects refusal evidence
 read-only, `omnitron fleet select-static` checks or switches the direct selector,
 and `omnitron fleet gateway-operation` handles an approved publication. Run the
 reviewed deployment workflow instead of calling these workers manually. See the
-[host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/HOST-UPGRADES.md).
+[host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/HOST-UPGRADES.md).
 
 For additive PostgreSQL migrations that require staging a compatible same-SDK
 return release (`xec recovery-handlers`), verifying historical registry

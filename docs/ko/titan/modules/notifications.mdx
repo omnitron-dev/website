@@ -5,7 +5,7 @@ title: "Titan 알림 (titan-notifications)"
 description: "알림 채널을 선택해 메시지를 발송하고 전송 결과를 확인합니다."
 locale: "ko"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "63e5abefe8d3f978"
+canonicalSha256: "7c8ded8a92b3fda5"
 ---
 
 # Titan 알림 (titan-notifications) {#titan-notifications}
@@ -260,7 +260,7 @@ export async function attach(transport: MessagingTransport) {
 }
 ```
 
-이 데코레이터는 메타데이터를 저장하며, 호스트가 핸들러를 등록하고 해제해야 합니다. 지정된 패턴은 전송 채널에 해당합니다. `NOTIFICATIONS_EVENTS` 이름은 `titan-events`의 라이프사이클 토픽이며 Rotif로 자동 재게시되지 않습니다. 라이프사이클을 관찰하려면 해당 이벤트 버스를 구독하세요. `exactlyOnce`와 같은 옵션은 외부 부수 효과의 정확히 한 번(exactly-once) 실행이 아니라 전송 계층의 중복 제거 정책을 의미합니다. `SubscribeOptions.autoAck`와 `prefetchCount`는 `NOT IMPLEMENTED` 상태이며(`RotifTransport.subscribe`에서 무시됨), `DigestConfig` 및 `digest` 사용자 환경설정은 `v0.4.47`에서 저장 전용입니다(내장 다이제스트 스케줄러 없이 `RedisPreferenceStore`에 의해 영속화됨).
+이 데코레이터는 메타데이터를 저장하며, 호스트가 핸들러를 등록하고 해제해야 합니다. 지정된 패턴은 전송 채널에 해당합니다. `NOTIFICATIONS_EVENTS` 이름은 `titan-events`의 라이프사이클 토픽이며 Rotif로 자동 재게시되지 않습니다. 라이프사이클을 관찰하려면 해당 이벤트 버스를 구독하세요. `exactlyOnce`와 같은 옵션은 외부 부수 효과의 정확히 한 번(exactly-once) 실행이 아니라 전송 계층의 중복 제거 정책을 의미합니다. `SubscribeOptions.autoAck`와 `prefetchCount`는 `NOT IMPLEMENTED` 상태이며(`RotifTransport.subscribe`에서 무시됨), `DigestConfig` 및 `digest` 사용자 환경설정은 `v0.4.48`에서 저장 전용입니다(내장 다이제스트 스케줄러 없이 `RedisPreferenceStore`에 의해 영속화됨).
 
 ## 헬스 인디케이터 {#health-indicator}
 

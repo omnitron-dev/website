@@ -13,7 +13,7 @@ Titan's decorators come from two locations:
 | Import path                            | Surface                                                     |
 | -------------------------------------- | ----------------------------------------------------------- |
 | `@omnitron-dev/titan`                  | Core set: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy` |
-| `@omnitron-dev/titan/decorators`       | Full set: all of the above plus `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor`, and custom decorator helpers (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` — note `CustomDecoratorConfig.hooks.onResolve` is not implemented at runtime in `v0.4.47`) |
+| `@omnitron-dev/titan/decorators`       | Full set: all of the above plus `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor`, and custom decorator helpers (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` — note `CustomDecoratorConfig.hooks.onResolve` is not implemented at runtime in `v0.4.48`) |
 
 For day-to-day code, import the core set from the main entry. Reach
 for the `/decorators` subpath when you need the extras.
@@ -288,7 +288,7 @@ class UsersService {
 }
 ```
 
-> **Automatic RPC dispatch vs `ValidationMiddleware`:** In `v0.4.47`, Netron RPC
+> **Automatic RPC dispatch vs `ValidationMiddleware`:** In `v0.4.48`, Netron RPC
 > dispatch enforces **only** class-level `@Contract(...)` `input` schemas
 > (throwing `TitanError` `400 INVALID_ARGUMENT`). Place `@Contract` **above**
 > `@Service` (or pass `contract` inside `@Service({ name, version, contract })`)

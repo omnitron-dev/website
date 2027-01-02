@@ -6,7 +6,7 @@ title: "Contribuire"
 description: "Configura il repository dei sorgenti o della documentazione e verifica una modifica mirata."
 locale: "it"
 canonicalId: "community/contributing"
-canonicalSha256: "c4cce922706936e8"
+canonicalSha256: "9704c3f4b9207475"
 ---
 
 # Contribuire {#contributing}
@@ -285,7 +285,7 @@ pnpm exec xec release <version> --prepare
 
 Questo comando esegue il commit delle versioni pubbliche sincronizzate, compila e verifica gli archivi dei pacchetti in un'esportazione isolata dei sorgenti e crea un tag annotato locale dopo l'accettazione da parte dei consumer. La pubblicazione utilizza tali archivi accettati. Il confronto indipendente delle build, la CI e la transizione/rollback nativa appartengono alla qualificazione separata del runtime descritta di seguito; la pubblicazione su npm non richiede tale qualificazione né attiva un'installazione.
 
-Il producer compila e congela il proprio runtime una sola volta. Xec impacchetta ciascun pacchetto pubblico una sola volta, ne aggiunge la provenienza esatta del codice sorgente, lo convalida (incluse le source map autonome all'interno degli archivi impacchettati) e conserva il batch immutabile risultante prima dell'accettazione da parte dei consumer. I controlli dei consumer leggono quegli stessi byte dell'archivio; non impacchettano mai un sostituto. Questo contratto richiede Xec Ops pubblicato. Per Omnitron 0.4.47, il workspace e la CLI fissano pacchetti Xec compatibili in `^0.13.11`. Mantieni il lockfile presente nel repository.
+Il producer compila e congela il proprio runtime una sola volta. Xec impacchetta ciascun pacchetto pubblico una sola volta, ne aggiunge la provenienza esatta del codice sorgente, lo convalida (incluse le source map autonome all'interno degli archivi impacchettati) e conserva il batch immutabile risultante prima dell'accettazione da parte dei consumer. I controlli dei consumer leggono quegli stessi byte dell'archivio; non impacchettano mai un sostituto. Questo contratto richiede Xec Ops pubblicato. Per Omnitron 0.4.48, il workspace e la CLI fissano pacchetti Xec compatibili in `^0.13.11`. Mantieni il lockfile presente nel repository.
 
 Se l'accettazione fallisce, ripeti `--prepare` dallo stesso commit pulito e con gli stessi input. Xec verifica `producer.json` e ogni archivio, quindi esegue l'accettazione in uno snapshot pulito contenente solo i sorgenti. Installa gli strumenti di verifica ma non ricompila il producer. Il file `release.json` finale viene scritto solo dopo che l'accettazione e la pulizia sono andate a buon fine. Un input modificato o un archivio danneggiato provoca un rifiuto esplicito, non un cache miss che avvia silenziosamente un'altra build.
 

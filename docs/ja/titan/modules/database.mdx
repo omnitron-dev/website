@@ -5,7 +5,7 @@ title: "titan-database モジュール"
 description: "Titan アプリケーションにおけるデータベースアクセス、マイグレーション、およびトランザクション境界を設定します。"
 locale: "ja"
 canonicalId: "titan/modules/database"
-canonicalSha256: "41d2d292ace42a35"
+canonicalSha256: "505312dfd78e95eb"
 ---
 
 # titan-database {#titan-database}
@@ -221,8 +221,8 @@ export async function openWorkerPool(connectionString: string): Promise<Pool> {
 | `defaultSchema`         | `string` — デフォルトのスキーマプレフィックス                        |
 | `circuitBreaker` / `healthCheck` / `logger` | オプションのレジリエンス、ヘルスチェック、およびロガーフック |
 
-:::note{title="`v0.4.47` で宣言されているが未実装のオプション"}
-`migrations`、`autoMigrate`、`failOnMigrationError`、`queryTimeout`、`statementTimeout`、`defaultIsolationLevel` を除くすべての `transactionOptions` フィールド、および `max`、`idleTimeoutMillis`、`acquireTimeoutMillis`（PostgreSQL の `connectionTimeoutMillis` にマッピング）以外の `PoolConfig` フィールドは、TypeScript インターフェース上では `NOT IMPLEMENTED` として宣言されており、`v0.4.47` のランタイムでは効果がありません。
+:::note{title="`v0.4.48` で宣言されているが未実装のオプション"}
+`migrations`、`autoMigrate`、`failOnMigrationError`、`queryTimeout`、`statementTimeout`、`defaultIsolationLevel` を除くすべての `transactionOptions` フィールド、および `max`、`idleTimeoutMillis`、`acquireTimeoutMillis`（PostgreSQL の `connectionTimeoutMillis` にマッピング）以外の `PoolConfig` フィールドは、TypeScript インターフェース上では `NOT IMPLEMENTED` として宣言されており、`v0.4.48` のランタイムでは効果がありません。
 :::
 
 ## `DatabaseConnection` {#databaseconnection}

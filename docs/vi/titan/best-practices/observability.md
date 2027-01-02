@@ -6,7 +6,7 @@ title: "Khả năng quan sát"
 description: "Logs, metrics, traces — ba trụ cột và cách sử dụng từng loại."
 locale: "vi"
 canonicalId: "titan/best-practices/observability"
-canonicalSha256: "140733a4a7b4eb24"
+canonicalSha256: "505af4955782612e"
 ---
 
 # Khả năng quan sát {#observability}
@@ -79,7 +79,7 @@ return await withTrace(span, () => this.fetch());
 
 Đừng tạo span cho mọi lời gọi hàm. Chỉ tạo span cho:
 
-- Các lời gọi RPC / HTTP đi vào (gắn `extractTraceparent(req.headers)` + `withTrace` trong ingress middleware của bạn — Netron chưa tự động trích xuất `traceparent` ở phiên bản `v0.4.47`).
+- Các lời gọi RPC / HTTP đi vào (gắn `extractTraceparent(req.headers)` + `withTrace` trong ingress middleware của bạn — Netron chưa tự động trích xuất `traceparent` ở phiên bản `v0.4.48`).
 - Các lời gọi HTTP / DB / RPC đi ra (chủ động chèn `formatTraceparent(currentTrace())`).
 - Các tác vụ kéo dài có khả năng xảy ra lỗi.
 

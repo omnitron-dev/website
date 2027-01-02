@@ -6,7 +6,7 @@ title: "Mentales Modell"
 description: "So verstehen Sie eine laufende Titan-Anwendung."
 locale: "de"
 canonicalId: "titan/concepts/mental-model"
-canonicalSha256: "92f493d7bc17eae7"
+canonicalSha256: "f99bc149764d3fb8"
 ---
 
 # Mentales Modell {#mental-model}
@@ -79,7 +79,7 @@ Was im Methodenrumpf *nicht* sichtbar ist — aber dennoch real existiert:
 - Wenn Sie `@omnitron-dev/titan/tracing` in Ihrer Ingress-Middleware installieren
   (`extractTraceparent` + `withTrace`), bleibt `currentTrace()` über den gesamten
   asynchronen Scope gebunden (beachten Sie, dass Netron `traceparent`-Header in
-  `v0.4.47` nicht automatisch propagiert — verdrahten Sie ausgehende Header explizit über `formatTraceparent`).
+  `v0.4.48` nicht automatisch propagiert — verdrahten Sie ausgehende Header explizit über `formatTraceparent`).
 - Das Fehlerverhalten auf der Leitung hängt vom Transport ab:
   - Ein `TitanError` (einschließlich Unterklassen wie `NetronError`, `HttpError`,
     `ValidationError`) wird über alle Transporte hinweg intakt mit seinem `code`, `httpStatus`, `message`
@@ -136,7 +136,7 @@ Das Framework garantiert:
 
 Dies ist dieselbe Garantie, die auch moderne DI-Frameworks (Spring, Guice, Dagger)
 bieten. Die Implementierung des Lifecycle-Zustands ist im
-[Quellcode-Repository](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/titan/src/application/_internal/lifecycle-state.ts) verfügbar.
+[Quellcode-Repository](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/titan/src/application/_internal/lifecycle-state.ts) verfügbar.
 Diese Quelldatei ist kein unterstützter Paket-Import; verwenden Sie die öffentlichen
 [Anwendungs- und Lifecycle-APIs](../../reference/api-index.mdx).
 

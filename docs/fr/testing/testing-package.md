@@ -6,7 +6,7 @@ title: "Paquet @omnitron-dev/testing"
 description: "Utilitaires de test multi-environnements d’exécution — assistants asynchrones, adaptateurs d’exécution et types de mocks."
 locale: "fr"
 canonicalId: "testing/testing-package"
-canonicalSha256: "708c72172b855fda"
+canonicalSha256: "06c08da1d0dd730b"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -48,7 +48,7 @@ adapter.expect(actual).toBe(expected);
 
 Le même chemin de code de test s’exécute sans modification sur Node (via Vitest), Bun (via `bun:test`) et Deno (via `Deno.test`) pour `describe`, `it`, `test`, `expect`, les quatre hooks et les primitives principales de simulation `vi` (`fn`, `spyOn`, `isMockFunction` et les méthodes de minuteurs) — comme le garantit le test de surface des adaptateurs du paquet sur les trois environnements d’exécution. (Les API avancées propres à Vitest, telles que la simulation de modules, restent spécifiques à Node/Vitest.)
 
-**Avertissement concernant les faux minuteurs :** `fakeTimers` fonctionne sur Node/Vitest et Deno (`FakeTime`), mais sur **Bun**, `fakeTimers` délègue à `timerUtils` et agit comme une opération sans effet silencieuse dans la version `v0.4.47` (vérifiez avec `supportsFakeTimers()` / `skipIfNoFakeTimers()`). Les exports à la racine pour l’environnement d’exécution incluent également `isNode`, `isBun`, `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`, `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`, `clearAllTimers`, ainsi que les sous-chemins directs d’adaptateurs `./runtime/vitest`, `./runtime/node`, `./runtime/bun` et `./runtime/deno`.
+**Avertissement concernant les faux minuteurs :** `fakeTimers` fonctionne sur Node/Vitest et Deno (`FakeTime`), mais sur **Bun**, `fakeTimers` délègue à `timerUtils` et agit comme une opération sans effet silencieuse dans la version `v0.4.48` (vérifiez avec `supportsFakeTimers()` / `skipIfNoFakeTimers()`). Les exports à la racine pour l’environnement d’exécution incluent également `isNode`, `isBun`, `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`, `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`, `clearAllTimers`, ainsi que les sous-chemins directs d’adaptateurs `./runtime/vitest`, `./runtime/node`, `./runtime/bun` et `./runtime/deno`.
 
 ## Fonction mock typée {#typed-mock-function}
 
@@ -198,7 +198,7 @@ await assertRejects(service.load('missing'), /not found/);
 await assertRejects(service.load('missing'), NotFoundError);
 ```
 
-Passez toujours une chaîne attendue, une `RegExp` ou un constructeur d’erreur en second argument (l’omission de `expectedError` souffre d’un bogue en `v0.4.47` où l’erreur d’assertion d’une promesse résolue est interceptée et avalée).
+Passez toujours une chaîne attendue, une `RegExp` ou un constructeur d’erreur en second argument (l’omission de `expectedError` souffre d’un bogue en `v0.4.48` où l’erreur d’assertion d’une promesse résolue est interceptée et avalée).
 
 ## Assistants génériques — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
 
@@ -267,9 +267,9 @@ describe('users service', () => {
 
 `TestModule` expose également `mock()`, `stub()`, `override(token).useValue / useClass / useFactory`, `spy()`, `get()`, `resetMocks()`, `clearMocks()` et `restore()`.
 
-:::warning{title="`createTestModule` et `TestModule.createApplication()` dans `v0.4.47`"}
+:::warning{title="`createTestModule` et `TestModule.createApplication()` dans `v0.4.48`"}
 - `createTestModule({ modules })` appelle directement `Container.loadModule`, qui ne lit que les champs propres `module.name` / `module.providers` / `module.imports` et ignore les métadonnées du décorateur `@Module(...)`. Passer `new AppModule()` pour une classe décorée avec `@Module` n'enregistre aucun fournisseur, et passer des descripteurs `DynamicModule` sans `.name` (tels que `DatabaseTestingModule.forTest(...)` ou `TitanDatabaseModule.forRoot(...)`) échoue à la compilation TypeScript et lève `Circular module dependency detected: undefined -> undefined` à l'exécution. Chargez les classes `@Module` et les `DynamicModule` via `Application.create({ modules: [...], processHandlers: false, disableGracefulShutdown: true })` (ou `new Application(...)` + `app.registerModule(...)` + `app.register(..., { override: true })`).
-- `TestModule.createApplication()` ne démarre **pas** l'application et, dans la version `v0.4.47`, tente de réassigner la propriété `container` de `Application` qui ne possède qu'un getter (`TypeError` en mode strict ESM). Réservez `createTestModule` aux tests au niveau du conteneur via `mod.getContainer()`.
+- `TestModule.createApplication()` ne démarre **pas** l'application et, dans la version `v0.4.48`, tente de réassigner la propriété `container` de `Application` qui ne possède qu'un getter (`TypeError` en mode strict ESM). Réservez `createTestModule` aux tests au niveau du conteneur via `mod.getContainer()`.
 :::
 
 `testModule()` fait la même chose avec un builder fluide (`withModule`, `withProvider`, `withMock`, `withConfig`, `withAutoMock`) :
@@ -296,7 +296,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Notez deux limitations de la version `v0.4.47` sur `TestApplication` : `bootstrap()` passe `gracefulShutdown: false` (que `Application` ignore au profit de `disableGracefulShutdown` / `processHandlers`), et `override()` accède à une map `container.bindings` inexistante (`TypeError`) ; pour surcharger proprement des fournisseurs de module, utilisez `new Application({ processHandlers: false, disableGracefulShutdown: true })` avec `app.registerModule(...)` et `app.register(token, def, { override: true })` avant `app.start()`.
+Notez deux limitations de la version `v0.4.48` sur `TestApplication` : `bootstrap()` passe `gracefulShutdown: false` (que `Application` ignore au profit de `disableGracefulShutdown` / `processHandlers`), et `override()` accède à une map `container.bindings` inexistante (`TypeError`) ; pour surcharger proprement des fournisseurs de module, utilisez `new Application({ processHandlers: false, disableGracefulShutdown: true })` avec `app.registerModule(...)` et `app.register(token, def, { override: true })` avant `app.start()`.
 
 ### Jeux de données (fixtures) {#fixtures}
 

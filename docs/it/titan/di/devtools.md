@@ -6,7 +6,7 @@ title: "Strumenti di sviluppo"
 description: "Ispeziona il container a runtime — grafo delle dipendenze, prestazioni e snapshot dello stato."
 locale: "it"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "9a7bb485842587df"
+canonicalSha256: "f883838676f1eb8f"
 ---
 
 # Introspezione del container {#container-introspection}
@@ -98,7 +98,7 @@ container.off(LifecycleEvent.BeforeResolve, onBeforeResolve);
 
 > **`LifecycleManager` è standalone:** Ogni `Container` possiede un
 > `LifecycleManager` privato e non espone `getLifecycleManager()` né
-> `addObserver()` nella versione `v0.4.47`. Istanziare un
+> `addObserver()` nella versione `v0.4.48`. Istanziare un
 > `new LifecycleManager()` standalone con `AuditObserver` /
 > `MemoryObserver` / `PerformanceObserver` **non** riceverà automaticamente
 > gli eventi da un `Container` esistente, a meno che non vengano inoltrati

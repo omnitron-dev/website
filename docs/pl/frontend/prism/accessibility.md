@@ -2,23 +2,22 @@
 id: "pl/frontend/prism/accessibility"
 slug: "/pl/docs/frontend/prism/accessibility"
 title: "Dostępność"
-description: "Symulacja widzenia, obsługa klawiatury oraz tworzenie dostępnych interfejsów w Prism."
+description: "Symulacja widzenia, obsługa klawiatury oraz tworzenie dostępnych interfejsów za pomocą Prism."
 locale: "pl"
 canonicalId: "frontend/prism/accessibility"
-canonicalSha256: "360d51da6d1ec533"
+canonicalSha256: "1bebba442f335ccb"
 ---
 
 # Dostępność {#accessibility}
 
-Podścieżka dostępności w Prism eksportuje narzędzia do **symulacji widzenia**:
+Podścieżka dostępności pakietu Prism eksportuje narzędzia do **symulacji widzenia**:
 `VisionModeProvider`, `useVisionMode`, `getVisionModeStyles` oraz
-`VISION_MODE_OPTIONS`. Ogólne narzędzia pomocnicze dla ARIA, linków pomijających,
-zarządzania fokusem i obsługi klawiatury znajdują się w
-`@omnitron-dev/prism/core` (`SkipLink`, `srOnly`, `focusVisibleStyles`,
+`VISION_MODE_OPTIONS`. Ogólne funkcje pomocnicze dla ARIA, łączy pomijania (skip-link),
+fokusu i klawiatury znajdują się w `@omnitron-dev/prism/core` (`SkipLink`, `srOnly`, `focusVisibleStyles`,
 `announceToScreenReader`, `ARIA_LABELS`, `generateAriaId`,
 `combineAriaDescribedBy`, `getAriaExpanded`, `handleListKeyDown` oraz
 `useOverlayFocusReturn`). Dostępność komponentów zależy również od etykiet,
-semantyki i zachowania fokusa dostarczonych przez aplikację.
+semantyki i obsługi fokusu dostarczanych przez aplikację.
 
 ## Symulacja postrzegania kolorów {#simulate-colour-perception}
 
@@ -53,69 +52,44 @@ export function Preview() {
 ```
 
 Dostępne tryby to `normal`, `protanopia`, `deuteranopia`, `tritanopia` oraz
-`achromatopsia`. Hook udostępnia także `toggle`, `reset` i `isFiltered`.
-Provider instaluje filtry SVG i stosuje wybrany tryb globalnie.
-Używaj go w widoku deweloperskim lub podglądzie razem z widoczną kontrolką
-resetowania.
+`achromatopsia`. Hook udostępnia również `toggle`, `reset` i `isFiltered`.
+Dostawca (provider) instaluje filtry SVG i stosuje wybrany tryb globalnie.
+Należy go używać w środowisku deweloperskim lub w widoku podglądu z widoczną kontrolką resetowania.
 
-| Opcja providera | Znaczenie |
+| Opcja dostawcy | Znaczenie |
 | --- | --- |
-| `defaultMode` | Tryb początkowy, gdy żadne zapisane ustawienie nie ma pierwszeństwa |
-| `storageKey` | Klucz trwałości zapisu; domyślnie `prism-vision-mode` |
-| `disablePersistence` | Uruchamia się bez odczytywania ani zapisywania przechowywanej preferencji |
-| `attributeName` | Atrybut używany dla filtra; domyślnie `data-vision` |
+| `defaultMode` | Tryb początkowy, gdy żadna zapisana preferencja nie ma pierwszeństwa |
+| `storageKey` | Klucz utrwalania; domyślnie `prism-vision-mode` |
+| `disablePersistence` | Uruchamia bez odczytywania ani zapisywania przechowywanej preferencji |
+| `attributeName` | Atrybut używany przez filtr; domyślnie `data-vision` |
 
-Symulacja pomaga wykryć rozróżnienia oparte na kolorach. Nie mierzy jednak
-kontrastu, nie potwierdza zgodności ze standardami ani nie zastępuje testów z
-użyciem klawiatury oraz technologii asystujących.
+Symulacja pomaga wykrywać rozróżnienia oparte na kolorze. Nie mierzy jednak
+kontrastu, nie potwierdza zgodności ze standardami ani nie zastępuje testów
+obsługi klawiatury i technologii wspomagających.
 
 ## Tworzenie dostępnych ekranów {#compose-accessible-screens}
 
 | Obszar | Odpowiedzialność aplikacji |
 | --- | --- |
-| Akcje oparte na samej ikonie | Zapewnij czytelną nazwę dostępną, taką jak `aria-label`; użyj [`iconFocusRingProps`](./theme.md#mixins) dla kompaktowych, okrągłych obwódek fokusa ikon |
-| Pola formularzy | Powiąż etykiety i opisy; połącz błędy walidacji z odpowiednim polem |
-| Okna dialogowe i szuflady | Zweryfikuj początkowy fokus, zachowanie klawisza Escape oraz przywracanie fokusa |
-| Tabele i porównania | Zachowaj nagłówki; ujawniaj stan sortowania, lokalizuj pola wyboru `AdminDataTable` za pomocą `selectionLabels`, podawaj stabilne klucze wierszy (`rowKey` lub `row.id`), aby `AdminDataTable` mógł zaparkować i przywrócić fokus klawiatury podczas aktualizacji `refreshing` w tle, oraz używaj [`ComparisonScale`](./components.md#table) do porównań liczbowych we wspólnym zakresie |
-| Cele interaktywne i wyłączone kontrolki | Linki nawigacji okruszkowej wymuszają rozmiar celu `24 × 24` px; niedostępne akcje paska narzędzi `Editor` są faktycznie wyłączone i pomijane w kolejności Tab; ustaw `interactive={false}` na dekoracyjnych etykietach [`MapMarker`](./maps.md#mapmarker), aby zastosować `inert` |
-| Wyniki asynchroniczne | Zapewnij stany ładowania, pustego widoku i błędu; ogłaszaj istotne zmiany |
-| Kolory statusów | Oprócz koloru dołącz tekst lub kształt ikony |
-| Ruch | Respektuj preferencje ograniczonego ruchu |
+| Akcje tylko z ikoną | Zapewnij czytelną nazwę dostępną, np. `aria-label`; użyj [`iconFocusRingProps`](./theme.md#mixins) dla kompaktowych okrągłych obramowań fokusu ikon |
+| Pola wprowadzania | Powiąż etykiety i opisy; połącz komunikaty błędów walidacji z odpowiednim polem |
+| Okna dialogowe i panele boczne (drawers) | Zweryfikuj początkowy fokus, obsługę klawisza Escape oraz przywracanie fokusu |
+| Tabele i porównania | Zachowuj nagłówki; udostępniaj stan sortowania, zlokalizuj pola wyboru `AdminDataTable` za pomocą `selectionLabels`, przekazuj stabilne klucze wierszy (`rowKey` lub `row.id`), aby `AdminDataTable` mógł zaparkować i przywrócić fokus klawiatury podczas aktualizacji `refreshing` w tle (w tym wewnątrz rozwiniętych wierszy szczegółów z kluczami) oraz podczas przejść stronicowania klawiaturą (w tym na stronach, które stają się puste), a także użyj [`ComparisonScale`](./components.md#table) do porównań liczbowych o wspólnym zakresie |
+| Elementy interaktywne i wyłączone kontrolki | Linki nawigacji okruszkowej (breadcrumb) wymuszają rozmiar obszaru docelowego `24 × 24` px; przewijane `Tabs` używają wewnętrznych obrysów fokusu (`outlineOffset: -4`), aby obramowanie fokusu nie było przycinane na obu krawędziach obszaru przewijania; `ConfirmDialog` przenosi fokus na `[role="dialog"]`, gdy stan zajętości wyłącza przycisk akcji, dzięki czemu `Escape` pozostaje wewnątrz okna dialogowego; niedostępne akcje paska narzędzi `Editor` są rzeczywiście wyłączone i pomijane w kolejności Tab; ustaw `interactive={false}` dla dekoracyjnych etykiet [`MapMarker`](./maps.md#mapmarker), aby zastosować `inert` |
+| Wyniki asynchroniczne | Zapewnij stany ładowania, pustego wyniku oraz błędu; ogłaszaj istotne zmiany |
+| Kolory statusów | Oprócz koloru dołącz tekst lub ikonę o odpowiednim kształcie |
+| Ruch | Respektuj preferencje ograniczonego ruchu (reduced-motion) |
 
-Zacznij od semantyki bazowej kontrolki. Unikaj zastępowania przycisku klikalnym
-elementem `div`. Niestandardowe renderery i sloty mogą usuwać semantykę
-dostarczaną domyślnie przez komponent, dlatego testuj finalną kompozycję.
+Zacznij od semantyki bazowej kontrolki. Unikaj zastępowania przycisku klikalnym elementem `div`. Niestandardowe renderery i sloty mogą usuwać semantykę dostarczaną domyślnie przez komponent, dlatego zawsze testuj finalną kompozycję.
 
 ## Menu i popovery {#menus-and-popovers}
 
-W ramach `createPrismTheme` lub `PrismProvider` menu, listy rozwijane Select oraz
-popovery zwalniają wejście wskaźnika, gdy `open` zmienia się na `false`. Ich
-animacja wyjścia może kończyć się w DOM, ale kolejne kliknięcie sąsiedniej
-kontrolki działa natychmiast. Otwarte nakładki zachowują domyślne dla MUI
-zamykanie po kliknięciu poza obszarem, nawigację klawiaturą oraz przywracanie
-fokusa. Zamknięcie menu wewnątrz okna dialogowego pozostawia nadrzędny dialog w
-stanie modalnym.
+W konfiguracji z `createPrismTheme` lub `PrismProvider` menu, listy rozwijane `Select` oraz popovery zwalniają obsługę zdarzeń wskaźnika, gdy `open` zmienia wartość na `false`. Ich animacja wyjścia może dokończyć się w DOM, ale kolejne kliknięcie sąsiedniej kontrolki działa natychmiast. Otwarte nakładki zachowują zachowanie MUI dla kliknięcia poza obszarem (click-away), nawigację klawiaturą oraz przywracanie fokusu. Zamknięcie menu wewnątrz okna dialogowego pozostawia nadrzędne okno dialogowe w trybie modalnym.
 
-Utrzymuj wyzwalacz zamontowany i nadaj mu czytelną nazwę dostępną. Korzystaj z
-natywnego zachowania klawisza Escape i przywracania fokusa; wyłączanie ich w
-celu skompensowania animacji może uwięzić użytkowników klawiatury. Komponenty
-`Select`, `TextField` (z `select`), `Field.Select` oraz menu paginacji tabel w
-Prism resetują również wędrujący fokus menu do wybranej opcji przy szybkim
-naciśnięciu Escape i ponownym otwarciu bez ponownego montowania pola. Tam,
-gdzie interakcja wymaga natychmiastowego usunięcia wizualnego, komponent MUI
-`Menu` eksportowany z `@omnitron-dev/prism/ui` przyjmuje
-`transitionDuration={{ exit: 0 }}` poprzez swoje zwykłe publiczne API.
+Utrzymuj element wyzwalający (trigger) zamontowany i nadaj mu dostępną nazwę. Korzystaj z natywnego zachowania klawisza Escape oraz przywracania fokusu; wyłączanie go w celu zrekompensowania animacji może uwięzić użytkowników klawiatury. Komponenty Prism `Select`, `TextField` (z `select`), `Field.Select` oraz menu stronicowania tabeli resetują również wędrujący fokus menu do wybranej opcji przy szybkim naciśnięciu Escape i ponownym otwarciu bez ponownego montowania pola. W `AdminDataTable` każde otwarte portalowe menu liczby wierszy na stronę jest natychmiast zamykane, jeśli przerwie je operacja odczytu. Tam, gdzie interakcja wymaga natychmiastowego wizualnego usunięcia, komponent MUI `Menu` eksportowany z `@omnitron-dev/prism/ui` akceptuje `transitionDuration={{ exit: 0 }}` poprzez swoje standardowe publiczne API.
 
-Testuj pierwsze kliknięcie po wyborze, natychmiastowe ponowne otwarcie, Escape a
-następnie Tab oraz menu wewnątrz okien dialogowych. Test ponawiający zablokowane
-kliknięcie aż do zakończenia animacji może ukryć utracone pierwsze kliknięcie.
+Przetestuj pierwsze kliknięcie po wyborze, natychmiastowe ponowne otwarcie, Escape a następnie Tab oraz menu wewnątrz okien dialogowych. Test, który ponawia zablokowane kliknięcie aż do zakończenia animacji, może ukryć utracone pierwsze kliknięcie.
 
 ## Pętla weryfikacji {#verification-loop}
 
-Nawiguj po reprezentatywnym ekranie wyłącznie za pomocą klawiszy Tab, Shift+Tab,
-Enter, Space i Escape. Sprawdź widoczny fokus w obu motywach, a następnie
-przetestuj powiększenie oraz wąski viewport. Uruchom zestaw
-`pnpm -F @omnitron-dev/prism test:a11y` z repozytorium dla jego aplikacji
-testowej i dodaj testy dla własnych ekranów. Przeczytaj
-[Testowanie w React](../../testing/react.md), aby zobaczyć przykłady na poziomie
-komponentów.
+Przejdź przez reprezentatywny ekran, używając wyłącznie klawiszy Tab, Shift+Tab, Enter, Space i Escape. Sprawdź widoczność fokusu w obu motywach, a następnie przetestuj powiększenie oraz wąski obszar widoku (viewport). Uruchom zestaw testów repozytorium `pnpm -F @omnitron-dev/prism test:a11y` dla aplikacji testowej i dodaj sprawdzenia dla własnych ekranów. Przeczytaj [Testowanie Reacta](../../testing/react.md), aby zapoznać się z przykładami na poziomie komponentów.

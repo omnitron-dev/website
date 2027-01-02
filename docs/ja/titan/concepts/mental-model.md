@@ -6,7 +6,7 @@ title: "メンタルモデル"
 description: "動作中の Titan アプリケーションの捉え方。"
 locale: "ja"
 canonicalId: "titan/concepts/mental-model"
-canonicalSha256: "92f493d7bc17eae7"
+canonicalSha256: "f99bc149764d3fb8"
 ---
 
 # メンタルモデル {#mental-model}
@@ -66,7 +66,7 @@ export class OrdersService {
 - コンテナはこのオブジェクトを 1 回だけインスタンス化し（デフォルトのスコープは Singleton）、すべての呼び出しで再利用します。
 - `this.logger` は `LoggerModule` から提供されます（また、`logger.child({ service: 'orders' })` や `@Logger('orders')` によってスコープを設定できます）。
 - `@Contract(OrdersContract)` が `@Service` の上に配置されているため、メソッド本体が実行される*前*に、Netron が `IdSchema` に照らして `id` 引数を検証します（不一致の場合は `TitanError` `400 INVALID_ARGUMENT` をスローします。`@Validate` や `422 ValidationError` を伴う `output` バリデーションを行う場合は、`ValidationMiddleware` でラップしてください）。
-- Ingress ミドルウェアに `@omnitron-dev/titan/tracing` を組み込んでいる場合（`extractTraceparent` + `withTrace`）、`currentTrace()` は非同期スコープ全体でバインドされた状態を維持します（なお、`v0.4.47` 時点では Netron は `traceparent` ヘッダーを自動伝播しないため、送信ヘッダーは `formatTraceparent` を使って明示的に接続してください）。
+- Ingress ミドルウェアに `@omnitron-dev/titan/tracing` を組み込んでいる場合（`extractTraceparent` + `withTrace`）、`currentTrace()` は非同期スコープ全体でバインドされた状態を維持します（なお、`v0.4.48` 時点では Netron は `traceparent` ヘッダーを自動伝播しないため、送信ヘッダーは `formatTraceparent` を使って明示的に接続してください）。
 - エラーのワイヤー上の振る舞いはトランスポートによって異なります。
   - `TitanError`（`NetronError`、`HttpError`、`ValidationError` などのサブクラスを含む）は、すべてのトランスポートにおいて `code`、`httpStatus`、`message`、`details` を保持したまま転送されます。
   - **HTTP** 経由でスローされた通常の `Error` / `TypeError` は `toTitanError` を通り、`500 INTERNAL_ERROR` として返されます。**バイナリトランスポート**（WebSocket、TCP、Unix）経由では、msgpack シリアライザーが ext `126` を使って標準 `Error` サブクラスをエンコードし、デフォルトでスタックトレースを除去しつつ、クラスの識別情報とメッセージを保持します（[シリアライズ](../netron/serialization.md)を参照してください）。
@@ -102,7 +102,7 @@ Topological order for onDestroy (reverse):
 - Eager な `onInit` 中に失敗すると `Application.create()` が拒否（reject）されます。モジュールの `onStart` 中に失敗すると、すでに開始されたモジュールを `onStop` でロールバックし、コンテナを破棄（dispose）します。
 - `onStop` / `onDestroy` 中の失敗は（タイムアウトを除き）ログに記録され、残りのモジュールやプロバイダーのクリーンアップが継続されます。
 
-これは、現代的な DI フレームワーク（Spring、Guice、Dagger）が提供するものと同じ保証です。ライフサイクル状態の実装は[ソースリポジトリ](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/titan/src/application/_internal/lifecycle-state.ts)で確認できます。ただし、このソースファイルはサポートされたパッケージインポートではないため、公開されている[アプリケーションおよびライフサイクル API](../../reference/api-index.mdx)を使用してください。
+これは、現代的な DI フレームワーク（Spring、Guice、Dagger）が提供するものと同じ保証です。ライフサイクル状態の実装は[ソースリポジトリ](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/titan/src/application/_internal/lifecycle-state.ts)で確認できます。ただし、このソースファイルはサポートされたパッケージインポートではないため、公開されている[アプリケーションおよびライフサイクル API](../../reference/api-index.mdx)を使用してください。
 
 ## 押さえておくべき 3 つの原則 {#three-things-to-internalise}
 

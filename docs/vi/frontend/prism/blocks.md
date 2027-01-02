@@ -6,7 +6,7 @@ title: "Khối giao diện"
 description: "Thành phần tổng hợp toàn trang — đặt vào, điền các slot và hoàn thiện một màn hình."
 locale: "vi"
 canonicalId: "frontend/prism/blocks"
-canonicalSha256: "560ad2d168602b21"
+canonicalSha256: "30a9c5c8bf9a2737"
 ---
 
 # Khối giao diện {#blocks}
@@ -287,7 +287,7 @@ interface DataGridToolbarConfig {
 }
 ```
 
-Theo mặc định, tất cả các điều khiển trên thanh công cụ (`quickFilter`, `columnVisibility`, `densitySelector`, `export.csv`, `export.print`), `selection.enabled`, và `disableRowSelectionOnClick` đều mặc định là `true`, còn `height` mặc định là `500`. `export.excel`, `export.fileName`, và `columnVisibility.defaultModel` được khai báo trên `DataGridToolbarConfig` để tương thích về sau nhưng chưa được nối vào MUI X `DataGrid` trong phiên bản `v0.4.47`; hãy truyền trực tiếp `columnVisibilityModel` hoặc `slotProps` vào `<DataGridBlock>` khi bạn cần tùy chỉnh trạng thái hiển thị cột ban đầu hoặc các tùy chọn xuất dữ liệu. Các prop bổ sung của `<DataGridBlock>` bao gồm `error`, `errorMessage`, `onRetry`, `density`, `autoHeight`, `height`, `hideFooter`, `rowHeight`, `onRowDoubleClick`, `selectionModel`, `slots`, `slotProps`, cùng các cờ bật/tắt `disableColumnMenu` / `disableColumnFilter` / `disableColumnSelector` / `disableVirtualization`.
+Theo mặc định, tất cả các điều khiển trên thanh công cụ (`quickFilter`, `columnVisibility`, `densitySelector`, `export.csv`, `export.print`), `selection.enabled`, và `disableRowSelectionOnClick` đều mặc định là `true`, còn `height` mặc định là `500`. `export.excel`, `export.fileName`, và `columnVisibility.defaultModel` được khai báo trên `DataGridToolbarConfig` để tương thích về sau nhưng chưa được nối vào MUI X `DataGrid` trong phiên bản `v0.4.48`; hãy truyền trực tiếp `columnVisibilityModel` hoặc `slotProps` vào `<DataGridBlock>` khi bạn cần tùy chỉnh trạng thái hiển thị cột ban đầu hoặc các tùy chọn xuất dữ liệu. Các prop bổ sung của `<DataGridBlock>` bao gồm `error`, `errorMessage`, `onRetry`, `density`, `autoHeight`, `height`, `hideFooter`, `rowHeight`, `onRowDoubleClick`, `selectionModel`, `slots`, `slotProps`, cùng các cờ bật/tắt `disableColumnMenu` / `disableColumnFilter` / `disableColumnSelector` / `disableVirtualization`.
 
 ### Dữ liệu phía server — `useDataGridBlock` {#server-side-data--usedatagridblock}
 

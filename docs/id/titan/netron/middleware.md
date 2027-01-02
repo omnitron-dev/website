@@ -6,7 +6,7 @@ title: "Middleware RPC"
 description: "Pembungkusan per panggilan untuk kebutuhan lintas-aspek."
 locale: "id"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "fbe0f4f73137e58c"
+canonicalSha256: "1850507527fd9815"
 ---
 
 # Middleware RPC {#rpc-middleware}
@@ -119,7 +119,7 @@ Titan juga menyediakan factory middleware siap pakai pada `NetronBuiltinMiddlewa
 Dekorator metode (`@Auth`, `@RateLimit`, `@Cache`) dari `@omnitron-dev/titan/decorators` **bukanlah** kelas middleware — mereka menempelkan `reflect-metadata` ke metode (`METHOD_AUTH`, `METHOD_RATE_LIMIT`, `METHOD_CACHE`).
 
 - **`@Auth` (dan `@Public({ auth })`)** DITERAPKAN secara otomatis oleh middleware autentikasi HTTP Netron dan oleh jalur dispatch inline pada WebSocket / TCP / Unix.
-- **`@RateLimit` dan `@Cache` dari `@omnitron-dev/titan/decorators`** hanya melampirkan metadata di `v0.4.47` — dispatcher Netron **tidak** menerapkannya secara otomatis. Untuk rate limiting per metode, gunakan `@RateLimit` dari [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) atau `BuiltInPolicies.rateLimit` di dalam `@Auth({ policies })`; untuk kuota permintaan di seluruh listener, konfigurasikan `TransportRequestLimiter` / `options.rateLimit` pada server transport.
+- **`@RateLimit` dan `@Cache` dari `@omnitron-dev/titan/decorators`** hanya melampirkan metadata di `v0.4.48` — dispatcher Netron **tidak** menerapkannya secara otomatis. Untuk rate limiting per metode, gunakan `@RateLimit` dari [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) atau `BuiltInPolicies.rateLimit` di dalam `@Auth({ policies })`; untuk kuota permintaan di seluruh listener, konfigurasikan `TransportRequestLimiter` / `options.rateLimit` pada server transport.
 
 ```typescript
 import { Public, Auth } from '@omnitron-dev/titan/decorators';

@@ -38,12 +38,14 @@ Adjusts `instances` based on CPU / queue depth / memory.
 **Backoff** — Exponential delay between retry attempts.
 `computeBackoff()` is the shared primitive.
 
-**`BackendPool`** — Multi-backend RPC client; routes calls to
-different Netron servers by service-name pattern.
+**`BackendPool`** — Underlying connection-pool manager used by
+`MultiBackendClient` (`createMultiBackendClient`) for lazy backend
+initialization, health/draining state and lifecycle (`MultiBackendClient`
+routes calls to Netron servers by service-name pattern via `ServiceRouter`).
 → [Multi-backend](../frontend/netron/multi-backend.md)
 
-**Block** — High-level Prism composite — `<AuthBlock>`,
-`<DashboardBlock>`, `<DataGridBlock>`.
+**Block** — High-level Prism composite — `AuthBlock` (`AuthBlock.Login`,
+`AuthBlock.Register`, etc.), `<DashboardBlock>`, `<DataGridBlock>`.
 → [Prism blocks](../frontend/prism/blocks.md)
 
 **Bootstrap** — The per-app entry that exports
@@ -65,8 +67,10 @@ Args are deep-equal compared.
 fails-fast for the cooldown period. Half-opens with one probe.
 → [Browser client / Fluent HTTP interface](../frontend/netron/browser.md#fluent-http-interface--caching-retry-circuit-breaking)
 
-**Classic mode** — Per-app launch mode where one fork runs the
-full bootstrap end-to-end. Compare with **module-worker mode**.
+**Classic mode** — Legacy per-app launch mode (`mode: 'classic'`, `entry.script`)
+that forks a single standalone script without `bootstrap` / `defineSystem()`.
+Compare with **bootstrap mode** (`mode: 'bootstrap'`, `entry.bootstrap`), which
+loads `defineSystem()` and supervises per-process and pooled workers.
 
 **Cluster** — Set of Omnitron daemons with leader election +
 state replication. Different from **fleet** (no election).
@@ -332,8 +336,10 @@ pattern. Schema drives input type, required, constraints.
 name, version, methods, schemas. Returned by
 `getServiceDescriptor`.
 
-**Session** — User auth session. ID stored in Redis under
-`omni:session:{sid}`; instant revocation via deletion.
+**Session** — User auth session. In Titan apps using `@omnitron-dev/titan-auth/preset/shared-session`,
+session IDs are stored in Redis under `omni:session:{sid}` with instant
+revocation via deletion; Omnitron Console/daemon human sessions are stored in
+PostgreSQL (`omnitron_sessions`).
 
 **Stack** — Named environment in a project (dev / staging /
 prod). Each may have its own infra overrides.

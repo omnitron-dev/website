@@ -6,7 +6,7 @@ title: "Cliente de autenticación"
 description: "AuthenticationClient: almacenamiento de tokens, actualización automática, sincronización entre pestañas y tiempo de espera por inactividad."
 locale: "es"
 canonicalId: "frontend/netron/auth"
-canonicalSha256: "da4963ab43c008fb"
+canonicalSha256: "fe1837192dab7ab0"
 ---
 
 # Cliente de autenticación {#auth-client}
@@ -143,7 +143,7 @@ const auth = new AuthenticationClient({
 ```
 
 :::warning{title="Advertencia sobre actualización y cierre de sesión en modo cookie"}
-En `v0.4.47`, las llamadas `fetch()` integradas de `refreshConfig` y `logoutConfig`
+En `v0.4.48`, las llamadas `fetch()` integradas de `refreshConfig` y `logoutConfig`
 en `AuthenticationClient` **no** reenvían `credentials: 'include'` de `transport`, y
 `refreshToken()` devuelve inmediatamente `{ success: false, error: 'No refresh token available' }`
 cuando no hay un `refreshToken` mantenido en el cliente (lo cual siempre ocurre con

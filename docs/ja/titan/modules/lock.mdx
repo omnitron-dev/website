@@ -5,7 +5,7 @@ title: "titan-lock（分散ロック）"
 description: "Redis をバックエンドとしたロックの取得・延長・解放および所有権喪失への対処を行います。"
 locale: "ja"
 canonicalId: "titan/modules/lock"
-canonicalSha256: "345209a6896d26c8"
+canonicalSha256: "87bb0c75e7752b1e"
 ---
 
 # titan-lock {#titan-lock}
@@ -142,7 +142,7 @@ async withLock<T>(
 ): Promise<T>;
 ```
 
-なお、`exponentialBackoff` というオプション名にもかかわらず、`v0.4.47` では試行間に線形遅延 `retryDelay * (attempt + 1)` を計算します。また、`IDistributedLockService.withLock` は単一の `Promise<T>` シグネチャのみを宣言しています（`Promise<T | undefined>` オーバーロードに依存する場合は `DistributedLockService` を使用してください）。
+なお、`exponentialBackoff` というオプション名にもかかわらず、`v0.4.48` では試行間に線形遅延 `retryDelay * (attempt + 1)` を計算します。また、`IDistributedLockService.withLock` は単一の `Promise<T>` シグネチャのみを宣言しています（`Promise<T | undefined>` オーバーロードに依存する場合は `DistributedLockService` を使用してください）。
 
 ```typescript
 // Skip if someone else has the lock (idempotent scheduled task)

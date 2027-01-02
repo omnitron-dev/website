@@ -6,7 +6,7 @@ title: "Contratos"
 description: "Contratos de métodos: vinculan esquemas de entrada y salida en una única declaración."
 locale: "es"
 canonicalId: "titan/validation/contracts"
-canonicalSha256: "391ed45abf57e69c"
+canonicalSha256: "e53df0dfc3e42e68"
 ---
 
 # Contratos {#contracts}
@@ -48,7 +48,7 @@ Cada `MethodContract` puede declarar `input`, `output`,
 `errors` (un `Record<httpStatus, ZodSchema>`), `stream`, `options`
 (`ValidationOptions`) y una extensión `http`
 (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`).
-La aplicación en tiempo de ejecución se divide en dos capas en `v0.4.47`:
+La aplicación en tiempo de ejecución se divide en dos capas en `v0.4.48`:
 
 1. **Validación automática de entrada en Netron RPC (`validateMethodInput`).** En cada
    llamada RPC entrante por HTTP, WebSocket, TCP y Unix, Netron analiza el primer
@@ -214,7 +214,7 @@ no coincida con el esquema genera un error en tiempo de compilación.
 ## Cuándo usar `@Validate` frente a `@Contract` {#when-to-use-validate-vs-contract}
 
 Ambos decoradores comparten la **misma estructura `MethodContract`** — `@Validate`
-acepta un `MethodContract` y `@Contract` acepta un mapa de ellos. En `v0.4.47`,
+acepta un `MethodContract` y `@Contract` acepta un mapa de ellos. En `v0.4.48`,
 sin embargo, solo **`@Contract`** a nivel de clase se aplica automáticamente mediante Netron
 RPC (únicamente para `input`); **`@Validate`** a nivel de método, `@ValidateInput`,
 `@ValidateOutput` y las comprobaciones de `output`/`stream` requieren envolver con

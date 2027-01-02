@@ -5,7 +5,7 @@ title: "Модуль бази даних titan-database"
 description: "Налаштування доступу до бази даних, міграцій і меж транзакцій у застосунку Titan."
 locale: "uk"
 canonicalId: "titan/modules/database"
-canonicalSha256: "41d2d292ace42a35"
+canonicalSha256: "505312dfd78e95eb"
 ---
 
 # Модуль бази даних titan-database {#titan-database}
@@ -221,13 +221,13 @@ export async function openWorkerPool(connectionString: string): Promise<Pool> {
 | `defaultSchema`         | `string` — типовий префікс схеми                                     |
 | `circuitBreaker` / `healthCheck` / `logger` | Необов'язкові хуки відмовостійкості, перевірки стану та логування |
 
-:::note{title="Оголошені, але нереалізовані параметри у `v0.4.47`"}
+:::note{title="Оголошені, але нереалізовані параметри у `v0.4.48`"}
 `migrations`, `autoMigrate`, `failOnMigrationError`, `queryTimeout`,
 `statementTimeout`, усі поля `transactionOptions`, крім
 `defaultIsolationLevel`, а також поля `PoolConfig`, окрім `max`,
 `idleTimeoutMillis` і `acquireTimeoutMillis` (відображається на
 `connectionTimeoutMillis` у PostgreSQL), оголошені в інтерфейсах TypeScript як
-`NOT IMPLEMENTED` і не мають ефекту під час виконання у `v0.4.47`.
+`NOT IMPLEMENTED` і не мають ефекту під час виконання у `v0.4.48`.
 :::
 
 ## `DatabaseConnection` {#databaseconnection}

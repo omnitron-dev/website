@@ -6,7 +6,7 @@ title: "@omnitron-dev/testing パッケージ"
 description: "クロスランタイムテストユーティリティ — 非同期ヘルパー、ランタイムアダプター、モック型定義。"
 locale: "ja"
 canonicalId: "testing/testing-package"
-canonicalSha256: "708c72172b855fda"
+canonicalSha256: "06c08da1d0dd730b"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -47,7 +47,7 @@ adapter.expect(actual).toBe(expected);
 
 `describe`、`it`、`test`、`expect`、4 つのフック、およびコアとなる `vi` モック機能（`fn`、`spyOn`、`isMockFunction`、およびタイマーメソッド）について、同一のテストコードパスが Node（Vitest 経由）、Bun（`bun:test` 経由）、Deno（`Deno.test` 経由）で変更なしに動作します。これはパッケージのアダプターサーフェステストによって 3 つのランタイムすべてで保証されています（モジュールモックなどの高度な Vitest 専用 API は、引き続き Node/Vitest 固有となります）。
 
-**フェイクタイマーに関する注意点:** `fakeTimers` は Node/Vitest および Deno（`FakeTime`）では動作しますが、**Bun** では `timerUtils` に委譲され、`v0.4.47` 時点ではサイレントな no-op（何もしない処理）として振る舞います（`supportsFakeTimers()` / `skipIfNoFakeTimers()` で確認してください）。ルートのランタイムエクスポートには、`isNode`、`isBun`、`isDeno`、`isVitest`、`normalizeGlobalChecks`、`expectAsync`、`sleep`、`timerUtils`、`setupFakeTimers`、`teardownFakeTimers`、`advanceTimersByTime`、`clearAllTimers`、および直接アダプターを指定するサブパス `./runtime/vitest`、`./runtime/node`、`./runtime/bun`、`./runtime/deno` も含まれています。
+**フェイクタイマーに関する注意点:** `fakeTimers` は Node/Vitest および Deno（`FakeTime`）では動作しますが、**Bun** では `timerUtils` に委譲され、`v0.4.48` 時点ではサイレントな no-op（何もしない処理）として振る舞います（`supportsFakeTimers()` / `skipIfNoFakeTimers()` で確認してください）。ルートのランタイムエクスポートには、`isNode`、`isBun`、`isDeno`、`isVitest`、`normalizeGlobalChecks`、`expectAsync`、`sleep`、`timerUtils`、`setupFakeTimers`、`teardownFakeTimers`、`advanceTimersByTime`、`clearAllTimers`、および直接アダプターを指定するサブパス `./runtime/vitest`、`./runtime/node`、`./runtime/bun`、`./runtime/deno` も含まれています。
 
 ## 型付きモック関数 {#typed-mock-function}
 
@@ -196,7 +196,7 @@ await assertRejects(service.load('missing'), /not found/);
 await assertRejects(service.load('missing'), NotFoundError);
 ```
 
-第 2 引数には、期待される文字列、正規表現（RegExp）、またはエラーコンストラクタを必ず渡してください（`v0.4.47` には、`expectedError` を省略すると resolve された Promise に対するアサーションエラーが捕捉されて握りつぶされてしまうバグがあります）。
+第 2 引数には、期待される文字列、正規表現（RegExp）、またはエラーコンストラクタを必ず渡してください（`v0.4.48` には、`expectedError` を省略すると resolve された Promise に対するアサーションエラーが捕捉されて握りつぶされてしまうバグがあります）。
 
 ## 汎用ヘルパー — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
 
@@ -265,9 +265,9 @@ describe('users service', () => {
 
 `TestModule` はさらに `mock()`、`stub()`、`override(token).useValue / useClass / useFactory`、`spy()`、`get()`、`resetMocks()`、`clearMocks()`、および `restore()` も公開しています。
 
-:::warning{title="`v0.4.47` における `createTestModule` と `TestModule.createApplication()`"}
+:::warning{title="`v0.4.48` における `createTestModule` と `TestModule.createApplication()`"}
 - `createTestModule({ modules })` は `Container.loadModule` を直接呼び出します。このメソッドは独自の `module.name` / `module.providers` / `module.imports` フィールドのみを読み取り、`@Module(...)` デコレーターのメタデータを無視します。`@Module` デコレーターが付与されたクラスに対して `new AppModule()` を渡すとプロバイダーが 1 つも登録されず、`.name` を持たない `DynamicModule` 記述子（`DatabaseTestingModule.forTest(...)` や `TitanDatabaseModule.forRoot(...)` など）を渡すと TypeScript の型チェックに失敗し、実行時に `Circular module dependency detected: undefined -> undefined` がスローされます。`@Module` クラスおよび `DynamicModule` を読み込む場合は、`Application.create({ modules: [...], processHandlers: false, disableGracefulShutdown: true })`（または `new Application(...)` + `app.registerModule(...)` + `app.register(..., { override: true })`）を使用してください。
-- `TestModule.createApplication()` はアプリケーションを**起動しません**。また、`v0.4.47` では `Application` の getter 専用プロパティである `container` に再代入しようとして失敗します（ESM の strict モードでは `TypeError` になります）。`createTestModule` は、`mod.getContainer()` を介したコンテナレベルのテスト専用として使用してください。
+- `TestModule.createApplication()` はアプリケーションを**起動しません**。また、`v0.4.48` では `Application` の getter 専用プロパティである `container` に再代入しようとして失敗します（ESM の strict モードでは `TypeError` になります）。`createTestModule` は、`mod.getContainer()` を介したコンテナレベルのテスト専用として使用してください。
 :::
 
 `testModule()` は、同じ機能を流暢なビルダー API（`withModule`、`withProvider`、`withMock`、`withConfig`、`withAutoMock`）で提供します。
@@ -294,7 +294,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-`TestApplication` には `v0.4.47` における 2 つの注意点があります。`bootstrap()` は `gracefulShutdown: false` を渡しますが（`Application` 側はこれを無視し、`disableGracefulShutdown` / `processHandlers` を優先します）、`override()` は存在しない `container.bindings` マップを参照します（`TypeError` になります）。モジュールプロバイダーを確実に上書きするには、`app.start()` の前に `new Application({ processHandlers: false, disableGracefulShutdown: true })` と `app.registerModule(...)` および `app.register(token, def, { override: true })` を併用してください。
+`TestApplication` には `v0.4.48` における 2 つの注意点があります。`bootstrap()` は `gracefulShutdown: false` を渡しますが（`Application` 側はこれを無視し、`disableGracefulShutdown` / `processHandlers` を優先します）、`override()` は存在しない `container.bindings` マップを参照します（`TypeError` になります）。モジュールプロバイダーを確実に上書きするには、`app.start()` の前に `new Application({ processHandlers: false, disableGracefulShutdown: true })` と `app.registerModule(...)` および `app.register(token, def, { override: true })` を併用してください。
 
 ### フィクスチャ {#fixtures}
 

@@ -6,7 +6,7 @@ title: "Blok"
 description: "Komposit satu halaman penuh — pasang satu, isi slotnya, dan rilis layarnya."
 locale: "id"
 canonicalId: "frontend/prism/blocks"
-canonicalSha256: "560ad2d168602b21"
+canonicalSha256: "30a9c5c8bf9a2737"
 ---
 
 # Blok {#blocks}
@@ -351,7 +351,7 @@ Secara bawaan, semua kontrol toolbar (`quickFilter`, `columnVisibility`,
 `disableRowSelectionOnClick` bernilai bawaan `true`, dan `height` bernilai bawaan `500`.
 `export.excel`, `export.fileName`, dan `columnVisibility.defaultModel`
 dideklarasikan pada `DataGridToolbarConfig` untuk kompatibilitas ke depan tetapi belum dihubungkan
-ke `DataGrid` MUI X di `v0.4.47`; teruskan `columnVisibilityModel` atau `slotProps`
+ke `DataGrid` MUI X di `v0.4.48`; teruskan `columnVisibilityModel` atau `slotProps`
 langsung pada `<DataGridBlock>` saat Anda memerlukan opsi visibilitas awal atau ekspor
 kustom. Props `<DataGridBlock>` tambahan mencakup `error`, `errorMessage`,
 `onRetry`, `density`, `autoHeight`, `height`, `hideFooter`, `rowHeight`,

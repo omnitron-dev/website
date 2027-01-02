@@ -6,7 +6,7 @@ title: "4. Ön yüz"
 description: "Uçtan uca tiplerle Vite + React + Prism + netron-react."
 locale: "tr"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "ce989d076ed5ddf2"
+canonicalSha256: "4e0cc9c64bb70f84"
 ---
 
 # Adım 4 — Ön yüz {#step-4-frontend}
@@ -25,7 +25,7 @@ pnpm install
 `apps/web/package.json` — bağımlılıkları ekleyin (`@omnitron-dev/prism` paketinin eş bağımlılık olarak React 19 gerektirdiğini unutmayın):
 
 ```bash
-pnpm add --save-exact @omnitron-dev/netron-browser@0.4.47 @omnitron-dev/netron-react@0.4.47 @omnitron-dev/prism@0.4.47 react-router-dom@7
+pnpm add --save-exact @omnitron-dev/netron-browser@0.4.48 @omnitron-dev/netron-react@0.4.48 @omnitron-dev/prism@0.4.48 react-router-dom@7
 cd ../..
 ```
 

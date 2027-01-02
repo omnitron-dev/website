@@ -6,7 +6,7 @@ title: "Danh mục các decorator"
 description: "Mọi decorator được xuất từ mọi mô-đun — chức năng và nguồn gốc của chúng."
 locale: "vi"
 canonicalId: "titan/modules/decorators-catalog"
-canonicalSha256: "be52f379793fe8e9"
+canonicalSha256: "f1ce1941e0ad36ce"
 ---
 
 # Danh mục các decorator {#decorators-catalog}
@@ -147,13 +147,13 @@ tự do với những decorator khác.
 
 <span class="module-badge">tích hợp sẵn · @omnitron-dev/titan/module/config</span>
 
-Trong `v0.4.47`, `@InjectConfig()` inject `ConfigService`, trong khi
+Trong `v0.4.48`, `@InjectConfig()` inject `ConfigService`, trong khi
 `@Configuration`, `@ConfigSchema`, `@ConfigWatch`, `@ConfigDefaults` và
 `@ConfigProvider` chỉ ghi nhận metadata (và `@Config` không được
 `ConfigModule.forRoot` tự động kết nối); nên ưu tiên `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()`
 và `config.onChange(...)`.
 
-| Decorator                  | Đối tượng áp dụng    | Tác dụng trong `v0.4.47`                                     |
+| Decorator                  | Đối tượng áp dụng    | Tác dụng trong `v0.4.48`                                     |
 | -------------------------- | -------------------- | ------------------------------------------------------------ |
 | `@InjectConfig()`          | tham số / thuộc tính | Inject toàn bộ `ConfigService`                               |
 | `@Config(path, default?)`  | thuộc tính / tham số | Metadata / getter đọc `this.__configService` (không tự động kết nối) |

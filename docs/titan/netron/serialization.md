@@ -81,7 +81,7 @@ any subclass-specific fields (`serviceId`, `requiredPermission`,
 server-internal paths. The internal `getSerializerErrorOptions()` and
 `setSerializerErrorOptions({ includeStackTraces: true })` helpers exist in
 `netron/packet/serializer.ts` for internal diagnostics, and are not re-exported
-from `@omnitron-dev/titan/netron` in `v0.4.47`.
+from `@omnitron-dev/titan/netron` in `v0.4.48`.
 
 ## Custom types {#custom-types}
 

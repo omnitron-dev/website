@@ -5,7 +5,7 @@ title: "Penjadwal titan-scheduler"
 description: "Jadwalkan tugas cron, interval, dan satu kali serta inspeksi bagaimana tugas berjalan dan berhenti."
 locale: "id"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "9d5d0e8ca48d5213"
+canonicalSha256: "6017778073d1b14e"
 ---
 
 # titan-scheduler {#titan-scheduler}
@@ -120,7 +120,7 @@ lihat [Koordinasi terdistribusi](#distributed-coordination) di bawah.
 | `queueTimeout`      | `number` (ms)                                                                 | —             |
 | `observerTimeout`   | `number` (ms) — batas waktu per fase bersama untuk listener tugas dan `onSuccess`/`onError` (`1..2_147_483_647`, melempar `BadRequest` jika di luar rentang) | `5_000` |
 | `maxPendingObservers` | `number` — jumlah maksimum callback observer asinkron yang belum selesai per executor (bilangan bulat aman positif, melempar `BadRequest` jika tidak valid; periksa melalui `SchedulerExecutor.getPendingObserverCount()`) | `100` |
-| `debug`             | `boolean` (`NOT IMPLEMENTED` — tidak ada yang membacanya di `v0.4.47`)        | `false`       |
+| `debug`             | `boolean` (`NOT IMPLEMENTED` — tidak ada yang membacanya di `v0.4.48`)        | `false`       |
 | `shutdownTimeout`   | `number` (ms) — masa tenggang penghentian                                     | `30_000`      |
 | `healthCheck`       | `{ enabled, path? }`                                                          | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — listener global                                            | —             |

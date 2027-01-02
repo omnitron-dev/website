@@ -5,7 +5,7 @@ title: "titan-discovery – Service-Discovery"
 description: "Registrieren Sie Service-Instanzen und ermitteln Sie verfügbare Endpunkte über eine Redis-gestützte Registry."
 locale: "de"
 canonicalId: "titan/modules/discovery"
-canonicalSha256: "1cd6ac1fd37b6b1c"
+canonicalSha256: "88763336b5a02983"
 ---
 
 # titan-discovery {#titan-discovery}
@@ -328,7 +328,7 @@ await app.expose(usersService);
 // → other peers' findNodesByService('users','1.0.0') sees this node
 ```
 
-Die Integration registriert bestehende Services beim eigenen Start ebenfalls erneut (`registerExisting: true`, Standard) und stellt `setEnabled()`, `isEnabled()`, `isActive()` sowie `resyncServices()` bereit. (`NetronDiscoveryIntegrationOptions.includeMetadata` ist zwar deklariert, aber in `v0.4.47` als `NOT IMPLEMENTED` markiert.)
+Die Integration registriert bestehende Services beim eigenen Start ebenfalls erneut (`registerExisting: true`, Standard) und stellt `setEnabled()`, `isEnabled()`, `isActive()` sowie `resyncServices()` bereit. (`NetronDiscoveryIntegrationOptions.includeMetadata` ist zwar deklariert, aber in `v0.4.48` als `NOT IMPLEMENTED` markiert.)
 
 ## Client-Modus {#client-mode}
 

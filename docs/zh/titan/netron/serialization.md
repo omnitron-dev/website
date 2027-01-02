@@ -6,7 +6,7 @@ title: "序列化"
 description: "将 msgpack 作为传输格式——类型、自定义编解码器与覆盖时机。"
 locale: "zh"
 canonicalId: "titan/netron/serialization"
-canonicalSha256: "44c3763e2c3348c1"
+canonicalSha256: "93fdfaa74af8c505"
 ---
 
 # 序列化 {#serialization}
@@ -61,7 +61,7 @@ Titan 传输层（`packages/titan/src/netron/packet/serializer.ts`）注册了�
 | `Reference` | `108` | 服务引用（内部代理传输） |
 | `StreamReference` | `107` | 流句柄（内部使用；参见[流式传输](./streaming.md)） |
 
-`TitanError`（代码 `110`）使带类型的错误能够完整地跨网络传输。它**先于**通用类型注册（`packages/titan/src/netron/packet/serializer.ts`），正是为了确保其处理程序优先于通用的 `Error` 处理程序（`126`）被检查——由于 `TitanError` 继承自 `Error`，因此更具体的编解码器必须优先匹配。在解码时，它会使用 `code`、`message`、追踪字段、`cause` 链以及任何子类特有字段（`serviceId`、`requiredPermission`、`retryAfter` 等）重建对应的错误。为避免泄露服务端内部路径，堆栈跟踪**默认在传输中省略**（`packages/titan/src/netron/packet/serializer.ts` 中的 `includeStackTraces`，安全策略 T#38）。内部辅助函数 `getSerializerErrorOptions()` 和 `setSerializerErrorOptions({ includeStackTraces: true })` 位于 `netron/packet/serializer.ts` 中供内部诊断使用，在 `v0.4.47` 中不会从 `@omnitron-dev/titan/netron` 重新导出。
+`TitanError`（代码 `110`）使带类型的错误能够完整地跨网络传输。它**先于**通用类型注册（`packages/titan/src/netron/packet/serializer.ts`），正是为了确保其处理程序优先于通用的 `Error` 处理程序（`126`）被检查——由于 `TitanError` 继承自 `Error`，因此更具体的编解码器必须优先匹配。在解码时，它会使用 `code`、`message`、追踪字段、`cause` 链以及任何子类特有字段（`serviceId`、`requiredPermission`、`retryAfter` 等）重建对应的错误。为避免泄露服务端内部路径，堆栈跟踪**默认在传输中省略**（`packages/titan/src/netron/packet/serializer.ts` 中的 `includeStackTraces`，安全策略 T#38）。内部辅助函数 `getSerializerErrorOptions()` 和 `setSerializerErrorOptions({ includeStackTraces: true })` 位于 `netron/packet/serializer.ts` 中供内部诊断使用，在 `v0.4.48` 中不会从 `@omnitron-dev/titan/netron` 重新导出。
 
 ## 自定义类型 {#custom-types}
 

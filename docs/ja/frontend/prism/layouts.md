@@ -6,7 +6,7 @@ title: "レイアウト"
 description: "DashboardLayout、3つの認証レイアウト、およびコアレイアウトプリミティブ。"
 locale: "ja"
 canonicalId: "frontend/prism/layouts"
-canonicalSha256: "86c094e39a148a6f"
+canonicalSha256: "9fbc833a814d1296"
 ---
 
 # レイアウト {#layouts}
@@ -226,12 +226,12 @@ interface LayoutNavItem {
 - **`current`**（`'page' | 'location' | false`）: ルーターによって解決された選択状態で組み込みのパスマッチングを上書きし、`Sidenav`、`MobileSidenav`、および `Topnav` 全体で一貫して（かつ `aria-current` を設定して）動作させることができます。
 - **`LayoutNavSection.collapsible: true`**: `Sidenav` および `MobileSidenav` において、`subheader` を宣言している非アクティブな複数アイテムのセクションを折りたたみます（開閉状態は `LayoutContext` で共有されます）。アクティブなセクション、単一アイテムのセクション、およびアイコンのみのコンパクトレールは展開されたままになります。
 
-`v0.4.47` において、`children`、`allowedRoles`、`allowedPermissions`、`badge`、および `external` は `LayoutNavItem` 上の型レベルのメタデータフィールドです。組み込みの `Sidenav`、`MobileSidenav`、および `Topnav` のアイテムレンダラーはフラットなアイテムをレンダリングするため、`children` の展開、`allowedRoles`/`allowedPermissions` の評価、または `badge`/`external` 属性のレンダリングを自動では**行いません**。`DashboardLayout` に渡す前にユーザーのロール／権限で `navData` を事前にフィルタリングするか、ネストされた展開可能なグループが必要な場合は `renderNavItem` と `useNavActive(pathname).isNestedActive` を使用してカスタムの `Sidenav` を構築してください。
+`v0.4.48` において、`children`、`allowedRoles`、`allowedPermissions`、`badge`、および `external` は `LayoutNavItem` 上の型レベルのメタデータフィールドです。組み込みの `Sidenav`、`MobileSidenav`、および `Topnav` のアイテムレンダラーはフラットなアイテムをレンダリングするため、`children` の展開、`allowedRoles`/`allowedPermissions` の評価、または `badge`/`external` 属性のレンダリングを自動では**行いません**。`DashboardLayout` に渡す前にユーザーのロール／権限で `navData` を事前にフィルタリングするか、ネストされた展開可能なグループが必要な場合は `renderNavItem` と `useNavActive(pathname).isNestedActive` を使用してカスタムの `Sidenav` を構築してください。
 
 ### 動作仕様 {#behaviour}
 
 - **ナビゲーションタイプ** — `initialConfig.navigationMenuType` により `'sidenav'`（デフォルト）、`'topnav'`、または `'combo'`（両方）を選択します。`sidenav` と `combo` は `Sidenav` + `MobileSidenav` をレンダリングし、`topnav` と `combo` は `Topnav` バーをレンダリングします。
-- **サイドナビのバリアント** — `initialConfig.sidenavVariant` には `'default'`、`'mini'`、または `'stacked'` を指定でき、幅は `DRAWER_WIDTHS`（`full: 280`、`mini: 73`、`stackedExpanded: 300`、`stackedCollapsed: 72`）から取得されます。`v0.4.47` では、`'stacked'` はドロワーの幅のみを調整します（2 カラムのセカンダリレールはレンダリングしません）。
+- **サイドナビのバリアント** — `initialConfig.sidenavVariant` には `'default'`、`'mini'`、または `'stacked'` を指定でき、幅は `DRAWER_WIDTHS`（`full: 280`、`mini: 73`、`stackedExpanded: 300`、`stackedCollapsed: 72`）から取得されます。`v0.4.48` では、`'stacked'` はドロワーの幅のみを調整します（2 カラムのセカンダリレールはレンダリングしません）。
 - **レスポンシブ** — `layoutQuery` 以上ではデスクトップ版 `Sidenav` が表示され、メインコンテンツはドロワーの幅分だけオフセットされます。それ未満の幅では、サイドバーは挿入されたヘッダーのメニューボタンで切り替える `MobileSidenav` ドロワーになります。`MobileSidenav` は `useTheme()` を通じてブレークポイントを解決するため（カスタムテーマまたはデフォルトの MUI テーマのどちらでも動作します）、ビューポートが `layoutQuery` まで広がった場合や `prefers-reduced-motion` が有効な場合は `transitionDuration: 0` で閉じ（モーダルのフォーカストラップとボディのスクロールロックを即座に解除します）、モバイルでのルート変更時には通常どおり閉じます。
 - **折りたたみ状態の永続化** — 折りたたみを切り替えると、設定ストアの `persistKey` 配下に保存されます（マウント時に復元されます）。`persistKey` を指定しない場合、折りたたみ状態はメモリ内のみに保持されます。
 - **アクセシビリティ** — `#main-content` への `SkipLink`、`role="main"` ランドマーク、およびヘッダー／ナビゲーション用の ARIA ラベルをレンダリングします。

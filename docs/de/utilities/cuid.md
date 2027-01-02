@@ -6,7 +6,7 @@ title: "cuid-ID-Generator"
 description: "Kollisionsresistente, URL-sichere eindeutige IDs für verteilte Systeme."
 locale: "de"
 canonicalId: "utilities/cuid"
-canonicalSha256: "00246b8f431e4548"
+canonicalSha256: "0e7fd10cf9773a35"
 ---
 
 # @omnitron-dev/cuid {#omnitron-dev-cuid}
@@ -155,7 +155,7 @@ Lock-Konkurrenz zwischen Aufrufen.
 ## Verwendung im Stack {#where-its-used-in-the-stack}
 
 - **`@omnitron-dev/netron-browser`** — clientseitige Korrelations- und
-  Request-Identifikatoren (der interne Konsument des Pakets in `v0.4.47`).
+  Request-Identifikatoren (der interne Konsument des Pakets in `v0.4.48`).
 - **Anwendungscode** — URL-sichere, für Menschen leicht teilbare IDs (kürzer als
   eine 36-stellige UUID). Serverseitige Titan-/Omnitron-Pakete verwenden
   `generateUuidV7()` aus `@omnitron-dev/titan/utils` oder `node:crypto`-UUIDs

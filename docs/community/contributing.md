@@ -306,7 +306,7 @@ once, adds its exact source provenance, validates it (including self-contained
 source maps inside the packed archives) and retains the resulting
 immutable batch before consumer acceptance. Consumer checks read those same
 archive bytes; they never pack a replacement. This contract requires published
-Xec Ops. For Omnitron 0.4.47, the workspace and CLI pin compatible Xec
+Xec Ops. For Omnitron 0.4.48, the workspace and CLI pin compatible Xec
 packages in `^0.13.11`. Keep the checked-in lockfile.
 
 If acceptance fails, repeat `--prepare` from the same clean commit and inputs.

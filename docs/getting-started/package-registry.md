@@ -22,10 +22,10 @@ description: Install published packages without a token, check the package sourc
 Before you change any project settings, check the exact Titan release used in the [quickstart](./quickstart.md).
 
 ```bash
-npm view @omnitron-dev/titan@0.4.47 version --registry=https://registry.omnitron.dev/
+npm view @omnitron-dev/titan@0.4.48 version --registry=https://registry.omnitron.dev/
 ```
 
-Expect `0.4.47`. This checks the published metadata for a specific package. The registry root or a ping alone cannot confirm that version is available.
+Expect `0.4.48`. This checks the published metadata for a specific package. The registry root or a ping alone cannot confirm that version is available.
 
 ## 2. Set the project registry {#project}
 

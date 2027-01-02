@@ -6,7 +6,7 @@ title: "cuid 唯一識別碼"
 description: "適用於分散式系統的抗碰撞、URL 安全唯一識別碼。"
 locale: "zh-tw"
 canonicalId: "utilities/cuid"
-canonicalSha256: "00246b8f431e4548"
+canonicalSha256: "0e7fd10cf9773a35"
 ---
 
 # @omnitron-dev/cuid {#omnitron-dev-cuid}
@@ -132,7 +132,7 @@ class UsersTable {
 
 ## 在技術堆疊中的使用位置 {#where-its-used-in-the-stack}
 
-- **`@omnitron-dev/netron-browser`** — 用戶端關聯與請求識別碼（該套件於 `v0.4.47` 中的內部使用端）。
+- **`@omnitron-dev/netron-browser`** — 用戶端關聯與請求識別碼（該套件於 `v0.4.48` 中的內部使用端）。
 - **應用程式程式碼** — URL 安全且易於人工分享的識別碼（比 36 字元的 UUID 更短）。伺服器端的 Titan / Omnitron 套件會使用來自 `@omnitron-dev/titan/utils` 的 `generateUuidV7()` 或 `node:crypto` 的 UUID 來作為儲存的資料列與內部識別碼，而非依賴 `@omnitron-dev/cuid`。
 
 ## 延伸閱讀 {#see-also}

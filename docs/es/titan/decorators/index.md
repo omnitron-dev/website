@@ -6,7 +6,7 @@ title: "Decoradores"
 description: "Todos los decoradores que incluye Titan: qué hace cada uno, cuándo usarlo y qué importar."
 locale: "es"
 canonicalId: "titan/decorators/index"
-canonicalSha256: "ad88120cf59749de"
+canonicalSha256: "82f9e70a74cf1979"
 ---
 
 # Decoradores {#decorators}
@@ -16,7 +16,7 @@ Los decoradores de Titan provienen de dos ubicaciones:
 | Ruta de importación                    | Superficie                                                  |
 | -------------------------------------- | ----------------------------------------------------------- |
 | `@omnitron-dev/titan`                  | Conjunto principal: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy` |
-| `@omnitron-dev/titan/decorators`       | Conjunto completo: todo lo anterior más `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor` y helpers para decoradores personalizados (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` — ten en cuenta que `CustomDecoratorConfig.hooks.onResolve` no está implementado en tiempo de ejecución en `v0.4.47`) |
+| `@omnitron-dev/titan/decorators`       | Conjunto completo: todo lo anterior más `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor` y helpers para decoradores personalizados (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` — ten en cuenta que `CustomDecoratorConfig.hooks.onResolve` no está implementado en tiempo de ejecución en `v0.4.48`) |
 
 Para el código del día a día, importa el conjunto principal desde el punto de entrada principal. Recurre
 a la subruta `/decorators` cuando necesites las opciones adicionales.
@@ -291,7 +291,7 @@ class UsersService {
 }
 ```
 
-> **Despacho RPC automático frente a `ValidationMiddleware`:** En `v0.4.47`, el despacho
+> **Despacho RPC automático frente a `ValidationMiddleware`:** En `v0.4.48`, el despacho
 > RPC de Netron aplica **únicamente** los esquemas `input` de `@Contract(...)` a nivel de clase
 > (lanzando `TitanError` `400 INVALID_ARGUMENT`). Coloca `@Contract` **encima** de
 > `@Service` (o pasa `contract` dentro de `@Service({ name, version, contract })`)

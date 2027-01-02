@@ -5,7 +5,7 @@ title: "Планувальник titan-scheduler"
 description: "Плануйте cron-завдання, інтервальні й одноразові завдання та відстежуйте їхній запуск і зупинку."
 locale: "uk"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "9d5d0e8ca48d5213"
+canonicalSha256: "6017778073d1b14e"
 ---
 
 # Планувальник titan-scheduler {#titan-scheduler}
@@ -122,7 +122,7 @@ SchedulerModule.forRootAsync({
 | `queueTimeout`      | `number` (мс)                                                                 | —                |
 | `observerTimeout`   | `number` (мс) — спільний дедлайн на фазу для слухачів завдань і `onSuccess`/`onError` (`1..2_147_483_647`, інакше викидає `BadRequest`) | `5_000` |
 | `maxPendingObservers` | `number` — максимальна кількість незавершених асинхронних зворотних викликів спостерігачів на виконавець (додатне безпечне ціле число, інакше викидає `BadRequest`; перевіряється через `SchedulerExecutor.getPendingObserverCount()`) | `100` |
-| `debug`             | `boolean` (`NOT IMPLEMENTED` — у `v0.4.47` нічого не читає цей параметр)      | `false`          |
+| `debug`             | `boolean` (`NOT IMPLEMENTED` — у `v0.4.48` нічого не читає цей параметр)      | `false`          |
 | `shutdownTimeout`   | `number` (мс) — вікно коректного завершення                                   | `30_000`         |
 | `healthCheck`       | `{ enabled, path? }`                                                          | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — глобальні слухачі                                          | —                |

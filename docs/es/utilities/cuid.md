@@ -6,7 +6,7 @@ title: "Utilidad cuid"
 description: "Identificadores únicos resistentes a colisiones y seguros para URL en sistemas distribuidos."
 locale: "es"
 canonicalId: "utilities/cuid"
-canonicalSha256: "00246b8f431e4548"
+canonicalSha256: "0e7fd10cf9773a35"
 ---
 
 # @omnitron-dev/cuid {#omnitron-dev-cuid}
@@ -153,7 +153,7 @@ contención de bloqueos entre llamadas.
 ## Dónde se usa en el stack {#where-its-used-in-the-stack}
 
 - **`@omnitron-dev/netron-browser`** — identificadores de correlación y de solicitud
-  en el lado del cliente (el consumidor interno del paquete en `v0.4.47`).
+  en el lado del cliente (el consumidor interno del paquete en `v0.4.48`).
 - **Código de aplicación** — IDs seguros para URL y fáciles de compartir por personas (más cortos que un
   UUID de 36 caracteres). Los paquetes de Titan/Omnitron del lado del servidor usan `generateUuidV7()` de
   `@omnitron-dev/titan/utils` o UUIDs de `node:crypto` para filas almacenadas e

@@ -5,7 +5,7 @@ title: "titan-notifications（通知模块）"
 description: "选择通知渠道、分发消息并检查投递结果。"
 locale: "zh"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "63e5abefe8d3f978"
+canonicalSha256: "7c8ded8a92b3fda5"
 ---
 
 # titan-notifications（通知模块） {#titan-notifications}
@@ -260,7 +260,7 @@ export async function attach(transport: MessagingTransport) {
 }
 ```
 
-该装饰器仅存储元数据；宿主必须负责注册和注销处理器。其模式对应传输通道。`NOTIFICATIONS_EVENTS` 中的名称属于 `titan-events` 上的生命周期主题，不会自动重新发布到 Rotif。如需观测生命周期事件，请订阅该事件总线。诸如 `exactlyOnce` 之类的选项指的是传输层的去重策略，而非外部副作用的精确一次（exactly-once）执行。请注意，`SubscribeOptions.autoAck` 和 `prefetchCount` 目前为 `NOT IMPLEMENTED`（会被 `RotifTransport.subscribe` 忽略），且 `DigestConfig` / `digest` 用户偏好在 `v0.4.47` 中仅支持存储（由 `RedisPreferenceStore` 持久化，没有内置的摘要调度器）。
+该装饰器仅存储元数据；宿主必须负责注册和注销处理器。其模式对应传输通道。`NOTIFICATIONS_EVENTS` 中的名称属于 `titan-events` 上的生命周期主题，不会自动重新发布到 Rotif。如需观测生命周期事件，请订阅该事件总线。诸如 `exactlyOnce` 之类的选项指的是传输层的去重策略，而非外部副作用的精确一次（exactly-once）执行。请注意，`SubscribeOptions.autoAck` 和 `prefetchCount` 目前为 `NOT IMPLEMENTED`（会被 `RotifTransport.subscribe` 忽略），且 `DigestConfig` / `digest` 用户偏好在 `v0.4.48` 中仅支持存储（由 `RedisPreferenceStore` 持久化，没有内置的摘要调度器）。
 
 ## 健康指示器 {#health-indicator}
 

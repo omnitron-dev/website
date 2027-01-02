@@ -5,7 +5,7 @@ title: "Модуль сповіщень titan-notifications"
 description: "Обирайте канали сповіщень, надсилайте повідомлення та перевіряйте результати доставки."
 locale: "uk"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "63e5abefe8d3f978"
+canonicalSha256: "7c8ded8a92b3fda5"
 ---
 
 # Модуль сповіщень titan-notifications {#titan-notifications}
@@ -336,7 +336,7 @@ export async function attach(transport: MessagingTransport) {
 ```
 
 Декоратор зберігає метадані; хост має самостійно реєструвати та скасовувати реєстрацію обробників.
-Його шаблони — це канали транспорту. Назви з `NOTIFICATIONS_EVENTS` є темами життєвого циклу в `titan-events` і не публікуються повторно в Rotif автоматично. Підпишіться на цю шину подій, щоб відстежувати події життєвого циклу. Такі параметри, як `exactlyOnce`, стосуються політики дедуплікації транспорту, а не зовнішніх побічних ефектів із гарантією однократного виконання. Зверніть увагу, що `SubscribeOptions.autoAck` і `prefetchCount` мають статус `NOT IMPLEMENTED` (ігноруються в `RotifTransport.subscribe`), а налаштування користувача `DigestConfig` / `digest` у версії `v0.4.47` підтримуються лише на рівні зберігання (зберігаються в `RedisPreferenceStore` без вбудованого планувальника дайджестів).
+Його шаблони — це канали транспорту. Назви з `NOTIFICATIONS_EVENTS` є темами життєвого циклу в `titan-events` і не публікуються повторно в Rotif автоматично. Підпишіться на цю шину подій, щоб відстежувати події життєвого циклу. Такі параметри, як `exactlyOnce`, стосуються політики дедуплікації транспорту, а не зовнішніх побічних ефектів із гарантією однократного виконання. Зверніть увагу, що `SubscribeOptions.autoAck` і `prefetchCount` мають статус `NOT IMPLEMENTED` (ігноруються в `RotifTransport.subscribe`), а налаштування користувача `DigestConfig` / `digest` у версії `v0.4.48` підтримуються лише на рівні зберігання (зберігаються в `RedisPreferenceStore` без вбудованого планувальника дайджестів).
 
 ## Індикатор стану {#health-indicator}
 

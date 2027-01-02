@@ -5,7 +5,7 @@ title: "Migrações de banco de dados"
 description: "Defina, inspecione e execute migrações de banco de dados usando a API compartilhada e a CLI do Omnitron."
 locale: "pt-br"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "edef310be0c79c85"
+canonicalSha256: "0ae64bf1e2ead1ff"
 ---
 
 # Migrações de banco de dados {#database-migrations}
@@ -350,7 +350,7 @@ Uma revisão de código-fonte bem-sucedida ainda deixa uma questão de compatibi
 Execute o Pipeline de qualificação de recuperação em QA isolado, exercite as novas
 escritas e verifique a release de retorno em relação a essas linhas. Guarde o ID da
 execução bem-sucedida e o commit de sonda. Consulte os
-[requisitos de evidência de release](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/README.md#check-three-issued-releases-offline).
+[requisitos de evidência de release](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Migrações PostgreSQL aditivas revisadas e proprietário de dados {#reviewed-additive-postgres-migrations}
 
@@ -413,7 +413,7 @@ um socket Unix privado `0600` em `$OMNITRON_HOME/migration-owner/owner.sock`):
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | Executar transições revisadas de migração preservada e calcular digests canônicos SHA-256 de revisão |
 | `reviewRegistryCliRelease` | Verificar programas históricos de migração emitidos pelo registro em relação ao código-fonte, SDK e fixações de lockfile (`RegistryCliReleaseRequest`) |
 
-Consulte o [contrato do proprietário de dados instalado](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/PRESERVED-MIGRATIONS.md)
+Consulte o [contrato do proprietário de dados instalado](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/PRESERVED-MIGRATIONS.md)
 para modos de falha, regras de reconciliação e limites de recuperação.
 
 ## Uso programático e limites de responsabilidade {#programmatic-use-and-responsibility-boundaries}

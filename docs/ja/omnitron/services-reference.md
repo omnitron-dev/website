@@ -6,20 +6,20 @@ title: "サービスリファレンス"
 description: "デーモンが公開するすべての RPC サービス — 名前、メソッド、ロール。"
 locale: "ja"
 canonicalId: "omnitron/services-reference"
-canonicalSha256: "36d60db48439cfe0"
+canonicalSha256: "96e25077d64ae1e5"
 ---
 
 # サービスリファレンス {#services-reference}
 
-以下の[インデックス済みソース](../reference/api-index.mdx)について、サービス ID とパブリックメソッド数を確認できます。クライアントが呼び出せるメソッドは、ロール、トランスポートの制限、および有効化されたモジュールによって決まります。ローカル管理者と登録済みピアでは、フロー転送のレビューに使用するサービスが異なります。[デーモン認証](./daemon.md#auth-flow)
+以下の[インデックス化されたソース](../reference/api-index.mdx)について、サービス ID とパブリックメソッド数を確認できます。クライアントが呼び出せる内容は、ロール、トランスポート制限、有効化されているモジュールによって決まります。ローカル管理者と登録済みピアでは、フロー転送をレビューする際に異なるサービスを使用します。[デーモン認証](./daemon.md#auth-flow)
 
-Web サイトリポジトリのルートから、サンプルパスを別途取得した Omni ソースチェックアウトのパスに置き換えて、このページを再確認してください。
+サンプルパスを別途取得した Omni ソースチェックアウトに置き換えて、Web サイトリポジトリのルートからこのページを再確認してください。
 
 ```bash
 node scripts/check-services-reference.mjs "/absolute/path/to/omni-source"
 ```
 
-このチェックでは、デーモンおよびインポートされた Titan ヘルスサービスから各サービスクラスとその `@Public` メソッドを読み取り、表の内容と比較します。[ソースチェックアウトの手順](../community/contributing.md#work-on-the-documentation)を参照してください。
+このチェックでは、デーモンおよびインポートされた Titan ヘルスサービスから各サービスクラスと自身の `@Public` メソッドを読み取り、この表と比較します。[ソースのチェックアウト手順](../community/contributing.md#work-on-the-documentation)を参照してください。
 
 ## クイックインデックス {#quick-index}
 
@@ -27,65 +27,67 @@ node scripts/check-services-reference.mjs "/absolute/path/to/omni-source"
 | ---- | ------------------- | ------- | ------------------- |
 | `daemon/backend.rpc-service.ts` | `OmnitronBackend` | 3 | コントロールプレーン読み取り（ステータス）; ローカル Unix 管理者（制御アドレスおよび Console 公開） |
 | `access.rpc-service.ts` | `OmnitronAccess` | 5 | viewer（有効な権限）+ admin（アカウント） |
-| `terminal.rpc-service.ts` | `OmnitronTerminal` | 9 | admin + ライブのユーザーセッション / 信頼されたローカル CLI |
+| `terminal.rpc-service.ts` | `OmnitronTerminal` | 9 | admin + ライブヒューマンセッション / 信頼されたローカル CLI |
 | `alert.rpc-service.ts` | `OmnitronAlerts` | 9 | viewer（読み取り + 自身の既読確認）+ operator（変更） |
 | `audit.rpc-service.ts` | `OmnitronAudit` | 2 | admin |
-| `auth.rpc-service.ts` | `OmnitronAuth` | 7 | 混在（5 件が allowAnonymous、2 件が認証済み） |
+| `auth.rpc-service.ts` | `OmnitronAuth` | 7 | 混在（5 つが allowAnonymous、2 つが認証済み） |
 | `backup.rpc-service.ts` | `OmnitronBackups` | 17 | viewer（読み取り）+ admin（変更） |
 | `deploy.rpc-service.ts` | `OmnitronDeploy` | 4 | viewer（履歴）+ operator（デプロイ/ロールバック） |
 | `discovery.rpc-service.ts` | `OmnitronDiscovery` | 3 | viewer |
-| `event-broadcaster.rpc-service.ts` | `OmnitronEvents` | 3 | viewer（購読、購読解除、統計） |
-| `fleet.rpc-service.ts` | `OmnitronFleet` | 9 | viewer による読み取り、operator によるインベントリおよび配置保留（`drainNode`/`resumeNode`）、admin によるオフラインリリース |
-| `flows/flows.rpc-service.ts` | `OmnitronFlows` | 13 | operator はグラフのプレビューとルームプロポーザルの送信を行います。管理者は有効化、配信、および既読確認を管理します。 |
-| `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviews` | 5 | 管理者は準備、招待、失効、配信、および受信側コントローラーの受領確認を行います。 |
-| `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviewPeer` | 2 | ピアプローブおよび受領確認のための登録済みサービス ID と転送許可。 |
+| `event-broadcaster.rpc-service.ts` | `OmnitronEvents` | 3 | viewer（サブスクライブ、サブスクライブ解除、統計） |
+| `fleet.rpc-service.ts` | `OmnitronFleet` | 9 | viewer 読み取り、operator インベントリおよび配置ホールド（`drainNode`/`resumeNode`）、admin オフラインリリース |
+| `flows/flows.rpc-service.ts` | `OmnitronFlows` | 13 | operator はグラフをプレビューしてルームプロポーザルを送信します。admin はアクティベーション、配信、および既読確認を管理します。 |
+| `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviews` | 5 | admin が準備、招待、失効、配信を行い、受信側コントローラーの確認応答をチェックします。 |
+| `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviewPeer` | 2 | ピアプローブおよび確認応答のための登録済みサービス ID および転送許可。 |
 | `health-check.rpc-service.ts` | `OmnitronHealth` | 4 | viewer |
-| `infrastructure.rpc-service.ts` | `OmnitronInfra` | 27 | viewer によるインベントリおよびストレージの参照、operator によるコンテナ制御、コントロールプレーンのストレージ許可、制限されたホストおよびゲートウェイアクション |
+| `infrastructure.rpc-service.ts` | `OmnitronInfra` | 27 | viewer インベントリおよびストレージ監視、operator コンテナ制御、コントロールプレーンストレージ許可、制限付きホストおよびゲートウェイ操作 |
 | `kubernetes.rpc-service.ts` | `OmnitronKubernetes` | 9 | admin |
-| `log-collector.rpc-service.ts` | `OmnitronLogs` | 5 | ログクエリおよび統計には viewer、`readLocalLaunchLogs` には `service_role` |
-| `node-manager.rpc-service.ts` | `OmnitronNodes` | 53 | viewer によるインベントリ、operator によるバンドル操作、admin による修復、訓練（ドリル）、システム遷移、および Linux ユーザーマネージャーペアの更新 |
-| `owner-recovery/rpc-service.ts` | `OmnitronOwnerRecovery` | 9 | 各操作では、登録済み ID、署名、またはセレモニー固有の証明を検証します。[オーナー復旧](./auth-rbac.md#installation-owner-recovery) |
-| `pipeline.rpc-service.ts` | `OmnitronPipelines` | 15 | admin + ライブのユーザーセッション / 信頼されたローカル CLI |
-| `project.rpc-service.ts` | `OmnitronProject` | 91 | viewer による読み取りおよび停止レビュー。operator によるライフサイクル、開始レビュー、およびリリースチェック。管理者による登録管理、ホスト/移行/配置レビュー、ローカルゲートウェイの再読み込み、準備済みリリース移行、レビュー済み追加型 PostgreSQL マイグレーション、およびマシン認証情報受信プロトコル |
-| `release.rpc-service.ts` | `OmnitronRelease` | 13 | viewer によるインベントリ、operator によるテストプレビュー、ログ、ビルド、およびアテステーション、admin によるプルーニングおよびオーバーライド |
-| `services/retained-bindings.rpc-service.ts` | `OmnitronRetainedBindings` | 4 | プライベートなローカル Unix ソケット経由でのインスタンス管理者。 |
-| `studio/studio.rpc-service.ts` | `OmnitronStudio` | 18 | operator によるルームアクション、ターンスコープツール、およびローカル接続されたアダプター。 |
+| `log-collector.rpc-service.ts` | `OmnitronLogs` | 5 | ログクエリと統計は viewer、`readLocalLaunchLogs` は `service_role` |
+| `node-manager.rpc-service.ts` | `OmnitronNodes` | 56 | viewer インベントリ、operator バンドル操作、admin 修復、訓練、システム遷移、および Linux ユーザーマネージャーペアの更新 |
+| `owner-recovery/rpc-service.ts` | `OmnitronOwnerRecovery` | 9 | 各操作で登録済み ID、署名、またはセレモニー固有の証明を検証します。[オーナーリカバリ](./auth-rbac.md#installation-owner-recovery) |
+| `pipeline.rpc-service.ts` | `OmnitronPipelines` | 15 | admin + ライブヒューマンセッション / 信頼されたローカル CLI |
+| `project.rpc-service.ts` | `OmnitronProject` | 91 | viewer 読み取りおよび停止レビュー; operator ライフサイクル、開始レビューおよびリリースチェック; admin は登録、ホスト/マイグレーション/配置レビュー、ローカルゲートウェイリロード、準備済みリリースマイグレーション、レビュー済み追加 PostgreSQL マイグレーション、およびマシン認証情報受信プロトコルを管理 |
+| `release.rpc-service.ts` | `OmnitronRelease` | 13 | viewer インベントリ、operator テストプレビュー、ログ、ビルドおよびアテステーション、admin プルーニングおよびオーバーライド |
+| `services/retained-bindings.rpc-service.ts` | `OmnitronRetainedBindings` | 4 | プライベートローカル Unix ソケット経由のインスタンス管理者。 |
+| `studio/studio.rpc-service.ts` | `OmnitronStudio` | 18 | operator ルームアクション、ターンスコープツール、およびローカル接続アダプター。 |
 | `secrets.rpc-service.ts` | `OmnitronSecrets` | 6 | admin |
-| `sync.rpc-service.ts` | `OmnitronSync` | 7 | コントロールプレーン読み取り、制限された修復、およびマシン専用の訓練（ドリル）操作 |
+| `sync.rpc-service.ts` | `OmnitronSync` | 7 | コントロールプレーン読み取り、制限付き修復、およびマシン専用の訓練操作 |
 | `system-info.rpc-service.ts` | `OmnitronSystemInfo` | 1 | viewer |
-| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 4 | `getRelayStats` · `CONTROL_PLANE_READ_ROLES`。[`previewReset`, `resetHistory`, `resetReceipt`](#omnitrontelemetry--telemetryrpc-servicets) · `ADMIN_ROLES` |
+| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 4 | `getRelayStats` · `CONTROL_PLANE_READ_ROLES`。[ `previewReset`, `resetHistory`, `resetReceipt` ](#omnitrontelemetry--telemetryrpc-servicets) · `ADMIN_ROLES` |
 | `trace-collector.rpc-service.ts` | `OmnitronTraces` | 5 | viewer（読み取り）; operator/admin（取り込み） |
 
-クラスターへの参加機能は、コントローラー、ワーカー、およびスタンドアロンデーモンで公開されています：
+クラスター参加機能は、コントローラー、ワーカー、およびスタンドアロンデーモンで公開されています。
 
 | ファイル | サービス ID (Netron) | メソッド数 | ロールゲート |
 | ---- | ------------------- | ------- | --------- |
-| `cluster/cluster.rpc-service.ts` | `OmnitronCluster` | 3 | 認証済み読み取りおよび管理者のステップダウン |
+| `cluster/cluster.rpc-service.ts` | `OmnitronCluster` | 3 | 認証済み読み取りおよび管理者ステップダウン |
 
-さらに、コアスーパーバイザーがあります：
-
-| ファイル | サービス ID | メソッド数 | ロールゲート |
-| ---- | ---------- | ------- | --------- |
-| `daemon/daemon.rpc-service.ts` | `OmnitronDaemon` | 32 | 混在 — [デーモン](./daemon.md#rpc-surface--omnitrondaemon-service)を参照 |
-
-デーモンは、ロールで保護されたメトリクスファサードを公開し、Titan ヘルスサービスをインポートしています：
+さらに、コアスーパーバイザーがあります。
 
 | ファイル | サービス ID | メソッド数 | ロールゲート |
 | ---- | ---------- | ------- | --------- |
-| `apps/omnitron/src/services/metrics.rpc-service.ts` | `OmnitronMetrics` | 7 | viewer/コントロールプレーン読み取り（`getStorageStatus` を含む）、operator/コントロールプレーンによる `flush`、admin による `cleanup` および `evictApp` |
-| `packages/titan-health/src/health.rpc-service.ts` | `Health@1.0.0` | 7 | パブリックな `live` および `ready`、5 つの詳細メソッドはコントロールプレーン読み取りアクセスが必要 |
+| `daemon/daemon.rpc-service.ts` | `OmnitronDaemon` | 32 | 混在 — [デーモン](./daemon.md#rpc-surface--omnitrondaemon-service)を参照してください |
 
-`OmnitronMetrics` はすべてのメソッドで認可を必要とします。特定のデーモンが未認証の接続に対してどの診断メソッドを公開しているかを確認するには、`omnitron doctor` を使用してください。検出された公開範囲は `auth.anonymous-surface` として報告されます。
+デーモンはロール保護されたメトリクスファサードを公開し、Titan ヘルスサービスをインポートします。
+
+| ファイル | サービス ID | メソッド数 | ロールゲート |
+| ---- | ---------- | ------- | --------- |
+| `apps/omnitron/src/services/metrics.rpc-service.ts` | `OmnitronMetrics` | 7 | viewer/コントロールプレーン読み取り（`getStorageStatus` を含む）; operator/コントロールプレーン `flush`; admin `cleanup` および `evictApp` |
+| `packages/titan-health/src/health.rpc-service.ts` | `Health@1.0.0` | 7 | パブリックな `live` および `ready`、詳細な 5 つのメソッドにはコントロールプレーン読み取りアクセスが必要 |
+
+`OmnitronMetrics` はすべてのメソッドで認可が必要です。特定のデーモンが未認証接続に対してどの診断メソッドを公開しているかを確認するには、`omnitron doctor` を使用してください。観測された公開状況は `auth.anonymous-surface` として報告されます。
 
 ## 命名規則 {#naming-convention}
 
-ほとんどのサービス ID は、バージョンサフィックスなしの `Omnitron<Subsystem>` というパスカルケース（PascalCase）の形式を使用します。`Health@1.0.0` は例外であり、今後名前が変更されることはありません。この ID は Netron 独自のバージョン付き形式であり、このモジュールをインポートするすべてのアプリケーションに対して `@omnitron-dev/titan-health` が宣言しているため、Omnitron 側で変更するものではないからです。サフィックスを含めた状態でクエリを実行してください。
+ほとんどのサービス ID は、バージョンサフィックスのない `Omnitron<Subsystem>` のパスカルケース形式を使用しています。`Health@1.0.0` は例外であり、名前が変更されることはありません。この ID は、モジュールをインポートするすべてのアプリケーションに対して `@omnitron-dev/titan-health` が宣言する Netron 独自のバージョン付き形式であるため、Omnitron 側で変更できるものではありません。クエリを実行する際は、サフィックスを含めて指定してください。
 
 ## `availableServices` に一覧表示される内容 {#what-availableservices-lists}
 
-`query_interface` が失敗すると、デーモンは保持している ID をログに記録します。その一覧はこのページの**スーパーセット**です。管理対象アプリケーションも、同じ Netron レジストリに独自のサービスを登録するためです。アプリケーションは、デーモン自身のサービスと並んで `TransformWorker` を登録できます。その一覧に名前が含まれていてもデーモンのサービスである証拠にはならず、このページに記載されていないことも漏れがある証拠にはなりません。
+`query_interface` が失敗すると、デーモンは自身が保持している ID の一覧をログに出力します。
+この一覧はこのページの**スーパーセット**であり、管理対象アプリケーションも独自のサービスを同じ Netron レジストリに登録します。たとえばアプリケーションは、デーモン自身のサービスと並んで `TransformWorker` を登録できます。
+したがって、その一覧に名前が含まれていることはデーモンサービスである証拠にはならず、逆にこのページに記載がないことも欠落の証拠にはなりません。
 
-Netron の標準的なインターフェース機構を使用してサービスをクエリします：
+Netron の標準インターフェース機構を通じてサービスをクエリします。
 
 ```typescript
 import type { IProjectRpcService } from '@omnitron-dev/omnitron/dto/services';
@@ -95,27 +97,27 @@ const project = await peer.queryInterface<IProjectRpcService>('OmnitronProject')
 const projects = await project.listProjects();
 ```
 
-CLI および Web アプリは、内部でまさにこの仕組みを使用しています。デーモンサービス向けの型付きクライアントインターフェースは `@omnitron-dev/omnitron/dto/services` から公開されています（`IDaemonService`、`IProjectRpcService`、`IOmnitronAuthService`、`IOmnitronLogsService`、`IOmnitronInfraService`、`IOmnitronDeployService`、`IOmnitronNodesService`、`IOmnitronReleaseService`、`IOmnitronPipelinesService`、`IOmnitronAlertsService`、`IOmnitronFleetService`、`IOmnitronMetricsService`、`IOmnitronFlowsService`、`IOmnitronStudioService`、`IOmnitronFilesService`、`ITelemetryResetService` など）。専用のローカル Unix ソケット上のプライベートな内部デーモン/ガーディアン IPC サービス（`OmnitronBackendControl`、`OmnitronExecution`、`OmnitronSupervisor`、`OmnitronPreservedDataOwner`）は、パブリックなデーモンバスには公開されません。
+CLI と Web アプリは内部でまさにこの処理を行っています。デーモンサービス向けの型付きクライアントインターフェースは `@omnitron-dev/omnitron/dto/services` から公開されています（`IDaemonService`、`IProjectRpcService`、`IOmnitronAuthService`、`IOmnitronLogsService`、`IOmnitronInfraService`、`IOmnitronDeployService`、`IOmnitronNodesService`、`IOmnitronReleaseService`、`IOmnitronPipelinesService`、`IOmnitronAlertsService`、`IOmnitronFleetService`、`IOmnitronMetricsService`、`IOmnitronFlowsService`、`IOmnitronStudioService`、`IOmnitronFilesService`、`ITelemetryResetService` などを含みます）。専用のローカル Unix ソケット上のプライベート内部デーモン / ガーディアン IPC サービス（`OmnitronBackendControl`、`OmnitronExecution`、`OmnitronSupervisor`、`OmnitronPreservedDataOwner`）は、パブリックデーモンバスには公開されません。
 
 ## サービス別の概要 {#per-service-summary}
 
-各サブセクションでは、直接呼び出せるメソッドを一覧で示します。パラメーターと戻り値の完全な型については、`src/services/<name>.rpc-service.ts` およびそこからインポートされている `src/shared/dto/` の型定義を参照してください。
+各サブセクションでは、直接呼び出し可能なメソッドを一覧にしています。引数と戻り値の完全な型については、`src/services/<name>.rpc-service.ts` およびそこからインポートされている `src/shared/dto/` の型を参照してください。
 
 ### `OmnitronAlerts` — `alert.rpc-service.ts` {#omnitronalerts--alertrpc-servicets}
 
-オペレーターが定義したしきい値（メトリクスが値を超過した、アプリが N 回クラッシュしたなど）に対するアラートルールと通知配信を管理します。
+オペレーターが定義したしきい値（メトリクスが設定値を超過した、アプリが N 回クラッシュしたなど）に対するアラートルールと配信を扱います。
 
 | メソッド | 効果 |
 | ------ | ------ |
-| `getRules()` | すべてのアラートルール |
-| `createRule(...)` | 新しいルールを定義 |
-| `updateRule({id, expectedRevision?, ...})` | ルールを更新（オプションの `expectedRevision` で同時編集をガード） |
-| `deleteRule({id, expectedRevision?})` | ルールを削除（オプションの `expectedRevision` を含む `AlertRuleTarget`） |
-| `getEvents({ruleId?, status?, limit?})` | 発火したアラートイベント |
-| `acknowledgeAlert({alertId})` | 確認済みとしてマーク（確認者は認証済みセッションから取得） |
-| `getActiveAlerts({limit?, inboxFor?})` | 現在発火中で未解決のアラート（`inboxFor` を渡すとユーザーごとの既読状態を射影） |
-| `markNotificationsRead({inboxFor, ids})` | ユーザーごとのアラート受信トレイの既読レシートを永続化（`viewer` 以上） |
-| `getSummary()` | 集計カウント（open / acknowledged / resolved） |
+| `getRules()` | すべてのアラートルールを取得します |
+| `createRule(...)` | 新しいルールを定義します |
+| `updateRule({id, expectedRevision?, ...})` | ルールにパッチを適用します（任意の `expectedRevision` により同時編集を保護します） |
+| `deleteRule({id, expectedRevision?})` | ルールを削除します（任意の `expectedRevision` を持つ `AlertRuleTarget`） |
+| `getEvents({ruleId?, status?, limit?})` | 発火したアラートイベントを取得します |
+| `acknowledgeAlert({alertId})` | 確認済みにします（確認者は認証済みセッションから導出されます） |
+| `getActiveAlerts({limit?, inboxFor?})` | 現在発火中で未解決のアラートを取得します（ユーザーごとの既読状態を投影するには `inboxFor` を渡します） |
+| `markNotificationsRead({inboxFor, ids})` | ユーザーごとのアラート受信トレイの既読レシートを永続化します（`viewer` 以上） |
+| `getSummary()` | 集計件数（open / acknowledged / resolved）を取得します |
 
 ### `OmnitronAuth` — `auth.rpc-service.ts` {#omnitronauth--authrpc-servicets}
 
@@ -123,56 +125,56 @@ CLI および Web アプリは、内部でまさにこの仕組みを使用し�
 
 | メソッド | 効果 |
 | ------ | ------ |
-| `signIn(credentials)` | セッションを開始し、JWT とセッション ID を返す |
-| `validateToken({token})` | JWT を検証し、クレームを返す |
-| `validateSession({sessionId})` | セッション ID を検証 |
-| `refreshSession({sessionId})` | セッションの有効期限を更新 |
-| `signOut({sessionId})` | セッションを破棄 |
-| `getActiveSessions()` | 呼び出し元自身のアクティブなセッション一覧を取得 |
-| `changePassword({oldPassword, newPassword})` | セルフサービスによるパスワード変更 |
+| `signIn(credentials)` | セッションを開始します。JWT とセッション ID を返します |
+| `validateToken({token})` | JWT を検証し、クレームを返します |
+| `validateSession({sessionId})` | セッション ID を検証します |
+| `refreshSession({sessionId})` | セッションの有効期限を更新します |
+| `signOut({sessionId})` | セッションを破棄します |
+| `getActiveSessions()` | 呼び出し元自身のアクティブなセッションを一覧表示します |
+| `changePassword({oldPassword, newPassword})` | セルフサービスによるパスワード変更を行います |
 
-`signIn`、`validateToken`、`validateSession`、`refreshSession`、および `signOut` はすべて `allowAnonymous` です（セッション ID / トークンが資格情報となります）。`getActiveSessions` と `changePassword` は `@Public({ auth: true })` であり、認証済みの任意の呼び出し元が自身のアイデンティティに対して操作できます（管理者権限は不要です）。
+`signIn`、`validateToken`、`validateSession`、`refreshSession`、`signOut` はすべて `allowAnonymous` です（セッション ID またはトークンが認証情報となります）。`getActiveSessions` と `changePassword` は `@Public({ auth: true })` であり、管理者権限は不要で、認証済みの呼び出し元であれば自身のアイデンティティに対して実行できます。
 
 ### `OmnitronBackups` — `backup.rpc-service.ts` {#omnitronbackups--backuprpc-servicets}
 
-データベースのバックアップ、リストア、およびスケジューリングを行います。
+データベースのバックアップ、リストア、スケジューリングを行います。
 
 | メソッド | 効果 |
 | ------ | ------ |
-| `createBackup({database, compress?, operationId?})` | 1 つのデータベースのワンショットバックアップ |
-| `createArtifactBackup({project, stack, kind, bucket?})` | 1 つのスタックの `storage-objects`（明示的なバケット指定）または `tor-keys` を取得 |
-| `createAllBackups(...)` | 登録されているすべてのデータベースをバックアップ |
-| `createFullBackup(...)` | データベース以外の状態を含むフルバックアップ |
-| `listBackups({database?})` | 利用可能なバックアップ一覧を取得 |
-| `restoreBackup({backupId, operationId?})` | バックアップからリストア |
-| `deleteBackup({backupId})` | バックアップファイルを削除 |
-| `setSchedule({database, cron})` | 定期バックアップを設定 |
-| `getSchedule({database})` | 現在のスケジュールを読み取り |
-| `listSchedules()` | 設定されているすべてのスケジュール |
-| `getBackupStatus()` | 有効なデータベース転送バジェット、スケジュールの結果、次回実行予定、およびスタックのカバレッジ |
-| `removeSchedule({database})` | スケジュールを削除 |
-| `listOperations()` | レビュー済みの不明なバックアップを含む、保留中のバックアップおよびリストアのレシート |
-| `getOperation({id})` | 保持されている操作レシートを読み取り（存在しない場合は `null`） |
-| `cancelOperation({id, revision})` | レビュー済みの正確な操作リビジョンのキャンセルを要求 |
-| `reconcileOperation({id, revision})` | バックエンドの所有権が失われた後に保持されている実行証跡を検査（効果の再実行は行わない） |
-| `acknowledgeUnknownBackup({id, revision, reason})` | 不明な結果とリストア制限を保持したまま新しいバックアップを許可する管理者の決定を記録（0.4.13 以降で利用可能） |
+| `createBackup({database, compress?, operationId?})` | 1 つのデータベースに対する単発バックアップを作成します |
+| `createArtifactBackup({project, stack, kind, bucket?})` | 1 つのスタックの `storage-objects`（明示的なバケット指定）または `tor-keys` を取得します |
+| `createAllBackups(...)` | 登録されているすべてのデータベースをバックアップします |
+| `createFullBackup(...)` | データベース以外の状態を含むフルバックアップを作成します |
+| `listBackups({database?})` | 利用可能なバックアップを一覧表示します |
+| `restoreBackup({backupId, operationId?})` | バックアップからリストアします |
+| `deleteBackup({backupId})` | バックアップファイルを削除します |
+| `setSchedule({database, cron})` | 定期バックアップを設定します |
+| `getSchedule({database})` | 現在のスケジュールを読み取ります |
+| `listSchedules()` | 設定されているすべてのスケジュールを一覧表示します |
+| `getBackupStatus()` | 有効なデータベース転送バジェット、スケジュールの結果、次回実行予定、およびスタックのカバレッジを取得します |
+| `removeSchedule({database})` | スケジュールを削除します |
+| `listOperations()` | レビュー済みの不明なバックアップを含む、保留中のバックアップおよびリストアのレシートを一覧表示します |
+| `getOperation({id})` | 保持されている操作レシートを読み取ります（存在しない場合は `null`） |
+| `cancelOperation({id, revision})` | レビュー済みの正確な操作リビジョンに対してキャンセルを要求します |
+| `reconcileOperation({id, revision})` | バックエンドの所有権が失われた後に保持されている実行証跡を検査します（効果の再実行は行いません） |
+| `acknowledgeUnknownBackup({id, revision, reason})` | 不明な結果とリストア制限を保持したまま新しいバックアップを許可する管理者の判断を記録します（0.4.13 以降で利用可能） |
 
-`omnitron backup` コマンドによって実行されます。読み取り操作（`listBackups`、`getSchedule`、`listSchedules`、`getBackupStatus`、`listOperations`、`getOperation`）には `viewer` 権限が必要であり、すべての変更操作には `admin` 権限が必要です。
+`omnitron backup` コマンドから駆動されます。読み取り系（`listBackups`、`getSchedule`、`listSchedules`、`getBackupStatus`、`listOperations`、`getOperation`）は `viewer` 以上で許可され、すべての変更系操作には `admin` が必要です。
 
-操作 ID は 1 回の試行を識別します。同じ ID を再利用してもバックアップやリストアは再実行されません。キャンセルまたはリコンシリエーションの前に最新のレシートを読み取ってください。リビジョンが変更されている場合は拒否されます。完了が未確認の間、キャンセルは `cancelling` または `unknown` を返す場合があり、リストアによってすでに適用されたデータベースへの書き込みを取り消すことはありません。リコンシリエーションは記録された実行リソースを観測するものであり、プロセスが存在しないことから成功を推測したり、未確認の操作を再実行したりすることはできません。管理者レビューは認証済みアクターと正確なリビジョンを記録しますが、アーカイブを認定したりエグゼキューターを停止したりするものではありません。オンライン／オフラインの受け入れ条件および互換ランタイム要件については、[不明なバックアップのレビュー](./cli.md#backup-unknown-review)を参照してください。
+操作 ID は 1 回の試行を識別します。再利用してもバックアップやリストアが再実行されることはありません。キャンセルやリコンシリエーションの前には最新のレシートを読み取ってください。リビジョンが変更されている場合は拒否されます。完了が未確認の間、キャンセルは `cancelling` または `unknown` を返すことがあり、リストアによってすでに適用されたデータベースへの書き込みを取り消すことはありません。リコンシリエーションは記録された実行リソースを観測するものであり、プロセスが存在しないことから成功を推測したり、未確認の操作を再実行したりすることはできません。管理者レビューでは認証済みアクターと正確なリビジョンが記録されますが、アーカイブの正当性を証明したりエグゼキューターを停止したりするものではありません。オンライン／オフラインのアドミッションおよび互換ランタイム要件については、[不明なバックアップのレビュー](./cli.md#backup-unknown-review)を参照してください。
 
 ### `OmnitronDeploy` — `deploy.rpc-service.ts` {#omnitrondeploy--deployrpc-servicets}
 
-レガシーなアプリ単位の操作レコードへの互換アクセスを提供します。
+レガシーなアプリ単位の操作記録への互換アクセスを提供します。
 
 | メソッド | 効果 |
 | ------ | ------ |
-| `deployApp({app, version, strategy?, deployedBy?})` | 拒否：リリース／スタックのデプロイワークフローを使用してください |
-| `rollback({app, deployedBy?})` | 変更前に拒否：スタックワークフローから前のリリースを選択してください |
-| `getHistory({app?, limit?})` | 保持されているレガシー操作レコード（ラベルはアーティファクトの証跡ではありません） |
-| `listDeployableApps()` | 空のリスト：アプリ単位のアーティファクトエグゼキューターはインストールされていません |
+| `deployApp({app, version, strategy?, deployedBy?})` | 拒否されます。リリース／スタックのデプロイワークフローを使用してください |
+| `rollback({app, deployedBy?})` | 変更前に拒否されます。スタックワークフローから以前のリリースを選択してください |
+| `getHistory({app?, limit?})` | 保持されているレガシー操作記録を取得します。ラベルはアーティファクトの証跡ではありません |
+| `listDeployableApps()` | 空のリストを返します。アプリ単位のアーティファクトエグゼキューターはインストールされていません |
 
-過去の戦略ラベルは記録されたリクエストとして保持されているものであり、実装されたロールアウトの証跡ではありません。
+過去のストラテジーラベルは記録されたリクエストとして保持されているだけであり、実装済みロールアウトの証跡ではありません。
 
 ### `OmnitronDiscovery` — `discovery.rpc-service.ts` {#omnitrondiscovery--discoveryrpc-servicets}
 
@@ -180,25 +182,25 @@ Docker および SSH を横断して Omnitron 管理対象ターゲットを検�
 
 | メソッド | 効果 |
 | ------ | ------ |
-| `discoverContainers()` | ローカルの Docker をスキャン |
-| `discoverNodes({hosts})` | 指定されたホストを SSH スキャン |
-| `scanAll()` | 統合スキャン |
+| `discoverContainers()` | ローカルの Docker をスキャンします |
+| `discoverNodes({hosts})` | 指定されたホストを SSH スキャンします |
+| `scanAll()` | 両方を組み合わせてスキャンします |
 
 `omnitron discover` によって使用されます。
 
 ### `OmnitronEvents` — `event-broadcaster.rpc-service.ts` {#omnitronevents--event-broadcasterrpc-servicets}
 
-Netron 上のプロセス間イベントバスです。Web アプリはライブ UI 更新のためにここへサブスクライブします。
+Netron 上のプロセス間イベントバスです。Webapp はライブ UI 更新のためにここへサブスクライブします。
 
 | メソッド | 効果 |
 | ------ | ------ |
-| `subscribe({channels, ...})` | サブスクライバーを登録し、`subscriberId` を返す |
-| `unsubscribe()` | 呼び出し元の接続が所有するサブスクリプションを解除 |
-| `getStats()` | サブスクライバー数 |
+| `subscribe({channels, ...})` | サブスクライバーを登録し、`subscriberId` を返します |
+| `unsubscribe()` | 呼び出し元の接続が所有するサブスクリプションを解除します |
+| `getStats()` | サブスクライバー数を取得します |
 
-3 つのメソッドはすべて viewer を許可します。イベントの発行はデーモン内部で行われます。
+これら 3 つのメソッドはすべて `viewer` で許可されます。イベントの発行はデーモン内部で行われます。
 
-型付きのチャネル定数とイベントペイロードは `@omnitron-dev/omnitron/dto/events` からエクスポートされています（`APP_EVENTS`、`INFRA_EVENTS`、`ALERT_EVENTS`、`METRICS_EVENTS`、`PROJECT_EVENTS`、`STACK_EVENTS`、`NODE_EVENTS`、`DAEMON_EVENTS` — `DAEMON_EVENTS.INBOX_CHANGED` = `'daemon.inbox_changed'` を含む — `ALL_EVENT_CHANNELS`、`DAEMON_EVENT_TASK` = `'omnitron:event'`、さらに `DaemonEvent<T>` および `EventChannel` 型）：
+型付きのチャネル定数およびイベントペイロードは `@omnitron-dev/omnitron/dto/events` からエクスポートされています（`APP_EVENTS`、`INFRA_EVENTS`、`ALERT_EVENTS`、`METRICS_EVENTS`、`PROJECT_EVENTS`、`STACK_EVENTS`、`NODE_EVENTS`、`DAEMON_EVENTS` — `DAEMON_EVENTS.INBOX_CHANGED` = `'daemon.inbox_changed'` を含む — `ALL_EVENT_CHANNELS`、`DAEMON_EVENT_TASK` = `'omnitron:event'`、さらに `DaemonEvent<T>` 型および `EventChannel` 型）：
 
 ```typescript
 import {
@@ -228,55 +230,55 @@ function handleDaemonEvent(event: DaemonEvent) {
 
 | メソッド | 効果 |
 | ------ | ------ |
-| `listNodes()` | 登録されているすべてのノード |
-| `getNode({nodeId})` | 1 つのノードを検査 |
-| `getSummary()` | 集計ヘルス／カウント |
-| `registerNode(registration)` | フリートにノードを追加 |
-| `removeNode({nodeId})` | 削除 |
-| `setRole({nodeId, role})` | ノードを昇格／降格 |
-| `drainNode({nodeId})` | エンドポイント配置ホールドを設定（`{ success, drainRevision }`）。実行中のプロセスは稼働を継続 |
-| `resumeNode({nodeId, drainRevision})` | ノードに最新のハートビート（`<= 30s`）があり、`drainRevision` が一致する場合に配置ホールドを解除（`operator`） |
-| `releaseOfflineNode({nodeId, drainRevision})` | オフラインノードの配置ホールドを解除し、オフラインとしてマーク（`admin`） |
+| `listNodes()` | 登録されているすべてのノードを一覧表示します |
+| `getNode({nodeId})` | 1 つのノードを検査します |
+| `getSummary()` | 集計されたヘルス状態および件数を取得します |
+| `registerNode(registration)` | フリートにノードを追加します |
+| `removeNode({nodeId})` | ノードを削除します |
+| `setRole({nodeId, role})` | ノードの昇格／降格を行います |
+| `drainNode({nodeId})` | エンドポイント配置保留（`{ success, drainRevision }`）を設定します。実行中のプロセスは稼働したままになります |
+| `resumeNode({nodeId, drainRevision})` | ノードのハートビートが新しく（`<= 30s`）かつ `drainRevision` が一致する場合に配置保留を解除します（`operator`） |
+| `releaseOfflineNode({nodeId, drainRevision})` | オフラインノードの配置保留を解除し、オフラインとしてマークします（`admin`） |
 
-読み取り操作（`listNodes`、`getNode`、`getSummary`）には `viewer` 権限が必要で、インベントリ更新および配置ホールド操作（`registerNode`、`removeNode`、`setRole`、`drainNode`、`resumeNode`）には `operator` 権限が必要です。`releaseOfflineNode` には `admin` 権限が必要です。スケジューラーは自身の登録に対してローカルの生存状態（liveness）を記録します。
+読み取り系（`listNodes`、`getNode`、`getSummary`）は `viewer` 以上、インベントリ更新と配置保留（`registerNode`、`removeNode`、`setRole`、`drainNode`、`resumeNode`）は `operator` 以上で許可され、`releaseOfflineNode` には `admin` が必要です。スケジューラーは自身の登録情報に対してローカルの生存状態を記録します。
 
 ### `OmnitronHealth` — `health-check.rpc-service.ts` {#omnitronhealth--health-checkrpc-servicets}
 
-アクティブヘルスプローブ — HTTP / TCP / DB チェックをオンデマンドで実行します。
+アクティブなヘルスプローブです。オンデマンドで HTTP / TCP / DB チェックを実行します。
 
 | メソッド | 効果 |
 | ------ | ------ |
-| `checkApp({appName, port?})` | 1 つのアプリをプローブ |
-| `checkApps()` | すべてのアプリをプローブ |
-| `checkInfrastructure()` | Postgres / Redis などをプローブ |
-| `checkAll()` | プラットフォーム全体のヘルスレポート |
+| `checkApp({appName, port?})` | 1 つのアプリをプローブします |
+| `checkApps()` | すべてのアプリをプローブします |
+| `checkInfrastructure()` | Postgres や Redis などをプローブします |
+| `checkAll()` | プラットフォーム全体のヘルスレポートを取得します |
 
 ### `OmnitronInfra` — `infrastructure.rpc-service.ts` {#omnitroninfra--infrastructurerpc-servicets}
 
-プロビジョニング済みインフラストラクチャのインベントリ、コンテナ制御、およびホスト所有の Ingress を管理します。
+プロビジョニング済みインフラストラクチャのインベントリ、コンテナ制御、およびホスト所有のイングレスを管理します。
 
 | メソッド | 効果 |
 | ------ | ------ |
-| `getState()` | インフラストラクチャ全体の状態（コンテナ、環境変数、ネットワーク） |
-| `listContainers({owner?}?)` | すべての管理対象コンテナ（オプションの `owner` フィルター） |
-| `getConnectionInfo({service, project?, stack?})` | 論理サービス向けに解決されたホスト / ポート / 資格情報 |
-| `getContainerLogs({container, expectedContainerId?, tail?})` | 1 つのコンテナのログを末尾から取得 |
-| `startContainer({container, expectedContainerId?})` | 管理対象コンテナを起動（`ManagedContainerTarget`） |
-| `stopContainer({container, expectedContainerId?, timeout?})` | 管理対象コンテナを停止（`ManagedContainerTarget`） |
-| `removeContainer({container, expectedContainerId?})` | 管理対象コンテナを削除（`ManagedContainerTarget`） |
-| `reviewStack` | リコンサイルせずに、保持のために既存のスタックインフラストラクチャを検査 |
-| `provisionStack` / `inspectHostServices` | 実行ホスト上のインフラストラクチャをリコンサイルまたは検査 |
-| `observeHostStartup` | コマンドライン、ログ、資格情報を読み取らずに、選択したホストユニットをポーリング |
-| `selectGatewayModule` | 受信側の停止下で、保持されたゲートウェイ上のレビュー済み Lua モジュールを検証して選択 |
-| `configureHostIngress` / `getHostIngress` | Ingress の所有権を設定、または設定済み／観測された状態を読み取り |
-| `checkHostIngress` / `validateHostIngress` | 提案された変更を検査し、公開入力を検証 |
-| `applyHostIngress` / `removeHostIngress` | 世代チェック付きで所有者の Ingress を公開または削除 |
-| `restoreHostIngressOwner` / `rollbackHostIngressTakeover` | 期待される世代を使用して所有者を復元、またはテイクオーバーをロールバック |
-| `recoverHostIngress` | 中断された Ingress 公開をリカバリ |
-| `observeStorage` / `storageActivity` | ローカルのストレージ余裕量、マウント制限（`readyDecline?`）、およびアクティブ／一時停止中のストレージバッチ予約を読み取り（`CONTROL_PLANE_READ_ROLES`） |
-| `storageStatus` / `reserveStorage` / `submitStorage` / `settleStorage` | 境界付きコントローラーのストレージバッチチケットを検査、予約、送信、および精算（`CONTROL_PLANE_ROLES`）。`observedSettlement: true`、`jobVersion` / `withdrawalDigest` バインディング（`outstandingVersionDigest`、`outstandingTopology`、`declined`、`recovered`）、書き込み直後の最新の `settleStorage({ ticket, outcome, snapshot?, recovery? })`、および `settleStorage({ outcome: 'declined-ready', key, proof, snapshot, submitted, ticket? })` による未請求の取り下げをサポート |
+| `getState()` | 完全なインフラストラクチャ状態（コンテナ、環境変数、ネットワーク）を取得します |
+| `listContainers({owner?}?)` | すべての管理対象コンテナを一覧表示します（任意の `owner` フィルターを指定可能） |
+| `getConnectionInfo({service, project?, stack?})` | 論理サービスの解決済みホスト／ポート／認証情報を取得します |
+| `getContainerLogs({container, expectedContainerId?, tail?})` | 1 つのコンテナのログ末尾を取得します |
+| `startContainer({container, expectedContainerId?})` | 管理対象コンテナを起動します（`ManagedContainerTarget`） |
+| `stopContainer({container, expectedContainerId?, timeout?})` | 管理対象コンテナを停止します（`ManagedContainerTarget`） |
+| `removeContainer({container, expectedContainerId?})` | 管理対象コンテナを削除します（`ManagedContainerTarget`） |
+| `reviewStack` | リコンサイルせずに保持対象として既存のスタックインフラストラクチャを検査します |
+| `provisionStack` / `inspectHostServices` | 実行ホスト上のインフラストラクチャをリコンサイルまたは検査します |
+| `observeHostStartup` | コマンドライン、ログ、または認証情報を読み取らずに、選択されたホストユニットをポーリングします |
+| `selectGatewayModule` | 受信側の停止制御下で、保持されたゲートウェイ上のレビュー済み Lua モジュールを検証して選択します |
+| `configureHostIngress` / `getHostIngress` | イングレスの所有権を設定するか、設定済み／観測された状態を読み取ります |
+| `checkHostIngress` / `validateHostIngress` | 提案された変更を検査し、公開入力を検証します |
+| `applyHostIngress` / `removeHostIngress` | 世代チェック付きで所有者のイングレスを公開または削除します |
+| `restoreHostIngressOwner` / `rollbackHostIngressTakeover` | 期待される世代番号を使用して所有者を復元するか、テイクオーバーをロールバックします |
+| `recoverHostIngress` | 中断されたイングレス公開を復旧します |
+| `observeStorage` / `storageActivity` | ローカルストレージの余裕容量、マウント制限（`readyDecline?`）、およびアクティブ／一時停止中のストレージバッチ予約を読み取ります（`CONTROL_PLANE_READ_ROLES`） |
+| `storageStatus` / `reserveStorage` / `submitStorage` / `settleStorage` | 有界なコントローラーストレージバッチチケットの検査、予約、送信、および精算を行います（`CONTROL_PLANE_ROLES`）。`observedSettlement: true`、`jobVersion` / `withdrawalDigest` バインディング（`outstandingVersionDigest`、`outstandingTopology`、`declined`、`recovered`）、書き込み直後の新しい `settleStorage({ ticket, outcome, snapshot?, recovery? })`、および `settleStorage({ outcome: 'declined-ready', key, proof, snapshot, submitted, ticket? })` による未請求の取り下げに対応しています |
 
-viewer はインベントリとログを読み取ることができます。コンテナの起動、停止、削除には operator または administrator が必要です。接続詳細、プロビジョニング、ホスト検査、ゲートウェイ選択は operator、administrator、および認証済みマシンを許可します。Ingress 設定、テイクオーバーのロールバック、リカバリには `admin` または `service_role` が必要です。サービス資格情報は、その資格情報を許可するメソッドのみを付与します。
+`viewer` はインベントリとログを読み取ることができます。コンテナの起動、停止、削除には `operator` または `admin` が必要です。接続詳細、プロビジョニング、ホスト検査、ゲートウェイ選択は `operator`、`admin`、および認証済みマシンに対して許可されます。イングレス設定、テイクオーバーのロールバック、および復旧には `admin` または `service_role` が必要です。サービス認証情報では、その認証情報が許可されたメソッドのみが実行できます。
 
 ### `OmnitronKubernetes` — `kubernetes.rpc-service.ts` {#omnitronkubernetes--kubernetesrpc-servicets}
 
@@ -284,35 +286,35 @@ Kubernetes 連携です。
 
 | メソッド | 効果 |
 | ------ | ------ |
-| `listPods({namespace?, labelSelector?})` | Pod の一覧を取得 |
-| `getPod({name, namespace?})` | 単一の Pod を取得 |
+| `listPods({namespace?, labelSelector?})` | Pod 一覧を取得 |
+| `getPod({name, namespace?})` | 1 件の Pod を取得 |
 | `deletePod({name, namespace?})` | Pod を削除 |
 | `getPodLogs({name, namespace?, tail?})` | ログの末尾を取得 |
-| `listDeployments({namespace?})` | Deployment の一覧を取得 |
-| `scaleDeployment({name, replicas, namespace?})` | スケールを変更 |
-| `restartDeployment({name, namespace?})` | ローリング再起動を実行 |
-| `listServices({namespace?})` | Service の一覧を取得 |
+| `listDeployments({namespace?})` | Deployment 一覧を取得 |
+| `scaleDeployment({name, replicas, namespace?})` | スケール |
+| `restartDeployment({name, namespace?})` | ローリング再起動 |
+| `listServices({namespace?})` | Service 一覧を取得 |
 | `execInPod({pod, command, namespace?})` | Pod 内でコマンドを実行 |
 
 `omnitron k8s ...` から呼び出されます。すべてのメソッドで `admin` が必要です。
 
 ### `OmnitronLogs` — `log-collector.rpc-service.ts` {#omnitronlogs--log-collectorrpc-servicets}
 
-ログのクエリとストリーミングを行います。
+ログのクエリおよびストリーミングです。
 
 | メソッド | 効果 |
 | ------ | ------ |
 | `queryLogs({app?, appPrefixes?, nodeId?, level?, search?, labels?, traceId?, from?, to?, limit?, offset?})` | ログをフィルタリング |
-| `getLogStats()` | アプリごとのログサイズとローテーション統計を取得 |
-| `getIngestionStats()` | 取り込み数／ドロップ数の合計およびバッファ深度を取得 |
-| `streamLogs({app?, appPrefixes?, nodeId?, labels?, level?, search?, tail?, since?})` | 直近 `tail` 件のエントリを古い順に取得（デフォルト 100） |
-| `readLocalLaunchLogs({handles, ...})` | 確定したハンドルおよび起動ウィンドウに対する受信側ローカルの `logs` データベース行（`nodeId IS NULL`）をページング取得（`service_role`） |
+| `getLogStats()` | アプリごとのログサイズおよびローテーション統計 |
+| `getIngestionStats()` | 取り込み数／ドロップ数の合計およびバッファ深度 |
+| `streamLogs({app?, appPrefixes?, nodeId?, labels?, level?, search?, tail?, since?})` | 最新 `tail` 件のエントリを古い順で取得（デフォルト 100） |
+| `readLocalLaunchLogs({handles, ...})` | 確認済みのハンドルおよび起動ウィンドウに対応する受信側ローカル `logs` データベース行（`nodeId IS NULL`）をページング取得（`service_role`） |
 
-`omnitron logs` は `queryLogs` または `streamLogs` を呼び出します。全文検索フィルターは `grep` ではなく `search` である点、および `streamLogs` はポーリングであり、現在時刻までの 1 ページを返すだけでサブスクリプションを開いたまま保持しない点にご注意ください。
+`omnitron logs` は `queryLogs` または `streamLogs` を呼び出します。全文検索フィルタは `grep` ではなく `search` であり、`streamLogs` はポーリングである点に注意してください — 現在時刻までを末尾とするページを返すだけで、サブスクリプションを開いたまま維持するわけではありません。
 
 ### `OmnitronNodes` — `node-manager.rpc-service.ts` {#omnitronnodes--node-managerrpc-servicets}
 
-登録済みマシンの確認、ヘルス履歴の検査、またはソフトウェアの管理を行うには `OmnitronNodes` を使用します。操作手順については、[Linux 配信とリカバリ](./cluster.md#linux-system-delivery)を参照してください。
+`OmnitronNodes` を使用して、登録済みマシンの確認、ヘルス履歴の検査、またはソフトウェアの管理を行います。操作の順序については、[Linux の配信と復旧](./cluster.md#linux-system-delivery)を参照してください。
 
 | メソッドカテゴリ | メソッド |
 | --------------- | ------- |
@@ -321,56 +323,56 @@ Kubernetes 連携です。
 | 履歴 | `getCheckHistory`, `getUptimeBar`, `getNodeHealthSummaries` |
 | その他 | `listSshKeys`, `getCheckConfig`, `setCheckConfig`, `getHistoryConfig` |
 | リモートデーモン | `getNodeDaemonStatus`, `getNodeDaemonHealth`, `getNodeDaemonMetrics`, `getNodeSystemSnapshot`, `getNodeClusterState` |
-| メッシュとテレメトリ | `getMeshStatus`, `getNodeRelayStats`, `getNodeSyncStatus`, `getNodeIndicators` |
-| 履歴の修復（admin） | `reconcileNodeMetrics({nodeId, restore?, after?, through?, epoch?})` |
+| メッシュおよびテレメトリ | `getMeshStatus`, `getNodeRelayStats`, `getNodeSyncStatus`, `getNodeIndicators` |
+| 履歴修復（admin） | `reconcileNodeMetrics({nodeId, restore?, after?, through?, epoch?})` |
 | バンドル操作 | `installBundleOnNode`, `activateBundleOnNode`, `recoverBundleOnNode`, `publishStaticAssets` |
 | [アラート配信ドリル](./observability.md#alert-drill) | `startAlertDrill`, `inspectAlertDrill` |
-| パッシブステージリカバリ | `inspectLegacyStageFence`, `recoverLegacyStageFence` |
-| システムの配信と有効化 | `getSystemDeliveryRecipient`, `deliverSystemReceiver`, `deliverSystemInputs`, `previewSystemPair`, `transitionSystemPair`（`prepare`/`apply`/`recover`/`observe-prepare`/`observe`/`observe-external`） |
-| ユーザーマネージャーペアの更新（admin） | `prepareUserPair`, `placeUserOperator`, `importUserPair`, `transitionUserPair` |
+| パッシブステージ復旧 | `inspectLegacyStageFence`, `recoverLegacyStageFence` |
+| システムの配信と有効化 | `getSystemDeliveryRecipient`, `deliverSystemReceiver`, `completeSystemReceiver`, `deliverSystemInputs`, `previewSystemPair`, `sealSystemPreparation`, `transitionSystemPair` (`prepare`/`apply`/`recover`/`observe-prepare`/`observe`/`observe-external`) |
+| user-manager ペア更新（admin） | `inspectUserEnrollment`, `prepareUserPair`, `placeUserOperator`, `importUserPair`, `transitionUserPair` |
 | アップグレード | `planUpgrade`, `upgradeNode`, `upgradeNodes`, `getUpgradeProgress`, `cancelUpgrade` |
 | マネージドバックエンドのロールアウト | `listKernelBuilds`, `planKernelRollout`, `startKernelRollout`, `getKernelRollout`, `reconcileKernelRollout`, `reconcileSupersededKernelRollout`（`KernelRolloutTarget` 上で `preflightSelectionRevision` を公開） |
 
-Web アプリが緑・黄・赤の稼働状況バーを描画するために使用するアップタイムバーの仕組みを含みます。
+Web アプリが緑・黄・赤の可用性バーを描画するために使用するアップタイムバー機構を含みます。
 
 ### `OmnitronPipelines` — `pipeline.rpc-service.ts` {#omnitronpipelines--pipelinerpc-servicets}
 
-Console、CLI、およびローカル MCP で共有される Xec とシェルの自動化機能です。Omnitron 0.4.13 以降、`prepareRun`、`startRun`、`resumeRun`、`reconcileRun`、および呼び出し元が生成する安定した実行 ID は、単一の永続的な実行契約を共有します。すべてのメソッドで `admin` が必要であり、人間のセッションはサービス境界で再検証されます。変更操作は、効力を発揮する前に監査インテントを記録する必要があります。
+Console、CLI、およびローカル MCP で共有される Xec およびシェル自動化機能です。Omnitron 0.4.13 以降、`prepareRun`、`startRun`、`resumeRun`、`reconcileRun`、および呼び出し元が生成する安定した実行 ID は、単一の永続実行コントラクトを共有します。すべてのメソッドで `admin` が必要であり、人間のセッションはサービス境界で再検証されます。変更操作は、有効になる前に監査インテントを記録する必要があります。
 
 | メソッド | 効果 |
 | ------ | ------ |
 | `createPipeline(definition)` | パイプラインを定義 |
 | `updatePipeline({id, definition, expectedRevision})` | ID と実行履歴を保持したまま、レビュー済みの定義を条件付きで置換 |
-| `getPipeline({id, workspace?})` | 単一のパイプライン、そのリビジョン、および条件付き更新の可否を取得 |
-| `listPipelines(query?)` | 登録済み定義の一覧を取得（任意のページネーション／フィルタークエリ対応） |
-| `listWorkspace({project, stack?, limit?})` | 選択したワークスペースの定義および過去の実行サマリーを返却。定義は現在のターゲットを使用し、実行は承認時に記録されたターゲットを使用 |
+| `getPipeline({id, workspace?})` | 1 件のパイプライン、そのリビジョン、および条件付き更新の可否を読み取り |
+| `listPipelines(query?)` | 登録済み定義の一覧を取得（オプションのページネーション／フィルタリングクエリ付き） |
+| `listWorkspace({project, stack?, limit?})` | 選択されたワークスペースの定義と過去の実行サマリーを返却。定義は現在のターゲットを使用し、実行はアドミッション時に記録されたターゲットを使用 |
 | `deletePipeline({id})` | パイプラインを削除 |
 | `prepareRun({runId, id, expectedRevision, params?})` | 実行せずに安定したリクエストを永続化 |
-| `startRun({runId, expectedDigest, params?})` | レビュー済みリクエストを一度だけ取得（クレーム）、または既存のレシートを回復 |
-| `resumeRun({runId, expectedDigest, params?})` | 完了済みの作業を保持し、不確実な影響をブロックしながら、レビュー済みのチェックポイントから続行 |
-| `reconcileRun({runId})` | ディスパッチを行わずにリモートの起動レシートを検査し、ターゲットの収束または不明な結果を保持 |
-| `executePipeline({runId, id, expectedRevision, params?})` | 同じ安定した実行 ID 契約を通じて準備および開始を実行 |
+| `startRun({runId, expectedDigest, params?})` | レビュー済みリクエストを一度だけクレーム、または既存のレシートを回復 |
+| `resumeRun({runId, expectedDigest, params?})` | 完了済みの作業を保持し、不確実な影響をブロックしながら、レビュー済みチェックポイントから続行 |
+| `reconcileRun({runId})` | ディスパッチせずにリモート起動レシートを検査し、ターゲットの収束または不明な結果を保持 |
+| `executePipeline({runId, id, expectedRevision, params?})` | 同じ安定した実行 ID コントラクトを通じて準備と開始を実行 |
 | `cancelRun({runId})` | キャンセルを要求し、所有されている実行の完了を待機 |
-| `getRunStatus({runId})` | ステップごとの上限付き出力と診断情報を含む単一の実行を取得 |
-| `listRuns({pipelineId?, limit?})` | 上限付きの履歴サマリーを取得（ステップ出力およびパラメーターは除外） |
-| `inspectPhysicalRestore({project, stack, ...})` | 物理的な PostgreSQL リストアのリハーサルと記録された証跡を検査 |
+| `getRunStatus({runId})` | ステップごとの制限付き出力と診断情報を含む 1 件の実行を取得 |
+| `listRuns({pipelineId?, limit?})` | 制限付きの履歴サマリーを取得。ステップ出力とパラメータは除外 |
+| `inspectPhysicalRestore({project, stack, ...})` | 物理 PostgreSQL リストアのリハーサルと記録された証跡を検査 |
 
-実行制限、リビジョンレビュー、キャンセル、および障害リカバリについては、[Xec 自動化](./automation.md)を参照してください。`kind: "release"` ステップは `PipelineReleaseTarget`（登録済みのプロジェクト、スタック、アプリ、プロデューサー成果物 ID、およびパッケージ相対のコンパイル済みエントリ）を保持します。検証済みの常駐オーナーが実行可能ファイルを提供します。試行ごとの `PipelineReleaseExecution` レコードは、観測されたインストールとオーナーの証跡を保存された定義とは分離して保持します。詳細は[ピン留めされたリリースステップ](./automation.md#execute-a-pinned-release)を参照してください。子プロセスは信頼できないエージェントコードのためのサンドボックスではありません。
+実行制限、リビジョンレビュー、キャンセル、および障害復旧については、[Xec 自動化](./automation.md)を参照してください。`kind: "release"` ステップは `PipelineReleaseTarget`（登録済みプロジェクト、スタック、アプリ、プロデューサー成果物 ID、およびパッケージ相対のコンパイル済みエントリ）を保持します。検証済みの常駐オーナーが実行可能ファイルを提供します。試行ごとの `PipelineReleaseExecution` レコードは、観測されたインストールおよびオーナーの証跡を、保存された定義とは分離して保持します。[ピン留めされたリリースステップ](./automation.md#execute-a-pinned-release)を参照してください。子プロセスは、信頼できないエージェントコードのためのサンドボックスではありません。
 
 ### `OmnitronProject` — `project.rpc-service.ts` {#omnitronproject--projectrpc-servicets}
 
-`refreshTopologyMetadata({ project, stack? })` は管理者専用です。制限付きの子プロセス内でブートストラップ宣言を取得し、最後に成功したスナップショットを永続化します。`refreshed` とアプリケーションごとの `failures` を返し、失敗時は前回のメタデータを保持します。viewer ロールの `getTopology` および `getTopologyWorkspace` は、ブートストラップコードをインポートせずに宣言元、取得時刻、およびカバレッジ警告を報告します。[宣言カバレッジ](./topology.md#declaration-coverage)を参照してください。
+`refreshTopologyMetadata({ project, stack? })` は `admin` のみが実行でき、上限付きの子プロセス内でブートストラップ宣言をキャプチャし、最後に成功したスナップショットを永続化します。`refreshed` とアプリケーションごとの `failures` を返し、失敗した場合は以前のメタデータを保持します。`viewer` ロールの `getTopology` および `getTopologyWorkspace` は、ブートストラップコードをインポートせずに宣言ソース、キャプチャ時刻、およびカバレッジ警告を報告します。[宣言カバレッジ](./topology.md#declaration-coverage)を参照してください。
 
-`inspectInstalledArtifacts({ project, stack })` は明示的な viewer 操作です。保持されているアーカイブのハッシュおよびバイト数をリリースカタログと比較し、変更されたインストール済みエントリポイントおよびフレームワークビルドのメタデータを報告します。起動レシートは一切作成しません。ノード側の対となる `OmnitronDaemon.inspectInstalledArtifacts({ names })` は、正規オーナーインベントリキーを受け取り、人間の閲覧者および認証済みクラスタサービス ID を許可します。どちらも読み取り専用で負荷上限が定められており、ステータスポーリングには含まれません。[リリースエビデンス](./releases.md#understand-what-is-built-and-what-is-running)を参照してください。
+`inspectInstalledArtifacts({ project, stack })` は、明示的な `viewer` 操作です。保持されているアーカイブのハッシュおよびバイト数をリリースカタログと比較し、変更されたインストール済みエントリポイントおよびフレームワークビルドメタデータを報告します。起動レシートは作成しません。ノード側の対応メソッドである `OmnitronDaemon.inspectInstalledArtifacts({ names })` は、正規の所有者インベントリキーを受け取り、人間の閲覧者および認証済みクラスターサービス ID を許可します。どちらも読み取り専用で上限付きであり、ステータスポーリングには含まれません。[リリース証跡](./releases.md#understand-what-is-built-and-what-is-running)を参照してください。
 
-`diagnoseStack({ project, stack })` は viewer 操作です。プロビジョニングやアプリケーションブートストラップのインポートを行わずに、タイムスタンプ付きの前提条件チェック、計画された変更、および明示的な未検証カバレッジを返します。インポートされた構成名は Start と同じランタイムスコープに解決され、レポートには公開プロジェクト名およびスタック名が保持されます。同時リクエストを行った閲覧者は、実行中のインスペクションを共有します。[起動前の準備状態](./console.md#stacks)を参照してください。
+`diagnoseStack({ project, stack })` は `viewer` 操作です。プロビジョニングやアプリケーションブートストラップのインポートを行わずに、タイムスタンプ付きの前提条件チェック、計画された変更、および明示的な未検証カバレッジを返します。インポートされた設定名は、Start と同じランタイムスコープに解決され、レポートには公開のプロジェクト名およびスタック名が保持されます。並行する閲覧者は進行中の検査を共有します。[起動前の準備状態](./console.md#stacks)を参照してください。
 
 プロジェクトおよびスタックのレジストリは、リリースチェック、アカウント操作、インフラストラクチャの所有権、およびノードごとのライフサイクルレシートを公開します。
 
 | メソッドカテゴリ | メソッド |
 | --------------- | ------- |
 | プロジェクト | `listProjects`, `getProject`, `scanRequirements`, `reviewProjectCreation`, `createProject`, `addProject`, `updateProject`, `removeProject`, `importConfiguration`, `detachConfiguration` |
-| プロジェクトアプリとトポロジ | `getProjectApps`, `getTopology`, `getTopologyInventory`, `refreshTopologyMetadata` |
+| プロジェクトアプリおよびトポロジー | `getProjectApps`, `getTopology`, `getTopologyInventory`, `refreshTopologyMetadata` |
 | ターゲットワークスペース | `getTopologyWorkspace`, `saveTopologyDraft`, `planTopology`, `applyTopologyPlan` |
 | スタックインベントリ | `listStacks`, `getStack`, `getStackStatus`, `diagnoseStack`, `inspectInstalledArtifacts`, `createStack`, `deleteStack` |
 | ライフサイクル | `reviewStackStart`, `startStack`, `reviewStackStop`, `stopStack`, `stopStackForRuntime`, `resumeInstalledStack`, `assertSdkMutable` |
@@ -380,21 +382,21 @@ Console、CLI、およびローカル MCP で共有される Xec とシェルの
 | 受信側の停止と再開 | `inspectNodeStackStop`, `prepareNodeStackStop`, `executeNodeStackStop`, `prepareNodeInstalledResume`, `executeNodeInstalledResume`, `getNodeInstalledResumeReceipt` |
 | 受信側のルーティングとハンドオフ | `inspectNodeStartPolicy`, `reviewNodeInitialRoute`, `adoptNodeInitialRoute`, `prepareNodeInitialListeners`, `inspectNodeHandoff`, `reviewNodeHandoff`, `executeNodeHandoff` |
 | 配置 | `preflightRemotePlacement`, `reviewRemotePlacement`, `selectRemotePlacement` |
-| リリース準備 | `prepareRemoteReleaseSource`, `reviewGatewayPreparation`, `retryPublishedApplications`, `listRemoteReleasePreparations`, `readRemoteReleasePreparationLog`, `checkRemoteReleaseSource`, `reviewPreparedStackStart` |
-| マイグレーションと復旧 | `reviewStackMigrations`, `migrateStack`, `getStackMigration`, `reviewReleaseMigrations`, `migrateRelease`, `planRecoveryQualification`, `inspectFirstWrite`, `prepareRehearsal`, `rehearseMigrations`, `planPreservedMigration`, `preservedMigrationEnrollment`, `reviewPreservedMigration`, `applyPreservedMigration`, `preservedMigrationStatus`, `receivePreservedMigration` |
+| リリースの準備 | `prepareRemoteReleaseSource`, `reviewGatewayPreparation`, `retryPublishedApplications`, `listRemoteReleasePreparations`, `readRemoteReleasePreparationLog`, `checkRemoteReleaseSource`, `reviewPreparedStackStart` |
+| マイグレーションとリカバリ | `reviewStackMigrations`, `migrateStack`, `getStackMigration`, `reviewReleaseMigrations`, `migrateRelease`, `planRecoveryQualification`, `inspectFirstWrite`, `prepareRehearsal`, `rehearseMigrations`, `planPreservedMigration`, `preservedMigrationEnrollment`, `reviewPreservedMigration`, `applyPreservedMigration`, `preservedMigrationStatus`, `receivePreservedMigration` |
 | デプロイ | `checkRelease`, `deployReviewedRelease`, `dispatchReviewedRelease`, `getDeployProgress`, `getReleaseLaunchAttempts`, `getReleaseStartupLogs`, `confirmServingRelease` |
 
-`reviewReleaseMigrations` と `migrateRelease`（管理者専用）は、プログラムごとの台帳（`reviewStackMigrations`/`migrateStack`/`getStackMigration` では拒否されます）を使用して、保持された PostgreSQL バインディングに対して準備済みのローカルリリースマイグレーションをレビューおよび実行します。`dispatchReviewedRelease`（管理者専用）は、再開可能なリリースディスパッチのために 1 回限りのコントローラ試行カウンタをバインドします。`checkRelease`/`deployReviewedRelease` は `infrastructure: 'preserve'` の下で `applicationChange`（`{ add }` または `{ returnOf }`）を受け付け、さらに `stackMaintenance` は `userHold` を指定したレビュー済みユーザーペア保守アクション `'review' | 'hold' | 'verify' | 'release'` をサポートします（`UserMaintenanceReceipt` および `holdReview` を返します）。
+`reviewReleaseMigrations` と `migrateRelease`（`admin` 専用）は、プログラムごとの台帳（`reviewStackMigrations`、`migrateStack`、`getStackMigration` では拒否されます）を用いて、保持されている PostgreSQL バインディングに対して準備済みのローカルリリースマイグレーションをレビューおよび実行します。`dispatchReviewedRelease`（`admin` 専用）は再開可能なリリースディスパッチのために使い捨てのコントローラー試行カウンターをバインドし、`checkRelease` および `deployReviewedRelease` は `infrastructure: 'preserve'` のもとで `applicationChange`（`{ add }` または `{ returnOf }`）を受け付けます。また、`stackMaintenance` は `userHold` を指定したレビュー済みユーザーペアメンテナンスアクション `'review' | 'hold' | 'verify' | 'release'` もサポートしています（`UserMaintenanceReceipt` と `holdReview` を返します）。
 
-`reloadCheckoutGateway({ project, stack, sourceCommit, targetCommit, retainedStop?, review? })` は管理者専用です。`review` を指定しない場合、マウントされたチェックアウトと保持されたコンテナに対して、2 つの異なる 40 文字の Git コミット間における単一の `lua/*.lua` 変更に対するローカル作業ツリーのゲートウェイリロードをプレビューします（`operation: 'reload'` または `'adopt'`）。`retainedStop`（無効化されたローカルスタック上で現在完了している `--keep-infrastructure` 停止の小文字 v4 UUID）を渡すと、アプリケーションを起動せずにコールドチェックアウトゲートウェイをレビューします（`savedStart: null`、`launch: 'separate-review-required'`）。返された 64 文字の SHA-256 `review` ダイジェストを渡すと、その正確な遷移が適用され、ローカルパス、ファイル内容、ワーカーの観測結果を記録せずに `project.infrastructure.reload-gateway`（存在する場合は `retainedStop` を含む）が監査記録されます。
+`reloadCheckoutGateway({ project, stack, sourceCommit, targetCommit, retainedStop?, review? })` は `admin` 専用です。`review` を指定しない場合、マウントされたチェックアウトおよび保持されたコンテナに対して、2 つの異なる 40 文字の Git コミット間における単一の `lua/*.lua` 変更に対するローカル作業ツリーのゲートウェイリロードをプレビューします（`operation: 'reload'` または `'adopt'`）。無効化されたローカルスタック上で現在完了している `--keep-infrastructure` 停止の小文字 v4 UUID である `retainedStop` を渡すと、アプリケーションを起動せずにコールドチェックアウトゲートウェイをレビューします（`savedStart: null`、`launch: 'separate-review-required'`）。返された 64 文字の SHA-256 `review` ダイジェストを渡すと、その正確な遷移が適用され、ローカルパス、ファイル内容、またはワーカーの観測結果を記録せずに `project.infrastructure.reload-gateway`（存在する場合は `retainedStop` を含む）が監査記録されます。
 
-`reviewGatewayPreparation` と `retryPublishedApplications`（どちらも管理者専用）は、ダイレクトゲートウェイのアップロードが拒否された後のレビュー済みリカバリを調整します。`reviewGatewayPreparation` は、ホストリース下でインストール済みアプリケーションツリーの両方、ダイレクトセレクタ、提供中のジェネレーション、および拒否エビデンスを検証し、`{ gatewayReview }` を返します。`gatewayReview` を `retryPublishedApplications` に渡すと、アプリケーションの再インストール、セレクタの変更、ゲートウェイのリロードを行うことなく、静的ファイルのみの単一リトライを実行します。
+`reviewGatewayPreparation` と `retryPublishedApplications`（いずれも `admin` 専用）は、直接ゲートウェイアップロードが拒否された後のレビュー済みリカバリを調整します。`reviewGatewayPreparation` はホストリース下で、インストール済みの両方のアプリケーションツリー、直接セレクター、提供中の世代、および拒否証跡を検証し、`{ gatewayReview }` を返します。`gatewayReview` を `retryPublishedApplications` に渡すと、アプリケーションの再インストール、セレクターの変更、またはゲートウェイのリロードを行わずに、静的ファイルのみの単一リトライを実行します。
 
-`updateProject({ name, path })` は、プロジェクト名、登録履歴、有効なスタック設定、およびワークスペース名前空間を保持したまま、登録されている場所を変更します。ディレクトリのベース名は名前変更要求ではありません。別のリリースディレクトリへプロジェクトを移動する前に、実行中または起動中のスタックを停止してください。設定は次回の起動時に新しいパスから再読み込みされます。パスが拒否された場合、登録は変更されません。更新にはイミュータブルなリリースディレクトリを使用してください。変更可能な `current` シンボリックリンクを使用すると、プロセス定義とインストール済みパッケージ ID が一致しなくなる可能性があります。
+`updateProject({ name, path })` は、プロジェクト名、登録履歴、有効なスタック設定、およびワークスペースの名前空間を保持したまま登録場所を変更します。ディレクトリのベース名は名前変更要求とはみなされません。プロジェクトを別のリリースディレクトリに移動する前に、実行中または起動中のスタックを停止してください。設定は次回の起動時に新しいパスから再読み込みされます。パスが拒否された場合、登録は変更されません。更新には不変のリリースディレクトリを使用してください。可変の `current` シンボリックリンクを使用すると、プロセス定義とインストール済みパッケージの ID が一致しなくなる可能性があります。
 
-ロール：すべての読み取り操作（`listProjects`, `getProject`, `scanRequirements`, `getProjectApps`, `getTopology`, `getTopologyInventory`, `getTopologyWorkspace`, `listStacks`, `getStack`, `getStackStatus`, `diagnoseStack`, `reviewStackStop`）は `viewer` ロールでゲートされます。`startStack`、`stopStack`、`resumeInstalledStack` は `operator`、プロジェクト CRUD（`addProject`, `updateProject`, `removeProject`）およびスタック CRUD（`createStack`, `deleteStack`）は `admin` が必要です。ターゲット変更操作（`saveTopologyDraft`, `planTopology`, `applyTopologyPlan`）も `admin` を必要とします。これらは実行可能なデプロイ構成ではなく、ターゲットの意図を永続化します。[ワークスペース契約](./topology.md)を参照してください。
+ロール：すべての読み取り操作（`listProjects`, `getProject`, `scanRequirements`, `getProjectApps`, `getTopology`, `getTopologyInventory`, `getTopologyWorkspace`, `listStacks`, `getStack`, `getStackStatus`, `diagnoseStack`, `reviewStackStop`）は `viewer` ロールを必要とします。`startStack`、`stopStack`、および `resumeInstalledStack` は `operator`、プロジェクトの CRUD（`addProject`, `updateProject`, `removeProject`）およびスタックの CRUD（`createStack`, `deleteStack`）は `admin` を必要とします。ターゲットの変更操作（`saveTopologyDraft`, `planTopology`, `applyTopologyPlan`）にも `admin` が必要です。これらは実行可能なデプロイ設定ではなく、ターゲットの意図を永続化します。[ワークスペース契約](./topology.md)を参照してください。
 
-`reviewStackStop({ project, stack, keepInfrastructure? })` と `stopStack({ project, stack, review?, keepInfrastructure? })` は、同じ厳格なブール値モードを共有します。省略または `false` の場合は、アプリケーション停止後にスタックのコンテナを削除します。`true` の場合はコンテナとその所有権を保持します。文字列、数値、`null` は無効です。このモードはレビューダイジェスト、ノードプラン、および署名付きクラスタ許可証の一部であるため、切り替えるとレビューは無効になります。確定された保持レシートには `keepInfrastructure: true`、`keptContainers`、および空の `removedContainers` リストが記録されます。公開される `stopOperation.keepInfrastructure` は、ページやバックエンドのリロードをまたいで選択されたモードを引き継ぎます。保持モードではリリース選択は維持されますが、完全停止と同様にアプリケーションの自動起動は無効化されます。これにより管理者専用の実行パスが追加されたり、viewer に変更権限が付与されたりすることはありません。
+`reviewStackStop({ project, stack, keepInfrastructure? })` と `stopStack({ project, stack, review?, keepInfrastructure? })` は、同じ厳格なブール値モードを共有します。省略または `false` の場合はアプリケーション停止後にスタックのコンテナを削除し、`true` の場合はコンテナとその所有権を保持します。文字列、数値、および `null` は無効です。このモードはレビューダイジェスト、ノード計画、および署名済みクラスター許可証の一部であり、切り替えるとレビューが無効になります。確定した保持レシートには `keepInfrastructure: true`、`keptContainers`、および空の `removedContainers` リストが記録されます。公開の `stopOperation.keepInfrastructure` は、ページおよびバックエンドの再読み込みをまたいで選択されたモードを引き継ぎます。保持モードではリリース選択は維持されますが、完全停止と同様にアプリケーションの自動起動は無効化されます。これにより管理者専用の実行パスが追加されたり、`viewer` に変更権限が付与されたりすることはありません。
 
 ### `OmnitronSecrets` — `secrets.rpc-service.ts` {#omnitronsecrets--secretsrpc-servicets}
 
@@ -405,31 +407,31 @@ Console、CLI、およびローカル MCP で共有される Xec とシェルの
 | `get({key})` | 1 件を復号して読み取る |
 | `set({key, value})` | 暗号化して保存する |
 | `delete({key})` | 削除する |
-| `list()` | キーの一覧を取得する（値は非表示） |
+| `list()` | キーを一覧表示する（値は非表示） |
 | `generate({key, bytes?, encoding?})` | 平文を返さずにランダムなシークレットを生成して保存する |
-| `copy({from, to})` | 平文を露出させずに Vault キー間でシークレットをコピーする |
+| `copy({from, to})` | 平文を公開せずに Vault キー間でシークレットをコピーする |
 
-常に `admin` ロールによってゲートされます。
+常に `admin` ロールで制限されます。
 
 ### `OmnitronSync` — `sync.rpc-service.ts` {#omnitronsync--syncrpc-servicets}
 
-デーモン間の状態同期（クラスタモードで使用されるサービス間通信）です。
+デーモン間の状態同期です（クラスターモードで使用されるサービス間通信）。
 
 | メソッド | 効果 |
 | ------ | ------ |
-| `drainBuffer({limit?, storageAlertVersion?, criticalAlertVersion?})` | 保留中の同期データをプルする |
-| `issueAlertDrill()` | 認証済みコントローラ向けにワーカー上でマーク付きテストインシデントをキューに入れる |
-| `inspectAlertDrill(ticket)` | 元のチケットに対するワーカーのエビデンスを読み取る。どちらのドリルメソッドも `service_role` を必要とする。 |
-| `ackDrained({ids, receipt?})` | 呼び出し元が永続的に取得した内容を承認（ACK）する |
+| `drainBuffer({limit?, storageAlertVersion?, criticalAlertVersion?})` | 保留中の同期データを取得する |
+| `issueAlertDrill()` | 認証済みコントローラー向けにワーカー上でマーク付きテストインシデントをキューに登録する |
+| `inspectAlertDrill(ticket)` | 元のチケットのワーカー証跡を読み取る。どちらの訓練メソッドも `service_role` が必要です。 |
+| `ackDrained({ids, receipt?})` | 呼び出し元が永続的に取得した内容を確認応答する |
 | `getSyncStatus()` | 現在の同期状態 |
-| `readUnverifiedMetrics({after?, through?, epoch?, limit?})` | 保持された履歴メトリクスの制限付きページを読み取る（管理者またはサービス ID） |
-| `acknowledgeReconciliation({proofs})` | ペイロードにバインドされたデータベース証明に対して保持済みエビデンスを確定する（サービス ID のみ） |
+| `readUnverifiedMetrics({after?, through?, epoch?, limit?})` | 保持された履歴メトリクスを上限付きのページで読み取る（`admin` またはサービス ID） |
+| `acknowledgeReconciliation({proofs})` | ペイロードに紐付けられたデータベース証明に対して保持された証跡を確定する（サービス ID のみ） |
 
-`drainBuffer` と `readUnverifiedMetrics` は管理者および認証済みマシンを受け入れます。ドレインされたバッチの承認や履歴エビデンスの確定を行えるのは `service_role` のみです。管理者はコントローラ上の `OmnitronNodes.reconcileNodeMetrics` を通じてレコードの検査と修復を行います。デフォルトは検査です。修復するには `restore: true` を渡します。コントローラは各バッチを認証済みノード接続にバインドします。Console のすべての読み取りロールおよび認証済みマシンが `getSyncStatus` を呼び出せます。
+`drainBuffer` と `readUnverifiedMetrics` は管理者と認証済みマシンを受け付けます。ドレインされたバッチの確認応答や履歴証跡の確定を実行できるのは `service_role` のみです。管理者はコントローラー上の `OmnitronNodes.reconcileNodeMetrics` を通じてレコードを検査および修復します。デフォルトは検査です。修復するには `restore: true` を渡します。コントローラーは各バッチを認証済みノード接続に紐付けます。すべての Console 読み取りロールおよび認証済みマシンが `getSyncStatus` を呼び出せます。
 
-本番レプリケーションでは、マスターの認証済みメッシュ接続を使用して各スレーブから `drainBuffer` バッチをプルします。マスターは `ackDrained` を呼び出す前にバッチを取り込み、保留中のエントリは承認されるまで再試行可能な状態に留まります。拒否されたエントリは保留のまま残ります。恒久的に破棄されたエントリはエラーとしてログに記録され、明示的に承認されます。
+本番レプリケーションでは、マスターの認証済みメッシュ接続を使用して各スレーブから `drainBuffer` バッチを取得します。マスターはバッチを取り込んだ後に `ackDrained` を呼び出します。保留中のエントリは確認応答されるまで再試行可能です。拒否されたエントリは保留のまま残ります。恒久的に破棄されたエントリはエラーとしてログに記録され、明示的に確認応答されます。
 
-レプリケーションを診断する際は、保留中のエントリ、最後の承認、ノードの到達可能性、およびメッシュログを確認してください。読み取り値が取得できない状態は空のバックログではなく「不明」を意味します。
+レプリケーションを診断する際は、保留中のエントリ、最後の確認応答、ノードの到達可能性、およびメッシュログを検査してください。読み取り値が利用不可であることは不明を意味し、バックログが空であることを意味するものではありません。
 
 ### `OmnitronSystemInfo` — `system-info.rpc-service.ts` {#omnitronsysteminfo--system-inforpc-servicets}
 
@@ -437,7 +439,7 @@ Console、CLI、およびローカル MCP で共有される Xec とシェルの
 
 | メソッド | 効果 |
 | ------ | ------ |
-| `getSnapshot({ fresh?, section? }?)` | ホストの CPU、メモリ、マウント、外部インターフェース、コンテナ、および実行中のデーモン。キャッシュされたスナップショットが古くなっている場合、フレッシュ読み取りは 1 つの共有収集処理を待機します。軽量な `DiskSnapshot` を取得するには `{ fresh: true, section: 'disks' }` を渡します。 |
+| `getSnapshot({ fresh?, section? }?)` | ホストの CPU、メモリ、マウント、外部インターフェース、コンテナ、および実行中のデーモン。キャッシュされたスナップショットが古くなっている場合、最新の読み取りは共有コレクションを 1 回待機します。軽量な `DiskSnapshot` を取得するには `{ fresh: true, section: 'disks' }` を渡します。 |
 
 Web アプリはこれをホスト情報カードに使用します。
 
@@ -445,55 +447,55 @@ Web アプリはこれをホスト情報カードに使用します。
 
 | メソッド | ロール | 効果 |
 | --- | --- | --- |
-| `getRelayStats()` | `CONTROL_PLANE_READ_ROLES` | マスター上の認可された読み取りユーザーおよびマシンピア向けのリレー統計情報 |
-| `previewReset({ scope })` | `admin` | 影響を受けるテーブルサイズ（`TelemetryResetPreview`）をプレビューし、2分間有効な1回限りのレビュー UUID を発行します |
-| `resetHistory({ scope, review })` | `admin` | バインドされたレビューを検証し、選択されたテーブルを切り詰め（truncate）、`telemetry.reset` 監査レシートを1つのトランザクションでコミットします（`TelemetryResetResult`） |
-| `resetReceipt({ scope, review })` | `admin` | 確認応答が失われた後に、コミット済みの `TelemetryResetResult`（または `null`）を参照します |
+| `getRelayStats()` | `CONTROL_PLANE_READ_ROLES` | マスター上の認可された読み取りユーザーおよびマシンピア向けのリレー統計 |
+| `previewReset({ scope })` | `admin` | 対象テーブルのサイズ（`TelemetryResetPreview`）をプレビューし、2分間有効な1回限りのレビュー UUID を発行 |
+| `resetHistory({ scope, review })` | `admin` | 紐付けられたレビューを検証し、選択されたテーブルを truncate して `telemetry.reset` 監査レシートを1つのトランザクションでコミット（`TelemetryResetResult`） |
+| `resetReceipt({ scope, review })` | `admin` | 確認応答の紛失後にコミット済みの `TelemetryResetResult`（または `null`）を参照 |
 
-ワーカーはログおよびメトリクスのレプリケーションに認証済みの `OmnitronSync` プロトコルを使用し、コントローラーがコミット済みデータを確認応答します（[レプリケーション証跡](./cluster.md) を参照してください）。
+ワーカーはログおよびメトリクスのレプリケーションに認証済みの `OmnitronSync` プロトコルを使用し、コントローラーはコミット済みデータを確認応答します（[レプリケーションの証跡](./cluster.md)を参照）。
 
-リセット操作には、監査ストレージが有効な PostgreSQL コントローラーが必要です（ワーカー/スレーブおよび SQLite のみのデーモンは拒否します）。各レビューは呼び出し元の `userId`、`sessionId`、`scope`（`'metrics' | 'logs' | 'both'`）、およびデータベース/テーブル識別子（`oid` と `pg_relation_filenode`）にバインドされ、120秒後に期限切れとなり、データベース実行の開始前に消費されます。
+リセット操作には、監査ストレージが有効化された PostgreSQL コントローラーが必要です（ワーカー／スレーブおよび SQLite のみのデーモンは拒否します）。各レビューは呼び出し元の `userId`、`sessionId`、`scope`（`'metrics' | 'logs' | 'both'`）、およびデータベース／テーブル識別子（`oid` と `pg_relation_filenode`）に紐付けられ、120秒後に有効期限が切れ、データベース実行の開始前に消費されます。
 
-共有 DTO およびランタイム型ガードは `@omnitron-dev/omnitron/dto/services` からエクスポートされています：`ITelemetryResetService`、`TelemetryResetScope`、`TelemetryResetKind`、`TelemetryResetPreview`、`TelemetryResetResult`、`telemetryResetKinds`、`isTelemetryResetScope`、`isTelemetryReview`、`isTelemetryResetPreview`、`isTelemetryResetResult`。[`omnitron telemetry reset`](./cli.md#telemetry-reset) および [テレメトリ履歴のリセット](./observability.md#resetting-telemetry-history) を参照してください。
+共有 DTO およびランタイム型ガードは `@omnitron-dev/omnitron/dto/services` からエクスポートされています：`ITelemetryResetService`、`TelemetryResetScope`、`TelemetryResetKind`、`TelemetryResetPreview`、`TelemetryResetResult`、`telemetryResetKinds`、`isTelemetryResetScope`、`isTelemetryReview`、`isTelemetryResetPreview`、`isTelemetryResetResult`。[`omnitron telemetry reset`](./cli.md#telemetry-reset) および [テレメトリ履歴のリセット](./observability.md#resetting-telemetry-history)を参照してください。
 
 ### `OmnitronCluster` — `cluster/cluster.rpc-service.ts` {#omnitroncluster--clusterclusterrpc-servicets}
 
-コントローラー、ワーカー、およびスタンドアロンデーモンは自身の参加状況を報告します。登録済みのコントローラーは、さらに自身の PostgreSQL リースを報告します。
+コントローラー、ワーカー、およびスタンドアロンデーモンは自身の参加状況を報告します。登録済みのコントローラーはさらに PostgreSQL リースを報告します。
 
 | メソッド | 効果 |
 | --- | --- |
-| `getClusterState()` | 権限（authority）、理由、永続エポック（durable epoch）、リース鮮度、観測されたリーダー、およびピア数 |
-| `stepDown()` | ローカルで降格し、このコントローラーのエポックを解放します |
-| `isLeader()` | このノードが確認済みの有効なリースを保持しているかどうか |
+| `getClusterState()` | 権限、理由、永続エポック、リースの鮮度、観測されたリーダー、およびピア数 |
+| `stepDown()` | ローカルで降格し、このコントローラーのエポックを解放 |
+| `isLeader()` | このノードが確定済みの新鮮なリースを保持しているかどうか |
 
-すべての読み取りには、viewer/operator/admin ロールまたはコントロールプレーンのサービス ID が必要です。step-down には管理者権限が必要です。以前の匿名投票（vote）およびハートビートメソッドは削除されました。リースの観測はリモート効果に対するフェンス（fence）にはなりません。詳細は [クラスターコーディネーション](./cluster.md) を参照してください。
+すべての読み取りには viewer / operator / admin またはコントロールプレーンサービス ID が必要です。step-down には管理者権限が必要です。以前の匿名投票およびハートビートメソッドは削除されました。リースの観測はリモート作用に対するフェンスではありません。[クラスター協調](./cluster.md)を参照してください。
 
 ### `OmnitronTraces` — `trace-collector.rpc-service.ts` {#omnitrontraces--trace-collectorrpc-servicets}
 
-分散トレースの取り込み（ingestion）とクエリを行います。
+分散トレースの取り込みとクエリ。
 
 | メソッド | 効果 |
 | ------ | ------ |
-| `ingestSpan(span)` | 単一のスパンを送信します |
-| `ingestBatch({spans})` | 複数のスパンを一括送信します |
-| `getTrace({traceId})` | 1つのトレースを取得します |
-| `queryTraces(filter)` | サービス / オペレーション / 処理時間 / タグ / 時間範囲でフィルタリングします |
-| `getServiceMap()` | 導出されたサービス呼び出しトポロジを取得します |
+| `ingestSpan(span)` | 単一のスパンをプッシュ |
+| `ingestBatch({spans})` | 複数のスパンをプッシュ |
+| `getTrace({traceId})` | 1つのトレースを取得 |
+| `queryTraces(filter)` | サービス / 操作 / 所要時間 / タグ / 時間範囲でフィルタリング |
+| `getServiceMap()` | 導出されたサービス呼び出しトポロジ |
 
 ## 認証ロールのまとめ {#auth-role-recap}
 
-| ロール | メンバー | 主な権限 |
+| ロール | メンバー | 主な機能 |
 | ----------- | ---------------------------------- | ------------------ |
-| `viewer` | `viewer`、`operator`、`admin` | 読み取り専用の検査 |
-| `operator` | `operator`、`admin` | ライフサイクル管理とスケーリング |
+| `viewer` | `viewer`, `operator`, `admin` | 読み取り専用の参照 |
+| `operator` | `operator`, `admin` | ライフサイクルおよびスケーリング |
 | `admin` | `admin` のみ | 任意の実行、自動化、SSH、シャットダウン、シークレット、ロール変更 |
-| 匿名（anonymous） | ソケットアクセス権を持つすべてのユーザー | `ping` および公開サインイン/セッションエンドポイント |
+| anonymous | ソケットアクセス権を持つすべてのユーザー | `ping` および公開のサインイン／セッションエンドポイント |
 
-同じサービス内のメソッドでも、必要なロールが異なる場合があります：
-- `OmnitronAuth.signIn` は匿名で呼び出し可能ですが、`OmnitronAuth.getActiveSessions` は認証済みの呼び出し元（`@Public({ auth: true })`）を必要とし、呼び出し元自身の ID に対して動作します（admin 限定ではありません）。
-- `OmnitronProject.listProjects` は viewer、`OmnitronProject.startStack` は operator、`OmnitronProject.deleteStack` は admin が必要です。
+同じサービス上のメソッドでもロールが異なる場合があります：
+- `OmnitronAuth.signIn` は匿名（anonymous）ですが、`OmnitronAuth.getActiveSessions` は認証済みの呼び出し元（`@Public({ auth: true })`）であれば誰でも利用でき、管理者限定ではなく呼び出し元自身の ID に対して動作します。
+- `OmnitronProject.listProjects` は `viewer`、`OmnitronProject.startStack` は `operator`、`OmnitronProject.deleteStack` は `admin` です。
 
-## コードからサービスをクエリする {#querying-a-service-from-your-code}
+## コードからサービスへクエリする {#querying-a-service-from-your-code}
 
 ```typescript
 import { Netron } from '@omnitron-dev/titan/netron';
@@ -516,34 +518,34 @@ const deploy = await peer.queryInterface<IOmnitronDeployService>('OmnitronDeploy
 const legacyOperations = await deploy.getHistory({ app: 'sample/test/api', limit: 20 });
 ```
 
-URL（`tcp://server:9700`）を差し替えるだけで、リモートのデーモンに対しても同じコードが動作します。`@omnitron-dev/omnitron/dto/services` は、`isLostRpcAcknowledgement`（あいまいなトランスポート損失と確定した RPC 拒否を区別します）、`LONG_REQUEST_TIMEOUT`、`FIRST_WRITE_PHYSICAL_TIMEOUT_MS`、`readSystemSnapshot`、`runtimeRoleVersions`、`defaultProjectStarterNeeds`、`isProjectStarterNeeds`、`projectStarterOptions` などの共有コントロールプレーンヘルパーもエクスポートしています。
+同じコードは、URL（`tcp://server:9700`）を切り替えることでリモートデーモンに対しても動作します。`@omnitron-dev/omnitron/dto/services` は、`isLostRpcAcknowledgement`（曖昧なトランスポート損失と確定済みの RPC 拒否を区別します）、`LONG_REQUEST_TIMEOUT`、`FIRST_WRITE_PHYSICAL_TIMEOUT_MS`、`readSystemSnapshot`、`runtimeRoleVersions`、`defaultProjectStarterNeeds`、`isProjectStarterNeeds`、`projectStarterOptions` などの共有コントロールプレーンヘルパーもエクスポートしています。
 
-### リクエスト専用のブートストラップ宣言 — `defineRequestOnly` {#define-request-only}
+### リクエスト専用ブートストラップ宣言 — `defineRequestOnly` {#define-request-only}
 
-封印された（sealed）ブートストラップアーティファクトが、明示的な検証まで副作用のあるバックグラウンドタスクを遅延させつつ、シフトされたポートオフセットでリクエストを受け付ける必要がある場合、`@omnitron-dev/omnitron` から `defineRequestOnly(input, spec)`（`RequestOnlyDefinition`、`RequestOnlySpec`）を使用してその定義をエクスポートします。これにより、リスナーポートや公開トポロジを持たないバックグラウンド専用モジュールが除外され、`spec.portOffset` が適用され、メタデータリーダーや通常のプロセス所有者が遅延されたワーカーを誤って起動しないようにライフサイクルフックが封印されます。
+封印されたブートストラップアーティファクトが、明示的な検証まで副作用のあるバックグラウンドタスクを保留しつつ、シフトされたポートオフセットでリクエストを受け付ける必要がある場合は、`@omnitron-dev/omnitron` の `defineRequestOnly(input, spec)`（`RequestOnlyDefinition`、`RequestOnlySpec`）でその定義をエクスポートします。これにより、リスナーポートや公開トポロジを持たないバックグラウンド専用モジュールが除外され、`spec.portOffset` が適用され、ライフサイクルフックが封印されるため、メタデータリーダーや通常のプロセス所有者が意図せず保留中のワーカーを起動することを防ぎます。
 
 ## アンチパターン {#anti-patterns}
 
-- **RBAC なしでパブリック TCP プレーン上の変更メソッドを呼び出すこと。** Operator レベルのメソッドはアプリケーションの状態を変更するため、必ず適切な認証の背後でのみ公開してください。
-- **RPC で長時間実行される呼び出しを行うこと。** 一部のメソッド（デプロイ、バックアップの復元など）は数分間実行されることがあります。RPC を長時間保持し続けるのではなく、Fire-and-Forget パターン（実行を開始し、ステータスをポーリングする）を優先してください。
-- **認証されていないテレメトリをデーモンに送信すること。** マネージドワーカーはレプリケーションエントリをアウトボックスに保持します。登録済みノードとその永続化レシートを通じて配信を監視してください。
-- **`OmnitronSync` をパブリック API として扱うこと。** これはデーモン間の内部連携用（plumbing）であり、その形式はリリース間で予告なく変更される場合があります。
+- **RBAC なしでパブリック TCP プレーン越しに変更メソッドを呼び出すこと。** operator レベルのメソッドはアプリの状態を変更するため、適切な認証の背後でのみ公開してください。
+- **RPC 上での長時間実行呼び出し。** 一部のメソッド（デプロイ、バックアップ復元）は数分かかる場合があるため、長時間保持される RPC ではなく fire-and-forget パターン（実行を開始し、ステータスをポーリングする）を優先してください。
+- **未認証のテレメトリをデーモンに送信すること。** マネージドワーカーはレプリケーションエントリをアウトボックスに保持します。登録済みノードとその永続化レシートを通じて配信を監視してください。
+- **`OmnitronSync` をパブリック API として扱うこと。** これはデーモン間の内部配線です。形状はリリース間で予告なく変更される場合があります。
 
 ## リリースおよび監査サービス {#release-and-audit-services}
 
-`OmnitronRelease` は `preflight`、`list`、`get`、`getLog`、`builds`、`getBuild`、`previewTests`、`build`、`stopBuild`、`prune`、`attest`、`attestOnNode`、および `deployments` を提供します。オペレーターはビルドを開始する前に `previewTests` を使用して、指定したプロジェクトリビジョンにおけるテスト選択内容を確認できます。`prune`（admin 専用）はオプションの `project` スコープを受け取り、監査履歴と併せてアクティブなスタック選択（`selectedRelease`、`launchConfirmation`、`deploymentOperation.release`/`rollbackRelease`、およびワーカーやコンシューマーの証跡）を保護し、レガシーの `apply: true` を拒否し、アーティファクトを削除する前にプレビューによって返される 64 文字の 16 進数 `review` ダイジェストを要求します。ビルド実行およびアーティファクトの状態は、デプロイ履歴とは別個に管理されます。ワークフローについては [リリースと検証](./releases.md) を参照してください。
+`OmnitronRelease` は `preflight`、`list`、`get`、`getLog`、`builds`、`getBuild`、`previewTests`、`build`、`stopBuild`、`prune`、`attest`、`attestOnNode`、および `deployments` を提供します。オペレーターはビルドを開始する前に `previewTests` を使用して、指定したプロジェクトリビジョンにおけるテスト選択内容を確認できます。`prune`（admin 専用）はオプションの `project` スコープを受け取り、監査履歴と併せてアクティブなスタック選択（`selectedRelease`、`launchConfirmation`、`deploymentOperation.release`/`rollbackRelease`、およびワーカーやコンシューマーの証跡）を保護し、レガシーな `apply: true` を拒否し、アーティファクトを削除する前にそのプレビューが返す64文字の16進数 `review` ダイジェストを要求します。コントローラーのデフォルトのプライベートリリースストアでは（`OMNITRON_RELEASES_DIR` が未設定で、実行中またはキュー待ちのビルドがない場合）、確定済みのアプリケーションデプロイによっても、ロールバック対象、`statics/` ゲートウェイパス、マニフェスト ID、および準備ログを保持しつつ、未参照の古いアプリケーションアーカイブが自動的に廃止されます（`release.retention.archived` または `release.retention.deferred` 監査エントリを記録）。ビルド実行およびアーティファクトの状態は、デプロイ履歴とは分離されています。ワークフローについては[リリースと検証](./releases.md)を参照してください。
 
-`OmnitronAudit` は `available` と `list` を公開しており、いずれも管理者に限定されています。結果が空であることを「操作が一切行われなかった証拠」と解釈する前に、利用可能性（availability）を確認してください。監査証跡には、誰がコントロールプレーンの変更を要求したかと、その結果が記録されます。
+`OmnitronAudit` は `available` と `list` を公開しており、どちらも管理者限定です。空の結果を「操作が一切行われなかった証拠」と解釈する前に、利用可能性を確認してください。監査証跡には、誰がコントロールプレーンの変更を要求したかとその結果が記録されます。
 
-## コンソール管理と SSH {#console-administration-and-ssh}
+## Console 管理および SSH {#console-administration-and-ssh}
 
-`OmnitronAccess`: `describe`、`listUsers`、`createUser`、`setRole`、`revokeSessions`。トランザクション、監査、および失効については [コンソールアクセス](./access.md) を参照してください。
+`OmnitronAccess`: `describe`、`listUsers`、`createUser`、`setRole`、`revokeSessions`。トランザクション、監査、および失効については [Console アクセス](./access.md)を参照してください。
 
-`OmnitronTerminal`: `capabilities`、`inspectHost`、`trustHost`、`open`、`list`、`read`、`write`、`resize`、`close`。所有権、ホスト検証、および境界付きバイナリ I/O については [SSH ワークスペース](./terminal.md) を参照してください。どちらのサービスもマスターに登録されており、アプリケーションのユーザー管理 API ではありません。
+`OmnitronTerminal`: `capabilities`、`inspectHost`、`trustHost`、`open`、`list`、`read`、`write`、`resize`、`close`。所有権、ホスト検証、および境界付きバイナリ I/O については [SSH ワークスペース](./terminal.md)を参照してください。どちらのサービスもマスター上に登録されており、アプリケーションのユーザー管理 API ではありません。
 
 ## その他のデーモンサービスメソッド {#additional-daemon-service-methods}
 
-| サービス | 公開メソッド |
+| サービス | パブリックメソッド |
 | --- | --- |
 | `OmnitronBackend` (3) | `status`, `controlAddress`, `startConsole` |
 | `OmnitronMetrics` (7) | `getSnapshot`, `querySeries`, `getPrometheusText`, `getStorageStatus`, `flush`, `cleanup`, `evictApp` |
@@ -557,23 +559,23 @@ URL（`tcp://server:9700`）を差し替えるだけで、リモートのデー�
 
 ## ファイルワークスペースサービス {#file-workspace-services}
 
-| ファイル | サービス ID | メソッド数 | ロールゲート |
+| ファイル | サービス ID | メソッド数 | ロール制限 |
 | --- | --- | --- | --- |
 | `files/files.rpc-service.ts` | `OmnitronFiles` | 22 | admin + アクティブな人間セッション / 信頼されたローカル CLI |
-| `files/file-node.rpc-service.ts` | `OmnitronFileNode` | 1 | 認証済みメッシュサービス ID |
+| `files/file-node.rpc-service.ts` | `OmnitronFileNode` | 1 | 認証済みのメッシュサービス ID |
 
-`OmnitronFiles` はマスター専用の管理者 API です：`roots`、`archiveFormats`、`list`、`stat`、`readText`、`readChunk`、`saveText`、`mkdir`、`rename`、`trash`、`trashList`、`restore`、`beginUpload`、`uploadChunk`、`uploadStatus`、`finishUpload`、`acknowledgeUpload`、`abortUpload`、`copy`、`transfers`、`stackNodeTransfers`、`controlTransfer`。各呼び出しでは人間の権限が再検証され、変更操作およびコンテンツ読み取りには監査インテント（audit intent）が必要です。
+`OmnitronFiles` はマスター専用の管理者 API です：`roots`、`archiveFormats`、`list`、`stat`、`readText`、`readChunk`、`saveText`、`mkdir`、`rename`、`trash`、`trashList`、`restore`、`beginUpload`、`uploadChunk`、`uploadStatus`、`finishUpload`、`acknowledgeUpload`、`abortUpload`、`copy`、`transfers`、`stackNodeTransfers`、`controlTransfer`。各呼び出しでは人間の権限が再検証され、変更およびコンテンツの読み取りには監査インテントが必要です。
 
-`OmnitronFileNode.invoke` は各ノード上で実行され、認証済みのコントロールプレーンサービスピアからの v1 型付きファイルプロトコルのみを受け付けます。OS アクセス、プライベートステージング、および永続書き込みレシートを実装しています。これはブラウザーやアプリケーションの RPC プロキシではありません。[ファイルワークスペース](./files.md) を参照してください。
+`OmnitronFileNode.invoke` は各ノード上で実行され、認証済みのコントロールプレーンサービスピアに対してのみ v1 型付きファイルプロトコルを受け付けます。OS アクセス、プライベートステージング、および永続的な書き込みレシートを実装しています。ブラウザーやアプリケーションの RPC プロキシではありません。[ファイルワークスペース](./files.md)を参照してください。
 
 
-`OmnitronProject` における受信側の停止（stop）、再開（resume）、ルーティング、およびハンドオフ操作は、認証済みのマシン資格情報のみを受け付けます。`stopStack` と `resumeInstalledStack` はオペレーターに代わってこれらを調整します。ノードは効果を適用する前に所有権とアドミッションを検証します。それらの永続レシートは、トランスポート中断後にコントローラーから参照できます。
+`OmnitronProject` の受信側 stop、resume、routing、および handoff 操作は、認証済みのマシン認証情報のみを受け付けます。`stopStack` および `resumeInstalledStack` はオペレーターに代わってこれらを調整します。ノードは効果を適用する前に所有権とアドミッションを検証します。その永続的なレシートは、トランスポート中断後にコントローラーから利用可能です。
 
-`OmnitronProject` はまた、6つのメソッド（`planPreservedMigration`、`preservedMigrationEnrollment`、`reviewPreservedMigration`、`applyPreservedMigration`、`preservedMigrationStatus`、`receivePreservedMigration`）を通じてレビュー済みの追加的（additive）PostgreSQL マイグレーションを調整し、ライターのフェンシングと永続的な結果の保存を、受信側の独立したローカル Unix ソケット `OmnitronPreservedDataOwner` サービス（`@omnitron-dev/omnitron/recovery-review` の `serveMigrationDataOwner`）に委譲します。`OmnitronFlows` はさらに、Netron（`daemon.inbox_changed`）上でプライベート受信トレイの既読レシートを同期するため、`OmnitronAlerts.markNotificationsRead` と並んで `markNotificationsRead`（および `notifications` 上の `inboxFor`）を公開しています。`OmnitronInfra` 上のコンテナ変更操作は `ManagedContainerTarget`（`expectedContainerId`）を受け取るため、古いアクションが再作成されたコンテナに作用することはありません。[レビュー済みの追加的 PostgreSQL マイグレーション](./migrations.md#reviewed-additive-postgres-migrations) を参照してください。
+`OmnitronProject` はまた、6つのメソッド（`planPreservedMigration`、`preservedMigrationEnrollment`、`reviewPreservedMigration`、`applyPreservedMigration`、`preservedMigrationStatus`、`receivePreservedMigration`）を通じてレビュー済みの追加的 PostgreSQL マイグレーションを調整し、ライターフェンシングと永続的な結果保存を受信側の独立したローカル Unix ソケットサービス `OmnitronPreservedDataOwner`（`@omnitron-dev/omnitron/recovery-review` の `serveMigrationDataOwner`）に委譲します。さらに `OmnitronFlows` は、`OmnitronAlerts.markNotificationsRead` と並んで `markNotificationsRead`（および `notifications` 上の `inboxFor`）を公開し、Netron 経由でプライベート受信トレイの既読レシートを同期します（`daemon.inbox_changed`）。`OmnitronInfra` 上のコンテナ変更操作は `ManagedContainerTarget`（`expectedContainerId`）を受け取るため、古いアクションが再作成されたコンテナに作用することはありません。[レビュー済みの追加的 PostgreSQL マイグレーション](./migrations.md#reviewed-additive-postgres-migrations)を参照してください。
 
 ## 関連項目 {#see-also}
 
-- [デーモン](./daemon.md) — `OmnitronDaemon` サービスと認証モデル
+- [Daemon](./daemon.md) — `OmnitronDaemon` サービスと認証モデル
 - [アーキテクチャ](./architecture.md) — これらのサービスが配置される場所
 - [CLI](./cli.md) — ほとんどのコマンドはここの1つのメソッドに直接対応しています
-- [コンソール](./console.md) — Web アプリは同じサービスを使用します
+- [Console](./console.md) — Web アプリも同じサービスを使用します

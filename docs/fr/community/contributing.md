@@ -6,7 +6,7 @@ title: "Contribuer"
 description: "Configurez le dépôt de code source ou de documentation et vérifiez une modification ciblée."
 locale: "fr"
 canonicalId: "community/contributing"
-canonicalSha256: "c4cce922706936e8"
+canonicalSha256: "9704c3f4b9207475"
 ---
 
 # Contribuer {#contributing}
@@ -319,7 +319,7 @@ pnpm exec xec release <version> --prepare
 
 Cette commande crée un commit avec les versions publiques synchronisées, compile et vérifie les archives de paquets dans un export source isolé, puis crée un tag annoté local après l'acceptation consommateur. La publication utilise ces archives acceptées. La comparaison de builds indépendants, la CI et la transition/restauration native relèvent de la qualification d'exécution distincte décrite ci-dessous ; la publication npm n'exige pas cette qualification et n'active aucune installation.
 
-Le producteur compile et fige son environnement d'exécution une seule fois. Xec empaquette chaque paquet public une seule fois, y ajoute sa provenance source exacte, le valide (y compris les source maps autonomes à l'intérieur des archives empaquetées) et conserve le lot immuable résultant avant l'acceptation consommateur. Les vérifications consommateur lisent ces mêmes octets d'archive ; elles n'empaquettent jamais de remplacement. Ce contrat requiert les paquets Xec Ops publiés. Pour Omnitron 0.4.47, l'espace de travail et la CLI épinglent des paquets Xec compatibles en `^0.13.11`. Conservez le fichier lockfile versionné.
+Le producteur compile et fige son environnement d'exécution une seule fois. Xec empaquette chaque paquet public une seule fois, y ajoute sa provenance source exacte, le valide (y compris les source maps autonomes à l'intérieur des archives empaquetées) et conserve le lot immuable résultant avant l'acceptation consommateur. Les vérifications consommateur lisent ces mêmes octets d'archive ; elles n'empaquettent jamais de remplacement. Ce contrat requiert les paquets Xec Ops publiés. Pour Omnitron 0.4.48, l'espace de travail et la CLI épinglent des paquets Xec compatibles en `^0.13.11`. Conservez le fichier lockfile versionné.
 
 Si l'acceptation échoue, relancez `--prepare` à partir du même commit propre et des mêmes entrées. Xec vérifie `producer.json` et chaque archive, puis exécute l'acceptation dans un nouvel instantané contenant uniquement les sources. Il installe les outils de vérification mais ne recompile pas le producteur. Le fichier final `release.json` n'est écrit qu'après la réussite de l'acceptation et du nettoyage. Une entrée modifiée ou une archive endommagée entraîne un refus explicite, et non un défaut de cache qui relancerait silencieusement une autre compilation.
 

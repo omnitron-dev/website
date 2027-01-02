@@ -6,7 +6,7 @@ title: "Каталог декораторів"
 description: "Кожен декоратор, що експортується кожним модулем — що він робить і звідки походить."
 locale: "uk"
 canonicalId: "titan/modules/decorators-catalog"
-canonicalSha256: "be52f379793fe8e9"
+canonicalSha256: "f1ce1941e0ad36ce"
 ---
 
 # Каталог декораторів {#decorators-catalog}
@@ -147,13 +147,13 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 
 <span class="module-badge">вбудований · @omnitron-dev/titan/module/config</span>
 
-У `v0.4.47` декоратор `@InjectConfig()` інжектує `ConfigService`, тоді як
+У `v0.4.48` декоратор `@InjectConfig()` інжектує `ConfigService`, тоді як
 `@Configuration`, `@ConfigSchema`, `@ConfigWatch`, `@ConfigDefaults` і
 `@ConfigProvider` лише записують метадані (а `@Config` не підключається
 автоматично через `ConfigModule.forRoot`); надавайте перевагу `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()`
 та `config.onChange(...)`.
 
-| Декоратор                  | Цілі                 | Дія у `v0.4.47`                                                   |
+| Декоратор                  | Цілі                 | Дія у `v0.4.48`                                                   |
 | -------------------------- | -------------------- | ----------------------------------------------------------------- |
 | `@InjectConfig()`          | параметр / властивість | Інжектує весь `ConfigService`                                     |
 | `@Config(path, default?)`  | властивість / параметр | Метадані / геттер, що зчитує `this.__configService` (без автопідключення) |

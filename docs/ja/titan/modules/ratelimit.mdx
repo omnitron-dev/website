@@ -5,7 +5,7 @@ title: "titan-ratelimit モジュール"
 description: "レート制限のポリシーとストアを選択し、判定結果の確認や上限到達時の処理を行います。"
 locale: "ja"
 canonicalId: "titan/modules/ratelimit"
-canonicalSha256: "35c8b997e5e345a5"
+canonicalSha256: "b0634a912b3fbcc5"
 ---
 
 # titan-ratelimit {#titan-ratelimit}
@@ -236,7 +236,7 @@ import {
 const algo = createAlgorithm('sliding-window');
 ```
 
-`createRateLimitMiddleware` は `globalLimit`、`whitelist`（CIDR/glob）、`onRateLimited`、および `getTier` をサポートしています。なお、`v0.4.47` 時点では HTTP ミドルウェアオプションの `skipSuccessfulRequests`、`skipFailedRequests`、および `globalMaxRequests` は宣言されているものの未実装（no-op）であることにご注意ください。
+`createRateLimitMiddleware` は `globalLimit`、`whitelist`（CIDR/glob）、`onRateLimited`、および `getTier` をサポートしています。なお、`v0.4.48` 時点では HTTP ミドルウェアオプションの `skipSuccessfulRequests`、`skipFailedRequests`、および `globalMaxRequests` は宣言されているものの未実装（no-op）であることにご注意ください。
 
 ### `@Throttle(rps, options?)` — 簡易デコレーター {#throttlerps--convenience}
 

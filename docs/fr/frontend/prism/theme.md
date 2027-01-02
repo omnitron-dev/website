@@ -6,7 +6,7 @@ title: "Thème"
 description: "Palette, typographie, ombres, mode sombre, préréglages."
 locale: "fr"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "7f9da457fa62b672"
+canonicalSha256: "39a3d0925456a44a"
 ---
 
 # Thème {#theme}
@@ -215,7 +215,7 @@ restaure l'apparence enregistrée. Recharger la page supprime également le brou
 
 Pour enregistrer une préférence distante, attendez que le serveur accepte le brouillon, puis
 appliquez les valeurs confirmées avec `useSettingsStore.getState().updateSettings(values)`.
-Si l'enregistrement échoue, conservez le brouillon disponible pour pouvoir réessayer. [Implémentation du provider](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/prism/src/core/provider-root.tsx)
+Si l'enregistrement échoue, conservez le brouillon disponible pour pouvoir réessayer. [Implémentation du provider](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/prism/src/core/provider-root.tsx)
 
 ### Provider LTR fixe sans bundle RTL (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 

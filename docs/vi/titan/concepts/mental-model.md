@@ -6,7 +6,7 @@ title: "Mô hình tư duy"
 description: "Cách tư duy về một ứng dụng Titan đang chạy."
 locale: "vi"
 canonicalId: "titan/concepts/mental-model"
-canonicalSha256: "92f493d7bc17eae7"
+canonicalSha256: "f99bc149764d3fb8"
 ---
 
 # Mô hình tư duy {#mental-model}
@@ -80,7 +80,7 @@ Những gì *không* nhìn thấy từ thân phương thức — nhưng thực s
 - Nếu bạn cài đặt `@omnitron-dev/titan/tracing` trong ingress middleware của mình
   (`extractTraceparent` + `withTrace`), `currentTrace()` vẫn được gắn xuyên suốt
   async scope (lưu ý rằng Netron không tự động lan truyền header `traceparent` trong
-  `v0.4.47` — hãy nối các header gửi đi một cách tường minh qua `formatTraceparent`).
+  `v0.4.48` — hãy nối các header gửi đi một cách tường minh qua `formatTraceparent`).
 - Hành vi truyền tải lỗi phụ thuộc vào transport:
   - Một `TitanError` (bao gồm các lớp con như `NetronError`, `HttpError`,
     `ValidationError`) đi nguyên vẹn với `code`, `httpStatus`, `message`
@@ -136,7 +136,7 @@ Framework đảm bảo:
 
 Đây là cùng một sự đảm bảo mà các DI framework hiện đại (Spring, Guice, Dagger)
 cung cấp. Mã nguồn cài đặt trạng thái vòng đời có sẵn trong
-[kho mã nguồn](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/titan/src/application/_internal/lifecycle-state.ts).
+[kho mã nguồn](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/titan/src/application/_internal/lifecycle-state.ts).
 Tệp mã nguồn đó không phải là một import được gói hỗ trợ; hãy sử dụng các
 [API ứng dụng và vòng đời](../../reference/api-index.mdx) công khai.
 

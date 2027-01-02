@@ -6,7 +6,7 @@ title: "Katalog dekorator"
 description: "Setiap dekorator yang diekspor oleh setiap modul — apa fungsinya, dan dari mana asalnya."
 locale: "id"
 canonicalId: "titan/modules/decorators-catalog"
-canonicalSha256: "be52f379793fe8e9"
+canonicalSha256: "f1ce1941e0ad36ce"
 ---
 
 # Katalog dekorator {#decorators-catalog}
@@ -148,13 +148,13 @@ dikombinasikan secara bebas dengan dekorator lain.
 
 <span class="module-badge">bawaan · @omnitron-dev/titan/module/config</span>
 
-Di `v0.4.47`, `@InjectConfig()` menyuntikkan `ConfigService`, sedangkan
+Di `v0.4.48`, `@InjectConfig()` menyuntikkan `ConfigService`, sedangkan
 `@Configuration`, `@ConfigSchema`, `@ConfigWatch`, `@ConfigDefaults`, dan
 `@ConfigProvider` hanya mencatat metadata (dan `@Config` tidak dihubungkan secara otomatis oleh
 `ConfigModule.forRoot`); sebaiknya gunakan `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()`
 dan `config.onChange(...)`.
 
-| Dekorator                  | Target               | Efek di `v0.4.47`                                            |
+| Dekorator                  | Target               | Efek di `v0.4.48`                                            |
 | -------------------------- | -------------------- | ------------------------------------------------------------ |
 | `@InjectConfig()`          | param / properti     | Menyuntikkan seluruh `ConfigService`                         |
 | `@Config(path, default?)`  | properti / param     | Metadata / getter yang membaca `this.__configService` (tidak dihubungkan otomatis) |

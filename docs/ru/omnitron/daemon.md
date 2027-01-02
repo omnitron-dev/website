@@ -6,7 +6,7 @@ title: "Демон"
 description: "Долгоживущий супервизор: жизненный цикл, состояние и RPC-интерфейс."
 locale: "ru"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "a21a76ec61fea635"
+canonicalSha256: "d8fa1c35d07e7b04"
 ---
 
 # Демон {#daemon}
@@ -263,7 +263,7 @@ Nodes API предоставляет методы `getNodeDaemonStatus`, `getNod
 
 ## Интерфейс RPC — сервис `OmnitronDaemon` {#rpc-surface--omnitrondaemon-service}
 
-Демон регистрирует `@Service({ name: 'OmnitronDaemon' })` на шине Netron. Проверено по [`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/src/daemon/daemon.rpc-service.ts).
+Демон регистрирует `@Service({ name: 'OmnitronDaemon' })` на шине Netron. Проверено по [`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/src/daemon/daemon.rpc-service.ts).
 
 Демон проверяет эти роли для каждого запроса.
 

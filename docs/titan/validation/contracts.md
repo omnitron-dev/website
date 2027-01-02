@@ -54,7 +54,7 @@ Each `MethodContract` may declare `input`, `output`,
 `errors` (a `Record<httpStatus, ZodSchema>`), `stream`, `options`
 (`ValidationOptions`), and an `http` extension
 (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`).
-Runtime enforcement splits across two layers in `v0.4.47`:
+Runtime enforcement splits across two layers in `v0.4.48`:
 
 1. **Automatic Netron RPC input validation (`validateMethodInput`).** On every
    incoming HTTP, WebSocket, TCP, and Unix RPC call, Netron parses the first
@@ -220,7 +220,7 @@ doesn't match the schema is a compile-time error.
 ## When to use `@Validate` vs `@Contract` {#when-to-use-validate-vs-contract}
 
 Both decorators carry the **same `MethodContract` shape** — `@Validate`
-takes one `MethodContract` and `@Contract` takes a map of them. In `v0.4.47`,
+takes one `MethodContract` and `@Contract` takes a map of them. In `v0.4.48`,
 however, only class-level **`@Contract`** is enforced automatically by Netron
 RPC dispatch (for `input` only); method-level **`@Validate`**, `@ValidateInput`,
 `@ValidateOutput`, and `output`/`stream` checks require wrapping with

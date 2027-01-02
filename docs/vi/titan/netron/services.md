@@ -6,7 +6,7 @@ title: "Dịch vụ"
 description: "@Service, @Public, bộ mô tả dịch vụ và các peer."
 locale: "vi"
 canonicalId: "titan/netron/services"
-canonicalSha256: "835fd8d8734cee5f"
+canonicalSha256: "2b81a2e652698acb"
 ---
 
 # Dịch vụ {#services}
@@ -225,7 +225,7 @@ Các tác vụ đường truyền cốt lõi của Netron (`CORE_TASK_*`) đư�
 đường truyền tường minh (`TaskManager.addTask(fn, wireName)`), nhờ đó quá trình rút gọn
 mã (minification) không bao giờ làm hỏng định tuyến.
 
-Trong `v0.4.47`, `@Auth(...)` **chỉ là một decorator cấp phương thức** — nó không
+Trong `v0.4.48`, `@Auth(...)` **chỉ là một decorator cấp phương thức** — nó không
 biên dịch được trên khai báo lớp, và bộ phân quyền phương thức của Netron không bao giờ
 đọc siêu dữ liệu `@Auth` cấp lớp (hay `AuthConfig.inherit` / `override`). Hãy khai báo
 `@Auth(...)` (hoặc `@Public({ auth: ... })`) trên từng phương thức `@Public()` được công khai:

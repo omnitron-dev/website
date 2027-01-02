@@ -6,7 +6,7 @@ title: "eventemitter 事件發射器"
 description: "支援平行、循序與歸約模式的非同步事件發射器。"
 locale: "zh-tw"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "fbf1cccd06851386"
+canonicalSha256: "b266b752a53089e0"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -163,7 +163,7 @@ await bus.replay({ event: 'user.created' });
 // Re-fires matching events through the bus (useful for debugging / disaster recovery)
 ```
 
-預設由 `MemoryEventStorage`（有限容量的緩衝區）提供支援；您也可以傳入實作 `EventStorage` 介面的自訂 `storage`。若想手動串接歷史紀錄功能，本套件亦匯出了 `EventHistory` 與 `MemoryEventStorage` 類別。在 `enableHistory` 中設定 `metadataOnly: true` 後即會鎖定生效，儲存的項目將省略事件酬載（此時呼叫 `replay()` 會擲出 `'Cannot replay metadata-only history'` 錯誤）。另請注意，`EmitOptions.propagate`、`WildcardOptions.maxListeners`、`ListenerOptions.priority`、`ListenerOptions.circuitBreaker` 與 `ErrorHandlingOptions` 在 `v0.4.47` 的型別定義中皆標記為 `NOT IMPLEMENTED`（尚未實作）。
+預設由 `MemoryEventStorage`（有限容量的緩衝區）提供支援；您也可以傳入實作 `EventStorage` 介面的自訂 `storage`。若想手動串接歷史紀錄功能，本套件亦匯出了 `EventHistory` 與 `MemoryEventStorage` 類別。在 `enableHistory` 中設定 `metadataOnly: true` 後即會鎖定生效，儲存的項目將省略事件酬載（此時呼叫 `replay()` 會擲出 `'Cannot replay metadata-only history'` 錯誤）。另請注意，`EmitOptions.propagate`、`WildcardOptions.maxListeners`、`ListenerOptions.priority`、`ListenerOptions.circuitBreaker` 與 `ErrorHandlingOptions` 在 `v0.4.48` 的型別定義中皆標記為 `NOT IMPLEMENTED`（尚未實作）。
 
 ## 指標 {#metrics}
 

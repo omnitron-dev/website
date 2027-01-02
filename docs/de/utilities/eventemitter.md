@@ -6,7 +6,7 @@ title: "Event-Emitter"
 description: "Asynchroner Event-Emitter mit Parallel-, Serial- und Reduce-Mustern."
 locale: "de"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "fbf1cccd06851386"
+canonicalSha256: "b266b752a53089e0"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -213,7 +213,7 @@ Event-Payloads in den gespeicherten Einträgen weg (der Aufruf von `replay()`
 wirft dann `'Cannot replay metadata-only history'`). Beachten Sie außerdem, dass
 `EmitOptions.propagate`, `WildcardOptions.maxListeners`,
 `ListenerOptions.priority`, `ListenerOptions.circuitBreaker` und
-`ErrorHandlingOptions` in `v0.4.47` in den Typen als `NOT IMPLEMENTED`
+`ErrorHandlingOptions` in `v0.4.48` in den Typen als `NOT IMPLEMENTED`
 deklariert sind.
 
 ## Metriken {#metrics}

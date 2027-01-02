@@ -6,7 +6,7 @@ title: "kb 지식 베이스"
 description: "지식 베이스 프레임워크 — 코드 인텔리전스 및 시맨틱 검색."
 locale: "ko"
 canonicalId: "utilities/kb"
-canonicalSha256: "b2676b9caa170972"
+canonicalSha256: "380f5816a1e01d3f"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -96,7 +96,7 @@ export default defineKnowledge({
 `defineKnowledge`는 합리적인 기본값(`symbols: true`,
 표준 데코레이터 세트, `entryPoints: ['src/index.ts']`,
 `specs: './specs'`)을 채워 넣습니다. (`relationships`는 설정 타입에 존재하지만
-`v0.4.47`의 탐색 또는 인덱싱 과정에서는 읽지 않습니다.) 탐색(discovery)은 워크스페이스를 순회하며
+`v0.4.48`의 탐색 또는 인덱싱 과정에서는 읽지 않습니다.) 탐색(discovery)은 워크스페이스를 순회하며
 모든 `kb/kb.config.ts`를 찾고, 인덱서는 그 결과를 중앙 저장소에
 병합합니다.
 
@@ -118,7 +118,7 @@ omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
 *(참고: CLI 옵션 파싱에서 `--watch`가 허용되고 타입에 `IKbModuleConfig.watchMode`가
-존재하지만, `v0.4.47`에서는 감시 모드가 구현되어 있지 않습니다 — `omnitron kb index`는
+존재하지만, `v0.4.48`에서는 감시 모드가 구현되어 있지 않습니다 — `omnitron kb index`는
 단일 재인덱싱을 실행하고 종료합니다.)*
 
 → [Omnitron MCP 페이지](../omnitron/mcp.md)에서 에이전트
@@ -159,7 +159,7 @@ await kb.close();
 `KnowledgeBaseConfig`는 `builtinSpecs`와 `usePrebuilt`도 받습니다.
 `IQueryOptions.includeScores`, `IQueryResult.scores`,
 `IKbModuleConfig.watchMode`, `IKbModuleConfig.additionalSpecs`는 타입에 선언되어 있지만
-`v0.4.47`에서는 `NOT IMPLEMENTED`로 표시되어 있습니다. 루트 내보내기에는
+`v0.4.48`에서는 `NOT IMPLEMENTED`로 표시되어 있습니다. 루트 내보내기에는
 `SpecsManager`와 `SpecsParser`도 포함됩니다.
 
 반환 형태는 MCP 도구 응답과 동일합니다 —
@@ -232,7 +232,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="`v0.4.47`에서의 `KnowledgeBaseModule.forRoot` 호환성"}
+:::note{title="`v0.4.48`에서의 `KnowledgeBaseModule.forRoot` 호환성"}
 `@omnitron-dev/kb/titan`은 `KnowledgeBaseModule.forRoot(...)`도 내보내지만,
 이는 클래스 생성자가 아니라 `module: 'KnowledgeBaseModule'`(문자열)을 설정합니다.
 Titan의 `ModuleRegistry`는 `DynamicModule.module`에 클래스 생성자를 요구하므로

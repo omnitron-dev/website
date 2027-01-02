@@ -5,7 +5,7 @@ title: "Notificaciones de Titan (titan-notifications)"
 description: "Selecciona canales de notificación, envía mensajes e inspecciona el resultado de la entrega."
 locale: "es"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "63e5abefe8d3f978"
+canonicalSha256: "7c8ded8a92b3fda5"
 ---
 
 # Notificaciones de Titan (titan-notifications) {#titan-notifications}
@@ -354,7 +354,7 @@ a ese bus de eventos para observar el ciclo de vida. Opciones como `exactlyOnce`
 a la política de deduplicación del transporte, no a efectos secundarios externos de una sola entrega exacta (*exactly-once*). Ten en cuenta
 que `SubscribeOptions.autoAck` y `prefetchCount` figuran como `NOT IMPLEMENTED` (son ignorados
 por `RotifTransport.subscribe`), y las preferencias de usuario `DigestConfig` / `digest`
-son solo de almacenamiento en `v0.4.47` (persistidas por `RedisPreferenceStore` sin un
+son solo de almacenamiento en `v0.4.48` (persistidas por `RedisPreferenceStore` sin un
 planificador de resúmenes integrado).
 
 ## Indicador de salud {#health-indicator}

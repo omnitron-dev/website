@@ -6,7 +6,7 @@ title: "Paket @omnitron-dev/testing"
 description: "Runtime-übergreifende Test-Utilities — asynchrone Hilfsfunktionen, Runtime-Adapter und Mock-Typen."
 locale: "de"
 canonicalId: "testing/testing-package"
-canonicalSha256: "708c72172b855fda"
+canonicalSha256: "06c08da1d0dd730b"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -57,7 +57,7 @@ Vitest-spezifische APIs wie Modul-Mocking bleiben Node-/Vitest-spezifisch.)
 
 **Hinweis zu Fake-Timern:** `fakeTimers` funktioniert unter Node/Vitest und
 Deno (`FakeTime`), delegiert unter **Bun** jedoch an `timerUtils` und verhält
-sich in `v0.4.47` als stiller No-Op (prüfen Sie dies mit
+sich in `v0.4.48` als stiller No-Op (prüfen Sie dies mit
 `supportsFakeTimers()` / `skipIfNoFakeTimers()`). Die Root-Runtime-Exporte
 umfassen außerdem `isNode`, `isBun`, `isDeno`, `isVitest`,
 `normalizeGlobalChecks`, `expectAsync`, `sleep`, `timerUtils`,
@@ -261,7 +261,7 @@ await assertRejects(service.load('missing'), NotFoundError);
 
 Übergeben Sie als zweites Argument immer einen erwarteten String, einen
 RegExp oder einen Error-Konstruktor (das Weglassen von `expectedError` weist
-in `v0.4.47` einen Fehler auf, bei dem der Assertion-Fehler eines aufgelösten
+in `v0.4.48` einen Fehler auf, bei dem der Assertion-Fehler eines aufgelösten
 Promise abgefangen und verschluckt wird).
 
 ## Allgemeine Hilfsfunktionen — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
@@ -334,9 +334,9 @@ describe('users service', () => {
 
 `TestModule` stellt außerdem `mock()`, `stub()`, `override(token).useValue / useClass / useFactory`, `spy()`, `get()`, `resetMocks()`, `clearMocks()` und `restore()` bereit.
 
-:::warning{title="`createTestModule` und `TestModule.createApplication()` in `v0.4.47`"}
+:::warning{title="`createTestModule` und `TestModule.createApplication()` in `v0.4.48`"}
 - `createTestModule({ modules })` ruft `Container.loadModule` direkt auf, wodurch nur eigene Felder `module.name` / `module.providers` / `module.imports` gelesen und Metadaten des `@Module(...)`-Decorators ignoriert werden. Wenn Sie `new AppModule()` für eine mit `@Module` dekorierte Klasse übergeben, werden null Provider registriert, und die Übergabe von `DynamicModule`-Deskriptoren ohne `.name` (wie `DatabaseTestingModule.forTest(...)` oder `TitanDatabaseModule.forRoot(...)`) schlägt in TypeScript fehl und löst zur Laufzeit `Circular module dependency detected: undefined -> undefined` aus. Laden Sie `@Module`-Klassen und `DynamicModule`s über `Application.create({ modules: [...], processHandlers: false, disableGracefulShutdown: true })` (oder `new Application(...)` + `app.registerModule(...)` + `app.register(..., { override: true })`).
-- `TestModule.createApplication()` startet die Anwendung **nicht** und versucht in `v0.4.47`, die reine Getter-Eigenschaft `container` von `Application` neu zuzuweisen (`TypeError` im ESM-Strict-Mode). Verwenden Sie `createTestModule` ausschließlich für Tests auf Container-Ebene über `mod.getContainer()`.
+- `TestModule.createApplication()` startet die Anwendung **nicht** und versucht in `v0.4.48`, die reine Getter-Eigenschaft `container` von `Application` neu zuzuweisen (`TypeError` im ESM-Strict-Mode). Verwenden Sie `createTestModule` ausschließlich für Tests auf Container-Ebene über `mod.getContainer()`.
 :::
 
 `testModule()` bietet dieselbe Funktionalität mit einem Fluent Builder (`withModule`, `withProvider`, `withMock`, `withConfig`, `withAutoMock`):
@@ -363,7 +363,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Beachten Sie zwei Einschränkungen von `TestApplication` in `v0.4.47`: `bootstrap()` übergibt `gracefulShutdown: false` (was `Application` zugunsten von `disableGracefulShutdown` / `processHandlers` ignoriert), und `override()` greift auf eine nicht vorhandene Map `container.bindings` zu (`TypeError`); um Modul-Provider sauber zu überschreiben, verwenden Sie `new Application({ processHandlers: false, disableGracefulShutdown: true })` mit `app.registerModule(...)` und `app.register(token, def, { override: true })` vor `app.start()`.
+Beachten Sie zwei Einschränkungen von `TestApplication` in `v0.4.48`: `bootstrap()` übergibt `gracefulShutdown: false` (was `Application` zugunsten von `disableGracefulShutdown` / `processHandlers` ignoriert), und `override()` greift auf eine nicht vorhandene Map `container.bindings` zu (`TypeError`); um Modul-Provider sauber zu überschreiben, verwenden Sie `new Application({ processHandlers: false, disableGracefulShutdown: true })` mit `app.registerModule(...)` und `app.register(token, def, { override: true })` vor `app.start()`.
 
 ### Fixtures {#fixtures}
 

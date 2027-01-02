@@ -6,7 +6,7 @@ title: "2. Layanan dengan basis data"
 description: "Ganti layanan halo dengan layanan nyata yang didukung oleh Postgres."
 locale: "id"
 canonicalId: "tutorial/service"
-canonicalSha256: "7dcfd2d2447ae6a6"
+canonicalSha256: "5e3f36630d04eac2"
 ---
 
 # Langkah 2 — Layanan nyata {#step-2-a-real-service}
@@ -18,7 +18,7 @@ Di akhir langkah ini: sebuah `UsersService` dengan `findById` / `create` /
 
 ```bash
 cd apps/api
-pnpm add --save-exact @omnitron-dev/titan-database@0.4.47 @omnitron-dev/cuid@0.4.47 kysely@0.29.10 pg zod@4
+pnpm add --save-exact @omnitron-dev/titan-database@0.4.48 @omnitron-dev/cuid@0.4.48 kysely@0.29.10 pg zod@4
 cd ../..
 ```
 

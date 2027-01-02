@@ -6,7 +6,7 @@ title: "2. Serwis z bazą danych"
 description: "Zastąp serwis powitalny prawdziwym serwisem opartym na Postgresie."
 locale: "pl"
 canonicalId: "tutorial/service"
-canonicalSha256: "7dcfd2d2447ae6a6"
+canonicalSha256: "5e3f36630d04eac2"
 ---
 
 # Krok 2 — Prawdziwy serwis {#step-2-a-real-service}
@@ -17,7 +17,7 @@ Na koniec: serwis `UsersService` z metodami `findById` / `create` / `list`, zapi
 
 ```bash
 cd apps/api
-pnpm add --save-exact @omnitron-dev/titan-database@0.4.47 @omnitron-dev/cuid@0.4.47 kysely@0.29.10 pg zod@4
+pnpm add --save-exact @omnitron-dev/titan-database@0.4.48 @omnitron-dev/cuid@0.4.48 kysely@0.29.10 pg zod@4
 cd ../..
 ```
 

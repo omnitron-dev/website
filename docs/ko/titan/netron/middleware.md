@@ -6,7 +6,7 @@ title: "RPC 미들웨어"
 description: "횡단 관심사 처리를 위한 호출별 래핑을 제공합니다."
 locale: "ko"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "fbe0f4f73137e58c"
+canonicalSha256: "1850507527fd9815"
 ---
 
 # RPC 미들웨어 {#rpc-middleware}
@@ -119,7 +119,7 @@ Titan은 `NetronBuiltinMiddleware`와 `HttpBuiltinMiddleware`(`@omnitron-dev/tit
 `@omnitron-dev/titan/decorators`의 메서드 데코레이터(`@Auth`, `@RateLimit`, `@Cache`)는 미들웨어 클래스가 **아니며**, 메서드에 `reflect-metadata`(`METHOD_AUTH`, `METHOD_RATE_LIMIT`, `METHOD_CACHE`)를 기록합니다.
 
 - **`@Auth`(및 `@Public({ auth })`)** 는 Netron의 HTTP 인증 미들웨어와 WebSocket / TCP / Unix의 인라인 디스패치 경로에서 자동으로 강제 적용됩니다.
-- **`@omnitron-dev/titan/decorators`의 `@RateLimit`과 `@Cache`** 는 `v0.4.47` 기준으로 메타데이터만 부착하며, Netron 디스패처가 이를 자동으로 강제하지 **않습니다**. 메서드별 속도 제한을 적용하려면 [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx)의 `@RateLimit`이나 `@Auth({ policies })` 내부의 `BuiltInPolicies.rateLimit`을 사용하세요. 리스너 전체의 요청 예산을 제어하려면 전송 서버에서 `TransportRequestLimiter` / `options.rateLimit`을 설정하세요.
+- **`@omnitron-dev/titan/decorators`의 `@RateLimit`과 `@Cache`** 는 `v0.4.48` 기준으로 메타데이터만 부착하며, Netron 디스패처가 이를 자동으로 강제하지 **않습니다**. 메서드별 속도 제한을 적용하려면 [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx)의 `@RateLimit`이나 `@Auth({ policies })` 내부의 `BuiltInPolicies.rateLimit`을 사용하세요. 리스너 전체의 요청 예산을 제어하려면 전송 서버에서 `TransportRequestLimiter` / `options.rateLimit`을 설정하세요.
 
 ```typescript
 import { Public, Auth } from '@omnitron-dev/titan/decorators';

@@ -6,7 +6,7 @@ title: "Загальні утиліти"
 description: "Предикати типів, допоміжні функції для промісів, інструменти для об'єктів, структури даних."
 locale: "uk"
 canonicalId: "utilities/common"
-canonicalSha256: "0762f323ba7c476f"
+canonicalSha256: "ab3fcbe939cd0d70"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -39,7 +39,7 @@ pnpm add @omnitron-dev/common
 
 ## Предикати типів {#type-predicates}
 
-Понад 50 допоміжних предикатів під час виконання, що повертають `boolean` (зверніть увагу: у версії `v0.4.47` звуження типу TypeScript `is X` оголошують лише `isBigInt`, `isAsyncGenerator` та `Array.isArray`; решта предикатів повертають звичайний `boolean`):
+Понад 50 допоміжних предикатів під час виконання, що повертають `boolean` (зверніть увагу: у версії `v0.4.48` звуження типу TypeScript `is X` оголошують лише `isBigInt`, `isAsyncGenerator` та `Array.isArray`; решта предикатів повертають звичайний `boolean`):
 
 ```typescript
 import {

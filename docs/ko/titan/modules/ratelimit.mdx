@@ -5,7 +5,7 @@ title: "Titan 속도 제한 (titan-ratelimit)"
 description: "속도 제한 정책과 저장소를 선택하고, 판정 결과를 검사하며, 한도 소진 상황을 처리합니다."
 locale: "ko"
 canonicalId: "titan/modules/ratelimit"
-canonicalSha256: "35c8b997e5e345a5"
+canonicalSha256: "b0634a912b3fbcc5"
 ---
 
 # titan-ratelimit {#titan-ratelimit}
@@ -261,7 +261,7 @@ const algo = createAlgorithm('sliding-window');
 ```
 
 `createRateLimitMiddleware`는 `globalLimit`, `whitelist`(CIDR/glob),
-`onRateLimited`, `getTier`를 지원합니다. 참고로 `v0.4.47` 기준 HTTP 미들웨어
+`onRateLimited`, `getTier`를 지원합니다. 참고로 `v0.4.48` 기준 HTTP 미들웨어
 옵션의 `skipSuccessfulRequests`, `skipFailedRequests`, `globalMaxRequests`는
 선언만 되어 있고 구현되어 있지 않습니다(no-op).
 

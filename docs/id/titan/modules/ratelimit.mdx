@@ -5,7 +5,7 @@ title: "Pembatasan Laju (titan-ratelimit)"
 description: "Pilih kebijakan dan penyimpanan pembatasan laju, periksa keputusan, serta tangani batas yang telah habis."
 locale: "id"
 canonicalId: "titan/modules/ratelimit"
-canonicalSha256: "35c8b997e5e345a5"
+canonicalSha256: "b0634a912b3fbcc5"
 ---
 
 # titan-ratelimit {#titan-ratelimit}
@@ -278,7 +278,7 @@ const algo = createAlgorithm('sliding-window');
 ```
 
 `createRateLimitMiddleware` mendukung `globalLimit`, `whitelist` (CIDR/glob),
-`onRateLimited`, dan `getTier`. Perhatikan bahwa pada `v0.4.47`,
+`onRateLimited`, dan `getTier`. Perhatikan bahwa pada `v0.4.48`,
 `skipSuccessfulRequests`, `skipFailedRequests`, dan `globalMaxRequests` pada
 opsi middleware HTTP sudah dideklarasikan tetapi belum diimplementasikan (*no-op*).
 

@@ -5,7 +5,7 @@ title: "Modulo titan-redis"
 description: "Configura le connessioni Redis e gestiscine il ciclo di vita all'interno di un'applicazione Titan."
 locale: "it"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "ae539589f4349188"
+canonicalSha256: "ff3124c46b55b64a"
 ---
 
 # titan-redis {#titan-redis}
@@ -130,7 +130,7 @@ token di client nominali selezionati tramite `TitanRedisModule.forFeature(['cach
 | `onClientDestroyed` | `(namespace) => void`                                           |
 | `healthCheck`     | `{ enabled?, timeout?, interval? }`                               |
 | `scripts`         | `Array<{ name, path?, content? }>` — script Lua da precaricare    |
-| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (dichiarato/riservato; non utilizzato in `v0.4.47`) |
+| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (dichiarato/riservato; non utilizzato in `v0.4.48`) |
 | `isGlobal`        | `boolean`                                                         |
 
 ## `IRedisClientOptions` {#iredisclientoptions}
@@ -161,7 +161,7 @@ token di client nominali selezionati tramite `TitanRedisModule.forFeature(['cach
 | `sentinelName`          | `string`                                                          | —             |
 | `tls`                   | `IRedisTlsOptions`                                                | —             |
 
-(`protocol?: 2 | 3` è dichiarato su `IRedisClientOptions` ma è contrassegnato come `NOT IMPLEMENTED` nella `v0.4.47`.)
+(`protocol?: 2 | 3` è dichiarato su `IRedisClientOptions` ma è contrassegnato come `NOT IMPLEMENTED` nella `v0.4.48`.)
 
 L'inoltro delle opzioni omette i campi assenti (compatibile con `exactOptionalPropertyTypes`),
 così che le opzioni omesse non sovrascrivano mai `commonOptions` o i valori predefiniti del driver,

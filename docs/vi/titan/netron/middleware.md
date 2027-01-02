@@ -6,7 +6,7 @@ title: "Middleware RPC"
 description: "Bọc theo từng lời gọi cho các mối quan tâm xuyên suốt."
 locale: "vi"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "fbe0f4f73137e58c"
+canonicalSha256: "1850507527fd9815"
 ---
 
 # Middleware RPC {#rpc-middleware}
@@ -119,7 +119,7 @@ Titan cũng cung cấp sẵn các factory middleware trên `NetronBuiltinMiddlew
 Các decorator phương thức (`@Auth`, `@RateLimit`, `@Cache`) từ `@omnitron-dev/titan/decorators` **không** phải là các lớp middleware — chúng gắn `reflect-metadata` lên phương thức (`METHOD_AUTH`, `METHOD_RATE_LIMIT`, `METHOD_CACHE`).
 
 - **`@Auth` (và `@Public({ auth })`)** ĐƯỢC thực thi tự động bởi middleware xác thực HTTP của Netron và bởi luồng điều phối nội tuyến (inline dispatch) trên WebSocket / TCP / Unix.
-- **`@RateLimit` và `@Cache` từ `@omnitron-dev/titan/decorators`** chỉ gắn metadata trong phiên bản `v0.4.47` — bộ điều phối Netron **không** tự động thực thi chúng. Để giới hạn tần suất theo từng phương thức, hãy dùng `@RateLimit` từ [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) hoặc `BuiltInPolicies.rateLimit` bên trong `@Auth({ policies })`; để thiết lập ngân sách yêu cầu trên toàn listener, hãy cấu hình `TransportRequestLimiter` / `options.rateLimit` trên máy chủ truyền tải.
+- **`@RateLimit` và `@Cache` từ `@omnitron-dev/titan/decorators`** chỉ gắn metadata trong phiên bản `v0.4.48` — bộ điều phối Netron **không** tự động thực thi chúng. Để giới hạn tần suất theo từng phương thức, hãy dùng `@RateLimit` từ [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) hoặc `BuiltInPolicies.rateLimit` bên trong `@Auth({ policies })`; để thiết lập ngân sách yêu cầu trên toàn listener, hãy cấu hình `TransportRequestLimiter` / `options.rateLimit` trên máy chủ truyền tải.
 
 ```typescript
 import { Public, Auth } from '@omnitron-dev/titan/decorators';

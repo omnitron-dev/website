@@ -5,7 +5,7 @@ title: "titan-lock (분산 락)"
 description: "Redis 기반 락을 획득, 갱신, 해제하고 소유권 상실 상황을 처리합니다."
 locale: "ko"
 canonicalId: "titan/modules/lock"
-canonicalSha256: "345209a6896d26c8"
+canonicalSha256: "87bb0c75e7752b1e"
 ---
 
 # titan-lock {#titan-lock}
@@ -144,7 +144,7 @@ async withLock<T>(
 ): Promise<T>;
 ```
 
-옵션 이름이 `exponentialBackoff`임에도 불구하고 `v0.4.47`에서는 시도 간에 선형 지연 `retryDelay * (attempt + 1)`을 계산하며, `IDistributedLockService.withLock`은 단일 `Promise<T>` 시그니처만 선언한다는 점에 유의하세요(`Promise<T | undefined>` 오버로드에 의존하는 경우 `DistributedLockService`를 사용하세요).
+옵션 이름이 `exponentialBackoff`임에도 불구하고 `v0.4.48`에서는 시도 간에 선형 지연 `retryDelay * (attempt + 1)`을 계산하며, `IDistributedLockService.withLock`은 단일 `Promise<T>` 시그니처만 선언한다는 점에 유의하세요(`Promise<T | undefined>` 오버로드에 의존하는 경우 `DistributedLockService`를 사용하세요).
 
 ```typescript
 // Skip if someone else has the lock (idempotent scheduled task)

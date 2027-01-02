@@ -5,7 +5,7 @@ title: "Protocolo e primitivas HTTP"
 description: "Contratos de transmissão e mecanismos HTTP compartilhados usados pelo servidor e pelos clientes no navegador."
 locale: "pt-br"
 canonicalId: "reference/protocol"
-canonicalSha256: "24f0ed378fda1819"
+canonicalSha256: "07024f9d8348a0de"
 ---
 
 # Protocolo e primitivas HTTP {#protocol-and-http-primitives}
@@ -68,7 +68,7 @@ Um pacote compatível não estabelece autenticação nem valida um payload de ne
 | `HttpRequestContext`, `HttpRequestHints`, `HttpRequestMessage` | Tipos de requisição compartilhados por adaptadores |
 | `HttpCoreLogger` | Contrato mínimo de registro de logs |
 
-Os tipos complementares incluem `CacheOptions`, `CacheStats`, `RetryOptions`, `RetryStats`, `CircuitBreakerOptions` e `QueryOptions` (observe que `QueryOptions.customMiddleware` é declarado no tipo, mas não é implementado em tempo de execução na `v0.4.47`).
+Os tipos complementares incluem `CacheOptions`, `CacheStats`, `RetryOptions`, `RetryStats`, `CircuitBreakerOptions` e `QueryOptions` (observe que `QueryOptions.customMiddleware` é declarado no tipo, mas não é implementado em tempo de execução na `v0.4.48`).
 Este ponto de entrada não exporta um `RequestBatcher`.
 
 Prefira a [interface HTTP do cliente de navegador](../frontend/netron/browser.md), a menos que você esteja implementando um executor. Defina a responsabilidade pela invalidação de cache, cancelamento e descarte. Só faça retentativas em uma requisição com efeitos colaterais quando o contrato de idempotência da operação permitir.

@@ -150,7 +150,7 @@ lock contention across calls.
 ## Where it's used in the stack {#where-its-used-in-the-stack}
 
 - **`@omnitron-dev/netron-browser`** — client-side correlation and request
-  identifiers (the package's internal consumer in `v0.4.47`).
+  identifiers (the package's internal consumer in `v0.4.48`).
 - **Application code** — URL-safe, human-shareable IDs (shorter than a 36-char
   UUID). Server-side Titan/Omnitron packages use `generateUuidV7()` from
   `@omnitron-dev/titan/utils` or `node:crypto` UUIDs for stored rows and

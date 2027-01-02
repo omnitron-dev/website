@@ -3,29 +3,21 @@ sidebar_position: 2
 id: "vi/omnitron/architecture"
 slug: "/vi/docs/omnitron/architecture"
 title: "Kiến trúc"
-description: "Hướng dẫn minh họa về một node Omnitron, owner và guardian của nó, quản lý fleet riêng tư, các luồng dữ liệu và ranh giới cập nhật."
+description: "Hướng dẫn minh họa về một node Omnitron, owner và guardian của node đó, quản lý fleet riêng, luồng dữ liệu và các ranh giới cập nhật."
 locale: "vi"
 canonicalId: "omnitron/architecture"
-canonicalSha256: "ec1dffaf3c549fa7"
+canonicalSha256: "66d8a820409a23ab"
 ---
 
-# Bên trong một node. Trên toàn fleet của bạn. {#inside-a-node-across-your-fleet}
+# Bên trong một node. Trên toàn bộ fleet của bạn. {#inside-a-node-across-your-fleet}
 
-Một **node** là một máy đang chạy một thực thể Omnitron. Một **stack** là tập hợp
-các ứng dụng và hạ tầng được chọn cho một dự án. Máy trạm của bạn có thể quản lý
-các stack của riêng nó và các node từ xa; một máy chủ quản lý chuyên dụng cũng có
-thể làm điều tương tự mà không phụ thuộc vào việc laptop phải mở.
+Một **node** là một máy đang chạy một instance Omnitron. Một **stack** là tập hợp được chọn gồm các ứng dụng và hạ tầng cho một dự án. Máy trạm của bạn có thể quản lý các stack của chính nó và các node từ xa; một máy chủ quản lý chuyên dụng cũng có thể làm điều tương tự mà không phụ thuộc vào việc máy tính xách tay có đang mở hay không.
 
-Control plane thuộc về bản cài đặt của chính bạn. Không cần bất kỳ cloud nào do
-Omnitron vận hành nằm giữa bạn và các máy đó. Xem [quyền riêng tư và quyền sở hữu](../foundations/privacy.md)
-để biết dữ liệu vận hành đi đâu, và [bản đồ full-stack](../foundations/architecture.md)
-để xem Titan, Netron, Prism và Lumen khớp với supervisor như thế nào.
+Control plane thuộc về hệ thống cài đặt của bạn. Không cần bất kỳ dịch vụ đám mây nào do Omnitron vận hành nằm giữa bạn và các máy đó. Xem [quyền riêng tư và quyền sở hữu](../foundations/privacy.md) để biết dữ liệu vận hành đi đâu, và [bản đồ full-stack](../foundations/architecture.md) để hiểu cách Titan, Netron, Prism và Lumen phối hợp xung quanh supervisor.
 
-## Một node, ba nhiệm vụ tách biệt {#component-map}
+## Một node, ba nhiệm vụ riêng biệt {#component-map}
 
-Ở **chế độ resident**, backend tiếp nhận các yêu cầu quản lý, owner giám sát các
-ứng dụng, và guardian giám sát backend. Việc tách biệt các nhiệm vụ này cho phép
-một bản cập nhật backend tương thích giữ nguyên được các tiến trình ứng dụng đang chạy.
+Trong **chế độ resident (resident mode)**, backend tiếp nhận các yêu cầu quản lý, owner giám sát các ứng dụng, và guardian giám sát backend. Việc tách riêng các nhiệm vụ này cho phép một bản cập nhật backend tương thích vẫn giữ nguyên được các tiến trình ứng dụng đang chạy.
 
 ```mermaid
 flowchart TB
@@ -51,32 +43,23 @@ flowchart TB
   Human -->|Management API| Backend
 ```
 
-Hình trụ trạng thái nhóm nhiều kho lưu trữ lại với nhau; đó không phải là một
-transaction dùng chung. Mỗi thành phần tự sở hữu các bản ghi bền vững của riêng
-mình. Docker, PostgreSQL và dữ liệu ứng dụng có vòng đời riêng.
+Hình trụ trạng thái (state cylinder) gom nhóm nhiều kho lưu trữ khác nhau; đây không phải là một transaction dùng chung duy nhất. Mỗi thành phần sở hữu các bản ghi bền vững riêng của mình. Docker, PostgreSQL và dữ liệu ứng dụng đều có vòng đời riêng.
 
 | Thành phần | Nhiệm vụ dễ hiểu | Không có nghĩa là |
 | --- | --- | --- |
-| **Backend** | Tiếp nhận lệnh, kiểm tra thẩm quyền, quản lý dự án, bản phát hành và chẩn đoán | Tiến trình bắt buộc phải làm tiến trình cha của mọi ứng dụng |
-| **Owner** | Nắm giữ các tiến trình ứng dụng, worker, pool và các watch phát triển | Một tài khoản quản trị viên hay chủ sở hữu dự án |
-| **Guardian** | Duy trì giám sát thế hệ backend được chọn và điều phối việc thay thế nó | Một máy thứ hai hoặc một cụm high-availability |
-| **Trình quản lý dịch vụ OS** | Giám sát độc lập owner và guardian trên host | Sự bảo vệ trước việc mất host hoặc mất ổ đĩa của nó |
-| **Console** | Hiển thị các quan sát của backend và gửi các yêu cầu đã được cấp quyền | Một nguồn dữ liệu độc lập về trạng thái ứng dụng |
+| **Backend** | Nhận lệnh, kiểm tra quyền hạn, quản lý dự án, bản phát hành và chẩn đoán | Tiến trình bắt buộc phải làm tiến trình cha của mọi ứng dụng |
+| **Owner** | Nắm giữ các tiến trình ứng dụng, worker, pool và các tiến trình theo dõi phát triển | Tài khoản quản trị viên hoặc chủ sở hữu dự án |
+| **Guardian** | Duy trì giám sát thế hệ backend được chọn và điều phối việc thay thế nó | Một máy thứ hai hoặc một cụm sẵn sàng cao |
+| **Trình quản lý dịch vụ OS** | Giám sát độc lập owner và guardian trên máy chủ | Bảo vệ trước việc mất toàn bộ máy chủ hoặc ổ đĩa của nó |
+| **Console** | Hiển thị các quan sát từ backend và gửi các yêu cầu đã được cấp quyền | Một nguồn trạng thái ứng dụng độc lập |
 
-Chế độ **coupled mode** mặc định giữ phần thực thi nằm trong tiến trình backend.
-Chế độ này không có khả năng thay thế backend mà vẫn giữ nguyên ứng dụng như chế độ
-resident. Việc bật chế độ resident ban đầu đòi hỏi phải khởi động lại ứng dụng.
-Cơ chế giám sát resident được quản lý hiện nhắm tới macOS và Linux. Hãy đọc
-[hợp đồng bàn giao](./backend-handoff.md) trước khi chọn lộ trình cập nhật.
+**Chế độ coupled (coupled mode)** mặc định giữ việc thực thi ngay trong tiến trình backend. Chế độ này không có khả năng thay thế backend mà vẫn giữ nguyên ứng dụng như chế độ resident. Việc bật chế độ resident ban đầu đòi hỏi phải khởi động lại ứng dụng. Cơ chế giám sát resident được quản lý hiện nhắm tới macOS và Linux. Hãy đọc [hợp đồng chuyển giao (handoff contract)](./backend-handoff.md) trước khi chọn hướng cập nhật.
 
 ## Khám phá các ranh giới lỗi {#failure-boundaries}
 
 <RuntimeArchitecture hydrate="visible" locale="vi" />
 
-Đây là các kịch bản minh họa, không phải kết nối trực tiếp tới các máy của bạn.
-Mất kết nối điều khiển có nghĩa là **không rõ**, chứ không phải đã dừng. Thay thế
-owner là một thao tác tách biệt với việc chỉ thay thế backend và đòi hỏi một
-cửa sổ bảo trì ứng dụng.
+Đây là các kịch bản minh họa, không phải kết nối trực tiếp tới các máy của bạn. Một kết nối điều khiển bị mất có nghĩa là **không xác định (unknown)**, chứ không phải là đã dừng. Thay thế owner là một thao tác tách biệt với việc chỉ thay thế backend và đòi hỏi một khoảng thời gian bảo trì ứng dụng.
 
 ## Đọc thẻ thực thi trong Console {#console-execution-card}
 
@@ -84,18 +67,16 @@ cửa sổ bảo trì ứng dụng.
 
 | Trường | Ý nghĩa | Cách sử dụng |
 | --- | --- | --- |
-| **Owner PID** | ID tiến trình owner trên máy đó | Chẩn đoán tiến trình đó; chỉ riêng PID không phải là một định danh bền vững |
-| **Epoch** | Một thế hệ của quyền cấp thẩm quyền owner/controller cục bộ | Phân biệt thẩm quyền cũ với quyền cấp hiện đang được chấp nhận; đây không phải phiên bản gói hay bộ đếm số lần khởi động lại ứng dụng |
-| **Active** | Pha của quyền cấp điều khiển thực thi đó | Nó không chứng minh rằng mọi ứng dụng đều khỏe mạnh |
-| **Giám sát OS độc lập** | Owner và guardian có dịch vụ giám sát tách biệt ở cấp host | Một lần khởi động lại backend không nhất thiết phải kéo sập cây tiến trình ứng dụng |
+| **Owner PID** | ID tiến trình của owner trên máy đó | Chẩn đoán tiến trình đó; chỉ riêng PID không phải là một định danh bền vững |
+| **Epoch** | Một thế hệ của quyền cấp phép thực thi cục bộ giữa owner/controller | Phân biệt quyền hạn cũ với quyền cấp phép hiện đang được chấp nhận; đây không phải là phiên bản gói hay bộ đếm số lần khởi động lại ứng dụng |
+| **Active** | Pha của quyền cấp phép điều khiển thực thi đó | Nó không chứng minh rằng mọi ứng dụng đều đang khỏe mạnh |
+| **Independent OS supervision** | Owner và guardian có cơ chế giám sát dịch vụ cấp hệ điều hành riêng biệt | Một lần khởi động lại backend không nhất thiết phải kéo sập cây tiến trình ứng dụng |
 | **Guardian PID** | Tiến trình cục bộ giám sát các thế hệ backend | Chẩn đoán việc giám sát backend tách biệt với việc giám sát ứng dụng |
-| **Quan sát owner gần nhất** | Thời điểm gần nhất backend thu được một quan sát từ owner | Đánh giá độ mới của dữ liệu; một quan sát cũ không phải là bằng chứng cho thấy các tiến trình đã dừng |
+| **Last owner observation** | Thời điểm gần nhất backend thu được một quan sát từ owner | Đánh giá độ mới của dữ liệu; một quan sát cũ không phải là bằng chứng cho thấy các tiến trình đã dừng |
 
-Tên ứng dụng và stack do chính dự án của chúng chọn. Chúng không phải là các
-vai trò bổ sung trong sơ đồ này. Tình trạng sức khỏe ứng dụng, xác nhận bản phát
-hành và kết nối tới controller là các quan sát tách biệt nhau.
+Tên ứng dụng và tên stack do dự án của chúng tự chọn. Chúng không phải là các vai trò bổ sung trong sơ đồ này. Tình trạng sức khỏe ứng dụng, xác nhận bản phát hành và kết nối tới controller là các quan sát tách biệt nhau.
 
-## Từ một máy trạm đến một fleet riêng tư {#cluster-subsystem}
+## Từ một máy trạm đến một fleet riêng {#cluster-subsystem}
 
 ```mermaid
 flowchart TB
@@ -120,24 +101,13 @@ flowchart TB
   Storage[("Your controller database and release storage")]
 ```
 
-Đây là các tùy chọn bố trí vị trí, không phải chỉ dẫn tạo hai controller cạnh tranh
-nhau. Hãy chọn một cấu trúc liên kết controller và chính sách thẩm quyền phù hợp.
-Một controller đặt trong DMZ cần các tuyến tường lửa tường minh tới các node đã
-tham gia; bản thân việc đặt một host vào DMZ không tự tạo ra ranh giới bảo mật.
+Đây là các tùy chọn vị trí triển khai, không phải chỉ dẫn để tạo ra hai controller cạnh tranh nhau. Hãy chọn một kiến trúc topo controller và chính sách quyền hạn phù hợp. Một controller đặt trong DMZ cần các tuyến tường lửa tường minh tới các node đã đăng ký; bản thân việc đặt một máy chủ trong DMZ không tự tạo ra ranh giới bảo mật.
 
-**Fleet** cung cấp danh mục tài nguyên và các thao tác từ xa. **Điều phối cụm**
-tùy chọn cung cấp một lease thẩm quyền dựa trên PostgreSQL. Cả hai đều không tự
-động di chuyển cơ sở dữ liệu, di trú các tiến trình đang chạy sang host khác hay
-khiến mọi thao tác an toàn khi mạng bị phân mảnh. Mỗi thao tác cần các bước kiểm
-tra thẩm quyền ở phía nhận và một kết quả quan sát được. [Hướng dẫn cluster](./cluster.md)
-mô tả các hợp đồng đã được triển khai.
+**Fleet** cung cấp danh mục tài nguyên và các thao tác từ xa. **Điều phối cụm (Cluster coordination)** tùy chọn cung cấp một lease quyền hạn được lưu trữ bằng PostgreSQL. Cả hai đều không tự động di chuyển cơ sở dữ liệu, di trú các tiến trình đang chạy sang máy chủ khác hoặc đảm bảo mọi thao tác đều an toàn khi mạng bị phân vùng. Mỗi thao tác đều cần kiểm tra quyền hạn ở phía nhận và có kết quả quan sát được. [Hướng dẫn cụm](./cluster.md) mô tả các hợp đồng đã được triển khai.
 
-Bản thân việc đóng trình duyệt hoặc mất kết nối từ máy trạm không làm dừng các
-ứng dụng resident trên một node từ xa. Việc quản lý trực tiếp và theo dõi quan
-sát cần kết nối được khôi phục. Các ứng dụng cũng vẫn phụ thuộc vào dữ liệu và
-kết nối mạng của riêng chúng.
+Việc đóng trình duyệt hoặc mất kết nối từ máy trạm tự thân nó không làm dừng các ứng dụng resident trên một node từ xa. Việc quản lý và quan sát trực tiếp đòi hỏi kết nối phải được khôi phục. Các ứng dụng cũng vẫn chịu sự phụ thuộc vào dữ liệu và mạng lưới của riêng chúng.
 
-## Theo dấu một yêu cầu khởi chạy {#orchestrator-subsystem}
+## Theo dõi một yêu cầu khởi chạy {#orchestrator-subsystem}
 
 ```mermaid
 sequenceDiagram
@@ -155,118 +125,63 @@ sequenceDiagram
   Backend-->>User: Result and release evidence
 ```
 
-Orchestrator phân giải đồ thị ứng dụng được chọn và khởi chạy các tiến trình của
-nó. Chế độ phát triển có thể biên dịch mã nguồn và theo dõi thay đổi; một bản phát
-hành được chọn sẽ chạy artifact đã lưu giữ của nó. Một lần fork thành công, một
-kiểm tra sức khỏe đạt yêu cầu và một bản phát hành được xác nhận là những khẳng
-định khác nhau. Hãy dựa vào các quan sát kết quả thay vì coi một lệnh vừa gửi đi
-là đã thành công.
+Orchestrator phân giải đồ thị ứng dụng đã chọn và khởi chạy các tiến trình của nó. Chế độ phát triển có thể biên dịch mã nguồn và theo dõi thay đổi; một bản phát hành được chọn sẽ chạy artifact đã lưu giữ của nó. Một lần fork thành công, một kiểm tra sức khỏe (health probe) đạt yêu cầu và một bản phát hành đã xác nhận là các khẳng định khác nhau. Hãy sử dụng các quan sát kết quả thay vì coi một lệnh đã gửi là thành công.
 
 ## Kết nối tới node {#the-three-planes}
 
-Netron cung cấp các hợp đồng RPC. Giao thức truyền tải và danh tính bên gọi quyết
-định cách client tiếp cận chúng; một dịch vụ RPC của ứng dụng và API quản lý có
-ranh giới thẩm quyền tách biệt.
+Netron cung cấp các hợp đồng RPC. Giao thức truyền tải và danh tính bên gọi quyết định cách một client tiếp cận chúng; một dịch vụ RPC của ứng dụng và API quản lý có các ranh giới quyền hạn riêng biệt.
 
 ### Socket quản lý cục bộ {#1-management-plane--unixomnitrondaemonsock}
 
-Đường dẫn quản lý cục bộ thường là `~/.omnitron/daemon.sock`. Quyền trên hệ thống
-tệp của nó giới hạn quyền truy cập chỉ cho tài khoản của thực thể đó. Quyền truy
-cập socket cục bộ là đặc quyền cao; đừng chia sẻ nó với một tiến trình không đáng
-tin cậy chỉ vì tiến trình đó chạy cục bộ.
+Đường dẫn quản lý cục bộ thông thường là `~/.omnitron/daemon.sock`. Quyền hệ thống tệp của nó giới hạn quyền truy cập cho tài khoản của instance. Quyền truy cập socket cục bộ là quyền đặc quyền; không chia sẻ nó cho một tiến trình không đáng tin cậy chỉ vì tiến trình đó chạy cục bộ.
 
 ### RPC từ xa {#2-public-tcp-plane--tcp00009700}
 
-Trình lắng nghe TCP được cấu hình phục vụ các client từ xa đã xác thực. Thiết lập
-host mặc định là `127.0.0.1`; một bản triển khai từ xa dùng được cần có cấu hình
-listener và chính sách mạng có chủ đích. Xác thực RPC không phải là mã hóa đường
-truyền: hãy cấu hình mạng an toàn hoặc lớp truyền tải bảo mật phù hợp với môi
-trường triển khai.
+TCP listener được cấu hình phục vụ các client từ xa đã xác thực. Khi bỏ qua `host`, `effectiveBindHost()` mặc định là `127.0.0.1` cho `master` (vai trò mặc định) và `0.0.0.0` cho `slave`; một triển khai từ xa sử dụng được cần có listener và chính sách mạng được thiết lập có chủ đích. Xác thực RPC không phải là mã hóa đường truyền: hãy cấu hình mạng an toàn hoặc lớp truyền tải bảo mật phù hợp với môi trường triển khai.
 
-### RPC từ trình duyệt {#3-http--ws-plane--http00009800}
+### RPC trên trình duyệt {#3-http--ws-plane--http00009800}
 
-Trong thiết lập Console được host tiêu chuẩn, nginx phục vụ gói web và proxy các
-yêu cầu Netron HTTP và WebSocket tới backend. Với `httpPort: 9800`, Console công
-khai chạy trên cổng `9800` và các cổng cầu nối của backend là `9801` và `9802`.
-Hãy dùng [hướng dẫn cấu hình](./configuration.md) cho host và các cổng được chọn;
-những con số này không ngầm định việc mở ra Internet công cộng.
+Trong thiết lập Console lưu trữ tiêu chuẩn, nginx phục vụ gói web và proxy các yêu cầu Netron HTTP và WebSocket tới backend. Với `httpPort: 9800`, Console công khai nằm trên cổng `9800` và các cổng cầu nối backend là `9801` và `9802`. Sử dụng [hướng dẫn cấu hình](./configuration.md) cho host và các cổng được chọn; các con số này không quy định việc phải mở công khai ra Internet.
 
 ### Xác thực và vai trò {#auth-model--three-roles}
 
-Các vai trò `viewer`, `operator` và `admin` của daemon kiểm soát các phương thức
-quản lý. Các endpoint xác thực có chính sách riêng. Các bước kiểm tra backend
-giống hệt nhau đều được áp dụng bất kể yêu cầu xuất phát từ CLI, Console hay một
-agent adapter. Xem [xác thực và RBAC](./auth-rbac.md).
+Các vai trò `viewer`, `operator` và `admin` của daemon kiểm soát các phương thức quản lý. Các endpoint xác thực có chính sách riêng. Các bước kiểm tra backend giống hệt nhau đều được áp dụng bất kể yêu cầu xuất phát từ CLI, Console hay một agent adapter. Xem [xác thực và RBAC](./auth-rbac.md).
 
 ## Khởi động, thay thế và khôi phục {#daemon-lifecycle}
 
-Một lần khởi động resident sẽ thiết lập owner, guardian và backend được chọn,
-đối soát ý định dự án bền vững và quan sát các ứng dụng. Một quá trình bàn giao
-backend tương thích sẽ kiểm tra ứng viên, ghi lại checkpoint, chuyển giao quyền
-điều khiển và xác minh khôi phục trong khi owner vẫn đang sống.
+Một lần khởi động resident sẽ thiết lập owner, guardian và backend được chọn, đối soát ý định dự án bền vững và quan sát các ứng dụng. Một lần chuyển giao backend tương thích sẽ kiểm tra bản ứng viên, ghi nhận checkpoint, chuyển giao quyền điều khiển và xác minh quá trình khôi phục trong khi owner vẫn đang chạy.
 
-Một lần **cập nhật owner** sẽ dừng và tạo lại host thực thi ứng dụng. Kế hoạch
-của nó phải nêu rõ các stack cần khởi động lại, những stack giữ nguyên trạng
-thái dừng, hạ tầng cần giữ lại và các artifact trước đó cần cho việc khôi phục.
-Việc rollback backend không thể hoàn tác một lần migration cơ sở dữ liệu ứng dụng.
-Sự cố sập toàn bộ host đòi hỏi khôi phục lại host cùng dữ liệu bền vững của nó,
-không chỉ đơn giản là kết nối lại Console.
+Một bản **cập nhật owner** sẽ dừng và tạo lại máy chủ thực thi ứng dụng. Kế hoạch cập nhật phải nêu rõ các stack cần khởi động lại, các stack cần giữ nguyên trạng thái dừng, hạ tầng cần giữ lại và các artifact trước đó cần thiết để khôi phục. Một lần rollback backend không thể hoàn tác một bản di trú cơ sở dữ liệu của ứng dụng. Sự cố sập toàn bộ máy chủ đòi hỏi phải khôi phục máy chủ và dữ liệu bền vững của nó, chứ không chỉ kết nối lại Console.
 
 ### Danh tính tiến trình {#pid-manager}
 
-Các tệp PID và bản ghi runtime riêng định danh các tiến trình cục bộ. Các thao
-tác cũng gắn với danh tính owner, thế hệ thẩm quyền và bằng chứng runtime. Một
-PID được cấp phát lại không được coi là bằng chứng cho thấy tiến trình trước đó
-vẫn còn sống.
+Các tệp PID và bản ghi runtime riêng biệt giúp nhận diện các tiến trình cục bộ. Các thao tác cũng gắn với danh tính owner, thế hệ quyền hạn và bằng chứng runtime. Một PID được tái sử dụng không bao giờ được coi là bằng chứng cho thấy tiến trình trước đó vẫn còn sống.
 
 ### Trạng thái bền vững {#state-store--statejson}
 
-Trạng thái điều khiển được lưu trữ trên nền SQLite. Tệp `data/daemon-state.db`
-của backend lưu các registry và ý định; phần thực thi resident có
-`execution/state.db` riêng. Bộ chọn runtime có `runtime/state.db` tách biệt. Cơ
-chế chuyển phát log sử dụng các journal riêng. Thiết lập `state.json` cũ là đường
-dẫn nhập cho trạng thái kế thừa, không phải mô hình lưu trữ chuẩn hiện tại.
+Trạng thái điều khiển được lưu trữ dựa trên SQLite. Tệp `data/daemon-state.db` của backend lưu các registry và ý định; quá trình thực thi resident có tệp `execution/state.db` riêng. Trình chọn runtime có tệp `runtime/state.db` riêng biệt. Việc gửi log sử dụng các journal riêng. Thiết lập `state.json` cũ là đường dẫn nhập cho trạng thái kế thừa, không phải mô hình lưu trữ chuẩn xác hiện tại.
 
-Ý định đã lưu cho biết thứ gì nên chạy. Các quan sát tiến trình cho biết thứ gì
-thực sự đã được nhìn thấy. Một quan sát đã lưu không thể chứng minh tiến trình đó
-hiện vẫn đang sống. Đừng xóa trạng thái điều khiển để xử lý một kết quả không rõ.
+Ý định được lưu trữ cho biết thứ gì nên chạy. Quan sát tiến trình cho biết thứ gì thực sự đã được nhìn thấy. Một quan sát đã lưu không thể chứng minh một tiến trình hiện tại vẫn đang sống. Không xóa trạng thái điều khiển để giải quyết một kết quả không xác định.
 
-### Tác vụ định kỳ {#daemon-scheduler}
+### Công việc định kỳ {#daemon-scheduler}
 
-Các tác vụ chẩn đoán, sao lưu và đối soát theo lịch đều có chi phí thực thi và
-tài nguyên riêng. Khâu xét duyệt cập nhật kiểm tra các thao tác đang dang dở trước
-khi cho controller của chúng nghỉ. Công việc chạy dài cần thời gian thực thi có
-giới hạn và kết quả được ghi nhận; chỉ riêng bộ đếm thời gian định kỳ không phải
-là lập lịch bền vững.
+Các tác vụ chẩn đoán, sao lưu và đối soát định kỳ có chi phí thực thi và tài nguyên riêng. Bước kiểm tra tiếp nhận cập nhật sẽ kiểm tra các thao tác đang dang dở trước khi cho controller của chúng ngừng hoạt động. Các công việc chạy dài cần có giới hạn thực thi rõ ràng và một kết quả được ghi nhận; chỉ riêng một bộ hẹn giờ định kỳ không phải là lập lịch bền vững.
 
-## Hạ tầng giữ vòng đời tách biệt {#infrastructure-subsystem}
+## Hạ tầng giữ một vòng đời riêng {#infrastructure-subsystem}
 
-Backend phân giải các tài nguyên được khai báo và gọi nhà cung cấp hạ tầng của
-chúng. Docker quản lý các container và volume; cơ sở dữ liệu tự quản lý các bản
-ghi bền vững của riêng nó. Application owner quản lý việc thực thi ứng dụng.
+Backend phân giải các tài nguyên đã khai báo và gọi nhà cung cấp hạ tầng của chúng. Docker quản lý các container và volume; cơ sở dữ liệu quản lý các bản ghi bền vững của riêng nó. Application owner quản lý việc thực thi ứng dụng.
 
-Một lần khởi động lại ứng dụng đã được rà soát có thể giữ nguyên các container và
-dữ liệu hiện có. Một thay đổi trong khai báo hạ tầng có thể đòi hỏi một lần cập
-nhật container tách biệt. Hãy kiểm tra danh tính tài nguyên gốc, việc giữ lại
-volume và khả năng khôi phục bản sao lưu trong kế hoạch thay vì giả định mọi lần
-khởi động lại đều có tác dụng như nhau. Xem [hạ tầng](./infrastructure.md) và
-[mức sẵn sàng phát hành](./release-readiness.md).
+Một lần khởi động lại ứng dụng đã được rà soát có thể giữ lại các container và dữ liệu hiện có. Một thay đổi trong khai báo hạ tầng có thể đòi hỏi một bản cập nhật container riêng biệt. Hãy kiểm tra danh tính tài nguyên gốc, việc giữ lại volume và khả năng khôi phục bản sao lưu trong kế hoạch thay vì mặc định rằng mọi lần khởi động lại đều có tác dụng như nhau. Xem [hạ tầng](./infrastructure.md) và [mức độ sẵn sàng phát hành](./release-readiness.md).
 
 ## Dịch vụ vận hành và Console {#built-in-rpc-services}
 
-Các dịch vụ dự án, bản phát hành, sao lưu, tệp tin, terminal và giám sát phơi bày
-các thao tác backend theo phạm vi quyền hạn. [Tài liệu tham khảo dịch vụ](./services-reference.md)
-liệt kê các hợp đồng phương thức của chúng; mức độ khả dụng phụ thuộc vào vai trò
-và cấu hình của daemon.
+Các dịch vụ dự án, phát hành, sao lưu, tệp, terminal và giám sát cung cấp các thao tác backend theo phạm vi. [Tài liệu tham chiếu dịch vụ](./services-reference.md) liệt kê các hợp đồng phương thức của chúng; tính khả dụng phụ thuộc vào vai trò daemon và cấu hình.
 
 ### Lưu trữ và phục vụ Console {#webapp-host}
 
-Console là một client Prism/React. Phần frontend của nó có thể được thay thế độc
-lập với bản phát hành ứng dụng, nhưng hợp đồng giữa frontend và backend vẫn phải
-tương thích. Các bảng và thẻ sức khỏe trên đó hiển thị các quan sát từ backend,
-bao gồm cả việc các quan sát đó có còn mới hay không.
+Console là một client Prism/React. Frontend của nó có thể được thay thế độc lập với một bản phát hành ứng dụng, nhưng hợp đồng giữa frontend và backend phải vẫn tương thích. Các bảng và thẻ trạng thái sức khỏe của nó hiển thị các quan sát từ backend, bao gồm cả việc các quan sát đó có còn mới hay không.
 
-## Theo dấu dữ liệu vận hành {#data-flow--log-shipping}
+## Theo dõi dữ liệu vận hành {#data-flow--log-shipping}
 
 ```mermaid
 flowchart LR
@@ -277,40 +192,20 @@ flowchart LR
   Store -.->|Optional fleet replication| Controller[("Your controller database")]
 ```
 
-Các consumer tiếp nhận tự xác nhận tiến trình của riêng mình. Các bản ghi phải
-được giữ lại cho đến khi các consumer bắt buộc xác nhận đã nhận. Do đó, một
-collector bị mất kết nối có thể để lại hàng tồn đọng và tiêu tốn dung lượng đĩa.
-Đây là dữ liệu vận hành nằm dưới chính sách lưu trữ của bạn, không phải luồng phân
-tích bắt buộc gửi về nhà cung cấp.
+Các consumer tiếp nhận dữ liệu tự xác nhận tiến độ của riêng mình. Các bản ghi phải được giữ lại cho đến khi các consumer bắt buộc xác nhận đã nhận. Do đó, một collector bị mất kết nối có thể để lại tồn đọng và tiêu tốn dung lượng đĩa. Đây là dữ liệu vận hành thuộc chính sách lưu trữ của bạn, không phải một luồng phân tích bắt buộc gửi về nhà cung cấp.
 
 ### Số liệu {#data-flow--metrics-aggregation}
 
-Các quan sát tiến trình đi vào lịch sử cục bộ và một outbox nhân bản. Controller
-kéo các bản ghi đang chờ và lưu bền vững lịch sử thu được. Một biểu đồ cần phân
-biệt được mẫu bị thiếu với giá trị 0 bình thường. [Hướng dẫn khả năng quan sát](./observability.md)
-trình bày về thu thập, lưu giữ và chẩn đoán lưu trữ.
+Các quan sát tiến trình đi vào lịch sử cục bộ và một replication outbox. Controller kéo các bản ghi đang chờ và lưu trữ bền vững lịch sử thu được. Một biểu đồ nên phân biệt rõ giữa các mẫu bị thiếu với giá trị bằng không khỏe mạnh. [Hướng dẫn khả năng quan sát](./observability.md) trình bày về thu thập, lưu giữ và chẩn đoán lưu trữ.
 
-### Thẩm quyền cụm {#data-flow--leader-election-cluster-mode}
+### Quyền hạn cụm {#data-flow--leader-election-cluster-mode}
 
-Khi được bật, PostgreSQL tuần tự hóa việc giành và gia hạn lease của controller.
-Epoch của nó thuộc về thẩm quyền cụm và tách biệt với owner epoch cục bộ hiển
-thị trong Console. Các bên nhận được hỗ trợ sẽ xác thực thẩm quyền trước khi thực
-hiện các tác động được bảo vệ. Đây không phải là một quorum đồng thuận độc lập
-hay một sự đảm bảo chung cho việc tự động chuyển đổi dự phòng. Xem
-[thẩm quyền và cô lập tác động](./cluster.md#authority-and-effect-fencing).
+Khi được bật, PostgreSQL tuần tự hóa việc chiếm giữ và gia hạn lease của controller. Epoch của nó thuộc về quyền hạn cụm và tách biệt với owner epoch cục bộ hiển thị trên Console. Các bên nhận được hỗ trợ sẽ xác thực quyền hạn trước khi thực hiện các hiệu ứng được bảo vệ. Đây không phải là một quorum đồng thuận độc lập hay một đảm bảo chung cho việc tự động chuyển đổi dự phòng. Xem [quyền hạn và hàng rào hiệu ứng](./cluster.md#authority-and-effect-fencing).
 
 ### Lưu trữ điều khiển và lưu trữ ứng dụng {#database-and-diagnostics-boundaries}
 
-Cơ sở dữ liệu của control-plane lưu trữ các thao tác và quan sát. Cơ sở dữ liệu
-ứng dụng lưu trữ các bản ghi của ứng dụng đó. Hãy chọn đúng dự án và stack khi
-chẩn đoán cơ sở dữ liệu; một cơ sở dữ liệu controller báo xanh không đồng nghĩa
-rằng cơ sở dữ liệu của dự án có thể kết nối tới, đang khỏe mạnh hay đã được sao lưu.
+Cơ sở dữ liệu control-plane lưu trữ các thao tác và quan sát. Cơ sở dữ liệu ứng dụng lưu trữ các bản ghi của chính ứng dụng đó. Hãy chọn đúng dự án và stack khi chẩn đoán cơ sở dữ liệu; một cơ sở dữ liệu controller có trạng thái xanh không chứng minh được rằng cơ sở dữ liệu của dự án có thể truy cập được, khỏe mạnh hoặc đã được sao lưu.
 
-## Ghép nối các mảnh ghép lại với nhau {#putting-it-together}
+## Kết hợp các mảnh ghép lại với nhau {#putting-it-together}
 
-Hãy bắt đầu với [cấu hình](./configuration.md) và [mô hình dự án/stack](./projects.md),
-sau đó chọn một [quy trình phát hành](./releases.md). Sử dụng [thay thế backend](./backend-handoff.md)
-cho các bản cập nhật controller và quy trình chuyển đổi owner tách biệt của nó khi
-cần thay đổi host thực thi. Tài liệu [thiết kế control-plane bền bỉ](./resilient-control-plane.md)
-đánh dấu rõ ràng các đề xuất và khoảng trống năng lực; đó không phải danh sách
-các cam kết đã được cung cấp sẵn bởi mọi bản cài đặt.
+Bắt đầu với [cấu hình](./configuration.md) và [mô hình dự án/stack](./projects.md), sau đó chọn một [quy trình phát hành](./releases.md). Sử dụng [thay thế backend](./backend-handoff.md) cho các bản cập nhật controller và quy trình chuyển tiếp owner riêng biệt của nó khi cần phải thay đổi máy chủ thực thi. [Thiết kế control-plane bền bỉ](./resilient-control-plane.md) đánh dấu rõ ràng các đề xuất và khoảng trống năng lực; đó không phải là danh sách các đảm bảo đã được cung cấp sẵn bởi mọi hệ thống cài đặt.

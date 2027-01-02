@@ -6,7 +6,7 @@ title: "Beobachtbarkeit"
 description: "Logs, Metriken, Traces — die drei Säulen und wie Sie sie einsetzen."
 locale: "de"
 canonicalId: "titan/best-practices/observability"
-canonicalSha256: "140733a4a7b4eb24"
+canonicalSha256: "505af4955782612e"
 ---
 
 # Beobachtbarkeit {#observability}
@@ -86,7 +86,7 @@ Versehen Sie nicht jeden Funktionsaufruf mit einem Span. Erstellen Sie Spans fü
 
 - Eingehende RPC-/HTTP-Aufrufe (binden Sie `extractTraceparent(req.headers)` +
   `withTrace` in Ihre Ingress-Middleware ein — Netron extrahiert
-  `traceparent` in `v0.4.47` nicht automatisch).
+  `traceparent` in `v0.4.48` nicht automatisch).
 - Ausgehende HTTP-/DB-/RPC-Aufrufe (injizieren Sie `formatTraceparent(currentTrace())`
   explizit).
 - Lange Arbeitseinheiten, die fehlschlagen können.

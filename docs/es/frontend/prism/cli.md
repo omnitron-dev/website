@@ -5,7 +5,7 @@ title: "CLI de componentes"
 description: "Inicializa, inspecciona, copia y mantén los componentes de Prism con la CLI incluida."
 locale: "es"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "8ff8f914da53fd41"
+canonicalSha256: "b0ce6c49d116a146"
 ---
 
 # CLI de componentes {#component-cli}
@@ -45,7 +45,7 @@ Confirma mediante commit o respalda de otro modo tus modificaciones locales ante
 - **`add`** genera los archivos iniciales del componente o bloque en tu proyecto y rechaza sobrescribir un directorio existente a menos que se pase `-o, --overwrite`. Pasar `-i, --install` o `-y, --yes` instala automáticamente las dependencias npm de los elementos seleccionados: revisa el diff del paquete y del lockfile junto con el código fuente generado.
 - **`diff`** comprueba las versiones registradas en `prism.lock.json`, además de los archivos faltantes o adicionales en cada directorio de elementos (no es un diff de parches línea por línea).
 - **`update`** regenera los elementos cuya versión en el lockfile difiere del registro de la CLI. Sin `--overwrite`, los archivos existentes se copian primero en `.prism-backup/`; pasar `--overwrite` omite la creación de esa copia de seguridad.
-- **`remove`** elimina incondicionalmente el directorio del elemento de destino: incluso sin `--force` ni `--yes`, en `v0.4.47` **no** solicita confirmación ni comprueba si existen ediciones locales.
+- **`remove`** elimina incondicionalmente el directorio del elemento de destino: incluso sin `--force` ni `--yes`, en `v0.4.48` **no** solicita confirmación ni comprueba si existen ediciones locales.
 
 ## Uso programático {#programmatic-use}
 

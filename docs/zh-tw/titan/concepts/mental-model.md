@@ -6,7 +6,7 @@ title: "心智模型"
 description: "如何理解運作中的 Titan 應用程式。"
 locale: "zh-tw"
 canonicalId: "titan/concepts/mental-model"
-canonicalSha256: "92f493d7bc17eae7"
+canonicalSha256: "f99bc149764d3fb8"
 ---
 
 # 心智模型 {#mental-model}
@@ -66,7 +66,7 @@ export class OrdersService {
 - 容器只具現化此物件一次（預設作用域：Singleton），並在每次呼叫時重複使用它。
 - `this.logger` 來自 `LoggerModule`（且可透過 `logger.child({ service: 'orders' })` 或 `@Logger('orders')` 設定作用域）。
 - 由於 `@Contract(OrdersContract)` 位於 `@Service` 上方，Netron 會在方法主體執行*之前*，根據 `IdSchema` 驗證 `id` 引數（不符時擲出 `TitanError` `400 INVALID_ARGUMENT`；若要進行搭配 `422 ValidationError` 的 `@Validate` 或 `output` 驗證，請使用 `ValidationMiddleware` 包裝）。
-- 如果你在 ingress 中介軟體中安裝了 `@omnitron-dev/titan/tracing`（`extractTraceparent` + `withTrace`），`currentTrace()` 會在整個非同步作用域中保持繫結（請注意，Netron 在 `v0.4.47` 中不會自動傳播 `traceparent` 標頭 — 請透過 `formatTraceparent` 明確連結出站標頭）。
+- 如果你在 ingress 中介軟體中安裝了 `@omnitron-dev/titan/tracing`（`extractTraceparent` + `withTrace`），`currentTrace()` 會在整個非同步作用域中保持繫結（請注意，Netron 在 `v0.4.48` 中不會自動傳播 `traceparent` 標頭 — 請透過 `formatTraceparent` 明確連結出站標頭）。
 - 錯誤的傳輸線行為取決於傳輸方式：
   - `TitanError`（包含子類別如 `NetronError`、`HttpError`、`ValidationError`）在所有傳輸方式上都會完整保留其 `code`、`httpStatus`、`message` 與 `details` 進行傳遞。
   - 透過 **HTTP** 擲出的一般 `Error` / `TypeError` 會經過 `toTitanError` 並回傳為 `500 INTERNAL_ERROR`。而在**二進位傳輸**（WebSocket、TCP、Unix）上，msgpack 序列化器會透過 ext `126` 編碼標準 `Error` 子類別，保留類別身分與訊息，同時預設移除堆疊追蹤（請參閱[序列化](../netron/serialization.md)）。
@@ -102,7 +102,7 @@ Topological order for onDestroy (reverse):
 - 在積極式（eager）`onInit` 期間發生的失敗會使 `Application.create()` 遭到拒絕；在模組 `onStart` 期間發生的失敗會透過 `onStop` 回滾已啟動的模組並釋放容器。
 - 在 `onStop` / `onDestroy` 期間發生的失敗（若無逾時）會被記錄下來，並繼續清理其餘的模組與提供者。
 
-這與現代 DI 框架（Spring、Guice、Dagger）所提供的保證相同。生命週期狀態實作可在[原始碼儲存庫](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/titan/src/application/_internal/lifecycle-state.ts)中查看。該原始碼檔案並非受支援的套件匯入；請使用公開的[應用程式與生命週期 API](../../reference/api-index.mdx)。
+這與現代 DI 框架（Spring、Guice、Dagger）所提供的保證相同。生命週期狀態實作可在[原始碼儲存庫](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/titan/src/application/_internal/lifecycle-state.ts)中查看。該原始碼檔案並非受支援的套件匯入；請使用公開的[應用程式與生命週期 API](../../reference/api-index.mdx)。
 
 ## 需要內化的三件事 {#three-things-to-internalise}
 

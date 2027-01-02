@@ -6,7 +6,7 @@ title: "6. 배포"
 description: "튜토리얼 API와 포털을 패키징하고 데이터베이스 마이그레이션을 적용한 뒤 단일 HTTPS 오리진으로 제공합니다."
 locale: "ko"
 canonicalId: "tutorial/deploy"
-canonicalSha256: "401698645b2b3ef3"
+canonicalSha256: "bb10a16002215aad"
 ---
 
 # 6단계 — 배포 {#step-6-deploy}
@@ -18,7 +18,7 @@ canonicalSha256: "401698645b2b3ef3"
 [1단계](./01-scaffold.md#create-the-monorepo)에서 사용한 패키지 매니저를 그대로 유지합니다. `pnpm-workspace.yaml`에서 `injectWorkspacePackages: true`를 설정합니다. 마이그레이션 CLI가 배포 디렉터리에 포함되도록 API의 런타임 의존성으로 설치합니다.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.47
+pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.48
 pnpm install
 ```
 

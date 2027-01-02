@@ -5,7 +5,7 @@ title: "Moduł titan-database"
 description: "Konfiguracja dostępu do bazy danych, migracji oraz granic transakcji w aplikacji Titan."
 locale: "pl"
 canonicalId: "titan/modules/database"
-canonicalSha256: "41d2d292ace42a35"
+canonicalSha256: "505312dfd78e95eb"
 ---
 
 # Moduł titan-database {#titan-database}
@@ -294,13 +294,13 @@ nie tłumacz niedostępnej bazy danych na komunikat „schemat jest kompatybilny
 | `defaultSchema`         | `string` — domyślny prefiks schematu                                 |
 | `circuitBreaker` / `healthCheck` / `logger` | Opcjonalne hooki odporności, sprawdzania stanu i loggera |
 
-:::note{title="Opcje zadeklarowane, lecz niezaimplementowane w `v0.4.47`"}
+:::note{title="Opcje zadeklarowane, lecz niezaimplementowane w `v0.4.48`"}
 `migrations`, `autoMigrate`, `failOnMigrationError`, `queryTimeout`,
 `statementTimeout`, wszystkie pola `transactionOptions` z wyjątkiem
 `defaultIsolationLevel` oraz pola `PoolConfig` inne niż `max`,
 `idleTimeoutMillis` i `acquireTimeoutMillis` (mapowane na `connectionTimeoutMillis`
 w PostgreSQL) są zadeklarowane w interfejsach TypeScript jako
-`NOT IMPLEMENTED` i nie mają efektu w czasie wykonania w wersji `v0.4.47`.
+`NOT IMPLEMENTED` i nie mają efektu w czasie wykonania w wersji `v0.4.48`.
 :::
 
 ## `DatabaseConnection` {#databaseconnection}

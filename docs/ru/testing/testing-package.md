@@ -6,7 +6,7 @@ title: "Пакет @omnitron-dev/testing"
 description: "Кросс-рантаймовые утилиты для тестирования — асинхронные помощники, адаптеры сред выполнения, типы моков."
 locale: "ru"
 canonicalId: "testing/testing-package"
-canonicalSha256: "708c72172b855fda"
+canonicalSha256: "06c08da1d0dd730b"
 ---
 
 # Пакет @omnitron-dev/testing {#omnitron-dev-testing}
@@ -47,7 +47,7 @@ adapter.expect(actual).toBe(expected);
 
 Один и тот же код тестов работает без изменений в Node (через Vitest), Bun (через `bun:test`) и Deno (через `Deno.test`) для `describe`, `it`, `test`, `expect`, четырёх хуков и базового мокирования через `vi` (`fn`, `spyOn`, `isMockFunction` и методы таймеров) — это гарантируется тестом поверхности адаптеров пакета во всех трёх средах выполнения. (Расширенные API, доступные только в Vitest, такие как мокирование модулей, остаются специфичными для Node/Vitest.)
 
-**Оговорка по фиктивным таймерам:** `fakeTimers` работает в Node/Vitest и Deno (`FakeTime`), однако в **Bun** `fakeTimers` делегирует вызовы `timerUtils` и в версии `v0.4.47` работает как тихая заглушка без эффекта (проверяйте с помощью `supportsFakeTimers()` / `skipIfNoFakeTimers()`). Корневые экспорты среды выполнения также включают `isNode`, `isBun`, `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`, `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`, `clearAllTimers` и прямые подпути адаптеров `./runtime/vitest`, `./runtime/node`, `./runtime/bun` и `./runtime/deno`.
+**Оговорка по фиктивным таймерам:** `fakeTimers` работает в Node/Vitest и Deno (`FakeTime`), однако в **Bun** `fakeTimers` делегирует вызовы `timerUtils` и в версии `v0.4.48` работает как тихая заглушка без эффекта (проверяйте с помощью `supportsFakeTimers()` / `skipIfNoFakeTimers()`). Корневые экспорты среды выполнения также включают `isNode`, `isBun`, `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`, `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`, `clearAllTimers` и прямые подпути адаптеров `./runtime/vitest`, `./runtime/node`, `./runtime/bun` и `./runtime/deno`.
 
 ## Типизированная мок-функция {#typed-mock-function}
 
@@ -196,7 +196,7 @@ await assertRejects(service.load('missing'), /not found/);
 await assertRejects(service.load('missing'), NotFoundError);
 ```
 
-Всегда передавайте ожидаемую строку, регулярное выражение (RegExp) или конструктор ошибки вторым аргументом (при отсутствии `expectedError` в версии `v0.4.47` проявляется ошибка, из-за которой ошибка утверждения для разрешившегося промиса перехватывается и подавляется).
+Всегда передавайте ожидаемую строку, регулярное выражение (RegExp) или конструктор ошибки вторым аргументом (при отсутствии `expectedError` в версии `v0.4.48` проявляется ошибка, из-за которой ошибка утверждения для разрешившегося промиса перехватывается и подавляется).
 
 ## Общие помощники — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
 
@@ -268,7 +268,7 @@ describe('users service', () => {
 `override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
 `resetMocks()`, `clearMocks()` и `restore()`.
 
-:::warning{title="`createTestModule` и `TestModule.createApplication()` в `v0.4.47`"}
+:::warning{title="`createTestModule` и `TestModule.createApplication()` в `v0.4.48`"}
 - `createTestModule({ modules })` вызывает `Container.loadModule` напрямую, который
   читает только собственные поля `module.name` / `module.providers` / `module.imports`
   и игнорирует метаданные декоратора `@Module(...)`. Передача `new AppModule()` для
@@ -280,7 +280,7 @@ describe('users service', () => {
   `Application.create({ modules: [...], processHandlers: false, disableGracefulShutdown: true })`
   (или `new Application(...)` + `app.registerModule(...)` + `app.register(..., { override: true })`).
 - `TestModule.createApplication()` **не** запускает приложение, а в
-  `v0.4.47` пытается перезаписать доступное только через геттер свойство `container`
+  `v0.4.48` пытается перезаписать доступное только через геттер свойство `container`
   у `Application` (`TypeError` в строгом режиме ESM). Используйте `createTestModule`
   только для тестов на уровне контейнера через `mod.getContainer()`.
 :::
@@ -312,7 +312,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Обратите внимание на два нюанса `TestApplication` в `v0.4.47`: `bootstrap()` передаёт
+Обратите внимание на два нюанса `TestApplication` в `v0.4.48`: `bootstrap()` передаёт
 `gracefulShutdown: false` (что `Application` игнорирует в пользу
 `disableGracefulShutdown` / `processHandlers`), а `override()` обращается к
 несуществующей карте `container.bindings` (`TypeError`); чтобы корректно переопределить

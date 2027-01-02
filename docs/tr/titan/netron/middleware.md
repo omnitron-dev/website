@@ -6,7 +6,7 @@ title: "RPC Ara Katmanı"
 description: "Kesişen sorumluluklar için çağrı bazlı sarmalama."
 locale: "tr"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "fbe0f4f73137e58c"
+canonicalSha256: "1850507527fd9815"
 ---
 
 # RPC Ara Katmanı {#rpc-middleware}
@@ -162,7 +162,7 @@ fabrikaları sunar:
   katmanı ve WebSocket / TCP / Unix üzerindeki satır içi dağıtım yolu
   tarafından otomatik olarak uygulanır.
 - **`@omnitron-dev/titan/decorators` paketindeki `@RateLimit` ve `@Cache`**
-  `v0.4.47` sürümünde yalnızca üst veri (metadata) ekler — Netron dağıtıcısı
+  `v0.4.48` sürümünde yalnızca üst veri (metadata) ekler — Netron dağıtıcısı
   bunları otomatik olarak **uygulamaz**. Metot bazlı hız sınırlama için
   [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) paketindeki
   `@RateLimit` dekoratörünü veya `@Auth({ policies })` içinde

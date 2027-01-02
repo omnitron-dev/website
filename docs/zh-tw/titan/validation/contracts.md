@@ -6,7 +6,7 @@ title: "契約"
 description: "方法契約 — 將輸入與輸出結構描述綁定為單一宣告。"
 locale: "zh-tw"
 canonicalId: "titan/validation/contracts"
-canonicalSha256: "391ed45abf57e69c"
+canonicalSha256: "e53df0dfc3e42e68"
 ---
 
 # 契約 {#contracts}
@@ -44,7 +44,7 @@ class UsersService {
 TypeScript 會由下而上執行類別裝飾器，而 `@Contract` 僅在 `'netron:service'` 已經存在時才會合併到 `'netron:service'` 中繼資料中。將 `@Contract(...)` 放在 `@Service(...)` **下方**會讓 `@Service` 以 `contract: undefined` 覆寫 `'netron:service'`：HTTP 會退回使用 `'validation:contract'`，但 WebSocket、TCP 與 Unix（`RemotePeer`）僅讀取 `stub.definition.meta`，因此會無聲地跳過驗證。請務必將 `@Contract(...)` 放在 `@Service(...)` **上方**，或傳入 `@Service({ name, version, contract })`。
 :::
 
-每個 `MethodContract` 都可以宣告 `input`、`output`、`errors`（型別為 `Record<httpStatus, ZodSchema>`）、`stream`、`options`（`ValidationOptions`）以及 `http` 擴充（`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`）。在 `v0.4.47` 中，執行時期的強制驗證分為兩層：
+每個 `MethodContract` 都可以宣告 `input`、`output`、`errors`（型別為 `Record<httpStatus, ZodSchema>`）、`stream`、`options`（`ValidationOptions`）以及 `http` 擴充（`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`）。在 `v0.4.48` 中，執行時期的強制驗證分為兩層：
 
 1. **自動 Netron RPC 輸入驗證（`validateMethodInput`）。** 在每個傳入的 HTTP、WebSocket、TCP 與 Unix RPC 呼叫上，Netron 會在叫用處理常式之前，依據該方法的 `input` 結構描述解析第一個引數。驗證失敗會擲出帶有 `ErrorCode.INVALID_ARGUMENT` 的 `TitanError`（狀態碼 `400`，且僅在 `NODE_ENV === 'development'` 時包含 `details.fields`）。Netron **不會**自動執行 `output` 或 `stream` 驗證。
 2. **完整的 `ValidationMiddleware` 強制驗證（`applyToInstance` / `wrapService`）。** 使用來自 `@omnitron-dev/titan/validation` 的 `new ValidationMiddleware(new ValidationEngine()).applyToInstance(instance)`（或 `wrapService(instance, UsersContract)`）包裝服務執行個體，會強制執行 `input`、`output` 與 `stream` 區塊驗證（而 `wrapMethod(instance, method, middleware.getMethodContract(instance, method))` 則會強制執行方法層級的 `@Validate` 裝飾器），並在驗證失敗時擲出 `ValidationError`（狀態碼 `422`）。
@@ -165,7 +165,7 @@ async create(input: CreateUser) {
 
 ## 何時使用 `@Validate` 與 `@Contract` {#when-to-use-validate-vs-contract}
 
-這兩個裝飾器都承載**相同的 `MethodContract` 結構**——`@Validate` 接收單一個 `MethodContract`，而 `@Contract` 接收它們的對應表。然而在 `v0.4.47` 中，只有類別層級的 **`@Contract`** 會由 Netron RPC 分派自動強制執行（且僅限於 `input`）；方法層級的 **`@Validate`**、`@ValidateInput`、`@ValidateOutput` 以及 `output`/`stream` 檢查則需要使用 `new ValidationMiddleware(new ValidationEngine())`（`applyToInstance` / `wrapService` / `wrapMethod`）進行包裝。
+這兩個裝飾器都承載**相同的 `MethodContract` 結構**——`@Validate` 接收單一個 `MethodContract`，而 `@Contract` 接收它們的對應表。然而在 `v0.4.48` 中，只有類別層級的 **`@Contract`** 會由 Netron RPC 分派自動強制執行（且僅限於 `input`）；方法層級的 **`@Validate`**、`@ValidateInput`、`@ValidateOutput` 以及 `output`/`stream` 檢查則需要使用 `new ValidationMiddleware(new ValidationEngine())`（`applyToInstance` / `wrapService` / `wrapMethod`）進行包裝。
 
 | 當符合以下情境時使用 `@Validate(mc)`（方法） | 當符合以下情境時使用 `@Contract(c)`（類別） |
 | -------------------------------------------- | ------------------------------------------- |

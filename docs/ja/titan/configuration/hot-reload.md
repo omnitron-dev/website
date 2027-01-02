@@ -6,7 +6,7 @@ title: "設定のホットリロード"
 description: "再起動せずに設定を変更する ― いつ使うべきか、どのように機能するか、そして注意点について解説します。"
 locale: "ja"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "c9e4ef599bb384a0"
+canonicalSha256: "58dcceec6939f495"
 ---
 
 # 設定のホットリロード {#configuration-hot-reload}
@@ -19,7 +19,7 @@ canonicalSha256: "c9e4ef599bb384a0"
 - ウォッチャーは Node の `fs.watch` を使用しており、ポーリングやデバウンスのオプションは**ありません**。
 - ファイルが変更されると設定**全体**が再読み込み・再検証され、イベントが **1 回**だけ発行されます。リーフキー単位の差分検出は行われません。
 
-このページの残りのセクションでは、[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.47/packages/titan/src/modules/config) のソース参照とともに、これらの詳細について順に説明します。
+このページの残りのセクションでは、[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.48/packages/titan/src/modules/config) のソース参照とともに、これらの詳細について順に説明します。
 
 ## ホットリロードが適しているケース {#when-hot-reload-is-the-right-tool}
 

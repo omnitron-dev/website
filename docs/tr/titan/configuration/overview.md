@@ -6,7 +6,7 @@ title: "Yapılandırma"
 description: "Titan uygulamaları için katmanlı, doğrulanmış ve çalışırken yeniden yüklenebilir yapılandırma."
 locale: "tr"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "416d07e754694a65"
+canonicalSha256: "73f144a1243cbda8"
 ---
 
 # Yapılandırma {#configuration}
@@ -44,7 +44,7 @@ class AppModule {}
 
 `ConfigModule.forRoot` ayrıca `defaults` (satır içi varsayılanlar için kısa yol), `cache: { enabled, ttl }`, `global` ve `environment` seçeneklerini de kabul eder. Asenkron kurulum için `ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })`, tiplenmiş özellik alt ağaçları için ise `ConfigModule.forFeature(name, schema)` kullanın.
 
-> **`v0.4.47` sürümünde üç `ConfigModule` uyarısı:**
+> **`v0.4.48` sürümünde üç `ConfigModule` uyarısı:**
 > - `defaults`, **`sources` da sağlandığında yoksayılır** — `sources` geçiriyorsanız, bunun yerine `sources` içinde ilk sıraya `{ type: 'object', data: defaults }` ekleyin.
 > - `ConfigModule.forRootAsync({ imports })`, `imports` seçeneğini döndürülen `DynamicModule` içine **eklemez** — `inject` için gereken modülleri doğrudan kök veya özellik modülünüzde içe aktarın.
 > - `ConfigModule.forFeature(name, schema)`, doğrulanmış asenkron fabrika sağlayıcısını `createToken(\`Config:${name}\`)` (`@omnitron-dev/titan/nexus` içinden) altında kaydeder; dolayısıyla tiplenmiş dilimi almak için bu token'ı enjekte edin.
@@ -87,8 +87,8 @@ class UsersService {
 
 `@omnitron-dev/titan/module/config` içindeki `@InjectConfig()`, `@Inject(CONFIG_SERVICE_TOKEN)` için bir parametre dekoratörü kısa yoludur — ham bir yapılandırma nesnesi değil, **`ConfigService` örneğini** enjekte eder. (Not: `@omnitron-dev/titan/decorators`, Nexus'un dahili yapılandırma deposu tarafından desteklenen ayrı bir `@InjectConfig(path)` dekoratörü dışa aktarır.)
 
-:::warning{title="`v0.4.47` sürümünde yalnızca meta veri içeren yapılandırma dekoratörleri"}
-`@omnitron-dev/titan/module/config` içindeki `@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` ve `@ConfigProvider` (bir metot dekoratörü), `v0.4.47` sürümünde yalnızca meta veri tutan taslaklardır ve `ConfigModule`, `ConfigService` veya Nexus DI'ya **bağlı değildir** (`@Config`, hiçbir şeyin atamadığı `this.__configService` alanını okur, bu yüzden her zaman `undefined` olarak değerlendirilir). `ConfigService`'i her zaman `@Inject(CONFIG_SERVICE_TOKEN)` (veya `@InjectConfig()`) aracılığıyla enjekte edin ve değişikliklere `config.onChange(...)` ile abone olun.
+:::warning{title="`v0.4.48` sürümünde yalnızca meta veri içeren yapılandırma dekoratörleri"}
+`@omnitron-dev/titan/module/config` içindeki `@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` ve `@ConfigProvider` (bir metot dekoratörü), `v0.4.48` sürümünde yalnızca meta veri tutan taslaklardır ve `ConfigModule`, `ConfigService` veya Nexus DI'ya **bağlı değildir** (`@Config`, hiçbir şeyin atamadığı `this.__configService` alanını okur, bu yüzden her zaman `undefined` olarak değerlendirilir). `ConfigService`'i her zaman `@Inject(CONFIG_SERVICE_TOKEN)` (veya `@InjectConfig()`) aracılığıyla enjekte edin ve değişikliklere `config.onChange(...)` ile abone olun.
 :::
 
 ## Neden başlangıçta doğrulamalı? {#why-validate-at-boot}

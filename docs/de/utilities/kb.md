@@ -6,7 +6,7 @@ title: "Wissensbasis (kb)"
 description: "Wissensbasis-Framework – Code-Intelligenz + semantische Suche."
 locale: "de"
 canonicalId: "utilities/kb"
-canonicalSha256: "b2676b9caa170972"
+canonicalSha256: "380f5816a1e01d3f"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -97,7 +97,7 @@ export default defineKnowledge({
 `defineKnowledge` füllt sinnvolle Standardwerte aus (`symbols: true`, ein
 Standard-Decorator-Set, `entryPoints: ['src/index.ts']`,
 `specs: './specs'`). (`relationships` ist im Konfigurationstyp vorhanden, wird in
-`v0.4.47` jedoch weder von der Discovery noch bei der Indexierung gelesen.) Die Discovery durchsucht den Workspace nach
+`v0.4.48` jedoch weder von der Discovery noch bei der Indexierung gelesen.) Die Discovery durchsucht den Workspace nach
 jeder `kb/kb.config.ts`-Datei und der Indexer führt die Ergebnisse im zentralen
 Store zusammen.
 
@@ -119,7 +119,7 @@ omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
 *(Hinweis: `--watch` wird beim Parsen der CLI-Optionen akzeptiert und `IKbModuleConfig.watchMode`
-existiert im Typ, der Watch-Modus ist in `v0.4.47` jedoch nicht implementiert — `omnitron kb index`
+existiert im Typ, der Watch-Modus ist in `v0.4.48` jedoch nicht implementiert — `omnitron kb index`
 führt eine einzelne Neuindexierung durch und beendet sich anschließend.)*
 
 → Die [Omnitron-MCP-Seite](../omnitron/mcp.md) behandelt die Agenten-Integration
@@ -160,7 +160,7 @@ await kb.close();
 `KnowledgeBaseConfig` akzeptiert außerdem `builtinSpecs` und `usePrebuilt`. Beachten Sie, dass
 `IQueryOptions.includeScores`, `IQueryResult.scores`,
 `IKbModuleConfig.watchMode` und `IKbModuleConfig.additionalSpecs` zwar in den Typen deklariert sind,
-in `v0.4.47` jedoch als `NOT IMPLEMENTED` markiert sind. Zu den Root-Exporten gehören auch
+in `v0.4.48` jedoch als `NOT IMPLEMENTED` markiert sind. Zu den Root-Exporten gehören auch
 `SpecsManager` und `SpecsParser`.
 
 Die Rückgabeformen entsprechen den MCP-Tool-Antworten — siehe
@@ -234,7 +234,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="Kompatibilität von `KnowledgeBaseModule.forRoot` in `v0.4.47`"}
+:::note{title="Kompatibilität von `KnowledgeBaseModule.forRoot` in `v0.4.48`"}
 `@omnitron-dev/kb/titan` exportiert außerdem `KnowledgeBaseModule.forRoot(...)`, was
 `module: 'KnowledgeBaseModule'` (einen String) anstelle eines Klassen-Konstruktors setzt.
 Titans `ModuleRegistry` erfordert einen Klassen-Konstruktor für `DynamicModule.module`

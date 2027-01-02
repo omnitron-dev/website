@@ -6,7 +6,7 @@ title: "3. Autenticazione"
 description: "Emetti un token di accesso a breve durata, associalo a una sessione sul database e applica i ruoli sulle chiamate Netron."
 locale: "it"
 canonicalId: "tutorial/auth"
-canonicalSha256: "55c4c63d98a51635"
+canonicalSha256: "f54789cf87d33fd0"
 ---
 
 # Passaggio 3 — Accesso e autorizzazione delle richieste {#step-3-sign-in-and-authorize-requests}
@@ -18,7 +18,7 @@ Un utente effettua l'accesso una volta sola e presenta un bearer token nelle ric
 Dalla root del workspace, installa il verificatore, l'hasher delle password e l'emittente dei token nell'applicazione API.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.47 argon2 jose
+pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.48 argon2 jose
 export JWT_SECRET="$(openssl rand -hex 32)"
 ```
 

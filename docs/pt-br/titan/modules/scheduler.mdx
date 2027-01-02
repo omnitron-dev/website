@@ -5,7 +5,7 @@ title: "Agendador Titan (titan-scheduler)"
 description: "Agende tarefas cron, por intervalo e únicas e inspecione como elas são executadas e interrompidas."
 locale: "pt-br"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "9d5d0e8ca48d5213"
+canonicalSha256: "6017778073d1b14e"
 ---
 
 # titan-scheduler {#titan-scheduler}
@@ -121,7 +121,7 @@ abaixo.
 | `queueTimeout`        | `number` (ms)                                                                 | —             |
 | `observerTimeout`     | `number` (ms) — prazo compartilhado por fase para listeners de tarefas e `onSuccess`/`onError` (`1..2_147_483_647`, lança `BadRequest` caso contrário) | `5_000` |
 | `maxPendingObservers` | `number` — máximo de callbacks de observadores assíncronos não resolvidos por executor (inteiro seguro positivo, lança `BadRequest` caso contrário; inspecione via `SchedulerExecutor.getPendingObserverCount()`) | `100` |
-| `debug`               | `boolean` (`NOT IMPLEMENTED` — nada lê esta opção na `v0.4.47`)               | `false`       |
+| `debug`               | `boolean` (`NOT IMPLEMENTED` — nada lê esta opção na `v0.4.48`)               | `false`       |
 | `shutdownTimeout`     | `number` (ms) — janela de tolerância                                          | `30_000`      |
 | `healthCheck`         | `{ enabled, path? }`                                                          | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`           | `IJobListener[]` — listeners globais                                          | —             |

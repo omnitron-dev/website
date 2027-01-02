@@ -6,7 +6,7 @@ title: "Trazado"
 description: "Propagación de contexto de traza compatible con W3C, sin dependencias."
 locale: "es"
 canonicalId: "titan/tracing"
-canonicalSha256: "ce8330bf8e67437b"
+canonicalSha256: "ac8177a7643971ff"
 ---
 
 # Trazado {#tracing}
@@ -115,7 +115,7 @@ const trace = parseTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba9
 const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
-En `v0.4.47`, `@omnitron-dev/titan/tracing` es una primitiva de propagación independiente — Netron **no** extrae ni inyecta automáticamente encabezados `traceparent` en las llamadas RPC. Conecta `extractTraceparent(req.headers)` + `withTrace` en tu middleware HTTP y adjunta `formatTraceparent(currentTrace())` en las llamadas salientes al propagar trazas a través de los límites de procesos.
+En `v0.4.48`, `@omnitron-dev/titan/tracing` es una primitiva de propagación independiente — Netron **no** extrae ni inyecta automáticamente encabezados `traceparent` en las llamadas RPC. Conecta `extractTraceparent(req.headers)` + `withTrace` en tu middleware HTTP y adjunta `formatTraceparent(currentTrace())` en las llamadas salientes al propagar trazas a través de los límites de procesos.
 
 ## Propagación manual {#manual-propagation}
 

@@ -6,7 +6,7 @@ title: "Вебконсоль"
 description: "Знаходьте потрібний застосунок, читайте дані готовності й метрики разом та порівнюйте подання Console з перевіркою CLI у режимі лише для читання."
 locale: "uk"
 canonicalId: "omnitron/console"
-canonicalSha256: "28c47afd7cadf1e6"
+canonicalSha256: "8047ff9893b906ea"
 ---
 
 # Вебконсоль {#web-console}
@@ -20,7 +20,7 @@ Console працює, відкрийте URL із цього звіту та у�
 `omnitron webapp open` також може запустити тимчасову Console, якщо її зупинено.
 Для перевірки в режимі лише для читання використовуйте команду статусу.
 
-Цей посібник відповідає [Console версії 0.4.47](https://github.com/omnitron-dev/omni/tree/v0.4.47/apps/omnitron/webapp).
+Цей посібник відповідає [Console версії 0.4.48](https://github.com/omnitron-dev/omni/tree/v0.4.48/apps/omnitron/webapp).
 Він використовує ті самі сервіси Netron RPC, що й CLI. Обраний робочий простір
 і ваші права доступу визначають, які дані та дії доступні.
 

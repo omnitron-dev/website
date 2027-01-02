@@ -118,7 +118,7 @@ see [Distributed coordination](#distributed-coordination) below.
 | `queueTimeout`      | `number` (ms)                                                                 | —             |
 | `observerTimeout`   | `number` (ms) — shared per-phase deadline for job listeners and `onSuccess`/`onError` (`1..2_147_483_647`, throws `BadRequest` otherwise) | `5_000` |
 | `maxPendingObservers` | `number` — max unresolved async observer callbacks per executor (positive safe integer, throws `BadRequest` otherwise; inspect via `SchedulerExecutor.getPendingObserverCount()`) | `100` |
-| `debug`             | `boolean` (`NOT IMPLEMENTED` — nothing reads this in `v0.4.47`)               | `false`       |
+| `debug`             | `boolean` (`NOT IMPLEMENTED` — nothing reads this in `v0.4.48`)               | `false`       |
 | `shutdownTimeout`   | `number` (ms) — grace window                                                  | `30_000`      |
 | `healthCheck`       | `{ enabled, path? }`                                                          | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — global listeners                                           | —             |

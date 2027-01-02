@@ -6,7 +6,7 @@ title: "Емітер подій"
 description: "Асинхронний емітер подій із патернами паралельного, послідовного виконання та згортання."
 locale: "uk"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "fbf1cccd06851386"
+canonicalSha256: "b266b752a53089e0"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -209,7 +209,7 @@ await bus.replay({ event: 'user.created' });
 `EmitOptions.propagate`, `WildcardOptions.maxListeners`,
 `ListenerOptions.priority`, `ListenerOptions.circuitBreaker` та
 `ErrorHandlingOptions` оголошені в типах із позначкою `NOT IMPLEMENTED` у версії
-`v0.4.47`.
+`v0.4.48`.
 
 ## Метрики {#metrics}
 

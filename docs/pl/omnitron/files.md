@@ -5,53 +5,53 @@ title: "Przestrzeń robocza plików"
 description: "Przeglądaj, edytuj i przesyłaj pliki między węzłami Omnitron za pomocą tego samego audytowanego kontraktu Console i CLI."
 locale: "pl"
 canonicalId: "omnitron/files"
-canonicalSha256: "360aee628c3d4629"
+canonicalSha256: "6c07a0cf0c1b5f45"
 ---
 
 # Przestrzeń robocza plików {#file-workspace}
 
-Otwórz **Pliki** w Console. Zarówno panel **A**, jak i **B** otwierają się na lokalnym demonie. Każdy panel może zawierać karty dla lokalizacji lokalnych i zdalnych. Otwarcie widoku Pliki nie nawiązuje połączenia ze zdalnym systemem plików. Na węźle musi działać kompatybilny demon Omnitron. Po aktualizacji węzła lub zmianie polityki użyj przycisku **Odśwież** w panelu, aby ponownie załadować dostępne katalogi główne i listę zawartości katalogu. Błędy połączenia i uprawnień pozostają widoczne aż do pomyślnej ponownej próby; niedostępny węzeł nie jest traktowany jak pusty system plików. Operacje na plikach korzystają z uwierzytelnionej sieci mesh Netron; serwer SFTP ani poświadczenia SSH przechowywane w przeglądarce nie są wymagane.
+Otwórz **Files** w Console. Oba panele **A** i **B** otwierają się na lokalnym demonie. Każdy panel może zawierać karty dla lokalnych i zdalnych lokalizacji. Otwarcie Files nie nawiązuje połączenia ze zdalnym systemem plików. Węzeł musi uruchamiać kompatybilnego demona Omnitron. Po aktualizacji węzła lub zmianie polityki użyj przycisku **Refresh** w panelu, aby przeładować dostępne katalogi główne i listę katalogów. Błędy połączenia i uprawnień pozostają widoczne do czasu pomyślnej ponownej próby; niedostępny węzeł nie jest traktowany jako pusty system plików. Operacje na plikach korzystają z uwierzytelnionej sieci mesh Netron; nie jest wymagany serwer SFTP ani poświadczenia SSH przechowywane w przeglądarce.
 
-**Lokalny oznacza hosta demona.** Przesyłanie i pobieranie odnoszą się do komputera, na którym działa przeglądarka. Wybór projektu nie ogranicza uprawnień do systemu plików: to jest przestrzeń robocza administratora.
+**Lokalny oznacza hosta demona.** Upload i Download odnoszą się do komputera, na którym uruchomiona jest przeglądarka. Wybór projektu nie ogranicza uprawnień do systemu plików: jest to przestrzeń robocza administratora.
 
-## Zacznij od lokalizacji {#start-with-a-location}
+## Rozpocznij od lokalizacji {#start-with-a-location}
 
-1. Aby pracować lokalnie, od razu przejdź do nawigacji w dowolnym panelu. Aby otworzyć inną lokalizację, naciśnij **+** w tym panelu i wybierz węzeł. Aby porównać dwa katalogi na tym samym węźle, wybierz ten węzeł ponownie. Escape anuluje operację bez otwierania karty i bez odczytu zdalnego systemu plików.
-2. Jeśli węzeł eksportuje jeden obszar plików, jest on otwierany bezpośrednio. Domyślny **System plików** to `/` na hoście demona, w granicach jego uprawnień w systemie operacyjnym. Jeśli węzeł eksportuje kilka obszarów, wybierz jeden z nich; obszary tylko do odczytu są oznaczone. Karta zachowuje swój węzeł, obszar i historię katalogów. Aby zmienić węzeł lub obszar, otwórz inną kartę. Jeśli dostęp do obszaru zostanie cofnięty, karta zgłosi ten fakt i nie przełączy się na inny obszar.
-3. Otwórz katalog, klikając jego nazwę lub naciskając Enter albo Right. Każda lista poza katalogiem głównym zawiera pozycję **..**; naciśnięcie na niej klawisza Enter lub naciśnięcie Left powoduje powrót do katalogu nadrzędnego. Wiersz katalogu nadrzędnego pozostaje dostępny w pustych i przefiltrowanych katalogach i nigdy nie jest celem zaznaczenia ani modyfikacji. Do nawigacji używaj ścieżki okruszkowej (breadcrumbs), przycisków Wstecz/Dalej, Nadrzędny lub edytora ścieżki. Każdy panel obsługuje osiem kart z niezależną nawigacją.
-4. Zaznaczaj pozycje za pomocą pól wyboru lub klawisza Space; Shift+kliknięcie zaznacza zakres. Kompaktowy pasek nawigacji utrzymuje widoczny kierunek kopiowania jako **A → B** lub **B → A** oraz zawiera nazwane ikony dla akcji Nowy folder, Prześlij i przeniesienia fokusu na panel. Kopiowanie wyświetla do weryfikacji dokładne źródło i miejsce docelowe przed uruchomieniem zadania demona.
-5. Otwórz **Transfery**, aby sprawdzić fazę, postęp plików i bajtów, bieżącą ścieżkę, błędy oraz akcje Wstrzymaj/Wznów/Anuluj. Dla zaznaczonego katalogu okno dialogowe kopiowania oferuje także opcje Archiwum oraz Spakuj i przywróć. Kolejka rozróżnia migawkę źródła, kodowanie, transfer zakodowanych bajtów, przywracanie i publikację; sama liczba przesłanych bajtów nie oznacza jeszcze, że miejsce docelowe jest gotowe.
+1. Aby pracować lokalnie, przejdź od razu do nawigacji w dowolnym panelu. Aby otworzyć inną lokalizację, naciśnij **+** w tym panelu i wybierz węzeł. Aby porównać dwa katalogi na tym samym węźle, wybierz ten węzeł ponownie. Klawisz Escape anuluje operację bez otwierania karty i odczytu zdalnego systemu plików.
+2. Węzeł udostępniający jeden obszar plików otwiera go bezpośrednio. Domyślny **Filesystem** to `/` na hoście demona, w ramach jego uprawnień systemu operacyjnego. Jeśli węzeł udostępnia kilka obszarów, wybierz jeden z nich; obszary tylko do odczytu są oznaczone. Karta zachowuje swój węzeł, obszar i historię katalogów. Aby zmienić węzeł lub obszar, otwórz kolejną kartę. Jeśli dostęp do obszaru zostanie cofnięty, karta zgłosi ten fakt i nie przełączy się na inny obszar.
+3. Otwórz katalog, klikając jego nazwę lub naciskając Enter albo Strzałkę w prawo. Każda lista poza katalogiem głównym zawiera pozycję **..**; naciśnięcie Enter na niej lub Strzałki w lewo powoduje powrót do katalogu nadrzędnego. Wiersz katalogu nadrzędnego pozostaje dostępny w pustych i przefiltrowanych katalogach i nigdy nie jest celem zaznaczenia ani modyfikacji. Do nawigacji używaj ścieżki nawigacyjnej (breadcrumbs), przycisków Back/Forward, Parent lub edytora ścieżki. Każdy panel obsługuje osiem niezależnie nawigowanych kart.
+4. Zaznaczaj wpisy za pomocą pól wyboru lub klawisza Spacja; Shift+kliknięcie zaznacza zakres. Kompaktowy pasek nawigacji utrzymuje widoczny kierunek kopiowania jako **A → B** lub **B → A**, z nazwanymi akcjami ikon dla opcji New folder, Upload oraz fokusu panelu. Kopiowanie weryfikuje dokładne źródło i miejsce docelowe przed uruchomieniem zadania demona.
+5. Otwórz **Transfers**, aby zobaczyć fazę, postęp plików/bajtów, bieżącą ścieżkę, błędy oraz akcje Pause/Resume/Cancel. Dla zaznaczonego katalogu okno dialogowe kopiowania oferuje także opcje Archive oraz Pack & restore. Kolejka rozróżnia migawkę źródła, kodowanie, transfer zakodowanych bajtów, odtwarzanie oraz publikację; same przesłane bajty nie oznaczają jeszcze, że miejsce docelowe jest gotowe.
 
-W wąskich oknach przełącznik A/B pokazuje jeden panel naraz bez utraty drugiego panelu. W szerszych oknach przeciągnij separator albo przenieś na niego fokus i naciśnij Left/Right, aby dostosować szerokości. Listy przewijają się wewnątrz panelu. Strony katalogu zawierają do 200 pozycji; przycisk **Załaduj kolejne 200 pozycji** rozszerza bieżącą listę. Filtrowanie i sortowanie dotyczą załadowanych pozycji; katalogi są sortowane jako pierwsze. Ukryte pozycje są dostępne z menu panelu.
+W wąskich oknach przełącznik A/B wyświetla jeden panel naraz bez odrzucania drugiego panelu. W szerszych oknach przeciągnij separator lub ustaw na nim fokus i naciśnij Strzałkę w lewo/prawo, aby dostosować szerokości. Listy przewijają się wewnątrz panelu. Strony katalogów zawierają do 200 wpisów; **Load next 200 entries** rozszerza bieżącą listę. Filtrowanie i sortowanie dotyczą załadowanych wpisów; katalogi są sortowane jako pierwsze. Ukryte wpisy są dostępne z menu panelu.
 
 | Skrót, gdy fokus znajduje się wewnątrz panelu | Akcja |
 | --- | --- |
-| Tab / Shift+Tab | Przełącz panel plików po wejściu za pomocą klawiatury lub wskaźnika |
-| Escape | Przełącz między listą a narzędziami panelu; Tab w narzędziach przechodzi po standardowych kontrolkach |
-| F6 / Shift+F6 | Opuść panel i przejdź do następnego/poprzedniego regionu Console |
-| Enter / Space | Otwórz / zaznacz pozycję z fokusem |
-| Left / Right | Katalog nadrzędny / otwórz katalog z fokusem |
-| Up / Down | Przenieś fokus między wierszami |
+| Tab / Shift+Tab | Przełączenie paneli plików po wejściu z klawiatury lub za pomocą wskaźnika |
+| Escape | Przełączenie między listą a narzędziami panelu; Tab w narzędziach przechodzi po standardowych kontrolkach |
+| F6 / Shift+F6 | Opuszczenie panelu do następnego/poprzedniego obszaru Console |
+| Enter / Space | Otwarcie / zaznaczenie aktywnego wpisu |
+| Left / Right | Katalog nadrzędny / otwarcie aktywnego katalogu |
+| Up / Down | Przesunięcie fokusu wiersza |
 | Alt+Left / Alt+Right / Alt+Up | Wstecz / dalej / katalog nadrzędny |
-| Ctrl/Command+L | Edytuj ścieżkę względną względem katalogu głównego |
-| F2 / F4 / F5 | Zmień nazwę / edytuj / przejrzyj kopiowanie do drugiego panelu |
-| Delete | Przejrzyj przeniesienie zaznaczonych pozycji do kosza |
+| Ctrl/Command+L | Edycja ścieżki względnej wobec katalogu głównego |
+| F2 / F4 / F5 | Zmiana nazwy / edycja / przegląd kopiowania do drugiego panelu |
+| Delete | Przegląd przeniesienia zaznaczonych wpisów do kosza |
 
-Wejście klawiaturą z paska bocznego trafia na ten sam element listy z fokusem co wejście wskaźnikiem. Kliknięcie pola lub selektora zachowuje natywne zachowanie elementu wejściowego; okna dialogowe i edytor przejmują obsługę własnych klawiszy. Aktywny kursor jest wyświetlany tylko w swoim panelu, niezależnie od zaznaczonych plików. Przytrzymanie klawiszy nawigacji powtarza ruch po wierszach.
+Wejście z paska bocznego za pomocą klawiatury ustawia fokus na tym samym elemencie listy co wejście wskaźnikiem. Kliknięcie pola lub selektora zachowuje natywne działanie wprowadzania tekstu; okna dialogowe i edytor obsługują własne skróty klawiszowe. Aktywny kursor jest wyświetlany wyłącznie w panelu, do którego należy, niezależnie od zaznaczonych plików. Przytrzymanie klawiszy nawigacyjnych powtarza ruch między wierszami.
 
-Menu paneli oferują także akcje Nowy plik, Nowy folder, Prześlij, Pobierz i Przywróć z kosza. Dowiązania symboliczne są wyświetlane, lecz nie są śledzone; przejdź do rzeczywistej ścieżki docelowej. Pliki specjalne, gniazda i urządzenia nie są otwierane jako zwykła zawartość.
+Menu panelu udostępniają również opcje New file, New folder, Upload, Download oraz Restore from trash. Dowiązania symboliczne są wyświetlane, ale nie są śledzone; przejdź do rzeczywistej ścieżki docelowej. Pliki specjalne, gniazda i urządzenia nie są otwierane jako zwykła zawartość.
 
 ## Edytuj bez utraty zmian innego autora {#edit-without-losing-another-writers-change}
 
-Edytor ładuje się na żądanie i obsługuje pliki UTF-8 o rozmiarze do 1 MiB, osiem buforów, wyszukiwanie i zamianę, cofanie zmian, numerację wierszy oraz podświetlanie składni JSON/JavaScript/TypeScript. Skrót Ctrl/Command+S zapisuje zmieniony bufor z prawem zapisu. Zmiany motywu, zawijania, etykiety języka i trybu tylko do odczytu zachowują instancję CodeMirror, kursor oraz historię cofania. Edytor ustawia fokus na aktywnym dokumencie, pokazuje numer wiersza/kolumny i długość zaznaczenia oraz oferuje kontrolkę Zawijaj dla długich wierszy. Klawisz F6 przełącza fokus cyklicznie między kartami, narzędziami i dokumentem wewnątrz okna dialogowego; Escape może zminimalizować edytor bez odrzucania buforów. Bufory pozostają w pamięci po zminimalizowaniu edytora lub przejściu do innej sekcji Console; przed opuszczeniem lub przeładowaniem strony wyświetlane jest ostrzeżenie o niezapisanych buforach. Bufory są czyszczone przy wylogowaniu i nie są zapisywane w pamięci przeglądarki.
+Edytor ładuje się na żądanie i obsługuje pliki UTF-8 o rozmiarze do 1 MiB, osiem buforów, wyszukiwanie/zamianę, cofanie zmian, numery linii oraz podświetlanie składni JSON/JavaScript/TypeScript. Skrót Ctrl/Command+S zapisuje zmodyfikowany bufor z prawem zapisu. Zmiany motywu, zawijania wierszy, etykiety języka i trybu tylko do odczytu zachowują instancję CodeMirror, pozycję kursora i historię cofania. Edytor ustawia fokus na aktywnym dokumencie, pokazuje numer linii/kolumny oraz długość zaznaczenia, a także oferuje kontrolkę Wrap dla długich linii. Klawisz F6 przełącza cyklicznie między kartami, narzędziami i dokumentem wewnątrz okna dialogowego; Escape może zminimalizować edytor bez odrzucania buforów. Bufory pozostają w pamięci, gdy edytor jest zminimalizowany lub gdy przejdziesz do innej sekcji Console; opuszczenie strony wyświetla ostrzeżenie o niezapisanych buforach. Są one czyszczone przy wylogowaniu i nie są zapisywane w pamięci przeglądarki.
 
-Zapis wymaga podania wersji zwróconej podczas odczytu. Nieaktualna wersja jest odrzucana, a bufor pozostaje nienaruszony. **Zapisz kopię** tworzy plik o innej nazwie bez nadpisywania. **Przeładuj** wymaga potwierdzenia przed zastąpieniem bieżącego bufora. Zamknięcie bufora z niezapisanymi zmianami wymaga potwierdzenia. Zmiana nazwy pliku lub jego katalogu nadrzędnego w obrębie przestrzeni roboczej aktualizuje lokalizacje otwartych buforów bez utraty niezapisanego tekstu; wersja, która była już nieaktualna, pozostaje nieaktualna. Znacznik UTF-8 BOM oraz jednolite zakończenia wierszy LF/CRLF/CR są zachowywane. Pliki o mieszanych zakończeniach wierszy są wyświetlane w trybie podglądu tylko do odczytu. Do danych binarnych i większych plików służą transfery i pobieranie.
+Zapis wymaga wersji zwróconej podczas odczytu. Nieaktualna wersja zostaje odrzucona, pozostawiając bufor nienaruszony. **Save copy** tworzy plik pod inną nazwą bez nadpisywania. **Reload** wymaga potwierdzenia przed zastąpieniem bieżącego bufora. Zamknięcie zmodyfikowanego bufora wymaga potwierdzenia. Zmiana nazwy pliku lub jego katalogu nadrzędnego w przestrzeni roboczej aktualizuje lokalizacje otwartych buforów bez utraty niezapisanego tekstu; wersja, która była już nieaktualna, pozostaje nieaktualna. Znacznik UTF-8 BOM oraz jednolite zakończenia linii LF/CRLF/CR są zachowywane. Pliki z mieszanymi zakończeniami linii są wyświetlane w trybie podglądu tylko do odczytu. Dane binarne i większe pliki korzystają zamiast tego z transferów/pobierania.
 
-Przygotowany zwykły plik jest synchronizowany przed atomową publikacją. Istniejące pliki tekstowe zachowują właściciela/grupę oraz podstawowe bity uprawnień. Listy ACL, atrybuty rozszerzone, układ plików rzadkich (sparse) oraz relacje dowiązań twardych nie są zachowywane przy zastępowaniu tekstu ani kopiowaniu. Kontrola wersji serializuje zapisy wykonywane przez Omnitron; nie stanowi jednak operacji compare-and-swap na poziomie systemu operacyjnego względem niepowiązanych procesów. Unikaj jednoczesnej edycji pliku za pomocą innego uprzywilejowanego programu.
+Przygotowany plik zwykły jest synchronizowany przed atomową publikacją. Istniejące pliki tekstowe zachowują właściciela/grupę oraz podstawowe bity uprawnień. Listy ACL, atrybuty rozszerzone, układ plików rzadkich (sparse) oraz powiązania dowiązań twardych nie są zachowywane przy zastępowaniu tekstu ani kopiowaniu. Kontrola wersji serializuje zapisy Omnitron; nie stanowi ona operacji compare-and-swap na poziomie systemu operacyjnego względem niepowiązanych procesów. Unikaj jednoczesnej edycji pliku za pomocą innego uprzywilejowanego programu.
 
-## Konfiguruj dostęp dla każdego węzła {#configure-access-per-node}
+## Konfiguracja dostępu dla każdego węzła {#configure-access-per-node}
 
-Domyślny eksport `/` nie podnosi uprawnień demona do użytkownika root. Katalogi i pliki bez prawa odczytu zwracają błędy uprawnień. Konfiguruj każdy węzeł niezależnie w pliku `~/.omnitron/config.json`, uruchom go ponownie w ramach standardowego kontrolowanego wdrożenia i sprawdź **Pliki → Węzeł → Katalog główny**. Scal pole `files` z istniejącym obiektem JSON; zachowaj ustawienia roli, uwierzytelniania i transportu. Jest to konfiguracja demona, a nie blok `daemon` w pliku `omnitron.config.ts` projektu.
+Domyślny eksport `/` nie podnosi uprawnień demona do roota. Katalogi i pliki bez prawa odczytu zwracają błędy uprawnień. Skonfiguruj każdy węzeł niezależnie w pliku `~/.omnitron/config.json`, uruchom go ponownie w ramach standardowego kontrolowanego wdrożenia i sprawdź **Files → Node → Root**. Scal pole `files` z istniejącym obiektem JSON; zachowaj jego rolę, ustawienia uwierzytelniania i transportu. Jest to konfiguracja demona, a nie blok `daemon` w pliku `omnitron.config.ts` projektu.
 
 ```json
 {
@@ -67,97 +67,98 @@ Domyślny eksport `/` nie podnosi uprawnień demona do użytkownika root. Katalo
 
 | Konfiguracja | Efekt |
 | --- | --- |
-| Brak pola `files` lub `files: { enabled: true }` | Dostęp administratora do katalogu głównego `/` systemu plików |
-| `files.roots: [...]` | Zastąpienie ustawienia domyślnego jawnymi eksportami (do 32 katalogów głównych) |
-| `readOnly: true` dla katalogu głównego | Zablokowanie edycji, przesyłania, użycia jako celu kopiowania, zmiany nazwy, przenoszenia do kosza i przywracania |
+| Pominięte `files` lub `files: { enabled: true }` | Dostęp administratora do katalogu głównego `/` systemu plików |
+| `files.roots: [...]` | Zastąpienie ustawienia domyślnego jawnymi eksportami, maksymalnie do 32 katalogów głównych |
+| `readOnly: true` dla katalogu głównego | Odmowa edycji, przesyłania, użycia jako cel kopiowania, zmiany nazwy, przenoszenia do kosza i przywracania |
 | `files.roots: []` lub `files.enabled: false` | Brak eksportowanych katalogów |
 
-Identyfikatory katalogów głównych to stabilne identyfikatory API; etykiety służą wyłącznie do prezentacji. Ścieżki muszą być bezwzględne. Ścieżki żądań względne względem katalogu głównego odrzucają próby wyjścia poza katalog (traversal), zarezerwowane nazwy tymczasowe (staging), znaki sterujące oraz komponenty będące dowiązaniami symbolicznymi. Katalogi główne są przypięte do swojej ścieżki kanonicznej oraz tożsamości systemu plików na cały czas działania demona. Zmiana przypiętego katalogu wymaga przeglądu konfiguracji i restartu. Kontrole te ograniczają klientów API; nie tworzą jednak piaskownicy systemu operacyjnego chroniącej przed wyścigiem polegającym na podmianie katalogu przez uprzywilejowany proces lokalny. W przypadku wrogich lokalnych obciążeń użyj tożsamości systemowych i izolacji montowań.
+Identyfikatory katalogów głównych (Root IDs) są stabilnymi identyfikatorami API; etykiety służą do prezentacji. Ścieżki muszą być bezwzględne. Ścieżki żądań względne wobec katalogu głównego odrzucają trawersowanie ścieżek (traversal), zastrzeżone nazwy tymczasowe (staging), znaki kontrolne oraz składowe będące dowiązaniami symbolicznymi. Katalogi główne są przypięte do swojej ścieżki kanonicznej oraz tożsamości systemu plików na czas życia demona. Zmiana przypiętego katalogu wymaga przeglądu konfiguracji i ponownego uruchomienia. Te mechanizmy kontrolne ograniczają klientów API; nie tworzą one piaskownicy systemu operacyjnego chroniącej przed uprzywilejowanym procesem lokalnym biorącym udział w wyścigu przy podmianie katalogu. W przypadku wrogich lokalnych obciążeń używaj tożsamości systemu operacyjnego i izolacji montowań.
 
-Bezpieczeństwo strukturalne jest egzekwowane na każdym węźle, niezależnie od Console. Eksportowany katalog główny oraz stałe krytyczne katalogi hosta (w tym `/etc`, `/usr`, `/var`, katalogi `/System` i `/Users` w systemie macOS oraz ich strukturalne aliasy i podkatalogi) nie mogą mieć zmienianej nazwy ani być przenoszone do kosza. Dodaj pole `protectedPaths` do katalogu głównego, aby zabezpieczyć pozycje specyficzne dla aplikacji, podając ścieżki względne względem tego katalogu. Chroniona pozycja oraz jej katalogi nadrzędne nie mogą zostać przeniesione; zwykłe elementy podrzędne pozostają dostępne do przeglądania, edycji i zmiany nazwy zgodnie z obowiązującymi uprawnieniami katalogu głównego. Jest to ochrona strukturalna, a nie ogólna blokada zapisu w systemie plików ani piaskownica systemu operacyjnego. Niestandardowe ścieżki uzupełniają stałe zabezpieczenia.
+Bezpieczeństwo strukturalne jest egzekwowane na każdym węźle, niezależnie od Console. Eksportowany katalog główny oraz ustalone krytyczne katalogi hosta (w tym `/etc`, `/usr`, `/var`, w systemie macOS `/System` i `/Users` oraz ich strukturalne aliasy/podkatalogi) nie mogą mieć zmienianej nazwy ani być przenoszone do kosza. Dodaj `protectedPaths` do katalogu głównego dla wpisów specyficznych dla aplikacji, używając ścieżek względnych wobec tego katalogu głównego. Chroniony wpis i jego katalogi nadrzędne nie mogą zostać przeniesione; zwykłe elementy podrzędne pozostają dostępne do przeglądania, edycji i zmiany nazwy zgodnie z istniejącymi uprawnieniami katalogu głównego. Jest to ochrona strukturalna, a nie całkowita blokada zapisu w systemie plików ani piaskownica systemu operacyjnego. Niestandardowe ścieżki uzupełniają stałe zabezpieczenia.
 
-Zmiana nazwy modyfikuje jedną nazwę w obrębie tego samego katalogu nadrzędnego; zarówno interfejs użytkownika (UI), jak i węzeł odrzucają puste lub zarezerwowane nazwy, ukośniki, znaki sterujące oraz nazwy przekraczające 255 bajtów w kodowaniu UTF-8. Formularz wykonuje walidację przed wysłaniem; bezpośrednie żądania API/CLI podlegają tym samym kontrolom na węźle. Pole `protectedPaths` zwracane wraz z katalogami głównymi jest wyłącznie informacyjną projekcją dla interfejsu użytkownika, a nie mechanizmem autoryzacji. Starsze węzły wymagają aktualizacji backendu, aby egzekwować nową politykę.
+Zmiana nazwy zmienia jedną nazwę w tym samym katalogu nadrzędnym. Zarówno interfejs użytkownika, jak i węzeł odrzucają nazwy puste/zastrzeżone, ukośniki, znaki kontrolne oraz nazwy przekraczające 255 bajtów UTF-8. Formularz przeprowadza walidację przed wysłaniem; bezpośrednie żądania API/CLI podlegają tym samym kontrolom na węźle. Pole `protectedPaths` zwracane wraz z katalogami głównymi jest informacyjną projekcją dla interfejsu użytkownika, a nie mechanizmem autoryzacji. Starsze węzły wymagają aktualizacji backendu, aby egzekwować nową politykę.
 
-Tymczasowe zapisy i odzyskiwalny kosz znajdują się w prywatnym katalogu `.omnitron-files` w katalogu nadrzędnym danego elementu, na docelowym systemie plików. Katalog musi należeć do użytkownika demona i mieć uprawnienia 0700. Jest on ukryty na listach katalogów i nie można się do niego odwoływać przez API. Pozwala to na eksport `/` bez wymagania prawa zapisu w samym `/` oraz eliminuje problemy z atomową zmianą nazwy między różnymi systemami plików.
+Zapisy tymczasowe i kosz z możliwością przywracania znajdują się w prywatnym katalogu `.omnitron-files` w katalogu nadrzędnym elementu, w docelowym systemie plików. Katalog musi należeć do użytkownika demona i mieć uprawnienia 0700. Jest on ukryty na listach plików i nie można się do niego odwołać przez API. Pozwala to na eksport `/` bez wymagania uprawnień zapisu w `/` i zapobiega problemom z atomową zmianą nazwy między różnymi systemami plików.
 
 ## Protokół transferu i odzyskiwanie {#transfer-protocol-and-recovery}
 
-`OmnitronFiles` to usługa przeznaczona dla użytkowników, współdzielona przez Console i CLI. Każda metoda publiczna wymaga uprawnienia `admin`; wywołania wrażliwe ponownie weryfikują bieżącą sesję użytkownika niezależnie od buforowanej autoryzacji transportu. Odczyty zawartości oraz intencje zapisu podlegają audytowi. Wymagane utrwalenie intencji działa w trybie fail-closed. Zawartość plików i ładunki bloków nie są zapisywane w szczegółach audytu.
+`OmnitronFiles` to usługa przeznaczona dla użytkowników, współdzielona przez Console i CLI. Każda metoda publiczna wymaga uprawnień `admin`; wywołania wrażliwe ponownie weryfikują bieżącą sesję użytkownika niezależnie od buforowanej autoryzacji warstwy transportowej. Odczyty zawartości oraz intencje zapisu podlegają audytowi. Wymagane utrwalenie intencji działa w trybie fail-closed. Zawartość plików i ładunki fragmentów nie są zapisywane w szczegółach audytu.
 
-`OmnitronFileNode` to uwierzytelniany punkt końcowy sieci mesh. Wymaga podpisanej tożsamości `service_role` z podmiotem o prefiksie `mesh:` i akceptuje wyłącznie typowaną unię żądań plikowych w wersji v1 — nigdy dowolnych nazw RPC ani poleceń powłoki. Węzeł płaszczyzny sterowania umieszcza tożsamość aktora w odpowiedniej przestrzeni nazw; potwierdzenia wysyłania oraz elementy w koszu należą do tego aktora. Węzeł nadrzędny rozwiązuje zarejestrowane identyfikatory węzłów za pośrednictwem istniejącego komponentu `SlaveConnector`. Poświadczenia przeglądarkowe użytkownika nie mogą wywoływać tego wewnętrznego punktu końcowego. Transport TCP floty przekazuje zweryfikowaną tożsamość partnera do tego samego kontekstu wywołania, z którego korzystają strażnicy usług i audyt; brak tożsamości kończy się bezpieczną odmową (fail-closed).
+`OmnitronFileNode` to uwierzytelniony punkt końcowy sieci mesh. Wymaga podpisanej tożsamości `service_role` z podmiotem `mesh:` i akceptuje wyłącznie typowaną unię żądań plikowych v1, nigdy dowolnych nazw RPC ani poleceń powłoki. Węzeł płaszczyzny sterowania wydziela przestrzeń nazw dla tożsamości aktora; potwierdzenia wysyłania i kosz są przypisane do tego aktora. Węzeł główny rozwiązuje zarejestrowane identyfikatory węzłów za pośrednictwem istniejącego komponentu `SlaveConnector`. Poświadczenia przeglądarkowe użytkownika nie mogą wywoływać tego wewnętrznego punktu końcowego. Transport TCP floty przekazuje zweryfikowaną tożsamość partnera do tego samego kontekstu wywołania, z którego korzystają strażnicy usług i audyt; brak tożsamości powoduje odrzucenie w trybie fail-closed.
 
-Przyjęcie wysyłania używa generowanego przez wywołującego klucza idempotentności, utrwalanego przed wysłaniem zdalnego żądania rozpoczęcia, aby utracona odpowiedź nie spowodowała przydzielenia kolejnej sesji. Kopiowanie najpierw tworzy ograniczony manifest, a następnie przesyła po jednym zweryfikowanym bloku. Węzeł odbierający synchronizuje bajty przed przesunięciem trwałego potwierdzenia. Zduplikowane ramki są akceptowane wyłącznie wtedy, gdy ich wcześniej potwierdzona zawartość jest zgodna. Każdy blok jest chroniony sumą kontrolną SHA-256; zatwierdzenie zapisuje pełny skrót pliku docelowego. Publikacja zwykłych plików wykorzystuje dowiązanie bez nadpisywania z prywatnego obszaru tymczasowego, dzięki czemu niepełne pliki nie są widoczne pod docelową nazwą. Utracona odpowiedź na zatwierdzenie jest uzgadniana względem zapisanego i-węzła docelowego i potwierdzenia, a nie w ciemno powtarzana jako nowa kopia.
+Przyjęcie wysyłania ma klucz idempotentności generowany przez wywołującego, utrwalany przed zdalnym żądaniem rozpoczęcia, aby utrata odpowiedzi nie przydzieliła kolejnej sesji. Kopiowanie najpierw tworzy ograniczony manifest, a następnie przesyła po jednym zweryfikowanym bloku naraz. Węzeł odbierający synchronizuje bajty przed przesunięciem swojego trwałego potwierdzenia. Duplikaty ramek są akceptowane tylko wtedy, gdy ich wcześniej potwierdzona zawartość jest identyczna. Każdy blok jest chroniony sumą SHA-256; zatwierdzenie zapisuje kompletny skrót docelowy. Publikacja zwykłych plików wykorzystuje dowiązanie bez nadpisywania z prywatnego obszaru przejściowego, dzięki czemu częściowe pliki nie są widoczne pod swoją ostateczną nazwą. Utracona odpowiedź zatwierdzenia jest uzgadniana na podstawie zapisanego i-węzła docelowego oraz potwierdzenia, a nie powtarzana na ślepo jako nowa kopia.
 
-Obecny transport wykorzystuje ramki base64 o rozmiarze 256 KiB przesyłane przez istniejące połączenie Netron RPC. Zapewnia ograniczone zużycie pamięci i jawny mechanizm backpressure przy narzucie kodowania wynoszącym mniej więcej jedną trzecią. Bajty przesyłane między węzłami przechodzą obecnie przez demona koordynującego, a nie przez przeglądarkę. Bezpośrednie strumienie binarne między węzłami oraz równoległe adaptacyjne kanały transferu to przyszłe optymalizacje protokołu, a nie obecne gwarancje.
+Zwykłe transfery plików wykorzystują szeregowe ramki base64 o rozmiarze 256 KiB przez istniejące Netron RPC (`capacity = 1`), co zapewnia ograniczone zużycie pamięci i jawne przeciwciśnienie przy narzucie kodowania wynoszącym około jednej trzeciej. Dopuszczone transfery lokalnych niezmiennych archiwów negocjują ramki base64 o rozmiarze do 2 MiB (przetwarzane potokowo do `min(6, floor(4 MiB / limit))` równoległych wywołań RPC w locie z uporządkowanym trwałym zamykaniem) oraz ponowne użycie elementów TAR po stronie odbiorcy na podstawie samego skrótu do 8 MiB (`reuseArchiveChunk`). Bajty przesyłane między węzłami przechodzą obecnie przez demona koordynującego, a nie przez przeglądarkę. Bezpośrednie binarne strumienie peer-to-peer pozostają przyszłą optymalizacją protokołu, a nie obecną gwarancją.
 
-Koordynator utrwala manifesty i postęp w istniejącym magazynie stanu demona. Zadania po restarcie przechodzą w stan **przerwane** i wymagają jawnego wznowienia. Nowe zadania utrwalają swoje pierwotne żądanie, dzięki czemu jawne wznowienie może ponowić przerwane planowanie. Starsze zadania bez zapisanego żądania wymagają ponownego uruchomienia kopiowania. Raz zapisany plan archiwum zawsze ponownie wykorzystuje przyjętą niezmienną migawkę, zamiast po cichu pobierać zmienione pliki źródłowe. Wstrzymanie zaczyna działać w następnym punkcie kontrolnym; przesyłany właśnie blok może zostać dokończony. Bieżące uprawnienia są ponownie sprawdzane podczas planowania oraz między blokami transferu. Anulowanie usuwa niedokończone dane z obszaru tymczasowego, gdy jego wynik jest znany; nigdy nie cofa już opublikowanych plików. Niejednoznaczne zatwierdzenie musi zostać uzgodnione przed anulowaniem.
+Koordynator utrwala manifesty i postęp w istniejącym magazynie stanu demona. Zrestartowane zadania przechodzą w stan **przerwane** i wymagają jawnego wznowienia. Nowe zadania utrwalają swoje pierwotne żądanie, dzięki czemu jawne wznowienie może ponowić przerwane planowanie. Starsze zadania pozbawione tego żądania wymagają nowego kopiowania. Zapisany już plan archiwum zawsze ponownie wykorzystuje swoją dopuszczoną, niezmienną migawkę, zamiast po cichu ponownie przechwytywać zmienione pliki źródłowe. Wstrzymanie wchodzi w życie w następnym punkcie kontrolnym; blok będący w trakcie przesyłania może zostać ukończony. Bieżące uprawnienia są ponownie sprawdzane podczas planowania oraz między blokami transferu. Anulowanie usuwa niedokończony obszar przejściowy, gdy jego wynik jest znany; nigdy nie wycofuje już opublikowanych plików. Niejednoznaczne zatwierdzenie musi zostać uzgodnione przed anulowaniem.
 
-W zwykłym trybie **Pliki** istniejące pliki docelowe nigdy nie są nadpisywane, a do istniejących katalogów można kopiować dodatkowe elementy. Kopiowanie działa na poziomie pojedynczego pliku i nie stanowi transakcyjnej migawki drzewa: zmiany po stronie źródła powodują błąd sprawdzania wersji danego pliku, natomiast wcześniej ukończone pliki pozostają na miejscu. Zmiana katalogu źródłowego po utworzeniu manifestu nie zamienia manifestu w lustrzaną kopię na żywo.
+W zwykłym trybie **Pliki** istniejące pliki docelowe nigdy nie są nadpisywane, a istniejące katalogi mogą otrzymywać dodatkowe skopiowane wpisy. Kopiowanie jest operacją wykonywaną dla każdego pliku z osobna, a nie transakcyjną migawką drzewa: zmiany w źródle powodują błąd sprawdzania wersji danego pliku, natomiast wcześniej ukończone pliki pozostają na miejscu. Zmiana katalogu źródłowego po utworzeniu manifestu nie zamienia manifestu w lustro działające na żywo.
 
-| Limit | Obecna wartość |
+| Ograniczenie | Bieżąca wartość |
 | --- | --- |
 | Edytor tekstu | 1 MiB UTF-8, 8 buforów przeglądarki |
-| Katalog | 10 000 elementów; 200 na stronę |
-| Manifest kopiowania | 200 wybranych źródeł, 10 000 elementów, 32 składowe ścieżki |
-| Plik / ładunek kopiowania | 100 GiB |
+| Katalog | 10 000 wpisów; 200 na stronę |
+| Manifest kopiowania | 200 wybranych źródeł, 10 000 wpisów, 32 składowe ścieżki |
+| Ładunek pliku / kopiowania | 100 GiB |
 | Równoległe zadania koordynatora | 4 |
-| Przygotowanie / odtwarzanie archiwum na węzeł | 2 / 2 |
-| Równoległe żądania do węzła / niedokończone zapisy | 32 / 32 |
-| Zachowywane zadania | 100; ukończone lub anulowane zadania z potwierdzonym sprzątaniem zwalniają miejsce |
-| Potwierdzenia wysyłania/kosza na węźle | po 1000; niedokończone zapisy i nieprzywrócone elementy z kosza nigdy nie wygasają automatycznie |
+| Przygotowanie / przywracanie archiwum na węzeł | 2 / 2 |
+| Równoległe żądania węzła / niedokończone zapisy | 32 / 32 |
+| Przechowywane zadania | 100; ukończone/anulowane zadania z potwierdzonym czyszczeniem zwalniają miejsce |
+| Potwierdzenia wysyłania / kosza na węźle | Po 1 000; niedokończone zapisy i nieprzywrócone elementy kosza nigdy nie wygasają automatycznie |
 | Przenośne pobieranie w przeglądarce | 32 MiB; dla większych plików użyj CLI |
 
-Koordynator kwituje końcowe potwierdzenia dopiero po utrwaleniu kolejnego kursora; zwalnia to miejsce na potwierdzenia bez usuwania opublikowanych plików. Wysyłanie z przeglądarki i CLI kwituje odbiór po pomyślnym zatwierdzeniu. Niepokwitowane potwierdzenia operacji zakończonych lub anulowanych mogą zostać odzyskane po 30 dniach, gdy dziennik się zapełni. Potwierdzenia przywróconych elementów z kosza mogą zostać odzyskane po zapełnieniu dziennika. Osiągnięcie limitu bez rekordów możliwych do odzyskania kończy się jawnym błędem; pliki nie są po cichu usuwane. Przywracanie uzgadnia przeniesienie, które powiodło się przed niepowodzeniem jego pokwitowania w dzienniku, wykorzystując pierwotną tożsamość w systemie plików; niepowiązana zawartość w miejscu docelowym pozostaje konfliktem. Kosz zajmuje miejsce na dysku do momentu przywrócenia plików lub ich obsługi przez administratora poza przestrzenią roboczą. Trwałe usuwanie oraz konfigurowalne limity dyskowe nie są jeszcze zaimplementowane. Nie używaj przestrzeni roboczej jako systemu kopii zapasowych.
+Koordynator potwierdza końcowe potwierdzenia dopiero po utrwaleniu swojego następnego kursora; zwalnia to pojemność potwierdzeń bez usuwania opublikowanych plików. Wysyłanie z przeglądarki i CLI wysyła potwierdzenie po otrzymaniu udanego zatwierdzenia. Niepotwierdzone rekordy ukończone lub przerwane mogą zostać odzyskane po 30 dniach, gdy dziennik jest pełny. Potwierdzenia przywróconego kosza mogą zostać odzyskane po zapełnieniu. Osiągnięcie limitu bez rekordów możliwych do odzyskania kończy się jawnym błędem; pliki nie są po cichu usuwane. Przywracanie uzgadnia przeniesienie, które powiodło się przed awarią potwierdzenia w dzienniku, wykorzystując pierwotną tożsamość systemu plików; niepowiązany obiekt docelowy pozostaje konfliktem. Kosz zajmuje miejsce na dysku do momentu przywrócenia lub obsłużenia przez administratora poza przestrzenią roboczą. Trwałe czyszczenie i konfigurowalne limity dyskowe nie są jeszcze zaimplementowane. Nie używaj przestrzeni roboczej jako systemu kopii zapasowych.
 
-Postęp wysyłania i pobierania w przeglądarce należy do danej strony; jej opuszczenie lub zamknięcie może przerwać te operacje, a odmontowanie przestrzeni roboczej (również po cofnięciu dostępu) synchronicznie zamyka przyjmowanie transferów, aby oczekujące obietnice nie wysyłały kolejnych żądań. Przenoszenie wielu elementów do kosza zgłasza dokładny częściowy postęp (`Moved to trash: X of Y confirmed... Z not attempted`), jeśli któryś element zakończy się błędem w trakcie partii. Pobieranie w przeglądarce odczytuje i weryfikuje początkowy blok nawet dla pustych plików (0 bajtów), zachowując ścisłe granice EOF i rozmiaru. Transfery między węzłami należą do demona. Jeśli wysyłanie z przeglądarki utraci odpowiedź publikacji, sprawdź wyświetlone potwierdzenie przed ponowieniem próby. Nie zakładaj, że błąd sieci oznacza, iż plik nie został opublikowany.
+Postęp wysyłania i pobierania w przeglądarce jest powiązany z daną stroną; jej opuszczenie lub zamknięcie może przerwać te operacje, a odmontowanie przestrzeni roboczej (w tym po odebraniu dostępu) synchronicznie zamyka przyjmowanie transferów, dzięki czemu oczekujące obietnice nie wykonują kolejnych wywołań. Przenoszenie wielu elementów do kosza raportuje dokładny postęp częściowy (`Moved to trash: X of Y confirmed... Z not attempted`), jeśli któryś z wpisów zawiedzie w trakcie partii. Pobieranie w przeglądarce odczytuje i weryfikuje początkowy fragment nawet dla pustych (0-bajtowych) plików przy ścisłych ograniczeniach EOF i rozmiaru. Transfery między węzłami należą do demona. Jeśli wysyłanie z przeglądarki utraci odpowiedź publikacji, sprawdź wyświetlone potwierdzenie przed ponowieniem próby. Nie zakładaj, że błąd sieciowy oznacza, iż żaden plik nie został opublikowany.
 
 ## Kopiowanie katalogu przez archiwum {#copy-a-directory-through-an-archive}
 
-Zaznacz dokładnie jeden katalog, wskaż lokalizację docelową w drugim panelu i otwórz Kopiuj.
-Tryb wyjściowy jest jawny:
+Wybierz dokładnie jeden katalog, wskaż lokalizację docelową w drugim panelu i otwórz Kopiowanie.
+Tryb wyjściowy jest określany jawnie:
 
 | Tryb | Wynik |
 | --- | --- |
 | **Pliki** | Zwykłe kopiowanie rekurencyjne; każdy plik jest publikowany osobno |
 | **Archiwum** | Nowy plik archiwum w lokalizacji docelowej, bez rozpakowywania |
-| **Spakuj i odtwórz** | Archiwum ze źródła jest przesyłane i weryfikowane, a następnie odtwarzane do nowego katalogu docelowego |
+| **Spakuj i przywróć** | Przesłanie i weryfikacja archiwum źródłowego, a następnie przywrócenie go do nowego folderu docelowego |
 
-Selektor formatu pojawia się po teście możliwości na wybranych węzłach. Obsługiwane
-adaptery obejmują TAR, TAR z kompresją gzip/bzip2/xz/Zstandard, ZIP oraz 7-Zip, o ile wymagane
-kodeki przejdą test. Dostępność archiwizacji sprawdzana jest na węźle źródłowym;
-odtwarzanie wymaga również dekodera na węźle docelowym. Obecny test na węźle docelowym wymaga działającej lokalnej pary koder/dekoder; instalacje zawierające sam dekoder nie są wykazywane jako dostępne. Format 7-Zip obecnie tworzy wyłącznie pliki archiwów. Formaty nigdy nie są wnioskowane na podstawie
-rozszerzeń plików ani oznaczane jako dostępne wyłącznie z powodu istnienia pliku wykonywalnego.
-Wybrana nazwa pliku archiwum musi kończyć się rozszerzeniem danego formatu; odtwarzany folder
-używa zwykłej, zwalidowanej nazwy. Wykryte możliwości pokazują czas obserwacji i można je
+Selektor formatu pojawia się po sprawdzeniu możliwości na wybranych węzłach. Obsługiwane
+adaptery obejmują TAR, TAR z kompresją gzip/bzip2/xz/Zstandard, ZIP oraz 7-Zip, gdy wymagane
+kodeki przejdą test. Dostępność tworzenia archiwów jest sprawdzana w źródle;
+przywracanie wymaga również dekodera po stronie docelowej. Bieżący test po stronie docelowej wymaga działającej lokalnej pary enkoder/dekoder; instalacje zawierające wyłącznie dekoder nie są ogłaszane. 7-Zip tworzy obecnie wyłącznie pliki archiwów. Formaty nigdy nie są wywnioskowywane z
+rozszerzeń plików ani wyświetlane jako dostępne tylko dlatego, że istnieje plik wykonywalny.
+Wybrana nazwa pliku archiwum musi kończyć się rozszerzeniem danego formatu; przywracany folder
+używa zwykłej zwalidowanej nazwy. Możliwości pokazują czas swojej obserwacji i można je
 ponownie sprawdzić po niedostępności węzła; zwykłe kopiowanie pozostaje dostępne.
 
-Węzeł źródłowy tworzy prywatną migawkę z ograniczonym manifestem, weryfikuje każdy plik
-i ponownie sprawdza drzewo katalogów przed kodowaniem. Akceptowane są wyłącznie zwykłe pliki i katalogi: bez dowiązań symbolicznych, plików urządzeń, udostępnionych katalogów głównych ani chronionych drzew strukturalnych. Limity
-wynoszą 10 000 elementów, 32 składowe ścieżki oraz po 100 GiB dla danych źródłowych i zakodowanych.
-Magazyn migawki źródłowej oraz zakodowane dane zajmują dysk do momentu ukończenia lub
-anulowania. Wstrzymanie zatrzymuje pracę koordynatora w punktach kontrolnych; już przyjęte
-prace tworzenia migawki lub odtwarzania na węźle mogą zostać dokończone. Aktywne natywne zadania archiwizacji blokują także przekazanie backendu; zamknięcie anuluje je i opróżnia ich kolejkę przed zwolnieniem dziennika. Anulowanie zleca sprzątanie i zachowuje
+Źródło tworzy prywatną migawkę z ograniczonym manifestem, weryfikuje każdy plik
+i ponownie sprawdza drzewo przed kodowaniem. Akceptowane są wyłącznie zwykłe pliki i katalogi:
+żadnych dowiązań symbolicznych, urządzeń, eksportowanych katalogów głównych ani chronionych drzew strukturalnych. Limity
+wynoszą 10 000 wpisów, 32 składowe ścieżki oraz po 100 GiB dla bajtów źródłowych i zakodowanych.
+Pamięć migawki źródłowej oraz zakodowane dane zajmują miejsce na dysku do momentu ukończenia lub
+anulowania. Wstrzymanie zatrzymuje pracę koordynatora w punktach kontrolnych; dopuszczone już na węźle
+zadania migawki/przywracania mogą zostać ukończone. Aktywne natywne zadania archiwizacji blokują także przekazanie backendu; zamknięcie anuluje je i opróżnia przed zwolnieniem ich dziennika. Anulowanie żąda czyszczenia i zachowuje
 nierozstrzygniętą publikację do jawnego odzyskania.
 
-Pliki archiwów korzystają ze standardowego atomowego potwierdzenia publikacji pliku. Odtwarzane katalogi
-używają wyłącznej rezerwacji miejsca docelowego oraz zapisanych tożsamości systemu plików:
-istniejące elementy nigdy nie są zastępowane, a sam folder może stać się widoczny już podczas publikowania jego
-zweryfikowanej zawartości. To **nie jest** atomowa zmiana nazwy drzewa. Kolejka
-oznacza niekompletną publikację; Wznowienie uzgadnia to samo potwierdzenie zamiast
-rozpoczynać kolejne kopiowanie. Odbiorcy muszą poczekać na stan **zakończone**, zanim zaczną korzystać z tego
-folderu. Narzędzia archiwizacji generują wyłącznie bajty; nie wybierają ścieżek w systemie plików ani nie
-rozpakowują elementów archiwum do katalogów publicznych. Przyjęty manifest określa
-ścieżki, długości oraz skróty. Odtworzone pliki zachowują podstawowe bity uprawnień z manifestu. Przenośne kodowanie archiwum zachowuje bity wykonywalności, grupy i pozostałych użytkowników, jednocześnie zapewniając właścicielowi prawo odczytu dla plików oraz odczytu, zapisu i przeszukiwania dla katalogów; własność, listy ACL ani atrybuty rozszerzone nie są przenoszone.
+Pliki archiwów korzystają ze zwykłego potwierdzenia atomowej publikacji pliku. Przywracane katalogi
+wykorzystują wyłączną rezerwację lokalizacji docelowej oraz zapisane tożsamości systemu plików:
+istniejące wpisy nigdy nie są zastępowane, a folder może stać się widoczny w trakcie publikowania jego
+zweryfikowanej zawartości. **Nie** jest to atomowa zmiana nazwy drzewa. Kolejka
+oznacza niepełną publikację; wznowienie uzgadnia to samo potwierdzenie zamiast
+rozpoczynania kolejnego kopiowania. Odbiorcy muszą poczekać na stan **zakończone**, zanim użyją tego
+folderu. Narzędzia archiwizujące generują wyłącznie bajty; nie wybierają ścieżek w systemie plików ani nie
+rozpakowują wpisów archiwum bezpośrednio do katalogów publicznych. Dopuszczony manifest określa
+ścieżki, długości oraz skróty. Przywrócone pliki zachowują podstawowe bity uprawnień z manifestu. Przenośne kodowanie archiwum zachowuje bity wykonywalności oraz uprawnień grupy/innych, zapewniając jednocześnie odczyt dla właściciela w przypadku plików oraz odczyt/zapis/przeszukiwanie dla właściciela w przypadku katalogów; własność, listy ACL i rozszerzone atrybuty nie są przesyłane.
 
-Jeśli kopiowanie lub anulowanie zostało ukończone, lecz nie można potwierdzić usunięcia migawki źródłowej albo
-sprzątania potwierdzenia na węźle docelowym, wynik pozostaje oznaczony jako zakończony/anulowany ze statusem
-**oczekujące na sprzątanie**. Akcja **Ponów sprzątanie** (w CLI `files resume`) ponawia wyłącznie to sprzątanie. Nie powtarza
-transferu ani nie nadpisuje lokalizacji docelowej. Takie zadania są zachowywane do momentu potwierdzenia
-sprzątania.
+Jeśli kopiowanie lub anulowanie zostało ukończone, ale nie można potwierdzić usunięcia migawki źródłowej albo
+wyczyszczenia potwierdzenia docelowego, wynik pozostaje w stanie ukończone/anulowane z oznaczeniem
+**oczekujące na czyszczenie**. **Ponów czyszczenie** (w CLI `files resume`) ponawia wyłącznie to czyszczenie. Nie powtarza
+transferu ani nie nadpisuje lokalizacji docelowej. Takie zadania są przechowywane do momentu potwierdzenia
+czyszczenia.
 
 ## CLI {#cli}
 
-`omnitron files` korzysta z tej samej usługi. Wszystkie polecenia obsługują globalny tryb `--json`. Lokalne CLI dysponuje zaufaną tożsamością lokalnego gniazda; nie dziedziczy konta przeglądarkowego, więc własność jego transferów i elementów w koszu jest oddzielna.
+`omnitron files` korzysta z tej samej usługi. Wszystkie polecenia obsługują globalny tryb `--json`. Lokalne CLI posiada zaufaną tożsamość lokalnego gniazda; nie dziedziczy konta przeglądarkowego, więc jego własność transferów i kosza jest odrębna.
 
 ```bash
 omnitron --json files roots --node local
@@ -179,16 +180,16 @@ omnitron --json files resume <transfer-id>
 omnitron --json files cancel <transfer-id>
 ```
 
-`files list --after <name> --revision <version>` pobiera kolejną stronę katalogu. `files save <path> --from <local-file> --version <version>` wykonuje zapis ze sprawdzeniem wersji; `--version new` tworzy plik bez nadpisywania. Udane wywołanie `omnitron --json files save` zwraca metadane pliku wraz z nową rewizją. Użyj tej rewizji przy kolejnej weryfikowanej edycji. Polecenia `files rename <path> --to <root-relative-path> --version <version>` oraz `files trash <path> --version <version>` wymagają jawnie odczytanej wersji; nowa ścieżka przy zmianie nazwy musi zachować ten sam katalog nadrzędny. Do odzyskiwania służą polecenia `files trash-list --root <id>` oraz `files restore <trash-id> --node <id>`. Polecenie `files mkdir <path> --root <id>` tworzy katalog.
+`files list --after <name> --revision <version>` pobiera kolejną stronę katalogu. `files save <path> --from <local-file> --version <version>` wykonuje weryfikowany zapis; `--version new` tworzy plik bez zastępowania. Udane wykonanie `omnitron --json files save` zwraca metadane pliku wraz z jego nową rewizją. Użyj tej rewizji przy następnej weryfikowanej edycji. `files rename <path> --to <root-relative-path> --version <version>` oraz `files trash <path> --version <version>` wymagają podania jawnej zaobserwowanej wersji; lokalizacja docelowa przy zmianie nazwy musi zachować ten sam katalog nadrzędny. Do odzyskiwania użyj `files trash-list --root <id>` i `files restore <trash-id> --node <id>`. `files mkdir <path> --root <id>` tworzy katalog.
 
-`files upload <path> --from <local-file> --root <id>` strumieniowo przesyła zweryfikowane bloki. `files download <path> --to <new-local-file> --root <id>` najpierw zapisuje dane w lokalnym obszarze tymczasowym i odmawia nadpisania istniejącego pliku. Po niejednoznacznym wysłaniu polecenia `files upload-status <id>`, `files upload-finish <id>` oraz `files upload-abort <id>` sprawdzają i uzgadniają jego potwierdzenie na wybranym węźle `--node`. Operacja finish nie może opublikować niekompletnych danych; operacja abort nie może odrzucić nierozstrzygniętego potwierdzenia w trakcie zatwierdzania.
+`files upload <path> --from <local-file> --root <id>` przesyła strumieniowo zweryfikowane fragmenty. `files download <path> --to <new-local-file> --root <id>` zapisuje dane w lokalnym obszarze przejściowym i odmawia nadpisania istniejącego pliku. Po niejednoznacznym wysyłaniu polecenia `files upload-status <id>`, `files upload-finish <id>` oraz `files upload-abort <id>` sprawdzają i uzgadniają jego potwierdzenie na wybranym `--node`. Zakończenie nie może opublikować niekompletnych danych; przerwanie nie może odrzucić nierozstrzygniętego potwierdzenia w trakcie zatwierdzania.
 
 ## Typowani klienci API {#typed-api-clients}
 
-Ta sama uwierzytelniana usługa jest dostępna poprzez interfejs `IOmnitronFilesService` z pakietu
-`@omnitron-dev/omnitron/dto/services`. Uzyskaj jej proxy `OmnitronFiles` przez istniejące
-uwierzytelnione połączenie Netron; wywołania użytkownika wymagają tej samej aktywnej sesji
-administratora co Console. Nie wywołuj bezpośrednio wewnętrznego punktu końcowego sieci mesh.
+Ta sama uwierzytelniona usługa jest dostępna poprzez `IOmnitronFilesService` z
+`@omnitron-dev/omnitron/dto/services`. Uzyskaj jej proxy `OmnitronFiles` za pośrednictwem
+istniejącego uwierzytelnionego połączenia Netron; wywołania użytkowników wymagają tej samej aktywnej sesji administratora
+co Console. Nie wywołuj wewnętrznego punktu końcowego mesh bezpośrednio.
 
 ```typescript
 import type {
@@ -223,39 +224,40 @@ async function copyFolder(
 }
 ```
 
-Zwrócone zadanie stanowi wynik przyjęcia operacji, a nie potwierdzenie jej ukończenia. Odczytuj `transfers`
-i używaj `controlTransfer` do wstrzymywania, wznawiania lub anulowania. Poczekaj na stan **zakończone** i
-osobno sprawdzaj `cleanupPending`; warunek `bytes === totalBytes` nie potwierdza
-odtworzenia ani publikacji. Wykryte możliwości mogą ulec zmianie po ich sprawdzeniu, więc wybrany format podlega ponownej weryfikacji podczas zgłaszania transferu i w trakcie jego realizacji.
+Zwrócone zadanie jest wynikiem przyjęcia do realizacji, a nie potwierdzeniem ukończenia. Odczytuj `transfers`
+i używaj `controlTransfer` do wstrzymywania, wznawiania lub anulowania. Zaczekaj na stan **zakończone** i
+sprawdź `cleanupPending` osobno; `bytes === totalBytes` nie potwierdza
+przywrócenia ani publikacji. Możliwości mogą zmienić się po zaobserwowaniu, dlatego przyjęcie
+i wykonanie ponownie walidują wybrany format.
 
 | Kontrakt | Znaczenie |
 | --- | --- |
-| `FileLocation` | Zarejestrowany węzeł, udostępniony katalog główny i ścieżka względna względem tego katalogu |
-| `FileRoot`, `FileEntry` | Polityka katalogu głównego oraz odczytane metadane i wersja; metadane nie nadają uprawnień |
-| `FileDocument` | Ograniczona zawartość UTF-8, znacznik BOM i wersja używane przy zapisach ze sprawdzeniem wersji |
-| `FileArchiveCapabilities` | Wykryte formaty na węźle, obsługiwane tryby wyjściowe oraz ograniczenia |
-| `FileTransfer` | Trwała faza, postęp, dowód publikacji, błędy i stan sprzątania |
+| `FileLocation` | Zarejestrowany węzeł, eksportowany katalog główny i ścieżka względem katalogu głównego |
+| `FileRoot`, `FileEntry` | Polityka katalogu głównego oraz zaobserwowane metadane/wersja; metadane nie nadają uprawnień |
+| `FileDocument` | Ograniczona zawartość UTF-8, BOM oraz wersja używana przy weryfikowanych zapisach |
+| `FileArchiveCapabilities` | Zaobserwowane formaty węzła, obsługiwane tryby wyjściowe i ograniczenia |
+| `FileTransfer` | Trwała faza, postęp, dowód publikacji, błędy i stan czyszczenia |
 
-`FILE_ARCHIVE_FORMATS` zawiera listę formatów protokołu; nie gwarantuje, że są one zainstalowane
-na węźle. Funkcje `fileNameError` oraz `fileStructureError` wspierają pomocniczą walidację w interfejsie użytkownika;
-węzeł niezależnie egzekwuje sprawdzanie nazw, struktury oraz uprawnień.
+`FILE_ARCHIVE_FORMATS` wymienia formaty protokołu; nie oznacza, że są one zainstalowane
+na węźle. `fileNameError` i `fileStructureError` wspierają pomocniczą walidację w UI;
+węzeł niezależnie egzekwuje weryfikację nazw, struktury oraz uprawnień.
 
-## Odwołania projektowe i punkty rozszerzeń {#design-references-and-extension-points}
+## Wzorce projektowe i punkty rozszerzeń {#design-references-and-extension-points}
 
-Model interakcji porównuje reprezentatywne menedżery ze środowisk desktopowych, terminalowych i przeglądarkowych; nie jest to próba skatalogowania wszystkich menedżerów plików.
+Model interakcji zestawia reprezentatywne menedżery ze środowisk desktopowych, terminalowych i przeglądarkowych; nie jest to próba skatalogowania każdego menedżera plików.
 
-| Odwołanie | Zastosowana zasada |
+| Źródło odniesienia | Zastosowana zasada |
 | --- | --- |
-| [WinSCP Commander](https://winscp.net/eng/docs/ui_commander) i [kolejka transferu](https://winscp.net/eng/docs/ui_queue) | Niezależne panele, jawne źródło i miejsce docelowe, postęp w tle |
-| [Total Commander](https://www.ghisler.com/featurel.htm) | Operacje dwupanelowe i praca między serwerami |
-| [Midnight Commander](https://source.midnight-commander.org/man/mc.html) | Wydajna nawigacja z klawiatury i zintegrowana edycja |
-| [Yazi](https://yazi-rs.github.io/docs/quick-start/) | Karty, szybka nawigacja i stopniowe wyświetlanie szczegółów |
-| [Directory Opus](https://docs.dopus.com/doku.php?id=basic_concepts:the_lister) | Przejrzystość źródła i miejsca docelowego oraz niezależne widoki |
+| [WinSCP Commander](https://winscp.net/eng/docs/ui_commander) i [kolejka transferów](https://winscp.net/eng/docs/ui_queue) | Niezależne panele, jawne źródło/miejsce docelowe, postęp w tle |
+| [Total Commander](https://www.ghisler.com/featurel.htm) | Operacje dwupanelowe i praca serwer-serwer |
+| [Midnight Commander](https://source.midnight-commander.org/man/mc.html) | Wydajna nawigacja klawiaturą i zintegrowana edycja |
+| [Yazi](https://yazi-rs.github.io/docs/quick-start/) | Karty, szybka nawigacja i stopniowe prezentowanie szczegółów |
+| [Directory Opus](https://docs.dopus.com/doku.php?id=basic_concepts:the_lister) | Przejrzystość źródła/miejsca docelowego oraz niezależne widoki |
 | [File Browser](https://github.com/filebrowser/filebrowser) i [Filestash](https://www.filestash.app/sftp-client.html) | Przeglądarkowa przestrzeń robocza łącząca nawigację, transfer i edycję |
-| [VS Code Remote SSH](https://code.visualstudio.com/docs/remote/ssh) | Widoczna tożsamość zdalna podczas edycji |
+| [VS Code Remote SSH](https://code.visualstudio.com/docs/remote/ssh) | Widoczna tożsamość zdalnego hosta podczas edycji |
 
-Prism dostarcza karty z indywidualnymi przyciskami zamykania, okna widoku tabel, okna dialogowe potwierdzeń, motyw i układ aplikacji. MUI dostarcza tabele, menu, ścieżki nawigacyjne, responsywne okna dialogowe i dostępne kontrolki. CodeMirror dostarcza ładowany leniwie silnik edycji kodu zamiast drugiego edytora tekstu sformatowanego. Dodanie przestrzeni roboczej nie wymaga przebudowy żadnego współdzielonego pakietu Titan/Prism.
+Prism dostarcza karty z indywidualnymi przyciskami zamykania, widoki tabelaryczne (viewports), okna dialogowe potwierdzenia, motyw oraz układ aplikacji. MUI dostarcza tabele, menu, ścieżki nawigacyjne (breadcrumbs), responsywne okna dialogowe i dostępne kontrolki. CodeMirror dostarcza ładowany leniwie silnik edycji kodu zamiast drugiego edytora typu rich-text. Dodanie tej przestrzeni roboczej nie wymaga przebudowy żadnego współdzielonego pakietu Titan/Prism.
 
-Przyszłe prace są celowo oddzielone od kontraktu v1: bezpośredni uwierzytelniony transfer binarny, trwałe uzgadnianie przesyłania plików z przeglądarki, porównywanie/synchronizacja katalogów, rekurencyjne wyszukiwanie indeksowane, konfigurowalna retencja/limity kosza, bogatsze kodeki podglądu oraz opcjonalne delegowane uprawnienia agentów dla poszczególnych katalogów głównych. Dostęp agenta musi stanowić jawne zawężenie uprawnień człowieka, a nie token administratora przekazany do SDK dostawcy. Zobacz [architekturę agentów](./agents.md) i [dostęp](./access.md).
+Dalsze prace są celowo oddzielone od kontraktu v1: bezpośredni uwierzytelniony transfer binarny, trwałe uzgadnianie przesyłania z przeglądarki, porównywanie/synchronizacja katalogów, rekurencyjne wyszukiwanie indeksowane, konfigurowalna retencja/limity kosza, bogatsze kodeki podglądu oraz opcjonalne delegowane uprawnienia agentów dla poszczególnych katalogów głównych. Dostęp agenta musi stanowić jawne ograniczenie uprawnień człowieka, a nie token administratora przekazany do SDK dostawcy. Zobacz [architekturę agentów](./agents.md) oraz [dostęp](./access.md).
 
-Aktywne migawki archiwów i zadania przywracania blokują przekazanie backendu do czasu ich zakończenia. Podczas zamykania demon anuluje ich procesy potomne i czeka na ich zakończenie, zanim zamknie prywatny magazyn przejściowy.
+Aktywne migawki archiwów i zadania przywracania blokują przekazanie kontroli backendu do momentu ich zakończenia. Zamykanie demona anuluje i opróżnia ich podprocesy przed zamknięciem prywatnego magazynu tymczasowego.

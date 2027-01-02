@@ -6,7 +6,7 @@ title: "Basis Pengetahuan (kb)"
 description: "Kerangka kerja basis pengetahuan — inteligensi kode + pencarian semantik."
 locale: "id"
 canonicalId: "utilities/kb"
-canonicalSha256: "b2676b9caa170972"
+canonicalSha256: "380f5816a1e01d3f"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -96,7 +96,7 @@ export default defineKnowledge({
 `defineKnowledge` mengisi nilai bawaan yang masuk akal (`symbols: true`,
 set dekorator standar, `entryPoints: ['src/index.ts']`,
 `specs: './specs'`). (`relationships` ada pada tipe konfigurasi tetapi tidak
-dibaca oleh penemuan (*discovery*) atau pengindeksan di `v0.4.47`.) Penemuan menelusuri ruang kerja untuk mencari
+dibaca oleh penemuan (*discovery*) atau pengindeksan di `v0.4.48`.) Penemuan menelusuri ruang kerja untuk mencari
 setiap `kb/kb.config.ts` dan pengindeks menggabungkan hasilnya ke dalam penyimpanan
 pusat.
 
@@ -118,7 +118,7 @@ omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
 *(Catatan: `--watch` diterima oleh penguraian opsi CLI dan `IKbModuleConfig.watchMode`
-ada pada tipe tersebut, tetapi mode pantau (*watch mode*) tidak diimplementasikan di `v0.4.47` — `omnitron kb index`
+ada pada tipe tersebut, tetapi mode pantau (*watch mode*) tidak diimplementasikan di `v0.4.48` — `omnitron kb index`
 menjalankan satu kali pengindeksan ulang lalu keluar.)*
 
 → [Halaman MCP Omnitron](../omnitron/mcp.md) membahas integrasi
@@ -159,7 +159,7 @@ await kb.close();
 `KnowledgeBaseConfig` juga menerima `builtinSpecs` dan `usePrebuilt`. Perhatikan bahwa
 `IQueryOptions.includeScores`, `IQueryResult.scores`,
 `IKbModuleConfig.watchMode`, dan `IKbModuleConfig.additionalSpecs` dideklarasikan
-pada tipe tetapi ditandai `NOT IMPLEMENTED` di `v0.4.47`. Ekspor root juga
+pada tipe tetapi ditandai `NOT IMPLEMENTED` di `v0.4.48`. Ekspor root juga
 menyertakan `SpecsManager` dan `SpecsParser`.
 
 Bentuk nilai kembaliannya mencerminkan respons alat MCP — lihat
@@ -233,7 +233,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="Kompatibilitas `KnowledgeBaseModule.forRoot` di `v0.4.47`"}
+:::note{title="Kompatibilitas `KnowledgeBaseModule.forRoot` di `v0.4.48`"}
 `@omnitron-dev/kb/titan` juga mengekspor `KnowledgeBaseModule.forRoot(...)`, yang
 mengatur `module: 'KnowledgeBaseModule'` (sebuah string) alih-alih konstruktor kelas.
 `ModuleRegistry` milik Titan memerlukan konstruktor kelas pada `DynamicModule.module`

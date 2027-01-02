@@ -259,6 +259,7 @@ export default {
     "./runtime/identity": "omnitron/releases.md",
     "./runtime-space": "omnitron/infrastructure.md",
     "./storage-batch": "omnitron/infrastructure.md",
+    "./storage-bootstrap": "omnitron/infrastructure.md",
     "./node-check": "omnitron/cli.md",
     "./audit-outcome": "omnitron/observability.md",
     "./metrics-storage-reading": "omnitron/observability.md",

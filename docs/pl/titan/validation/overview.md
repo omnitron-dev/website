@@ -6,7 +6,7 @@ title: "Walidacja"
 description: "Walidacja danych wejściowych oparta na schematach na granicy usługi."
 locale: "pl"
 canonicalId: "titan/validation/overview"
-canonicalSha256: "9a2e8d464d062b81"
+canonicalSha256: "1b2435235b6d89b9"
 ---
 
 # Walidacja {#validation}
@@ -77,7 +77,7 @@ ciało metody nie zostaje uruchomione, a Netron rzuca `TitanError` z kodem
 Dekoratory metod `@Validate({ input?, output?, options? })`,
 `@ValidateInput(schema, options?)` oraz `@ValidateOutput(schema, options?)`
 zapisują metadane walidacji na metodzie, ale **wywołanie Netron RPC nie
-uruchamia `ValidationMiddleware` automatycznie w wersji `v0.4.47`**. Aby wymusić
+uruchamia `ValidationMiddleware` automatycznie w wersji `v0.4.48`**. Aby wymusić
 walidację `@Validate`, `@ValidateInput`, `@ValidateOutput` albo kontraktową walidację `output` /
 `stream` (która rzuca `ValidationError`, status `422`), utwórz
 `new ValidationMiddleware(new ValidationEngine())` z pakietu
@@ -185,7 +185,7 @@ Zachowanie jest kontrolowane przez pole `options` kontraktu
 ```
 
 Inne aktywne pola `ValidationOptions` to `abortEarly`, `coerce` oraz
-`errorFormat` (`'simple' | 'detailed'`). W wersji `v0.4.47` pola `cacheValidators`,
+`errorFormat` (`'simple' | 'detailed'`). W wersji `v0.4.48` pola `cacheValidators`,
 `lazyCompilation` oraz przekazywana dla pojedynczego wywołania `errorMap` istnieją w typie, ale w czasie wykonywania są operacjami pustymi (no-op) — skompilowane walidatory są buforowane bezwarunkowo, a własne mapy błędów
 muszą być rejestrowane globalnie za pomocą `z.setErrorMap(...)`. Dokładne domyślne zachowanie dla nieznanych kluczy
 zależy od schematu (zwykłe `z.object` usuwa nieznane klucze, chyba że zastosowano

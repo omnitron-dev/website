@@ -5,7 +5,7 @@ title: "Миграции баз данных"
 description: "Определение, проверка и выполнение миграций баз данных через общий API и CLI Omnitron."
 locale: "ru"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "edef310be0c79c85"
+canonicalSha256: "0ae64bf1e2ead1ff"
 ---
 
 # Миграции баз данных {#database-migrations}
@@ -327,7 +327,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 - `reviewEsbuildInputs(request)` проверяет закреплённые входные параметры профиля esbuild (`EsbuildProfile`, `EsbuildPins`) по всем артефактам релиза.
 - `verifyRecoveryTranscript(input)` сверяет записанный транскрипт восстановления с ожидаемыми результатами квалификации (`RecoveryQualificationExpected`).
 
-Успешная проверка исходного кода всё ещё оставляет открытым вопрос совместимости данных. Запустите квалификационный Pipeline восстановления в изолированной среде QA, выполните новые операции записи и проверьте работу возвратного релиза на этих строках. Сохраните идентификатор успешного запуска и пробный коммит. Подробнее см. в [требованиях к свидетельствам релиза](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/README.md#check-three-issued-releases-offline).
+Успешная проверка исходного кода всё ещё оставляет открытым вопрос совместимости данных. Запустите квалификационный Pipeline восстановления в изолированной среде QA, выполните новые операции записи и проверьте работу возвратного релиза на этих строках. Сохраните идентификатор успешного запуска и пробный коммит. Подробнее см. в [требованиях к свидетельствам релиза](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Проверенные аддитивные миграции PostgreSQL и владелец данных {#reviewed-additive-postgres-migrations}
 
@@ -366,7 +366,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | Выполняют проверенные переходы сохранённых миграций и вычисляют канонические SHA-256 дайджесты проверки |
 | `reviewRegistryCliRelease` | Проверяют исторические программы миграций, выпущенные из реестра, на соответствие исходникам, SDK и закреплённым версиям lock-файла (`RegistryCliReleaseRequest`) |
 
-См. [контракт установленного владельца данных](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/PRESERVED-MIGRATIONS.md) для ознакомления с режимами отказов, правилами сверки и границами восстановления.
+См. [контракт установленного владельца данных](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/PRESERVED-MIGRATIONS.md) для ознакомления с режимами отказов, правилами сверки и границами восстановления.
 
 ## Программное использование и границы ответственности {#programmatic-use-and-responsibility-boundaries}
 

@@ -6,7 +6,7 @@ title: "Układy"
 description: "DashboardLayout + trzy układy uwierzytelniania + podstawowe prymitywy układów."
 locale: "pl"
 canonicalId: "frontend/prism/layouts"
-canonicalSha256: "86c094e39a148a6f"
+canonicalSha256: "9fbc833a814d1296"
 ---
 
 # Układy {#layouts}
@@ -267,7 +267,7 @@ Nawigacja boczna i górna wyróżniają sekcję dla bieżącej ścieżki (`pathn
 - **`LayoutNavSection.collapsible: true`** zwija nieaktywne wieloelementowe sekcje deklarujące `subheader` w `Sidenav` i `MobileSidenav` (współdzieląc stan otwarcia w `LayoutContext`); aktywna sekcja, sekcje jednoelementowe oraz kompaktowy pasek wyłącznie z ikonami pozostają rozwinięte.
 
 `children`, `allowedRoles`, `allowedPermissions`, `badge` i `external` to w wersji
-`v0.4.47` pola metadanych na poziomie typów w `LayoutNavItem`: wbudowane renderery
+`v0.4.48` pola metadanych na poziomie typów w `LayoutNavItem`: wbudowane renderery
 elementów `Sidenav`, `MobileSidenav` i `Topnav` renderują płaską listę pozycji
 i **nie** rozwijają `children`, nie ewaluują `allowedRoles`/`allowedPermissions`
 ani nie renderują automatycznie atrybutów `badge`/`external`. Przefiltruj `navData`
@@ -284,7 +284,7 @@ gdy potrzebujesz zagnieżdżonych rozwijanych grup.
 - **Warianty nawigacji bocznej (Sidenav)** — `initialConfig.sidenavVariant` to `'default'`,
   `'mini'` lub `'stacked'`; szerokości pochodzą z `DRAWER_WIDTHS`
   (`full: 280`, `mini: 73`, `stackedExpanded: 300`,
-  `stackedCollapsed: 72`). W wersji `v0.4.47` `'stacked'` dostosowuje wyłącznie
+  `stackedCollapsed: 72`). W wersji `v0.4.48` `'stacked'` dostosowuje wyłącznie
   szerokość szuflady (nie renderuje dwukolumnowego paska pomocniczego).
 - **Responsywność** — od `layoutQuery` wzwyż wyświetla się desktopowy `Sidenav`,
   a główna treść jest odsunięta o szerokość szuflady; poniżej tego progu

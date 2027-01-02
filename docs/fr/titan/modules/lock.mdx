@@ -5,7 +5,7 @@ title: "Verrous distribués (titan-lock)"
 description: "Acquérir, renouveler et libérer un verrou adossé à Redis et gérer la perte de propriété."
 locale: "fr"
 canonicalId: "titan/modules/lock"
-canonicalSha256: "345209a6896d26c8"
+canonicalSha256: "87bb0c75e7752b1e"
 ---
 
 # titan-lock {#titan-lock}
@@ -160,7 +160,7 @@ async withLock<T>(
 ): Promise<T>;
 ```
 
-Notez que malgré le nom de l'option `exponentialBackoff`, la version `v0.4.47`
+Notez que malgré le nom de l'option `exponentialBackoff`, la version `v0.4.48`
 calcule un délai linéaire `retryDelay * (attempt + 1)` entre les tentatives, et
 `IDistributedLockService.withLock` ne déclare que l'unique signature
 `Promise<T>` (utilisez `DistributedLockService` lorsque vous vous appuyez sur

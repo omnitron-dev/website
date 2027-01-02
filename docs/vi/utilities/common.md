@@ -6,7 +6,7 @@ title: "Tiện ích chung"
 description: "Hàm kiểm tra kiểu, trình trợ giúp promise, công cụ đối tượng, cấu trúc dữ liệu."
 locale: "vi"
 canonicalId: "utilities/common"
-canonicalSha256: "0762f323ba7c476f"
+canonicalSha256: "ab3fcbe939cd0d70"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -41,7 +41,7 @@ Bun và Deno.
 
 Hơn 50 hàm kiểm tra lúc chạy trả về `boolean` (lưu ý: chỉ có `isBigInt`,
 `isAsyncGenerator` và `Array.isArray` khai báo thu hẹp kiểu `is X` (type-guard narrowing) của TypeScript
-trong `v0.4.47`; các hàm kiểm tra còn lại trả về `boolean` thuần):
+trong `v0.4.48`; các hàm kiểm tra còn lại trả về `boolean` thuần):
 
 ```typescript
 import {

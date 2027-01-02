@@ -6,7 +6,7 @@ title: "Bố cục"
 description: "DashboardLayout + ba bố cục xác thực + các thành phần bố cục cốt lõi."
 locale: "vi"
 canonicalId: "frontend/prism/layouts"
-canonicalSha256: "86c094e39a148a6f"
+canonicalSha256: "9fbc833a814d1296"
 ---
 
 # Bố cục {#layouts}
@@ -237,7 +237,7 @@ Thanh điều hướng bên và thanh điều hướng trên cùng sẽ đánh d
 - **`LayoutNavSection.collapsible: true`** thu gọn các phần gồm nhiều mục không hoạt động có khai báo `subheader` trong `Sidenav` và `MobileSidenav` (chia sẻ trạng thái mở trong `LayoutContext`); phần đang hoạt động, các phần chỉ có một mục và thanh thu gọn chỉ hiển thị biểu tượng vẫn luôn được mở rộng.
 
 `children`, `allowedRoles`, `allowedPermissions`, `badge`, và `external` là
-các trường siêu dữ liệu ở cấp kiểu (type-level metadata) trên `LayoutNavItem` trong `v0.4.47`: các trình kết xuất mục tích hợp sẵn của
+các trường siêu dữ liệu ở cấp kiểu (type-level metadata) trên `LayoutNavItem` trong `v0.4.48`: các trình kết xuất mục tích hợp sẵn của
 `Sidenav`, `MobileSidenav`, và `Topnav` hiển thị các mục phẳng (flat items) và
 **không** tự động mở rộng `children`, đánh giá `allowedRoles`/`allowedPermissions`, hoặc
 hiển thị các thuộc tính `badge`/`external`. Hãy lọc trước `navData` theo
@@ -254,7 +254,7 @@ khi bạn cần các nhóm lồng nhau có thể mở rộng.
 - **Các biến thể của Sidenav** — `initialConfig.sidenavVariant` nhận `'default'`,
   `'mini'`, hoặc `'stacked'`; chiều rộng được lấy từ `DRAWER_WIDTHS`
   (`full: 280`, `mini: 73`, `stackedExpanded: 300`,
-  `stackedCollapsed: 72`). Trong `v0.4.47`, `'stacked'` chỉ điều chỉnh chiều rộng ngăn kéo
+  `stackedCollapsed: 72`). Trong `v0.4.48`, `'stacked'` chỉ điều chỉnh chiều rộng ngăn kéo
   (không hiển thị thanh phụ hai cột).
 - **Đáp ứng (Responsive)** — ở mức bằng hoặc lớn hơn `layoutQuery`, `Sidenav` trên desktop hiển thị
   và nội dung chính được đẩy lùi vào một khoảng bằng chiều rộng ngăn kéo; dưới mức đó,

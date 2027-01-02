@@ -250,8 +250,11 @@ function DeleteButton({ onDelete }: { onDelete: () => void }) {
 `onConfirm` may be async — pass `loading` to show a spinner
 while it resolves. Internally `<ConfirmDialog>` guards both `onConfirm` and
 `onClose` with a synchronous `acting` ref so rapid double-clicks or re-entrant
-callbacks are ignored before React commits disabled state, keeping async actions
-locked while `loading` is active. A `<DeleteDialog>` preset is also exported. Pass
+callbacks are ignored before React commits disabled state, suppresses held
+`Enter` repeats (`event.repeat`) on `DialogActions`, and moves focus onto
+`[role="dialog"]` in `useLayoutEffect` whenever `open && loading` disables a
+focused action button so focus never drops to `document.body` (keeping `Escape`
+trapped inside the dialog even on immediate rejection). A `<DeleteDialog>` preset is also exported. Pass
 `mobileSheet` (default `false`) on `<ConfirmDialog>` or `<DeleteDialog>` — or
 apply the exported `mobileDialogSheetSx` helper from
 `@omnitron-dev/prism/components/confirm-dialog` onto a custom MUI
@@ -584,8 +587,10 @@ Pagination remains outside the scroll region and adapts to the container width
 deduplicating the active page size, and resetting the pagination menu's roving
 focus on reopen);
 `maxHeight` limits the rows. Sticky header cells use an opaque theme surface.
-Rows with `onRowClick` accept Enter and Space when the row itself is focused;
-keyboard events from nested controls retain their original behavior.
+Rows with `onRowClick` accept non-repeating `Enter` and `Space` when the row
+itself is focused (ignoring held-key `event.repeat`); keyboard events from
+nested interactive controls (including `[role="combobox"]` and `[role="option"]`)
+retain their original behavior.
 
 Use `TableColumn.minWidth` or the table’s `sx` for readable columns.
 `AdminDataTable` accepts `minWidth` for the table and `ColumnDef.minWidth` for
@@ -653,7 +658,7 @@ totals never leak across query or authorization changes.
 | State | Props | Rendered behavior |
 | --- | --- | --- |
 | First read or scope change | `loading={true}` (takes precedence over `refreshing`) | Sets `aria-busy="true"` on the table, renders a `role="status"` label (`loadingLabel`, default `'Loading data…'`) outside the busy table, shows `aria-hidden` skeleton rows, and hides previous rows, `loadError`, `renderExpanded`, `bulkActions` and `TablePagination` (suppressing premature `0–0 of 0` totals). |
-| Same authorized page refreshing | `refreshing={true}` with confirmed `data` (`loading={false}`) | Sets `aria-busy="true"`, announces `refreshingLabel` (default `'Refreshing data…'`) outside the table, keeps current rows and range visible read-only, disables sorting, selection, `TableViewport` keyboard navigation and pagination, hides `bulkActions` and partial `loadError`, sets `inert` on `<tbody>`, parks keyboard focus from a keyed row (`rowKey` or `row.id != null` / `data-keyed`, keeping interactive rows at `tabIndex={-1}`) onto `TableViewport` (`[role="region"]`) and restores focus to that exact DOM node after a clean refresh (cancelling restoration on pagination/sort changes, user interaction or a missing row), and blocks pointer, click, change, submit and keyboard activation from **React portals** inside cells or expanded rows (leaving `Tab` and `Escape` active for focus movement and dismissal). |
+| Same authorized page refreshing | `refreshing={true}` with confirmed `data` (`loading={false}`) | Sets `aria-busy="true"`, announces `refreshingLabel` (default `'Refreshing data…'`, wrapping cleanly on narrow viewports) outside the table, keeps current rows and range visible read-only, disables sorting, selection, `TableViewport` keyboard navigation and pagination (dismissing any open portalled rows-per-page menu immediately via `<TablePagination key={busy ? 'pending' : 'ready'}>`), hides `bulkActions` and partial `loadError`, sets `inert` on `<tbody>`, parks keyboard focus from a keyed row or expanded keyed detail row (`rowKey` or `row.id != null` / `data-keyed`, keeping interactive rows at `tabIndex={-1}` and prefixing group fragment keys with `group:`) onto `TableViewport` (`[role="region"]`) and restores focus to that exact DOM node after a clean refresh (cancelling restoration on pagination/sort changes, user interaction or a missing row), and blocks pointer, click, change, submit and keyboard activation from **React portals** inside cells or expanded rows (leaving `Tab` and `Escape` active for focus movement and dismissal). |
 | Refresh with no usable rows | `refreshing={true}` with `data={[]}` | Renders `refreshingLabel` status and `aria-hidden` skeletons only; hides `emptyMessage`, `loadError`, pagination and `Previous page`. |
 | Confirmed empty query | `data={[]}`, `total={0}`, `!loading && !refreshing`, no `loadError` | Renders `<EmptyIcon />` and `emptyMessage` (`role="status"`), with no pagination range and non-interactive plain sort headers. |
 | Empty later page | `data={[]}`, `total > 0`, `!loading && !refreshing`, no `loadError` | Announces `paginationLabels.emptyPage` (default `'No rows on this page'`) and renders a focusable `Previous page` button (`paginationLabels.previousPage`) when `page > 0` without a misleading range. |
@@ -661,7 +666,11 @@ totals never leak across query or authorization changes.
 
 `AdminDataTable` holds no internal cache of previous pages. Its pagination
 control hides the page-size selector when `onPageSizeChange` is omitted,
-deduplicates the active `pageSize`, and resets menu focus on reopen. Opt into
+deduplicates the active `pageSize`, resets menu focus on reopen, dismisses open
+page-size menus if a read interrupts them, parks keyboard-initiated pagination
+focus onto `TableViewport` while `busy`/`loading`, and restores focus to the
+matching pagination button once the requested page arrives (or to the empty-page
+**Previous page** button when a later page becomes empty). Opt into
 `refreshing` **only** when the authenticated user, permissions, workspace,
 filters, sort and page are unchanged. Whenever any of those change, clear
 previous `data`, `total`, `selectedKeys`, open row menus and `loadError`, set
@@ -1156,7 +1165,10 @@ const composedTabs = <Tabs defaultValue="overview">
 ```
 
 The `useTabs` hook manages active-value state for you when you
-need it outside the component.
+need it outside the component. Prism's `MuiTab` theme overrides apply an inset
+keyboard focus outline (`outlineOffset: -4`) on `:focus-visible` /
+`.Mui-focusVisible` so focus rings stay unclipped inside scrollable tab strips
+(`.MuiTabs-scroller`) at both edges without altering hit targets.
 
 Uncontrolled tabs select an enabled item. If every item is disabled, there is no
 active panel. Controlled tabs whose `value` is missing or disabled also leave all
@@ -1594,7 +1606,12 @@ the full filter toolbar and icon barrel out of a route chunk). Pass
 (There is no `<AdminFilters>` export and no
 built-in save-as-view.) Controls wrap within their available width. A `search`
 filter grows to use spare space; select and range controls shrink before they
-can overflow. Use one debounced search field per toolbar.
+can overflow. Use one debounced search field per toolbar — pending debounced
+edits are bound to their `searchKey`, so switching search fields, receiving
+external `values` updates, or calling reset cancels stale pending edits
+immediately, echoed submissions leave newer keystrokes intact, and firing merges
+the latest non-search filter values without restarting the debounce timer on
+unrelated filter renders.
 
 Date ranges store `<key>From` and `<key>To`; numeric ranges store `<key>Min` and
 `<key>Max`. Updating a date range emits both ends in one `onChange`, preserving

@@ -5,7 +5,7 @@ title: "Модуль titan-redis"
 description: "Налаштовуйте підключення до Redis та керуйте їхнім життєвим циклом у застосунку Titan."
 locale: "uk"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "ae539589f4349188"
+canonicalSha256: "ff3124c46b55b64a"
 ---
 
 # titan-redis {#titan-redis}
@@ -131,7 +131,7 @@ RedisModule.forRootAsync({
 | `onClientDestroyed` | `(namespace) => void`                                           |
 | `healthCheck`     | `{ enabled?, timeout?, interval? }`                               |
 | `scripts`         | `Array<{ name, path?, content? }>` — Lua-скрипти для попереднього завантаження |
-| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (оголошено/зарезервовано; не використовується у `v0.4.47`) |
+| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (оголошено/зарезервовано; не використовується у `v0.4.48`) |
 | `isGlobal`        | `boolean`                                                         |
 
 ## `IRedisClientOptions` {#iredisclientoptions}
@@ -162,7 +162,7 @@ RedisModule.forRootAsync({
 | `sentinelName`          | `string`                                                          | —                |
 | `tls`                   | `IRedisTlsOptions`                                                | —                |
 
-(`protocol?: 2 | 3` оголошено в `IRedisClientOptions`, але позначено як `NOT IMPLEMENTED` у `v0.4.47`.)
+(`protocol?: 2 | 3` оголошено в `IRedisClientOptions`, але позначено як `NOT IMPLEMENTED` у `v0.4.48`.)
 
 Передавання параметрів пропускає відсутні поля (сумісно з `exactOptionalPropertyTypes`),
 тому пропущені параметри ніколи не перезаписують `commonOptions` чи значення драйвера за

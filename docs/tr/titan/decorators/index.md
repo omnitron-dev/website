@@ -6,7 +6,7 @@ title: "Dekoratörler"
 description: "Titan ile birlikte gelen tüm dekoratörler — ne işe yaradıkları, ne zaman kullanılacakları ve nereden içe aktarılacakları."
 locale: "tr"
 canonicalId: "titan/decorators/index"
-canonicalSha256: "ad88120cf59749de"
+canonicalSha256: "82f9e70a74cf1979"
 ---
 
 # Dekoratörler {#decorators}
@@ -16,7 +16,7 @@ Titan'ın dekoratörleri iki kaynaktan gelir:
 | İçe aktarma yolu                       | Kapsam                                                      |
 | -------------------------------------- | ----------------------------------------------------------- |
 | `@omnitron-dev/titan`                  | Çekirdek set: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy` |
-| `@omnitron-dev/titan/decorators`       | Tam set: yukarıdakilerin tümüne ek olarak `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor` ve özel dekoratör yardımcıları (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` — `CustomDecoratorConfig.hooks.onResolve` öğesinin `v0.4.47` sürümünde çalışma zamanında uygulanmadığını unutmayın) |
+| `@omnitron-dev/titan/decorators`       | Tam set: yukarıdakilerin tümüne ek olarak `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor` ve özel dekoratör yardımcıları (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` — `CustomDecoratorConfig.hooks.onResolve` öğesinin `v0.4.48` sürümünde çalışma zamanında uygulanmadığını unutmayın) |
 
 Günlük kodlamada çekirdek seti ana giriş noktasından içe aktarın. Ek özelliklere ihtiyaç duyduğunuzda `/decorators` alt yolunu kullanın.
 
@@ -250,7 +250,7 @@ class UsersService {
 }
 ```
 
-> **Otomatik RPC yönlendirmesi vs `ValidationMiddleware`:** `v0.4.47` sürümünde Netron RPC yönlendirmesi **yalnızca** sınıf düzeyindeki `@Contract(...)` `input` şemalarını zorunlu kılar (`TitanError` `400 INVALID_ARGUMENT` fırlatarak). WebSocket / TCP / Unix aktarım katmanlarının sözleşme meta verisini alabilmesi için `@Contract` dekoratörünü `@Service` **üstüne** yerleştirin (veya `contract` değerini `@Service({ name, version, contract })` içine geçirin). Metot dekoratörleri (`@Validate`, `@ValidateInput`, `@ValidateOutput`, `@NoValidation`, `@WithValidationOptions`) ile `output`/`stream` kontrolleri yalnızca `@omnitron-dev/titan/validation` içinden `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`) ile sarmalandığında çalışır.
+> **Otomatik RPC yönlendirmesi vs `ValidationMiddleware`:** `v0.4.48` sürümünde Netron RPC yönlendirmesi **yalnızca** sınıf düzeyindeki `@Contract(...)` `input` şemalarını zorunlu kılar (`TitanError` `400 INVALID_ARGUMENT` fırlatarak). WebSocket / TCP / Unix aktarım katmanlarının sözleşme meta verisini alabilmesi için `@Contract` dekoratörünü `@Service` **üstüne** yerleştirin (veya `contract` değerini `@Service({ name, version, contract })` içine geçirin). Metot dekoratörleri (`@Validate`, `@ValidateInput`, `@ValidateOutput`, `@NoValidation`, `@WithValidationOptions`) ile `output`/`stream` kontrolleri yalnızca `@omnitron-dev/titan/validation` içinden `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`) ile sarmalandığında çalışır.
 
 `@Validate`, yalın bir şema veya parametre dekoratörü değil; bir `MethodContract` nesnesi (`{ input?, output?, errors?, stream?, options? }`) alan bir **metot** dekoratörüdür. `@omnitron-dev/titan/decorators` içindeki diğer doğrulama dışa aktarımları: `ValidateInput`, `ValidateOutput`, `NoValidation`, `WithValidationOptions`, `Contract`, `contract`, `contractBuilder` ve `Contracts` (`Contracts.crud(...)` gibi şablonların ad alanı).
 

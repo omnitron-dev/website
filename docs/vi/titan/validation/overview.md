@@ -6,7 +6,7 @@ title: "Xác thực"
 description: "Xác thực đầu vào dựa trên schema tại ranh giới dịch vụ."
 locale: "vi"
 canonicalId: "titan/validation/overview"
-canonicalSha256: "9a2e8d464d062b81"
+canonicalSha256: "1b2435235b6d89b9"
 ---
 
 # Xác thực {#validation}
@@ -63,7 +63,7 @@ Khi quá trình xác thực đầu vào `@Contract` tự động thất bại tr
 
 ### `@Validate` ở cấp phương thức và `ValidationMiddleware` {#method-level-validate-and-validationmiddleware}
 
-Các decorator phương thức `@Validate({ input?, output?, options? })`, `@ValidateInput(schema, options?)`, và `@ValidateOutput(schema, options?)` ghi lại siêu dữ liệu (metadata) xác thực trên phương thức, nhưng **cơ chế điều phối Netron RPC không tự động gọi `ValidationMiddleware` trong `v0.4.47`**. Để thực thi `@Validate`, `@ValidateInput`, `@ValidateOutput`, hoặc xác thực `output` / `stream` của hợp đồng (sẽ ném ra `ValidationError`, mã trạng thái `422`), hãy khởi tạo `new ValidationMiddleware(new ValidationEngine())` từ `@omnitron-dev/titan/validation` và gọi `applyToInstance(instance)` / `wrapService(instance, contract)` (hoặc `wrapMethod(instance, method, middleware.getMethodContract(instance, method))` cho các phương thức chỉ dùng `@Validate`):
+Các decorator phương thức `@Validate({ input?, output?, options? })`, `@ValidateInput(schema, options?)`, và `@ValidateOutput(schema, options?)` ghi lại siêu dữ liệu (metadata) xác thực trên phương thức, nhưng **cơ chế điều phối Netron RPC không tự động gọi `ValidationMiddleware` trong `v0.4.48`**. Để thực thi `@Validate`, `@ValidateInput`, `@ValidateOutput`, hoặc xác thực `output` / `stream` của hợp đồng (sẽ ném ra `ValidationError`, mã trạng thái `422`), hãy khởi tạo `new ValidationMiddleware(new ValidationEngine())` từ `@omnitron-dev/titan/validation` và gọi `applyToInstance(instance)` / `wrapService(instance, contract)` (hoặc `wrapMethod(instance, method, middleware.getMethodContract(instance, method))` cho các phương thức chỉ dùng `@Validate`):
 
 ```typescript
 import {
@@ -155,7 +155,7 @@ Hành vi được kiểm soát bởi thuộc tính `options` (`ValidationOptions
 @Validate({ input: Schema, options: { mode: 'strict' } })       // unknown keys rejected
 ```
 
-Các trường `ValidationOptions` đang hoạt động khác bao gồm `abortEarly`, `coerce`, và `errorFormat` (`'simple' | 'detailed'`). Trong `v0.4.47`, `cacheValidators`, `lazyCompilation`, và `errorMap` theo từng lời gọi có tồn tại trên định nghĩa kiểu nhưng không có tác dụng (no-op) khi chạy — các trình xác thực đã biên dịch được lưu đệm vô điều kiện, và các ánh xạ lỗi tùy chỉnh phải được đăng ký toàn cục bằng `z.setErrorMap(...)`. Giá trị mặc định chính xác cho khóa không xác định phụ thuộc vào schema (một `z.object` thông thường sẽ loại bỏ các khóa không xác định trừ khi áp dụng `.strict()` / `.passthrough()`); đối với các API production, hãy khai báo tường minh.
+Các trường `ValidationOptions` đang hoạt động khác bao gồm `abortEarly`, `coerce`, và `errorFormat` (`'simple' | 'detailed'`). Trong `v0.4.48`, `cacheValidators`, `lazyCompilation`, và `errorMap` theo từng lời gọi có tồn tại trên định nghĩa kiểu nhưng không có tác dụng (no-op) khi chạy — các trình xác thực đã biên dịch được lưu đệm vô điều kiện, và các ánh xạ lỗi tùy chỉnh phải được đăng ký toàn cục bằng `z.setErrorMap(...)`. Giá trị mặc định chính xác cho khóa không xác định phụ thuộc vào schema (một `z.object` thông thường sẽ loại bỏ các khóa không xác định trừ khi áp dụng `.strict()` / `.passthrough()`); đối với các API production, hãy khai báo tường minh.
 
 ## Đọc tiếp {#read-on}
 

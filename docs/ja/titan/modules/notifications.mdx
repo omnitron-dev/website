@@ -5,7 +5,7 @@ title: "titan-notifications（通知モジュール）"
 description: "通知チャネルの選択、メッセージの送信、および配信結果の確認を行います。"
 locale: "ja"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "63e5abefe8d3f978"
+canonicalSha256: "7c8ded8a92b3fda5"
 ---
 
 # titan-notifications {#titan-notifications}
@@ -260,7 +260,7 @@ export async function attach(transport: MessagingTransport) {
 }
 ```
 
-このデコレーターはメタデータを格納するため、ホスト側でハンドラーの登録および登録解除を行う必要があります。パターンはトランスポートチャネルを指定します。`NOTIFICATIONS_EVENTS` の名前は `titan-events` 上のライフサイクル トピックであり、Rotif へ自動的に再パブリッシュされることはありません。ライフサイクルの監視にはそのイベントバスを購読してください。`exactlyOnce` などのオプションは、外部での副作用の厳密な 1 回実行ではなく、トランスポートの重複排除ポリシーを指します。なお、`SubscribeOptions.autoAck` および `prefetchCount` は `NOT IMPLEMENTED`（`RotifTransport.subscribe` によって無視されます）であり、`DigestConfig` / `digest` のユーザー設定は `v0.4.47` 時点ではストレージ保存のみです（組み込みのダイジェストスケジューラーなしで `RedisPreferenceStore` により永続化されます）。
+このデコレーターはメタデータを格納するため、ホスト側でハンドラーの登録および登録解除を行う必要があります。パターンはトランスポートチャネルを指定します。`NOTIFICATIONS_EVENTS` の名前は `titan-events` 上のライフサイクル トピックであり、Rotif へ自動的に再パブリッシュされることはありません。ライフサイクルの監視にはそのイベントバスを購読してください。`exactlyOnce` などのオプションは、外部での副作用の厳密な 1 回実行ではなく、トランスポートの重複排除ポリシーを指します。なお、`SubscribeOptions.autoAck` および `prefetchCount` は `NOT IMPLEMENTED`（`RotifTransport.subscribe` によって無視されます）であり、`DigestConfig` / `digest` のユーザー設定は `v0.4.48` 時点ではストレージ保存のみです（組み込みのダイジェストスケジューラーなしで `RedisPreferenceStore` により永続化されます）。
 
 ## ヘルスインジケーター {#health-indicator}
 

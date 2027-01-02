@@ -287,12 +287,15 @@ usage cache:
   integer `maxPages >= 1` (`Invalid S3 prefix scan bounds`), and verifies the
   exact serialized `ListObjectsV2` `GET` request (`list-type=2`, `max-keys=1000`,
   `prefix`, `continuation-token`, no `delimiter` or extra params) on every page.
-- Enforces strict UTF-8 byte key ordering and fails explicitly on missing,
-  negative, or unsafe sizes, `CommonPrefixes`, repeated keys, or incomplete /
-  exceeded pagination (`Incomplete or inconsistent S3 prefix page`,
-  `Invalid S3 prefix object`, `Unordered S3 prefix objects`,
-  `S3 prefix scan exceeded its page limit`), returning `{ usedBytes, objectCount }`
-  only after the final page is verified.
+- Enforces HTTP `200` (`$metadata.httpStatusCode === 200`, rejecting partial
+  replies such as `206`), rejects responses with non-empty `StartAfter` or
+  `Delimiter` so partial or lower-bounded listings cannot prove an empty prefix
+  before settling storage quota, enforces strict UTF-8 byte key ordering, and
+  fails explicitly on missing, negative, or unsafe sizes, `CommonPrefixes`,
+  repeated keys, or incomplete / exceeded pagination (`Incomplete or
+  inconsistent S3 prefix page`, `Invalid S3 prefix object`,
+  `Unordered S3 prefix objects`, `S3 prefix scan exceeded its page limit`),
+  returning `{ usedBytes, objectCount }` only after the final page is verified.
 
 ### Bulk deletion receipts {#bulk-deletion-receipts}
 

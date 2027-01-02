@@ -42,7 +42,7 @@ The check reads each service class and its own `@Public` methods from the daemon
 | `infrastructure.rpc-service.ts` | `OmnitronInfra` | 27 | Viewer inventory & storage observations, operator container control, control-plane storage admission, restricted host and gateway actions |
 | `kubernetes.rpc-service.ts` | `OmnitronKubernetes` | 9 | admin |
 | `log-collector.rpc-service.ts` | `OmnitronLogs` | 5 | viewer for log queries and statistics, `service_role` for `readLocalLaunchLogs` |
-| `node-manager.rpc-service.ts` | `OmnitronNodes` | 53 | Viewer inventory, operator bundle operations, admin repair, drills, system transitions and Linux user-manager pair updates |
+| `node-manager.rpc-service.ts` | `OmnitronNodes` | 56 | Viewer inventory, operator bundle operations, admin repair, drills, system transitions and Linux user-manager pair updates |
 | `owner-recovery/rpc-service.ts` | `OmnitronOwnerRecovery` | 9 | Each operation checks its enrolled identity, signature or ceremony-specific proof. [Owner recovery](./auth-rbac.md#installation-owner-recovery) |
 | `pipeline.rpc-service.ts` | `OmnitronPipelines` | 15 | admin + live human session / trusted local CLI |
 | `project.rpc-service.ts` | `OmnitronProject` | 91 | Viewer reads and stop reviews; operator lifecycle, start reviews and release checks; administrator manages registrations, host/migration/placement reviews, local gateway reloads, prepared release migrations, reviewed additive PostgreSQL migrations and machine-credential recipient protocol |
@@ -378,8 +378,8 @@ Use `OmnitronNodes` to check a registered machine, inspect its health history or
 | Bundle operations | `installBundleOnNode`, `activateBundleOnNode`, `recoverBundleOnNode`, `publishStaticAssets` |
 | [Alert delivery drill](./observability.md#alert-drill) | `startAlertDrill`, `inspectAlertDrill` |
 | Passive stage recovery | `inspectLegacyStageFence`, `recoverLegacyStageFence` |
-| System delivery and activation | `getSystemDeliveryRecipient`, `deliverSystemReceiver`, `deliverSystemInputs`, `previewSystemPair`, `transitionSystemPair` (`prepare`/`apply`/`recover`/`observe-prepare`/`observe`/`observe-external`) |
-| User-manager pair updates (admin) | `prepareUserPair`, `placeUserOperator`, `importUserPair`, `transitionUserPair` |
+| System delivery and activation | `getSystemDeliveryRecipient`, `deliverSystemReceiver`, `completeSystemReceiver`, `deliverSystemInputs`, `previewSystemPair`, `sealSystemPreparation`, `transitionSystemPair` (`prepare`/`apply`/`recover`/`observe-prepare`/`observe`/`observe-external`) |
+| User-manager pair updates (admin) | `inspectUserEnrollment`, `prepareUserPair`, `placeUserOperator`, `importUserPair`, `transitionUserPair` |
 | Upgrades | `planUpgrade`, `upgradeNode`, `upgradeNodes`, `getUpgradeProgress`, `cancelUpgrade` |
 | Managed backend rollout | `listKernelBuilds`, `planKernelRollout`, `startKernelRollout`, `getKernelRollout`, `reconcileKernelRollout`, `reconcileSupersededKernelRollout` (exposing `preflightSelectionRevision` on `KernelRolloutTarget`) |
 
@@ -684,7 +684,13 @@ requested project revision before starting a build. `prune` (admin-only) accepts
 optional `project` scope, protects active stack selections (`selectedRelease`,
 `launchConfirmation`, `deploymentOperation.release`/`rollbackRelease`, and worker or
 consumer evidence) alongside audit history, rejects legacy `apply: true`, and requires
-the 64-character hex `review` digest returned by its preview before deleting artifacts. Build execution and artifact state are separate from deployment
+the 64-character hex `review` digest returned by its preview before deleting artifacts.
+In the controller's default private release store (when `OMNITRON_RELEASES_DIR` is
+unset and no builds are active or queued), confirmed application deployments also
+automatically retire unreferenced obsolete application archives while preserving
+rollback targets, `statics/` gateway paths, manifest identity and preparation logs
+(recording `release.retention.archived` or `release.retention.deferred` audit
+entries). Build execution and artifact state are separate from deployment
 history. See [Releases and verification](./releases.md) for the workflow.
 
 `OmnitronAudit` exposes `available` and `list`, both gated to administrators.

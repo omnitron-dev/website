@@ -6,7 +6,7 @@ title: "Hot Reload der Konfiguration"
 description: "Konfiguration ohne Neustart ändern – wann, wie und welche Fallstricke es gibt."
 locale: "de"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "c9e4ef599bb384a0"
+canonicalSha256: "58dcceec6939f495"
 ---
 
 # Hot Reload der Konfiguration {#configuration-hot-reload}
@@ -32,7 +32,7 @@ kennen, bevor Sie darauf aufbauen:
 
 Der Rest dieser Seite geht auf jeden dieser Punkte im Detail ein, mit
 Quellcode-Referenzen in
-[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.47/packages/titan/src/modules/config).
+[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.48/packages/titan/src/modules/config).
 
 ## Wann Hot Reload das richtige Werkzeug ist {#when-hot-reload-is-the-right-tool}
 

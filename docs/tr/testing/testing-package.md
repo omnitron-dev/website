@@ -6,7 +6,7 @@ title: "@omnitron-dev/testing Paketi"
 description: "Çalışma zamanları arası test araçları — asenkron yardımcılar, çalışma zamanı bağdaştırıcıları ve mock tipleri."
 locale: "tr"
 canonicalId: "testing/testing-package"
-canonicalSha256: "708c72172b855fda"
+canonicalSha256: "06c08da1d0dd730b"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -59,7 +59,7 @@ eder.)
 
 **Sahte zamanlayıcılar uyarısı:** `fakeTimers` Node/Vitest ve Deno
 (`FakeTime`) üzerinde çalışır; ancak **Bun** üzerinde `fakeTimers`
-çağrıları `timerUtils` üzerine yönlendirir ve `v0.4.47` sürümünde sessiz
+çağrıları `timerUtils` üzerine yönlendirir ve `v0.4.48` sürümünde sessiz
 bir no-op olarak davranır (`supportsFakeTimers()` / `skipIfNoFakeTimers()`
 ile kontrol edin). Kök çalışma zamanı dışa aktarımları ayrıca `isNode`,
 `isBun`, `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`,
@@ -261,7 +261,7 @@ await assertRejects(service.load('missing'), NotFoundError);
 İkinci argüman olarak her zaman beklenen bir dize, RegExp veya hata
 yapıcısı geçin (`expectedError` argümanını atlamak, çözümlenen bir
 promise'in doğrulama hatasının yakalanıp yutulmasına yol açan bir
-`v0.4.47` hatasına sahiptir).
+`v0.4.48` hatasına sahiptir).
 
 ## Genel yardımcılar — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
 
@@ -336,7 +336,7 @@ describe('users service', () => {
 `override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
 `resetMocks()`, `clearMocks()` ve `restore()` yöntemlerini de sunar.
 
-:::warning{title="`v0.4.47` sürümünde `createTestModule` ve `TestModule.createApplication()`"}
+:::warning{title="`v0.4.48` sürümünde `createTestModule` ve `TestModule.createApplication()`"}
 - `createTestModule({ modules })` doğrudan `Container.loadModule` yöntemini çağırır; bu
   yöntem yalnızca modülün kendi `module.name` / `module.providers` / `module.imports`
   alanlarını okur ve `@Module(...)` dekoratör üst verilerini yoksayar. `@Module` ile
@@ -348,7 +348,7 @@ describe('users service', () => {
   `Application.create({ modules: [...], processHandlers: false, disableGracefulShutdown: true })`
   (veya `new Application(...)` + `app.registerModule(...)` + `app.register(..., { override: true })`)
   üzerinden yükleyin.
-- `TestModule.createApplication()` uygulamayı **başlatmaz** ve `v0.4.47` sürümünde
+- `TestModule.createApplication()` uygulamayı **başlatmaz** ve `v0.4.48` sürümünde
   `Application` sınıfının yalnızca getter olarak tanımlanmış `container` özelliğine yeniden
   atama yapmaya çalışır (ESM strict modunda `TypeError`). `createTestModule` yöntemini
   `mod.getContainer()` aracılığıyla konteyner düzeyindeki testler için ayırın.
@@ -382,7 +382,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-`TestApplication` ile ilgili `v0.4.47` sürümündeki iki önemli noktaya dikkat edin:
+`TestApplication` ile ilgili `v0.4.48` sürümündeki iki önemli noktaya dikkat edin:
 `bootstrap()` yöntemi `gracefulShutdown: false` geçirir (`Application` bunu
 `disableGracefulShutdown` / `processHandlers` lehine yoksayar) ve `override()` yöntemi
 var olmayan bir `container.bindings` haritasına erişmeye çalışır (`TypeError`); modül

@@ -6,12 +6,12 @@ title: "概要"
 description: "空のフォルダからアプリのデプロイまでを学ぶ 6 ステップのチュートリアルです。"
 locale: "ja"
 canonicalId: "tutorial/index"
-canonicalSha256: "713fe7484d2dad86"
+canonicalSha256: "e1cc4ea7dd613301"
 ---
 
 # チュートリアル — ゼロからデプロイまで {#tutorial-from-zero-to-deployed}
 
-[最初の HTTP 呼び出し](../getting-started/quickstart.md#inside-the-call)をベースに構築します。各ステップでは 1 つずつレイヤーを追加し、次に進む前の確認手順を用意しています。ワークスペース全体で同じ Omnitron SDK リリースを使用してください。これらのサンプルは 0.4.47 を対象としています。
+[最初の HTTP 呼び出し](../getting-started/quickstart.md#inside-the-call)をベースに構築します。各ステップでは 1 つずつレイヤーを追加し、次に進む前の確認手順を用意しています。ワークスペース全体で同じ Omnitron SDK リリースを使用してください。これらのサンプルは 0.4.48 を対象としています。
 
 完了すると、次のものが手に入ります：
 - 認証とデータベースを備えた Titan バックエンド

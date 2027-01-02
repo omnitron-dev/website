@@ -6,7 +6,7 @@ title: "Tema"
 description: "Palet, tipografi, bayangan, mode gelap, dan preset."
 locale: "id"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "7f9da457fa62b672"
+canonicalSha256: "39a3d0925456a44a"
 ---
 
 # Tema {#theme}
@@ -215,7 +215,7 @@ memulihkan tampilan yang tersimpan. Memuat ulang halaman juga membuang draf ters
 
 Untuk menyimpan preferensi jarak jauh, tunggu hingga server menerima draf, lalu
 terapkan nilai yang telah dikonfirmasi dengan `useSettingsStore.getState().updateSettings(values)`.
-Jika penyimpanan gagal, pertahankan draf agar dapat dicoba ulang. [Implementasi provider](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/prism/src/core/provider-root.tsx)
+Jika penyimpanan gagal, pertahankan draf agar dapat dicoba ulang. [Implementasi provider](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/prism/src/core/provider-root.tsx)
 
 ### Provider LTR tetap tanpa bundel RTL (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 

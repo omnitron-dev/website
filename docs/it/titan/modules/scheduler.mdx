@@ -5,7 +5,7 @@ title: "Modulo titan-scheduler"
 description: "Pianifica job cron, a intervallo e una tantum e ispeziona come vengono eseguiti e arrestati."
 locale: "it"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "9d5d0e8ca48d5213"
+canonicalSha256: "6017778073d1b14e"
 ---
 
 # titan-scheduler {#titan-scheduler}
@@ -121,7 +121,7 @@ vedi [Coordinamento distribuito](#distributed-coordination) più avanti.
 | `queueTimeout`      | `number` (ms)                                                                 | —             |
 | `observerTimeout`   | `number` (ms) — scadenza condivisa per fase per i listener dei job e `onSuccess`/`onError` (`1..2_147_483_647`, altrimenti lancia `BadRequest`) | `5_000` |
 | `maxPendingObservers` | `number` — numero massimo di callback observer asincroni non risolti per executor (intero positivo sicuro, altrimenti lancia `BadRequest`; ispezionabile tramite `SchedulerExecutor.getPendingObserverCount()`) | `100` |
-| `debug`             | `boolean` (`NOT IMPLEMENTED` — nulla legge questa opzione in `v0.4.47`)       | `false`       |
+| `debug`             | `boolean` (`NOT IMPLEMENTED` — nulla legge questa opzione in `v0.4.48`)       | `false`       |
 | `shutdownTimeout`   | `number` (ms) — finestra di grazia                                            | `30_000`      |
 | `healthCheck`       | `{ enabled, path? }`                                                          | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — listener globali                                           | —             |

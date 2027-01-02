@@ -5,7 +5,7 @@ title: "titan-scheduler（スケジューラー）"
 description: "cron、インターバル、およびワンタイムジョブをスケジュールし、実行と停止の挙動を確認します。"
 locale: "ja"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "9d5d0e8ca48d5213"
+canonicalSha256: "6017778073d1b14e"
 ---
 
 # titan-scheduler {#titan-scheduler}
@@ -108,7 +108,7 @@ SchedulerModule.forRootAsync({
 | `queueTimeout` | `number`（ms） | — |
 | `observerTimeout` | `number`（ms） — ジョブリスナーおよび `onSuccess`/`onError` 用のフェーズごとの共通デッドライン（`1..2_147_483_647`、範囲外の場合は `BadRequest` をスローします） | `5_000` |
 | `maxPendingObservers` | `number` — エグゼキューターあたりの未解決の非同期オブザーバーコールバックの最大数（正の安全な整数。それ以外の場合は `BadRequest` をスローします。`SchedulerExecutor.getPendingObserverCount()` で確認できます） | `100` |
-| `debug` | `boolean`（`NOT IMPLEMENTED` — `v0.4.47` 時点ではどこからも参照されていません） | `false` |
+| `debug` | `boolean`（`NOT IMPLEMENTED` — `v0.4.48` 時点ではどこからも参照されていません） | `false` |
 | `shutdownTimeout` | `number`（ms） — 猶予期間 | `30_000` |
 | `healthCheck` | `{ enabled, path? }` | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners` | `IJobListener[]` — グローバルリスナー | — |

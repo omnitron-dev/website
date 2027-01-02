@@ -6,7 +6,7 @@ title: "Emisor de eventos"
 description: "Emisor de eventos asíncrono con patrones paralelo, en serie y de reducción."
 locale: "es"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "fbf1cccd06851386"
+canonicalSha256: "b266b752a53089e0"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -204,7 +204,7 @@ deseas conectar el historial manualmente. Establecer `metadataOnly: true` en
 almacenadas (llamar a `replay()` lanzará entonces `'Cannot replay metadata-only history'`).
 Ten en cuenta también que `EmitOptions.propagate`, `WildcardOptions.maxListeners`,
 `ListenerOptions.priority`, `ListenerOptions.circuitBreaker` y
-`ErrorHandlingOptions` están declarados en los tipos como `NOT IMPLEMENTED` en `v0.4.47`.
+`ErrorHandlingOptions` están declarados en los tipos como `NOT IMPLEMENTED` en `v0.4.48`.
 
 ## Métricas {#metrics}
 

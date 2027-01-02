@@ -6,7 +6,7 @@ title: "Konsola webowa"
 description: "Znajdź właściwą aplikację, analizuj gotowość razem z metrykami i porównuj widok Konsoli z diagnostyką CLI tylko do odczytu."
 locale: "pl"
 canonicalId: "omnitron/console"
-canonicalSha256: "28c47afd7cadf1e6"
+canonicalSha256: "8047ff9893b906ea"
 ---
 
 # Konsola webowa {#web-console}
@@ -20,7 +20,7 @@ Konsola jest uruchomiona, otwórz adres URL z raportu i zaloguj się. Skrót
 `omnitron webapp open` może również uruchomić tymczasową Konsolę, jeśli jest
 zatrzymana. Do sprawdzenia w trybie tylko do odczytu użyj polecenia status.
 
-Ten przewodnik opisuje [Konsolę w wersji 0.4.47](https://github.com/omnitron-dev/omni/tree/v0.4.47/apps/omnitron/webapp).
+Ten przewodnik opisuje [Konsolę w wersji 0.4.48](https://github.com/omnitron-dev/omni/tree/v0.4.48/apps/omnitron/webapp).
 Korzysta ona z tych samych usług RPC Netron co CLI. Wybrana przestrzeń robocza
 oraz Twoje uprawnienia decydują o tym, które dane i akcje są dostępne.
 

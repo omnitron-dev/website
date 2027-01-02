@@ -5,7 +5,7 @@ title: "titan-scheduler 任务调度"
 description: "调度 Cron、定时间隔与一次性任务，并检查它们的运行和停止方式。"
 locale: "zh"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "9d5d0e8ca48d5213"
+canonicalSha256: "6017778073d1b14e"
 ---
 
 # titan-scheduler 任务调度 {#titan-scheduler}
@@ -108,7 +108,7 @@ SchedulerModule.forRootAsync({
 | `queueTimeout`      | `number`（毫秒）                                                              | —             |
 | `observerTimeout`   | `number`（毫秒）— 任务监听器与 `onSuccess`/`onError` 的共享单阶段截止时间（`1..2_147_483_647`，否则抛出 `BadRequest`） | `5_000` |
 | `maxPendingObservers` | `number` — 每个执行器允许的未完成异步观察者回调上限（正安全整数，否则抛出 `BadRequest`；可通过 `SchedulerExecutor.getPendingObserverCount()` 查看） | `100` |
-| `debug`             | `boolean`（`NOT IMPLEMENTED` —— 在 `v0.4.47` 中没有任何代码读取此项）          | `false`       |
+| `debug`             | `boolean`（`NOT IMPLEMENTED` —— 在 `v0.4.48` 中没有任何代码读取此项）          | `false`       |
 | `shutdownTimeout`   | `number`（毫秒）— 优雅关闭宽限窗口                                            | `30_000`      |
 | `healthCheck`       | `{ enabled, path? }`                                                          | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — 全局监听器                                                 | —             |

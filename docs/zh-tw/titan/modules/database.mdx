@@ -5,7 +5,7 @@ title: "titan-database 資料庫模組"
 description: "在 Titan 應用程式中設定資料庫存取、遷移與交易邊界。"
 locale: "zh-tw"
 canonicalId: "titan/modules/database"
-canonicalSha256: "41d2d292ace42a35"
+canonicalSha256: "505312dfd78e95eb"
 ---
 
 # titan-database 資料庫模組 {#titan-database}
@@ -221,8 +221,8 @@ export async function openWorkerPool(connectionString: string): Promise<Pool> {
 | `defaultSchema`         | `string` — 預設結構描述前綴                                          |
 | `circuitBreaker` / `healthCheck` / `logger` | 選用的韌性、健康檢查與記錄器勾點                   |
 
-:::note{title="在 `v0.4.47` 中已宣告但尚未實作的選項"}
-`migrations`、`autoMigrate`、`failOnMigrationError`、`queryTimeout`、`statementTimeout`、除 `defaultIsolationLevel` 之外的所有 `transactionOptions` 欄位，以及除 `max`、`idleTimeoutMillis` 與 `acquireTimeoutMillis`（對應至 PostgreSQL 的 `connectionTimeoutMillis`）之外的 `PoolConfig` 欄位，在 TypeScript 介面中均標記為 `NOT IMPLEMENTED`，在 `v0.4.47` 執行時期不具任何效果。
+:::note{title="在 `v0.4.48` 中已宣告但尚未實作的選項"}
+`migrations`、`autoMigrate`、`failOnMigrationError`、`queryTimeout`、`statementTimeout`、除 `defaultIsolationLevel` 之外的所有 `transactionOptions` 欄位，以及除 `max`、`idleTimeoutMillis` 與 `acquireTimeoutMillis`（對應至 PostgreSQL 的 `connectionTimeoutMillis`）之外的 `PoolConfig` 欄位，在 TypeScript 介面中均標記為 `NOT IMPLEMENTED`，在 `v0.4.48` 執行時期不具任何效果。
 :::
 
 ## `DatabaseConnection` {#databaseconnection}

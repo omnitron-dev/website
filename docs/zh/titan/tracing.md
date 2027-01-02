@@ -6,7 +6,7 @@ title: "链路追踪"
 description: "兼容 W3C 的追踪上下文传播，零依赖。"
 locale: "zh"
 canonicalId: "titan/tracing"
-canonicalSha256: "ce8330bf8e67437b"
+canonicalSha256: "ac8177a7643971ff"
 ---
 
 # 链路追踪 {#tracing}
@@ -115,7 +115,7 @@ const trace = parseTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba9
 const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
-在 `v0.4.47` 中，`@omnitron-dev/titan/tracing` 是一个独立的传播原语——Netron **不会**自动在 RPC 调用间提取或注入 `traceparent` 请求头。在跨进程边界传播追踪上下文时，请在 HTTP 中间件中串联 `extractTraceparent(req.headers)` 与 `withTrace`，并在出站调用上附加 `formatTraceparent(currentTrace())`。
+在 `v0.4.48` 中，`@omnitron-dev/titan/tracing` 是一个独立的传播原语——Netron **不会**自动在 RPC 调用间提取或注入 `traceparent` 请求头。在跨进程边界传播追踪上下文时，请在 HTTP 中间件中串联 `extractTraceparent(req.headers)` 与 `withTrace`，并在出站调用上附加 `formatTraceparent(currentTrace())`。
 
 ## 手动传播 {#manual-propagation}
 

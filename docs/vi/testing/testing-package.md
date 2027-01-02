@@ -6,7 +6,7 @@ title: "Gói @omnitron-dev/testing"
 description: "Tiện ích kiểm thử đa runtime — trình trợ giúp bất đồng bộ, bộ điều hợp runtime và kiểu mock."
 locale: "vi"
 canonicalId: "testing/testing-package"
-canonicalSha256: "708c72172b855fda"
+canonicalSha256: "06c08da1d0dd730b"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -57,7 +57,7 @@ mock module vẫn mang tính đặc thù của Node/Vitest.)
 
 **Lưu ý về bộ định thời giả (fake timers):** `fakeTimers` hoạt động trên Node/Vitest và Deno
 (`FakeTime`), nhưng trên **Bun**, `fakeTimers` ủy quyền sang `timerUtils` và hoạt động như
-một thao tác rỗng âm thầm (silent no-op) ở phiên bản `v0.4.47` (hãy kiểm tra bằng `supportsFakeTimers()` /
+một thao tác rỗng âm thầm (silent no-op) ở phiên bản `v0.4.48` (hãy kiểm tra bằng `supportsFakeTimers()` /
 `skipIfNoFakeTimers()`). Các export ở cấp gốc runtime cũng bao gồm `isNode`, `isBun`,
 `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`,
 `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`,
@@ -246,7 +246,7 @@ await assertRejects(service.load('missing'), NotFoundError);
 ```
 
 Luôn truyền chuỗi kỳ vọng, RegExp hoặc hàm khởi tạo lỗi làm tham số
-thứ hai (việc bỏ qua `expectedError` gặp một lỗi ở `v0.4.47` khiến lỗi kiểm chứng của một promise đã resolve
+thứ hai (việc bỏ qua `expectedError` gặp một lỗi ở `v0.4.48` khiến lỗi kiểm chứng của một promise đã resolve
 bị bắt lại và nuốt mất).
 
 ## Trình trợ giúp tổng quát — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
@@ -321,7 +321,7 @@ describe('users service', () => {
 `override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
 `resetMocks()`, `clearMocks()` và `restore()`.
 
-:::warning{title="`createTestModule` và `TestModule.createApplication()` trong `v0.4.47`"}
+:::warning{title="`createTestModule` và `TestModule.createApplication()` trong `v0.4.48`"}
 - `createTestModule({ modules })` gọi trực tiếp `Container.loadModule`, vốn
   chỉ đọc các trường riêng `module.name` / `module.providers` / `module.imports`
   và bỏ qua metadata của decorator `@Module(...)`. Việc truyền `new AppModule()` cho
@@ -333,7 +333,7 @@ describe('users service', () => {
   `Application.create({ modules: [...], processHandlers: false, disableGracefulShutdown: true })`
   (hoặc `new Application(...)` + `app.registerModule(...)` + `app.register(..., { override: true })`).
 - `TestModule.createApplication()` **không** khởi động ứng dụng, và trong
-  `v0.4.47` nó tìm cách gán lại thuộc tính `container` chỉ có getter của `Application`
+  `v0.4.48` nó tìm cách gán lại thuộc tính `container` chỉ có getter của `Application`
   (`TypeError` trong ESM strict mode). Chỉ nên dùng `createTestModule` cho
   các bài kiểm thử ở cấp độ container thông qua `mod.getContainer()`.
 :::
@@ -365,7 +365,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Lưu ý hai điểm cần thận trọng trên `TestApplication` ở `v0.4.47`: `bootstrap()` truyền
+Lưu ý hai điểm cần thận trọng trên `TestApplication` ở `v0.4.48`: `bootstrap()` truyền
 `gracefulShutdown: false` (mà `Application` bỏ qua để ưu tiên
 `disableGracefulShutdown` / `processHandlers`), và `override()` truy cập vào
 map `container.bindings` không tồn tại (`TypeError`); để ghi đè provider của module

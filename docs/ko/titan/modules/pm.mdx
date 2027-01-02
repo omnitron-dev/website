@@ -5,7 +5,7 @@ title: "titan-pm 프로세스 매니저"
 description: "애플리케이션 워커를 감독하고, 프로세스 간에 통신하며, 워커 수명 주기를 관리합니다."
 locale: "ko"
 canonicalId: "titan/modules/pm"
-canonicalSha256: "4ff9e81b33fca06d"
+canonicalSha256: "4b96038de983da99"
 ---
 
 # titan-pm {#titan-pm}
@@ -211,7 +211,7 @@ await supervisor.start();
 
 ### 메서드 수준 — 관측성 (메타데이터 전용) {#method-level--observability}
 
-:::warning{title="`v0.4.47`의 메타데이터 전용 데코레이터"}
+:::warning{title="`v0.4.48`의 메타데이터 전용 데코레이터"}
 `@omnitron-dev/titan-pm`의 `@Trace()`, `@Metric()`, `@Validate()`, `@Cache()`, `@RateLimit()`, `@Actor()`는 메타데이터만 기록합니다(워커 런타임에서는 `NOT IMPLEMENTED` 상태이며, 워커는 `@Public`, `@HealthCheck`, `@OnShutdown`만 읽고 `@Metric(name?)`은 `name`을 무시합니다). 적용을 기대하고 `@omnitron-dev/titan-pm`에서 `@RateLimit`를 가져오지 마십시오. 대신 `@omnitron-dev/titan-ratelimit`를 사용하십시오.
 :::
 

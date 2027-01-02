@@ -5,7 +5,7 @@ title: "Moduł titan-redis"
 description: "Konfiguracja połączeń Redis oraz zarządzanie ich cyklem życia w aplikacji Titan."
 locale: "pl"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "ae539589f4349188"
+canonicalSha256: "ff3124c46b55b64a"
 ---
 
 # titan-redis {#titan-redis}
@@ -124,7 +124,7 @@ Metoda `forRootAsync` obsługuje również `useClass` oraz `useExisting` impleme
 | `onClientDestroyed` | `(namespace) => void`                                           |
 | `healthCheck`     | `{ enabled?, timeout?, interval? }`                               |
 | `scripts`         | `Array<{ name, path?, content? }>` — skrypty Lua do wstępnego załadowania |
-| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (zadeklarowane/zarezerwowane; nieużywane w wersji `v0.4.47`) |
+| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (zadeklarowane/zarezerwowane; nieużywane w wersji `v0.4.48`) |
 | `isGlobal`        | `boolean`                                                         |
 
 ## `IRedisClientOptions` {#iredisclientoptions}
@@ -155,7 +155,7 @@ Metoda `forRootAsync` obsługuje również `useClass` oraz `useExisting` impleme
 | `sentinelName`          | `string`                                                          | —             |
 | `tls`                   | `IRedisTlsOptions`                                                | —             |
 
-(Pole `protocol?: 2 | 3` jest zadeklarowane w `IRedisClientOptions`, ale ma status `NOT IMPLEMENTED` w wersji `v0.4.47`.)
+(Pole `protocol?: 2 | 3` jest zadeklarowane w `IRedisClientOptions`, ale ma status `NOT IMPLEMENTED` w wersji `v0.4.48`.)
 
 Przekazywanie opcji pomija nieobecne pola (zgodnie z `exactOptionalPropertyTypes`), dzięki czemu pominięte opcje nigdy nie nadpisują `commonOptions` ani wartości domyślnych sterownika. Natomiast jawnie ustawione wartości `false`, `0` lub `null` (na przykład `maxRetriesPerRequest: null`) są przekazywane bez zmian, a domyślne opcje węzłów klastra trafiają pod klucz `redisOptions`.
 

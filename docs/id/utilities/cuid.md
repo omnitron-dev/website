@@ -6,7 +6,7 @@ title: "Generator ID cuid"
 description: "ID unik tahan tabrakan dan aman untuk URL bagi sistem terdistribusi."
 locale: "id"
 canonicalId: "utilities/cuid"
-canonicalSha256: "00246b8f431e4548"
+canonicalSha256: "0e7fd10cf9773a35"
 ---
 
 # @omnitron-dev/cuid {#omnitron-dev-cuid}
@@ -153,7 +153,7 @@ kontensi kunci (lock contention) antar-panggilan.
 ## Di mana digunakan dalam stack {#where-its-used-in-the-stack}
 
 - **`@omnitron-dev/netron-browser`** — korelasi sisi klien dan pengenal
-  permintaan (konsumen internal paket pada `v0.4.47`).
+  permintaan (konsumen internal paket pada `v0.4.48`).
 - **Kode aplikasi** — ID yang aman untuk URL dan mudah dibagikan manusia (lebih pendek daripada
   UUID 36 karakter). Paket Titan/Omnitron sisi server menggunakan `generateUuidV7()` dari
   `@omnitron-dev/titan/utils` atau UUID `node:crypto` untuk baris yang disimpan dan

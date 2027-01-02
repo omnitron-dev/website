@@ -5,7 +5,7 @@ title: "Mô-đun cấu hình ConfigModule"
 description: "Nạp các nguồn cấu hình, kiểm tra tính hợp lệ của giá trị và quản lý thay đổi với ConfigModule tích hợp sẵn."
 locale: "vi"
 canonicalId: "titan/modules/config"
-canonicalSha256: "8857b1c3e13d4596"
+canonicalSha256: "c06bd11845a33552"
 ---
 
 # ConfigModule {#configmodule}
@@ -135,12 +135,12 @@ class UsersService {
 
 ## Các Decorator {#decorators}
 
-:::warning{title="Các decorator chỉ lưu metadata trong `v0.4.47`"}
+:::warning{title="Các decorator chỉ lưu metadata trong `v0.4.48`"}
 Hãy sử dụng `@Inject(CONFIG_SERVICE_TOKEN)` hoặc `@InjectConfig()` (tiêm `ConfigService`
 qua tham số/thuộc tính) kết hợp với `config.onChange(...)` cho việc đọc trực tiếp và
 đăng ký tải lại nóng. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults`,
 và `@ConfigProvider` (một decorator cấp **phương thức**) chỉ ghi nhận metadata qua Reflect và
-chưa có thành phần DI/watcher xử lý ở runtime trong `v0.4.47`; tương tự, `@Config(path)`
+chưa có thành phần DI/watcher xử lý ở runtime trong `v0.4.48`; tương tự, `@Config(path)`
 đọc `this.__configService` / các token `Config:<path>` vốn không được kết nối tự động
 bởi `ConfigModule.forRoot` (xem
 [Cấu hình / Tổng quan](../configuration/overview.md)).
@@ -153,7 +153,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| Decorator                  | Mục tiêu     | Tác dụng trong `v0.4.47`                                |
+| Decorator                  | Mục tiêu     | Tác dụng trong `v0.4.48`                                |
 | -------------------------- | ------------ | ------------------------------------------------------- |
 | `@InjectConfig()`          | param / prop | Tiêm `ConfigService` (`CONFIG_SERVICE_TOKEN`)           |
 | `@Config(path, default?)`  | prop / param | Metadata / getter đọc `this.__configService` (không tự động kết nối) |

@@ -5,7 +5,7 @@ title: "Titan-Ratenbegrenzung"
 description: "Wählen Sie eine Richtlinie und einen Speicher für die Ratenbegrenzung aus, prüfen Sie Entscheidungen und behandeln Sie ausgeschöpfte Kontingente."
 locale: "de"
 canonicalId: "titan/modules/ratelimit"
-canonicalSha256: "35c8b997e5e345a5"
+canonicalSha256: "b0634a912b3fbcc5"
 ---
 
 # Titan-Ratenbegrenzung {#titan-ratelimit}
@@ -284,7 +284,7 @@ const algo = createAlgorithm('sliding-window');
 ```
 
 `createRateLimitMiddleware` unterstützt `globalLimit`, `whitelist` (CIDR/Glob),
-`onRateLimited` und `getTier`. Beachten Sie, dass in `v0.4.47` die Optionen
+`onRateLimited` und `getTier`. Beachten Sie, dass in `v0.4.48` die Optionen
 `skipSuccessfulRequests`, `skipFailedRequests` und `globalMaxRequests` in den
 HTTP-Middleware-Optionen zwar deklariert, aber nicht implementiert sind
 (No-Ops).

@@ -27,7 +27,16 @@ Freeze one source commit and prepare its exact archive batch. Check the receipts
 pnpm exec xec release <version> --prepare
 pnpm exec xec release <version> --status
 pnpm exec xec release <version> --finish
+# Recover an interrupted GitHub preparation into a clean checkout (creates only the local tag):
+pnpm exec xec release <version> --receive <run-id> --workspace /absolute/checkout --prepared-commit <sha>
 ```
+
+Large GitHub Actions release artifacts (`8–160 MiB` on `github.com`) download in
+`1 MiB` byte ranges across up to `6` concurrent workers (`300 s` per-request
+timeout), retaining verified ranges in memory and halving concurrency down to
+`2` across up to `2` retries on transient `GET failed` errors; the receiver
+verifies the full ZIP SHA-256 and exact planned file allowlist before writing
+`0600` files in `0700` staging.
 
 Preparation builds and packs once, then retains the archives before checking
 three independent npm consumers: the minimal runtime, all public packages
@@ -196,11 +205,15 @@ This plan supplies delivery order and acceptance gates, not a competing architec
 
 ## Current implementation evidence {#current-implementation-evidence}
 
-CI compares release artifacts from two independent checkouts. Omnitron 0.4.47
+CI compares release artifacts from two independent checkouts. Omnitron 0.4.48
 uses the published Xec `^0.13.11` contracts for durable execution-resource inspection
 and termination, retained release production, and the separate `@xec-sh/ssh` API
-(with `scripts/ci/workspace-build.mjs` verifying Turbo task graphs and input hashes
-and Xec validating self-contained source maps inside packed release archives).
+(with `scripts/ci/workspace-build.mjs` verifying Turbo task graphs and input hashes,
+Xec validating self-contained source maps inside packed release archives,
+sealed-installation CI coverage of `@omnitron-dev/omnitron/storage-bootstrap`
+and lease-loss attachment via `node test/runtime/storage-bootstrap.js dist`, and
+`titan-storage` S3 pagination checks rejecting partial non-200 or lower-bounded
+`StartAfter`/`Delimiter` listings before quota settlement).
 The committed lockfile records resolved versions and integrity. Release
 preparation checks both declarations and installed versions before changing
 versions or building. Qualification checks actual archives and the installed

@@ -627,7 +627,10 @@ admission and `doctor` (`infra.health-probe`) enforce fresh native probes:
 Docker's aggregate `healthy` string no longer suffices if the latest completed
 probe for the current `(containerId, startedAt)` is missing, stale (older than
 60 seconds by default or `interval + timeout`) or failed (`exitCode !== 0` or
-`failingStreak > 0`); preservation preflight blocks with `probe-unverified`.
+`failingStreak > 0`); preservation preflight reports `probe-pending` when a stale
+or failed probe sits on an otherwise healthy unchanged container generation
+(allowing post-start acceptance to wait within its observation deadline) and
+blocks with `probe-unverified` when probe evidence cannot be established.
 Exit failures, OOM kills and their reasons remain available in `error`. The same
 reading feeds CLI, Console (**Not ready**) and topology.
 
@@ -811,6 +814,7 @@ interface IServiceHealthCheck {
     report?: string[];               // fields surfaced by `omnitron infra inspect`
     boundedProbe?: boolean;          // opt-in: exec curl budgeted inside Docker timeout
     requireResult?: boolean;         // requires boundedProbe + curl 8.4+ + jq
+    resultProfile?: 'strict-v1';     // opt-in: process-group watchdog + streaming jq duplicate-field rejection
     probeNetrcFile?: string;         // absolute container path to read-only localhost netrc
     probeNetrcAuth?: 'basic' | 'digest';
   };
@@ -848,6 +852,18 @@ both directions (`--infrastructure preserve` refuses spec mismatches):
   `error` field, `has("result")`, `.result != null` — `false` and `0` are valid —
   and finite numbers). Missing `jq` fails the probe; body and parse errors are
   discarded so probe output cannot leak.
+- **Strict streaming profile (`resultProfile: 'strict-v1'`):** Opt-in hardening
+  requiring `boundedProbe: true`, `requireResult: true`, outer Docker
+  `timeout >= 1s`, POSIX `/bin/sh`, `curl` 8.4+, `jq` 1.7+ (`--stream`), GNU
+  coreutils `timeout` (process-group signalling without `--foreground`), and a
+  container init that reaps exited descendants. `curl` receives 70% of the
+  Docker timeout (`--max-filesize 65536`), an independent `LC_ALL=C timeout
+  --signal=KILL` watchdog at 80% terminates the entire process group (including
+  a stalled `jq` parser), and `jq -ne --stream` rejects duplicate top-level
+  envelope fields (including escaped spellings and disjoint object values),
+  nesting depth `> 64`, and non-finite/NaN numbers before `jq` can collapse
+  them. Omitting `resultProfile` preserves existing generated commands
+  byte-for-byte.
 - **Vault-provisioned probe credentials (`probeNetrcFile` / `probeNetrcAuth`):**
   Provision or rotate credentials with
   [`omnitron secret sync-probe-netrc <name> --key <key>`](./cli.md#secrets-encrypted-at-rest),
@@ -934,7 +950,7 @@ the verified predecessor under `retainedIngress`. A full `stack stop` can now
 finish removing the original project after its routes have been withdrawn,
 verifying the later serving generation, active host proxy and retired
 predecessor identity while blocking automatic recreation during an incomplete
-stop. See [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/HOST-INGRESS.md).
+stop. See [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/HOST-INGRESS.md).
 
 ## Storage roots and batch reservations {#storage-roots-and-batch-reservations}
 
@@ -949,12 +965,13 @@ under `SavedDaemonConfig.storageRoots` and never exposed in RPC daemon settings)
 On a managed master daemon with virtual storage roots configured, these same
 roots also activate [controller metrics reserve protection](./observability.md#metric-persistence-and-confirmation).
 
-Two public subpaths expose the shared admission and budget helpers:
+Three public subpaths expose the shared admission, budget and trusted-worker
+attachment helpers:
 
 - **`@omnitron-dev/omnitron/storage-batch`** (`runStorageBatch`,
   `bindStorageJob`, `openStorageJournal`, `StorageJournalFullError`, plus types
   `StorageDeclineOptions`, `StorageRecoveryOptions`, `StorageJobKey`,
-  `StorageRecovery`) — reserves
+  `StorageRecovery`, `StorageObligation`) — reserves
   peak growth across shared devices, per-mount limits and VM/backing/scratch
   roots (accounting for `2x` growth on `minio-data`), submits each batch against
   a fresh observation (`OmnitronInfra.observeStorage`, `reserveStorage`,
@@ -970,30 +987,62 @@ Two public subpaths expose the shared admission and budget helpers:
   `reserveStorage` (requiring `snapshot.readyDecline === true` when
   `withdrawalDigest` is set) and verify `outstandingVersionDigest`,
   `withdrawalDigest`, and `outstandingTopology` via `storageStatus` after both
-  `reserveStorage` and `submitStorage` before claiming/executing or settling.
+  `reserveStorage` and `submitStorage` before claiming/executing or settling;
+  when `withdrawalDigest` is set, capacity refusals (`paused_capacity` including
+  `insufficient` / `expired`), missing `observedSettlement: true` on the
+  returned lease, or pre-dispatch ticket expiry retain the reservation and
+  return `{ state: 'reconcile', batch }` until `declineReady` verifies
+  withdrawal and advances the revision.
   Before runtime restart preparation, rollback hold, or backend handoff,
   `OmnitronDaemon` calls `StorageAdmission.assertDrained()` and refuses handoff
   while any storage hold remains unsettled. After a lost reply, reconcile via
   `OmnitronInfra.storageStatus` before settling or submitting again.
 - **`@omnitron-dev/omnitron/runtime-space`** (`runtimeReserveBytes`,
-  `minioHeadroom`, `storageMargin`) — computes the per-filesystem reserve
-  (1/64 capacity clamped to 1–8 GiB) and MinIO write headroom (1% floor plus
-  1 GiB for unknown-size parts or `2x` for known-size parts). Console **Containers →
-  Check space** and `omnitron doctor --volumes-only` read these same margins.
+  `minioHeadroom`, `storageMargin`, `RuntimeCopyRefused`) — computes the
+  per-filesystem reserve (1/64 capacity clamped to 1–8 GiB) and MinIO write
+  headroom (1% floor plus 1 GiB for unknown-size parts or `2x` for known-size
+  parts), and exposes `RuntimeCopyRefused` (`kind: 'runtime-copy-refused'`)
+  emitted by `omnitron --json backend install` when reserve checks refuse before
+  creating a copy. Console **Containers → Check space** and
+  `omnitron doctor --volumes-only` read these same margins.
+- **`@omnitron-dev/omnitron/storage-bootstrap`** (`startStorageBootstrap`,
+  `StorageBootstrapOptions<Approval>`, `StorageExecutor<Approval>`) — spawns a
+  **new** dedicated single-instance installed `BootstrapProcess` inside the
+  trusted owner process and attaches one single-claim `StorageExecutor` to the
+  installed Titan instance without joining an existing worker or discovering
+  executors from worker exports or config. Validates a strict 9-key options
+  object (`bootstrapPath` as the original active entry, `processName`, optional
+  `definitionName` when a release alias differs from `defineSystem().name`,
+  exact `root` constructor, live-verified `InstalledRuntimeContext` with
+  `entry.mode === 'bootstrap'`, single-claim `executor`, non-nullish `approval`,
+  optional `recoveryId`, and a `current()` liveness/lease check invoked at every
+  startup boundary). Rejects standby, `requestOnly`, `activation: 'after-ready'`,
+  `portOffset`, `bundledModulePath`, multi-instance pools or a missing
+  `afterCreate` hook. Runs `executor.prepareAttachment(app, root, approval,
+  recoveryId)` before `afterCreate(app, ModuleClass)`, always invokes `cancel()`
+  in `finally` and awaits `attached` when `{ staged: true }`, keeps the executor
+  open only on confirmed `attached === true`, and guarantees idempotent
+  single-close teardown on refusal, failure or `shutdown()`.
 
 ### Trusted storage jobs and bounded local journal {#trusted-storage-jobs}
 
 For trusted schedulers that must survive worker crashes without double-executing
 or releasing reserved capacity prematurely, pair `openStorageJournal` with
 `bindStorageJob` (see
-[storage-jobs.md](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/docs/storage-jobs.md)):
+[storage-jobs.md](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/docs/storage-jobs.md)):
 
-- **Policy pinning (`StorageJobPolicy`)**: pins `project`, `stack`, `job`,
-  `expectedOwner`, up to `32` unique `(service, role)` destinations (`role` in
-  `'postgres-data' | 'postgres-wal' | 'minio-data'`, 64-hex `containerId`,
-  `startedAt`, absolute `mount`, positive `maxBytes`), and optional
-  `maxScratchBytes`. Any `'postgres-data'` pin requires a matching
-  `'postgres-wal'` pin for the same `service` (and vice versa).
+- **Policy pinning (`StorageJobPolicy`) & coverage preflight (`doctor --storage-job`)**:
+  pins `project`, `stack`, `job`, `expectedOwner`, up to `32` unique
+  `(service, role)` destinations (`role` in `'postgres-data' | 'postgres-wal' |
+  'minio-data'`, 64-hex `containerId`, `startedAt`, absolute `mount`, positive
+  `maxBytes`), and optional `maxScratchBytes`. Any `'postgres-data'` pin requires
+  a matching `'postgres-wal'` pin for the same `service` (and vice versa). Run
+  `omnitron --json doctor --storage-job <policy.json>` (`<= 128 KiB`, owned by
+  the caller, no links or group/world writes; mutually exclusive with
+  `--compare-volumes`) to verify policy coverage against one
+  `OmnitronInfra.observeStorage()` call without reserving space or sending writes
+  (`data.jobCoverage` with 1-based destination ordinals, `'scratch'`,
+  `writeVerified: false`, and finding `infra.storage-job` on incomplete coverage).
 - **Runtime and filesystem invariants (`openStorageJournal`)**: loads
   `node:sqlite` lazily and requires **POSIX + `node:sqlite` with
   `enableDefensive` and `StatementSync.prototype.iterate`** (tested baseline:
@@ -1024,6 +1073,17 @@ or releasing reserved capacity prematurely, pair `openStorageJournal` with
   `store.matchesApproval(reconstructed, savedKey)`, and call
   `jobs.reconcile(savedKey.id)` — `reconcile` never reserves, submits or
   executes new work and never calls `approve()`.
+  - **`StorageApproval.evidence` & read-only obligation/claim lookup**: attach
+    optional `evidence: { proofSha256, review }` (both lowercase 64-hex SHA-256)
+    to bind approvals to schema `'storage-job/2'` (`+192` reserved slot bytes,
+    required verbatim in `matchesApproval`; legacy approvals remain
+    `'storage-job/1'`). Use `store.readObligation(id, authority)` (`authority`:
+    `storageStatus` + `observeStorage`) to inspect an unresolved evidenced
+    `StorageObligation` (including expired-but-outstanding reservations) without
+    issuing, claiming, submitting or settling, and `store.readClaim(key,
+    approval)` for a local `{ deadlineMs, dispatched }` snapshot even after the
+    owner closes the ticket (expiry never erases a claim, and neither value
+    proves application commit).
   - **`store.declineReady(options: StorageDeclineOptions)`**: atomically
     transitions an unclaimed `'ready'` entry to `'withdrawn'` (`StorageJobEntry['state']`),
     submits `settleStorage({ outcome: 'declined-ready', key, proof, snapshot, submitted, ticket? })`,

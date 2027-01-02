@@ -5,7 +5,7 @@ title: "Giao thức và các thành phần HTTP cơ bản"
 description: "Các hợp đồng truyền tải dùng chung và cơ chế HTTP được sử dụng bởi máy chủ và trình khách trên trình duyệt."
 locale: "vi"
 canonicalId: "reference/protocol"
-canonicalSha256: "24f0ed378fda1819"
+canonicalSha256: "07024f9d8348a0de"
 ---
 
 # Giao thức và các thành phần HTTP cơ bản {#protocol-and-http-primitives}
@@ -75,7 +75,7 @@ Không gán ý nghĩa riêng cho một mã tác vụ đã tồn tại; cả hai 
 Các kiểu đi kèm bao gồm `CacheOptions`, `CacheStats`, `RetryOptions`,
 `RetryStats`, `CircuitBreakerOptions` và `QueryOptions` (lưu ý rằng
 `QueryOptions.customMiddleware` được khai báo trên kiểu nhưng chưa được triển khai tại
-runtime trong `v0.4.47`).
+runtime trong `v0.4.48`).
 Điểm đầu vào (entry point) này không export `RequestBatcher`.
 
 Hãy ưu tiên sử dụng [giao diện HTTP của trình khách trình duyệt](../frontend/netron/browser.md)

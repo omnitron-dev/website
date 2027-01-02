@@ -6,7 +6,7 @@ title: "Motyw"
 description: "Paleta, typografia, cienie, tryb ciemny i presety."
 locale: "pl"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "7f9da457fa62b672"
+canonicalSha256: "39a3d0925456a44a"
 ---
 
 # Motyw {#theme}
@@ -215,7 +215,7 @@ roboczą i przywraca zapisany wygląd. Odświeżenie strony również odrzuca we
 
 Aby zapisać preferencję zdalnie, poczekaj aż serwer zaakceptuje wersję roboczą, a następnie
 zastosuj potwierdzone wartości za pomocą `useSettingsStore.getState().updateSettings(values)`.
-Jeśli zapis nie powiedzie się, zachowaj wersję roboczą na potrzeby ponownej próby. [Implementacja providera](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/prism/src/core/provider-root.tsx)
+Jeśli zapis nie powiedzie się, zachowaj wersję roboczą na potrzeby ponownej próby. [Implementacja providera](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/prism/src/core/provider-root.tsx)
 
 ### Provider o stałym kierunku LTR bez paczki RTL (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 

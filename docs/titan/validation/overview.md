@@ -75,7 +75,7 @@ method body does not run and Netron throws a `TitanError` with code
 The method decorators `@Validate({ input?, output?, options? })`,
 `@ValidateInput(schema, options?)`, and `@ValidateOutput(schema, options?)`
 record validation metadata on the method, but **Netron RPC dispatch does not
-invoke `ValidationMiddleware` automatically in `v0.4.47`**. To enforce
+invoke `ValidationMiddleware` automatically in `v0.4.48`**. To enforce
 `@Validate`, `@ValidateInput`, `@ValidateOutput`, or contract `output` /
 `stream` validation (which throws `ValidationError`, status `422`), construct
 `new ValidationMiddleware(new ValidationEngine())` from
@@ -184,7 +184,7 @@ treated:
 ```
 
 Other active `ValidationOptions` fields include `abortEarly`, `coerce`, and
-`errorFormat` (`'simple' | 'detailed'`). In `v0.4.47`, `cacheValidators`,
+`errorFormat` (`'simple' | 'detailed'`). In `v0.4.48`, `cacheValidators`,
 `lazyCompilation`, and per-call `errorMap` exist on the type but are no-ops at
 runtime — compiled validators are cached unconditionally, and custom error maps
 must be registered globally with `z.setErrorMap(...)`. The exact unknown-key

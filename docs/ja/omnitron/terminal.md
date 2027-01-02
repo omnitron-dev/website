@@ -5,7 +5,7 @@ title: "SSH ワークスペース"
 description: "Xec 経由の複数 SSH タブを提供し、ピン留めされたホスト鍵、ライブ認可、CLI と共有される上限付きセッションに対応しています。"
 locale: "ja"
 canonicalId: "omnitron/terminal"
-canonicalSha256: "3bd36610a802b066"
+canonicalSha256: "16ee5194c95d4142"
 ---
 
 # SSH ワークスペース {#ssh-workspace}
@@ -16,7 +16,7 @@ canonicalSha256: "3bd36610a802b066"
 
 ## 統合境界 {#integration-boundary}
 
-公開されている Omnitron CLI は、`@xec-sh/ssh` の Xec `SSHClient` を使用します。[Omnitron 0.4.47](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/package.json) では、SSH パッケージおよびコア Xec パッケージの両方に対して `^0.13.11` を宣言しています。コントローラー上でランタイムの更新を有効化する前に適格性を検証する方法については、[リリースチェックリスト](./release-readiness.md)を参照してください。
+公開されている Omnitron CLI は、`@xec-sh/ssh` の Xec `SSHClient` を使用します。[Omnitron 0.4.48](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/package.json) では、SSH パッケージおよびコア Xec パッケージの両方に対して `^0.13.11` を宣言しています。コントローラー上でランタイムの更新を有効化する前に適格性を検証する方法については、[リリースチェックリスト](./release-readiness.md)を参照してください。
 
 ターミナルドライバーは、共有クライアントのホスト鍵プローブ、`connect`、および `requestShell` API を使用します。その接続参照はライフサイクルイベントを公開しますが、生のトランスポート実行は非公開のままです。SSH チャネルおよび SFTP のコントラクトは `@xec-sh/ssh` に属します。Omnitron はセッション認可、ターゲット選択、PTY サイズ、入力シーケンス制御、および出力保持を担当します。第 2 のプロトコルクライアントを追加したり、Xec の認証およびリクエストのライフサイクルを重複させたりすることはありません。
 

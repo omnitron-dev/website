@@ -6,7 +6,7 @@ title: "Middleware de RPC"
 description: "Envoltorio por llamada para aspectos transversales."
 locale: "es"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "fbe0f4f73137e58c"
+canonicalSha256: "1850507527fd9815"
 ---
 
 # Middleware de RPC {#rpc-middleware}
@@ -158,7 +158,7 @@ metadatos de `reflect-metadata` en el método (`METHOD_AUTH`, `METHOD_RATE_LIMIT
 - **`@Auth` (y `@Public({ auth })`)** SÍ es aplicado automáticamente por el
   middleware de autenticación HTTP de Netron y por la ruta de despacho en línea en WebSocket / TCP / Unix.
 - **`@RateLimit` y `@Cache` de `@omnitron-dev/titan/decorators`** solo
-  adjuntan metadatos en `v0.4.47`; el despachador de Netron **no**
+  adjuntan metadatos en `v0.4.48`; el despachador de Netron **no**
   los aplica automáticamente. Para la limitación de tasa por método, use `@RateLimit`
   de [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) o
   `BuiltInPolicies.rateLimit` dentro de `@Auth({ policies })`; para presupuestos de

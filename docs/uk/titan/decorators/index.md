@@ -6,7 +6,7 @@ title: "Декоратори"
 description: "Усі декоратори у складі Titan — що вони роблять, коли їх використовувати та що імпортувати."
 locale: "uk"
 canonicalId: "titan/decorators/index"
-canonicalSha256: "ad88120cf59749de"
+canonicalSha256: "82f9e70a74cf1979"
 ---
 
 # Декоратори {#decorators}
@@ -16,7 +16,7 @@ canonicalSha256: "ad88120cf59749de"
 | Шлях імпорту                           | Склад                                                       |
 | -------------------------------------- | ----------------------------------------------------------- |
 | `@omnitron-dev/titan`                  | Базовий набір: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy` |
-| `@omnitron-dev/titan/decorators`       | Повний набір: усе перелічене вище, а також `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor` і допоміжні утиліти для власних декораторів (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` — зверніть увагу, що `CustomDecoratorConfig.hooks.onResolve` не реалізовано під час виконання у версії `v0.4.47`) |
+| `@omnitron-dev/titan/decorators`       | Повний набір: усе перелічене вище, а також `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor` і допоміжні утиліти для власних декораторів (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` — зверніть увагу, що `CustomDecoratorConfig.hooks.onResolve` не реалізовано під час виконання у версії `v0.4.48`) |
 
 У повсякденному коді імпортуйте базовий набір із головної точки входу. Звертайтеся
 до підшляху `/decorators`, коли вам потрібні додаткові декоратори.
@@ -291,7 +291,7 @@ class UsersService {
 }
 ```
 
-> **Автоматична диспетчеризація RPC проти `ValidationMiddleware`:** У версії `v0.4.47` диспетчеризація RPC
+> **Автоматична диспетчеризація RPC проти `ValidationMiddleware`:** У версії `v0.4.48` диспетчеризація RPC
 > Netron застосовує **лише** схеми `input` декоратора `@Contract(...)` на рівні класу
 > (викидаючи `TitanError` `400 INVALID_ARGUMENT`). Розміщуйте `@Contract` **над**
 > `@Service` (або передавайте `contract` усередині `@Service({ name, version, contract })`),

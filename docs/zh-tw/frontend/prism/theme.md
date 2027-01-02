@@ -6,7 +6,7 @@ title: "佈景主題"
 description: "調色盤、字體排版、陰影、深色模式與預設樣式。"
 locale: "zh-tw"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "7f9da457fa62b672"
+canonicalSha256: "39a3d0925456a44a"
 ---
 
 # 佈景主題 {#theme}
@@ -164,7 +164,7 @@ export function App() {
 
 `PrismProvider` 接受 `appearance` 屬性，適用於使用者想在按下**儲存**前先預覽色彩、對比度、預設樣式或字型大小變更的表單情境。請將草稿保留在表單中，僅傳入正在預覽的欄位，並在預覽淺色或深色模式時另外傳入 `mode`。按下**取消**會清除草稿並恢復已儲存的外觀設定。重新載入頁面同樣會捨棄草稿。
 
-若要儲存遠端偏好設定，請等待伺服器接受草稿後，再以 `useSettingsStore.getState().updateSettings(values)` 套用已確認的值。若儲存失敗，請保留草稿以便重試。[Provider 實作](https://github.com/omnitron-dev/omni/blob/v0.4.47/packages/prism/src/core/provider-root.tsx)
+若要儲存遠端偏好設定，請等待伺服器接受草稿後，再以 `useSettingsStore.getState().updateSettings(values)` 套用已確認的值。若儲存失敗，請保留草稿以便重試。[Provider 實作](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/prism/src/core/provider-root.tsx)
 
 ### 不含 RTL 套件組合的固定 LTR Provider（`@omnitron-dev/prism/core/ltr`） {#fixed-ltr-provider}
 

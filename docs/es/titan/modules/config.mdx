@@ -5,7 +5,7 @@ title: "Módulo ConfigModule"
 description: "Carga fuentes de configuración, valida sus valores y gestiona cambios con el ConfigModule integrado."
 locale: "es"
 canonicalId: "titan/modules/config"
-canonicalSha256: "8857b1c3e13d4596"
+canonicalSha256: "c06bd11845a33552"
 ---
 
 # Módulo ConfigModule {#configmodule}
@@ -142,12 +142,12 @@ class UsersService {
 
 ## Decoradores {#decorators}
 
-:::warning{title="Decoradores solo de metadatos en `v0.4.47`"}
+:::warning{title="Decoradores solo de metadatos en `v0.4.48`"}
 Usa `@Inject(CONFIG_SERVICE_TOKEN)` o `@InjectConfig()` (inyección en parámetro/propiedad
 de `ConfigService`) junto con `config.onChange(...)` para lecturas en vivo y
 suscripciones de recarga en caliente. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults`
 y `@ConfigProvider` (un decorador de **método**) solo registran metadatos de Reflect y
-no tienen consumidor de DI ni observador en tiempo de ejecución en `v0.4.47`; de forma similar, `@Config(path)`
+no tienen consumidor de DI ni observador en tiempo de ejecución en `v0.4.48`; de forma similar, `@Config(path)`
 lee tokens `this.__configService` / `Config:<path>` que no se conectan automáticamente
 mediante `ConfigModule.forRoot` (consulta
 [Configuración / Descripción general](../configuration/overview.md)).
@@ -160,7 +160,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| Decorador                  | Destino      | Efecto en `v0.4.47`                                     |
+| Decorador                  | Destino      | Efecto en `v0.4.48`                                     |
 | -------------------------- | ------------ | ------------------------------------------------------- |
 | `@InjectConfig()`          | param / prop | Inyecta `ConfigService` (`CONFIG_SERVICE_TOKEN`)        |
 | `@Config(path, default?)`  | prop / param | Metadatos / getter que lee `this.__configService` (sin enlace automático) |

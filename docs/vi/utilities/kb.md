@@ -6,7 +6,7 @@ title: "Cơ sở tri thức (kb)"
 description: "Framework cơ sở tri thức — phân tích mã nguồn thông minh và tìm kiếm ngữ nghĩa."
 locale: "vi"
 canonicalId: "utilities/kb"
-canonicalSha256: "b2676b9caa170972"
+canonicalSha256: "380f5816a1e01d3f"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -97,7 +97,7 @@ export default defineKnowledge({
 `defineKnowledge` điền sẵn các giá trị mặc định hợp lý (`symbols: true`,
 tập decorator tiêu chuẩn, `entryPoints: ['src/index.ts']`,
 `specs: './specs'`). (`relationships` có mặt trên kiểu cấu hình nhưng chưa được
-đọc bởi bước khám phá hoặc lập chỉ mục trong `v0.4.47`.) Bộ khám phá sẽ duyệt
+đọc bởi bước khám phá hoặc lập chỉ mục trong `v0.4.48`.) Bộ khám phá sẽ duyệt
 toàn bộ workspace để tìm mọi tệp `kb/kb.config.ts` và bộ lập chỉ mục sẽ hợp nhất
 kết quả vào kho lưu trữ trung tâm.
 
@@ -119,7 +119,7 @@ omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
 *(Lưu ý: `--watch` được chấp nhận bởi bộ phân tích tùy chọn CLI và `IKbModuleConfig.watchMode`
-tồn tại trên định nghĩa kiểu, nhưng chế độ theo dõi chưa được triển khai trong `v0.4.47` — `omnitron kb index`
+tồn tại trên định nghĩa kiểu, nhưng chế độ theo dõi chưa được triển khai trong `v0.4.48` — `omnitron kb index`
 chạy một lần lập chỉ mục lại rồi thoát.)*
 
 → Trang [Omnitron MCP](../omnitron/mcp.md) trình bày đầy đủ
@@ -160,7 +160,7 @@ await kb.close();
 `KnowledgeBaseConfig` cũng chấp nhận `builtinSpecs` và `usePrebuilt`. Lưu ý rằng
 `IQueryOptions.includeScores`, `IQueryResult.scores`,
 `IKbModuleConfig.watchMode` và `IKbModuleConfig.additionalSpecs` được khai báo
-trên các kiểu nhưng được đánh dấu `NOT IMPLEMENTED` trong `v0.4.47`. Các export ở thư mục gốc cũng
+trên các kiểu nhưng được đánh dấu `NOT IMPLEMENTED` trong `v0.4.48`. Các export ở thư mục gốc cũng
 bao gồm `SpecsManager` và `SpecsParser`.
 
 Cấu trúc dữ liệu trả về phản ánh tương ứng phản hồi của các công cụ MCP — xem
@@ -234,7 +234,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="Khả năng tương thích của `KnowledgeBaseModule.forRoot` trong `v0.4.47`"}
+:::note{title="Khả năng tương thích của `KnowledgeBaseModule.forRoot` trong `v0.4.48`"}
 `@omnitron-dev/kb/titan` cũng export `KnowledgeBaseModule.forRoot(...)`, phương thức này
 gán `module: 'KnowledgeBaseModule'` (một chuỗi) thay vì một hàm khởi tạo class.
 `ModuleRegistry` của Titan yêu cầu một hàm khởi tạo class trên `DynamicModule.module`

@@ -5,7 +5,7 @@ title: "Protokoll- und HTTP-Primitive"
 description: "Gemeinsame Wire-Contracts und HTTP-Mechanismen für Server- und Browser-Clients."
 locale: "de"
 canonicalId: "reference/protocol"
-canonicalSha256: "24f0ed378fda1819"
+canonicalSha256: "07024f9d8348a0de"
 ---
 
 # Protokoll- und HTTP-Primitive {#protocol-and-http-primitives}
@@ -68,7 +68,7 @@ Ein kompatibles Paket stellt weder eine Authentifizierung her noch validiert es 
 | `HttpRequestContext`, `HttpRequestHints`, `HttpRequestMessage` | Gemeinsam von Adaptern genutzte Request-Typen |
 | `HttpCoreLogger` | Minimaler Logging-Contract |
 
-Zu den Begleittypen gehören `CacheOptions`, `CacheStats`, `RetryOptions`, `RetryStats`, `CircuitBreakerOptions` und `QueryOptions` (beachten Sie, dass `QueryOptions.customMiddleware` zwar im Typ deklariert, in `v0.4.47` zur Laufzeit jedoch nicht implementiert ist). Dieser Einstiegspunkt exportiert keinen `RequestBatcher`.
+Zu den Begleittypen gehören `CacheOptions`, `CacheStats`, `RetryOptions`, `RetryStats`, `CircuitBreakerOptions` und `QueryOptions` (beachten Sie, dass `QueryOptions.customMiddleware` zwar im Typ deklariert, in `v0.4.48` zur Laufzeit jedoch nicht implementiert ist). Dieser Einstiegspunkt exportiert keinen `RequestBatcher`.
 
 Bevorzugen Sie das [HTTP-Interface des Browser-Clients](../frontend/netron/browser.md), es sei denn, Sie implementieren einen Executor. Definieren Sie klare Zuständigkeiten für Cache-Invalidierung, Abbruch (Cancellation) und Bereinigung (Disposal). Wiederholen Sie einen Request mit Seiteneffekten nur dann, wenn der Idempotenz-Contract der Operation dies zulässt.
 

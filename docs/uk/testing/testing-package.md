@@ -6,7 +6,7 @@ title: "Пакет @omnitron-dev/testing"
 description: "Утиліти для тестування в різних середовищах виконання — асинхронні допоміжні функції, адаптери середовищ виконання, типи моків."
 locale: "uk"
 canonicalId: "testing/testing-package"
-canonicalSha256: "708c72172b855fda"
+canonicalSha256: "06c08da1d0dd730b"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -58,7 +58,7 @@ Bun (через `bun:test`) та Deno (через `Deno.test`) для `describe`
 
 **Застереження щодо фіктивних таймерів:** `fakeTimers` працює в Node/Vitest та
 Deno (`FakeTime`), але в **Bun** `fakeTimers` делегує виклики до `timerUtils` і
-у версії `v0.4.47` діє як тиха порожня операція (перевіряйте через
+у версії `v0.4.48` діє як тиха порожня операція (перевіряйте через
 `supportsFakeTimers()` / `skipIfNoFakeTimers()`). Кореневі експорти середовища
 виконання також включають `isNode`, `isBun`, `isDeno`, `isVitest`,
 `normalizeGlobalChecks`, `expectAsync`, `sleep`, `timerUtils`,
@@ -255,7 +255,7 @@ await assertRejects(service.load('missing'), NotFoundError);
 ```
 
 Завжди передавайте очікуваний рядок, `RegExp` або конструктор помилки другим
-аргументом (якщо пропустити `expectedError`, у версії `v0.4.47` проявляється
+аргументом (якщо пропустити `expectedError`, у версії `v0.4.48` проявляється
 помилка, через яку помилка перевірки для успішно розв'язаного промісу
 перехоплюється та поглинається).
 
@@ -332,7 +332,7 @@ describe('users service', () => {
 `override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
 `resetMocks()`, `clearMocks()` та `restore()`.
 
-:::warning{title="`createTestModule` та `TestModule.createApplication()` у `v0.4.47`"}
+:::warning{title="`createTestModule` та `TestModule.createApplication()` у `v0.4.48`"}
 - `createTestModule({ modules })` викликає `Container.loadModule` безпосередньо, який
   читає лише власні поля `module.name` / `module.providers` / `module.imports`
   і ігнорує метадані декоратора `@Module(...)`. Передавання `new AppModule()` для
@@ -344,7 +344,7 @@ describe('users service', () => {
   `Application.create({ modules: [...], processHandlers: false, disableGracefulShutdown: true })`
   (або `new Application(...)` + `app.registerModule(...)` + `app.register(..., { override: true })`).
 - `TestModule.createApplication()` **не** запускає застосунок, а у версії
-  `v0.4.47` намагається переприсвоїти властивість `container` класу `Application`, що має
+  `v0.4.48` намагається переприсвоїти властивість `container` класу `Application`, що має
   лише геттер (`TypeError` у строгому режимі ESM). Використовуйте `createTestModule`
   лише для тестів на рівні контейнера через `mod.getContainer()`.
 :::
@@ -376,7 +376,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Зверніть увагу на два застереження щодо `TestApplication` у `v0.4.47`: `bootstrap()` передає
+Зверніть увагу на два застереження щодо `TestApplication` у `v0.4.48`: `bootstrap()` передає
 `gracefulShutdown: false` (який `Application` ігнорує на користь
 `disableGracefulShutdown` / `processHandlers`), а `override()` звертається до
 неіснуючої мапи `container.bindings` (`TypeError`); щоб коректно перевизначати

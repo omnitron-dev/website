@@ -9,11 +9,21 @@ description: What shipped in Omnitron, where to find the matching source and how
 # Release notes
 
 The [API index](../reference/api-index.mdx) covers the 35 packages in
-[Omnitron 0.4.47](https://github.com/omnitron-dev/omni/tree/v0.4.47).
+[Omnitron 0.4.48](https://github.com/omnitron-dev/omni/tree/v0.4.48).
 This page highlights changes that affect setup, application code and operations.
-For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.47/CHANGELOG.md).
+For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.48/CHANGELOG.md).
 
-## What shipped in 0.4.47 {#where-to-find-release-notes}
+## What shipped in 0.4.48 {#where-to-find-release-notes}
+
+| Area | What to check |
+| --- | --- |
+| Bind trusted storage executors, evidenced journals and preflight job coverage | New [`@omnitron-dev/omnitron/storage-bootstrap`](../omnitron/infrastructure.md#storage-roots-and-batch-reservations) (`startStorageBootstrap`, `StorageBootstrapOptions`, `StorageExecutor`) attaches one trusted executor to a dedicated installed Titan worker and settles attachment before shutdown; [`afterCreate(app, RootModule?)`](../omnitron/configuration.md#lifecycle-hooks) passes the exact loaded root constructor. [`@omnitron-dev/omnitron/storage-batch`](../omnitron/infrastructure.md#trusted-storage-jobs) adds `StorageApproval.evidence` (`storage-job/2`), read-only `TrustedJournal.readObligation` / `readClaim` (`StorageObligation`), and ready-reservation retention across capacity refusals until `declineReady`; [`omnitron doctor --storage-job <file>`](../omnitron/cli.md#omnitron-doctor) checks coverage without reserving space (`infra.storage-job`), and [`S3Adapter.scanPrefix`](../titan/modules/storage.md#bounded-prefix-inventory) rejects non-200 or lower-bounded (`StartAfter`/`Delimiter`) S3 list pages before settling quota. |
+| Harden opt-in JSON-RPC health probes and native probe acceptance | [`IServiceHealthCheck.jsonrpc`](../omnitron/infrastructure.md#bounded-jsonrpc-probes) adds opt-in `resultProfile: 'strict-v1'` (70% curl / 80% `timeout --signal=KILL` whole-process-group watchdog + streaming `jq --stream` rejection of duplicate top-level envelope fields and nesting depth `> 64`), and cold-start infrastructure previews distinguish `'probe-pending'` from `'probe-unverified'` so unchanged live allocations can settle within the post-start observation deadline. |
+| Retire obsolete archives, duplicate uploads and local caches after confirmed acceptance | Confirmed deployments in the controller's default private store automatically [retire unreferenced obsolete application archives](../omnitron/releases.md#retain-recoverable-artifacts) (releasing consumed grants only after two confirmed replacements while preserving rollback, `statics/`, manifests and preparation logs), repeated remote preparations reuse verified paths without extra UUID directories, [`xec update local-sync` / `local-auto`](../omnitron/cli.md#local-runtime-updates) hand post-acceptance cleanup to a detached worker (`runtime/accepted-cleanup.json`) releasing local role references across unbroken owner-handoff chains, and Linux acceptance retires only verified duplicate inbox/receiver uploads and single dead `.install-*` copies. |
+| Complete Linux system/user-pair enrollment, sealing, disk usage and range downloads | `OmnitronNodes` (56 methods) adds `inspectUserEnrollment`, `completeSystemReceiver` and `sealSystemPreparation` alongside [`fleet rollout user-enrollment \| receiver-completion \| system-seal`](../omnitron/cluster.md#linux-system-delivery), `service user-enrollment \| receiver-completion \| receiver-retention`, `backend select --check --check-return`, `RuntimeCopyRefused`, `xec host-usage`, `xec update seal-deploy`, `xec update supersede-deploy --relocation-evidence` (`releaseTrees` / `acceptedUnits`), and [bounded range recovery](../omnitron/release-readiness.md#final-npm-qualification) for GitHub release downloads (`xec release --receive`). SDK inspections overlap up to three roots with dynamic worker borrowing, and local dependency reuse extends across `pnpm exec` checkouts, single additive subpath exports and APFS store write order. |
+| Preserve keyboard focus across Prism tables, dialogs, filters and scrollable tabs | [Prism `<AdminDataTable>`](../frontend/prism/components.md#admindatatable) preserves keyed focus inside expanded detail rows (`data-keyed`), restores keyboard pagination focus across page loads and empty later pages, dismisses open page-size menus on interrupting reads, and prefixes group keys (`group:`); [`<ConfirmDialog>`](../frontend/prism/components.md#confirmdialog) rescues focus to `[role="dialog"]` while busy and ignores held-Enter repeats; `<TableViewport>` skips nested `combobox`/`option` controls and held-key repeats; `<FilterToolbar>` binds debounced search edits to `searchKey`; and scrollable `<Tabs>` keep inset focus outlines unclipped (`outlineOffset: -4`). |
+
+## What shipped in 0.4.47 {#release-0-4-47}
 
 | Area | What to check |
 | --- | --- |
@@ -144,7 +154,7 @@ For every release, see the [full changelog](https://github.com/omnitron-dev/omni
 | Find out why a node raised a storage alert | Inspect the reporting Linux node’s RAID and NVMe observations in Console. [Host storage health](../omnitron/diagnostics.md#host-storage-health) |
 | Build a documentation site | Lumen yields between pages during parallel rendering and can serve a published generation without loading its renderer. [Rendering a large corpus](../lumen/architecture.md#rendering-a-large-corpus) |
 
-The release also covers controller updates, release retention, Netron React and Prism. For the complete list and earlier releases, read the [repository changelog](https://github.com/omnitron-dev/omni/blob/v0.4.47/CHANGELOG.md).
+The release also covers controller updates, release retention, Netron React and Prism. For the complete list and earlier releases, read the [repository changelog](https://github.com/omnitron-dev/omni/blob/v0.4.48/CHANGELOG.md).
 
 ## Match an installation to its source {#versioning-policy}
 

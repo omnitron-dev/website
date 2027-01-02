@@ -6,12 +6,12 @@ title: "Panoramica"
 description: "Un tutorial in 6 passaggi — da una cartella vuota all'applicazione distribuita."
 locale: "it"
 canonicalId: "tutorial/index"
-canonicalSha256: "713fe7484d2dad86"
+canonicalSha256: "e1cc4ea7dd613301"
 ---
 
 # Tutorial — da zero al deployment {#tutorial-from-zero-to-deployed}
 
-Prosegui partendo dalla [prima chiamata HTTP](../getting-started/quickstart.md#inside-the-call). Ogni passaggio aggiunge un livello e include una verifica prima di continuare. Utilizza la stessa release dell'SDK Omnitron in tutto il workspace. Questi esempi sono destinati alla versione 0.4.47.
+Prosegui partendo dalla [prima chiamata HTTP](../getting-started/quickstart.md#inside-the-call). Ogni passaggio aggiunge un livello e include una verifica prima di continuare. Utilizza la stessa release dell'SDK Omnitron in tutto il workspace. Questi esempi sono destinati alla versione 0.4.48.
 
 Alla fine avrai:
 - Un backend Titan con autenticazione e database.

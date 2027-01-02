@@ -6,7 +6,7 @@ title: "cuid 고유 ID 생성기"
 description: "분산 시스템을 위한 충돌 저항성 URL-safe 고유 ID 생성기입니다."
 locale: "ko"
 canonicalId: "utilities/cuid"
-canonicalSha256: "00246b8f431e4548"
+canonicalSha256: "0e7fd10cf9773a35"
 ---
 
 # @omnitron-dev/cuid {#omnitron-dev-cuid}
@@ -132,7 +132,7 @@ class UsersTable {
 
 ## 스택 내 사용처 {#where-its-used-in-the-stack}
 
-- **`@omnitron-dev/netron-browser`** — 클라이언트 측 상관관계(correlation) 및 요청 식별자(`v0.4.47` 기준 패키지의 내부 사용처).
+- **`@omnitron-dev/netron-browser`** — 클라이언트 측 상관관계(correlation) 및 요청 식별자(`v0.4.48` 기준 패키지의 내부 사용처).
 - **애플리케이션 코드** — 사람이 공유하기 쉽고 URL에 안전한 ID(36자 UUID보다 짧음). 서버 측 Titan/Omnitron 패키지는 `@omnitron-dev/cuid`에 의존하는 대신, 저장된 행과 내부 ID에 `@omnitron-dev/titan/utils`의 `generateUuidV7()` 또는 `node:crypto` UUID를 사용합니다.
 
 ## 참고 항목 {#see-also}

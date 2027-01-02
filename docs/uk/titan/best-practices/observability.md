@@ -6,7 +6,7 @@ title: "Спостережуваність"
 description: "Логи, метрики, траси — три стовпи та як використовувати кожен із них."
 locale: "uk"
 canonicalId: "titan/best-practices/observability"
-canonicalSha256: "140733a4a7b4eb24"
+canonicalSha256: "505af4955782612e"
 ---
 
 # Спостережуваність {#observability}
@@ -86,7 +86,7 @@ return await withTrace(span, () => this.fetch());
 
 - Вхідних RPC- / HTTP-викликів (підключіть `extractTraceparent(req.headers)` +
   `withTrace` у вашому вхідному проміжному ПЗ — Netron не витягує
-  `traceparent` автоматично у `v0.4.47`).
+  `traceparent` автоматично у `v0.4.48`).
 - Вихідних HTTP- / БД- / RPC-викликів (вставляйте `formatTraceparent(currentTrace())`
   явно).
 - Тривалих одиниць роботи, які можуть завершитися збоєм.

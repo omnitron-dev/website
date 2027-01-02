@@ -6,7 +6,7 @@ title: "Catalogue des décorateurs"
 description: "Chaque décorateur exporté par chaque module — son rôle et son origine."
 locale: "fr"
 canonicalId: "titan/modules/decorators-catalog"
-canonicalSha256: "be52f379793fe8e9"
+canonicalSha256: "f1ce1941e0ad36ce"
 ---
 
 # Catalogue des décorateurs {#decorators-catalog}
@@ -147,13 +147,13 @@ librement avec d'autres décorateurs.
 
 <span class="module-badge">intégré · @omnitron-dev/titan/module/config</span>
 
-Dans la version `v0.4.47`, `@InjectConfig()` injecte `ConfigService`, tandis que
+Dans la version `v0.4.48`, `@InjectConfig()` injecte `ConfigService`, tandis que
 `@Configuration`, `@ConfigSchema`, `@ConfigWatch`, `@ConfigDefaults` et
 `@ConfigProvider` enregistrent uniquement des métadonnées (et `@Config` n'est pas
 câblé automatiquement par `ConfigModule.forRoot`) ; privilégiez
 `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()` et `config.onChange(...)`.
 
-| Décorateur                 | Cibles                | Effet dans `v0.4.47`                                                              |
+| Décorateur                 | Cibles                | Effet dans `v0.4.48`                                                              |
 | -------------------------- | --------------------- | --------------------------------------------------------------------------------- |
 | `@InjectConfig()`          | paramètre / propriété | Injecte l'intégralité de `ConfigService`                                          |
 | `@Config(path, default?)`  | propriété / paramètre | Métadonnées / accesseur lisant `this.__configService` (non câblé automatiquement) |

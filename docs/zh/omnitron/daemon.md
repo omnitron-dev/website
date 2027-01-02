@@ -6,7 +6,7 @@ title: "守护进程"
 description: "长期运行的监管进程 —— 其生命周期、状态与 RPC 接口。"
 locale: "zh"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "a21a76ec61fea635"
+canonicalSha256: "d8fa1c35d07e7b04"
 ---
 
 # 守护进程 {#daemon}
@@ -170,7 +170,7 @@ Nodes API 为每个已注册节点公开了 `getNodeDaemonStatus`、`getNodeDaem
 
 ## RPC 接口 —— `OmnitronDaemon` 服务 {#rpc-surface--omnitrondaemon-service}
 
-守护进程在 Netron 总线上注册了 `@Service({ name: 'OmnitronDaemon' })`。已根据 [`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.47/apps/omnitron/src/daemon/daemon.rpc-service.ts) 核验。
+守护进程在 Netron 总线上注册了 `@Service({ name: 'OmnitronDaemon' })`。已根据 [`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/src/daemon/daemon.rpc-service.ts) 核验。
 
 守护进程会为每个请求检查以下角色权限。
 

@@ -6,7 +6,7 @@ title: "Serialisasi"
 description: "msgpack sebagai format wire — tipe, codec kustom, dan kapan harus menimpanya."
 locale: "id"
 canonicalId: "titan/netron/serialization"
-canonicalSha256: "44c3763e2c3348c1"
+canonicalSha256: "93fdfaa74af8c505"
 ---
 
 # Serialisasi {#serialization}
@@ -84,7 +84,7 @@ field khusus subkelas mana pun (`serviceId`, `requiredPermission`,
 path internal server. Helper internal `getSerializerErrorOptions()` dan
 `setSerializerErrorOptions({ includeStackTraces: true })` ada di
 `netron/packet/serializer.ts` untuk diagnostik internal, dan tidak diekspor ulang
-dari `@omnitron-dev/titan/netron` pada `v0.4.47`.
+dari `@omnitron-dev/titan/netron` pada `v0.4.48`.
 
 ## Tipe kustom {#custom-types}
 
