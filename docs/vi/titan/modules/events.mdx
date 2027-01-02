@@ -5,7 +5,7 @@ title: "Mô-đun titan-events"
 description: "Phát hành và xử lý các sự kiện ứng dụng có kiểu dữ liệu bằng event bus của Titan."
 locale: "vi"
 canonicalId: "titan/modules/events"
-canonicalSha256: "b264e2a59a87db26"
+canonicalSha256: "be8123218e085943"
 ---
 
 # titan-events {#titan-events}
@@ -78,11 +78,11 @@ class WelcomeMailer {
 | ------------------- | ----------------------------------------------------------------- | ------------- |
 | `wildcard`          | `boolean` — bật các mẫu `*` / `**`                                | `true`        |
 | `delimiter`         | `string` — ký tự phân tách namespace                              | `'.'`         |
-| `maxListeners`      | `number` (được khai báo trên options; chưa được `EnhancedEventEmitter` chuyển tiếp tới `setMaxListeners` ở phiên bản `v0.4.48`) | `100` |
-| `verboseMemoryLeak` | `boolean` (`NOT IMPLEMENTED` trong `v0.4.48`)                                                               | —     |
+| `maxListeners`      | `number` (được khai báo trên options; chưa được `EnhancedEventEmitter` chuyển tiếp tới `setMaxListeners` ở phiên bản `v0.4.49`) | `100` |
+| `verboseMemoryLeak` | `boolean` (`NOT IMPLEMENTED` trong `v0.4.49`)                                                               | —     |
 | `history`           | `{ enabled, maxSize?, ttl?, metadataOnly? }`                      | `maxSize: 1_000` |
 | `metrics`           | `{ enabled, slowThreshold?, sampleRate? }`                        | `slowThreshold: 100ms`, `sampleRate: 1.0` |
-| `onError`           | `(error: Error) => void` (chưa được `forRoot`/`forRootAsync` nối dây trong `v0.4.48`; hãy dùng `@OnEvent({ onError })` cho từng handler hoặc đăng ký trực tiếp trên service) | —             |
+| `onError`           | `(error: Error) => void` (chưa được `forRoot`/`forRootAsync` nối dây trong `v0.4.49`; hãy dùng `@OnEvent({ onError })` cho từng handler hoặc đăng ký trực tiếp trên service) | —             |
 | `schemas`           | `Record<string, ZodSchema>` — các schema cho payload của sự kiện  | —             |
 | `concurrency`       | `number` — số lượng async handler chạy đồng thời tối đa           | `10`          |
 | `isGlobal`          | `boolean` (chỉ áp dụng cho `forRoot`; `forRootAsync` là mô-đun không toàn cục) | `true`        |
@@ -266,7 +266,7 @@ tên thuộc tính là một phần của giao ước.
 
 ### `@ScheduleEvent(options)` {#scheduleeventoptions}
 
-> **Chỉ ghi nhận metadata trong `v0.4.48`:** `@ScheduleEvent`, `@OnModuleEvent`, và
+> **Chỉ ghi nhận metadata trong `v0.4.49`:** `@ScheduleEvent`, `@OnModuleEvent`, và
 > `@EventEmitter` chỉ ghi lại metadata của Reflect và chưa có thành phần tiêu thụ tại runtime trong
 > `EventDiscoveryService` hoặc `EventSchedulerService` — các phương thức được gắn decorator sẽ
 > không tự động lập lịch hay đăng ký. Hãy dùng `EventSchedulerService`
@@ -282,9 +282,9 @@ Gộp nhiều lần phát thành một lần phân phối duy nhất — hữu �
 có thể bắn ra hàng nghìn sự kiện giống hệt nhau. Các tùy chọn: `event`,
 `maxSize`, và `maxWait` (ms) đều là bắt buộc.
 
-### `@OnModuleEvent({ event, filter? })` — chỉ ghi nhận metadata trong `v0.4.48` {#onmoduleevent-event-filter---listen-to-framework-module-events}
+### `@OnModuleEvent({ event, filter? })` — chỉ ghi nhận metadata trong `v0.4.49` {#onmoduleevent-event-filter---listen-to-framework-module-events}
 
-### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — chỉ ghi nhận metadata trong `v0.4.48` {#eventemitternamespace--class-level-emitter-binding}
+### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — chỉ ghi nhận metadata trong `v0.4.49` {#eventemitternamespace--class-level-emitter-binding}
 
 ## Ngữ nghĩa ký tự đại diện {#wildcard-semantics}
 

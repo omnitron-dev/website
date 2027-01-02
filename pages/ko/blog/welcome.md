@@ -5,7 +5,7 @@ title: "Omnitron에 오신 것을 환영합니다"
 description: "2026년 5월 첫 번째 공개 Omnitron 문서 사이트 출시 공지입니다."
 locale: "ko"
 canonicalId: "page:/blog/welcome"
-canonicalSha256: "b082d24ab05b0fa0"
+canonicalSha256: "0bfbf2afe0d4d426"
 ---
 
 # Omnitron에 오신 것을 환영합니다 {#welcome-to-omnitron}
@@ -15,8 +15,6 @@ canonicalSha256: "b082d24ab05b0fa0"
 오늘 [omnitron.dev](https://omnitron.dev)에서 Omnitron 문서 사이트가 공개됩니다.
 통합 TypeScript 스택인 Titan, Netron, Prism, 그리고 Omnitron 슈퍼바이저를
 한곳에 모은 v0.1 공개 프리뷰입니다.
-
-<!-- truncate -->
 
 ## v0.1 구성 요소 {#whats-in-v01}
 

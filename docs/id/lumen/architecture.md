@@ -5,7 +5,7 @@ title: "Arsitektur Lumen"
 description: "Ikuti alur dokumen melalui parsing, proyeksi akses, perenderan statis, pencarian lokal, dan aktivasi browser."
 locale: "id"
 canonicalId: "lumen/architecture"
-canonicalSha256: "4b7e480009bcc570"
+canonicalSha256: "d45d79852e3b8082"
 ---
 
 # Arsitektur Lumen {#lumen-architecture}
@@ -99,7 +99,7 @@ Mermaid juga merupakan beban kerja browser yang terpisah: mesin aslinya mengonve
 
 ### Merender korpus berukuran besar {#rendering-a-large-corpus}
 
-Mulai Lumen 0.4.13, renderer memproses empat dokumen sekaligus secara default. Atur `renderConcurrency` di `lumen.config.ts` untuk memilih bilangan bulat positif yang berbeda. Batas waktu 30 detik suatu halaman dimulai saat perenderannya dimulai. Jika suatu halaman gagal, Lumen membatalkan render yang aktif dan mempertahankan generasi terpublikasi sebelumnya. Rute dan entri manifes mengikuti urutan korpus meskipun halaman berikutnya selesai lebih dulu. Renderer memberi jeda (yield) di antara halaman agar pratinjau React yang tertunda dapat selesai dimuat selama build paralel. Untuk build statis yang menggunakan satu identitas Prism yang immutable, `externalSsrStyles: true`, `cacheSsrThemes: true` (didukung oleh `createPrismSsrThemeScope()` dari `@omnitron-dev/prism/core`), `singleClientStylesheet: true`, dan `compactCodeLines: true` mendeduplikasi CSS umum dan pembungkus baris di seluruh halaman. Ketika `externalSsrStyles: true` aktif, build klien menyatukan bootstrap serah terima gaya SSR dan impor statisnya dalam chunk awal (`$initial`) sehingga gaya yang dirender server diadopsi sebelum cache klien bersama diinisialisasi, sementara contoh interaktif yang dimuat lambat (lazy) terus dipisahkan sesuai permintaan. Konsumen terprogram membungkus pemuatan korpus, pemeriksaan, dan perenderan dalam `withLumenProject(root, async ({ config, build }) => { ... })`. [Renderer statis](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/lumen/src/ssg/ssg-engine.ts)
+Mulai Lumen 0.4.13, renderer memproses empat dokumen sekaligus secara default. Atur `renderConcurrency` di `lumen.config.ts` untuk memilih bilangan bulat positif yang berbeda. Batas waktu 30 detik suatu halaman dimulai saat perenderannya dimulai. Jika suatu halaman gagal, Lumen membatalkan render yang aktif dan mempertahankan generasi terpublikasi sebelumnya. Rute dan entri manifes mengikuti urutan korpus meskipun halaman berikutnya selesai lebih dulu. Renderer memberi jeda (yield) di antara halaman agar pratinjau React yang tertunda dapat selesai dimuat selama build paralel. Untuk build statis yang menggunakan satu identitas Prism yang immutable, `externalSsrStyles: true`, `cacheSsrThemes: true` (didukung oleh `createPrismSsrThemeScope()` dari `@omnitron-dev/prism/core`), `singleClientStylesheet: true`, dan `compactCodeLines: true` mendeduplikasi CSS umum dan pembungkus baris di seluruh halaman. Ketika `externalSsrStyles: true` aktif, build klien menyatukan bootstrap serah terima gaya SSR dan impor statisnya dalam chunk awal (`$initial`) sehingga gaya yang dirender server diadopsi sebelum cache klien bersama diinisialisasi, sementara contoh interaktif yang dimuat lambat (lazy) terus dipisahkan sesuai permintaan. Konsumen terprogram membungkus pemuatan korpus, pemeriksaan, dan perenderan dalam `withLumenProject(root, async ({ config, build }) => { ... })`. [Renderer statis](https://github.com/omnitron-dev/omni/blob/v0.4.49/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Format dan titik masuk runtime {#formats-and-runtime-entry-points}
 

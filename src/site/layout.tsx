@@ -207,6 +207,12 @@ function SectionIndex({ items, activeId, title, locale }: {
   </nav>;
 }
 
+const OG_LOCALE_BY_LOCALE: Record<SiteLocale, string> = {
+  en: 'en_US', ru: 'ru_RU', uk: 'uk_UA', es: 'es_ES', fr: 'fr_FR', de: 'de_DE',
+  ja: 'ja_JP', zh: 'zh_CN', 'pt-br': 'pt_BR', ko: 'ko_KR', 'zh-tw': 'zh_TW',
+  pl: 'pl_PL', it: 'it_IT', tr: 'tr_TR', vi: 'vi_VN', id: 'id_ID',
+};
+
 export function SiteLayout({ children, document: doc, documents, config }: LumenPageLayoutProps) {
   if (!doc.routePath) throw new Error(`Page document has no public route: ${doc.id}`);
   const locale = resolveLocale(doc.locale ?? localeFromRoute(doc.routePath));
@@ -275,17 +281,72 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
 
   const siteUrl = config.url?.replace(/\/$/, '') ?? 'https://omnitron.dev';
   const alternateUrl = (path: string) => siteUrl + path;
+  const baseRoute = locale === 'en' ? doc.routePath : (doc.routePath === `/${locale}` ? '/' : doc.routePath.slice(locale.length + 1) || '/');
+  const noindex = baseRoute === '/404' || baseRoute === '/search';
+  const ogImageUrl = `${siteUrl}/img/og-default.png`;
+  const pageTitle = doc.title || config.title || 'Omnitron';
+  const pageDescription =
+    (typeof doc.frontmatter?.description === 'string' && doc.frontmatter.description) ||
+    config.tagline ||
+    '';
+  const structuredData = home
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: 'Omnitron',
+        url: alternateUrl(hrefs[locale]),
+        inLanguage: LOCALE_INFO[locale].hrefLang,
+        description: pageDescription,
+      }
+    : breadcrumbLinks.length > 0 && !noindex
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            ...breadcrumbLinks.map((item, idx) => ({
+              '@type': 'ListItem',
+              position: idx + 1,
+              name: item.name,
+              item: alternateUrl(pageHref(item.href)),
+            })),
+            {
+              '@type': 'ListItem',
+              position: breadcrumbLinks.length + 1,
+              name: pageTitle,
+              item: alternateUrl(hrefs[locale]),
+            },
+          ],
+        }
+      : null;
 
   return <PrismProvider modeStorageKey="omnitron-theme" themeOverrides={omnitronTheme}>
     {/* Release the first paint at the article opening, even for streamed long pages. */}
     <link rel="expect" href="#content-start" blocking="render" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/img/logo.svg" />
+    <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F3F6F7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0F12" />
+    {noindex && <meta name="robots" content="noindex, follow" />}
     <meta property="og:site_name" content="Omnitron" />
+    <meta property="og:locale" content={OG_LOCALE_BY_LOCALE[locale]} />
     <meta property="og:url" content={alternateUrl(hrefs[locale])} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={pageTitle} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    {pageDescription && <meta name="twitter:description" content={pageDescription} />}
+    <meta name="twitter:image" content={ogImageUrl} />
     {SUPPORTED_LOCALES.map((loc) => (
       <link key={loc} rel="alternate" hrefLang={LOCALE_INFO[loc].hrefLang} href={alternateUrl(hrefs[loc])} />
     ))}
     <link rel="alternate" hrefLang="x-default" href={alternateUrl(hrefs.en)} />
+    {structuredData && (
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
+    )}
     {/* Start decoding the variable faces in the shared CSS before the first
         text layout. No waiting, visibility change or dependency on hydration. */}
     <script dangerouslySetInnerHTML={{ __html: locale === 'ru' || locale === 'uk'

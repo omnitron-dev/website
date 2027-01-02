@@ -2,17 +2,17 @@
 id: "ja/frontend/prism/accessibility"
 slug: "/ja/docs/frontend/prism/accessibility"
 title: "アクセシビリティ"
-description: "Prism における色覚シミュレーション、キーボード操作、およびアクセシブルな画面構成について説明します。"
+description: "Prismによる視覚シミュレーション、キーボード操作、およびアクセシブルな画面構成。"
 locale: "ja"
 canonicalId: "frontend/prism/accessibility"
-canonicalSha256: "1bebba442f335ccb"
+canonicalSha256: "caa8a2526259d517"
 ---
 
 # アクセシビリティ {#accessibility}
 
-Prism の accessibility サブパスは、**色覚シミュレーション** ツール（`VisionModeProvider`、`useVisionMode`、`getVisionModeStyles`、`VISION_MODE_OPTIONS`）をエクスポートします。汎用的な ARIA、スキップリンク、フォーカス、およびキーボード操作のヘルパーは `@omnitron-dev/prism/core` に含まれています（`SkipLink`、`srOnly`、`focusVisibleStyles`、`announceToScreenReader`、`ARIA_LABELS`、`generateAriaId`、`combineAriaDescribedBy`、`getAriaExpanded`、`handleListKeyDown`、`useOverlayFocusReturn`）。コンポーネントのアクセシビリティは、アプリケーション側で指定するラベル、セマンティクス、およびフォーカス挙動にも依存します。
+Prismのアクセシビリティサブパスは、**視覚シミュレーション**ツール（`VisionModeProvider`、`useVisionMode`、`getVisionModeStyles`、`VISION_MODE_OPTIONS`）をエクスポートしています。一般的なARIA、スキップリンク、フォーカス、およびキーボード操作のヘルパーは、`@omnitron-dev/prism/core`（`SkipLink`、`srOnly`、`focusVisibleStyles`、`announceToScreenReader`、`ARIA_LABELS`、`generateAriaId`、`combineAriaDescribedBy`、`getAriaExpanded`、`handleListKeyDown`、`useOverlayFocusReturn`）に含まれています。コンポーネントのアクセシビリティは、アプリケーション側で指定するラベル、セマンティクス、およびフォーカス動作にも依存します。
 
-## 色覚をシミュレートする {#simulate-colour-perception}
+## 色覚のシミュレーション {#simulate-colour-perception}
 
 ```tsx
 import {
@@ -44,40 +44,40 @@ export function Preview() {
 }
 ```
 
-モードには `normal`、`protanopia`、`deuteranopia`、`tritanopia`、`achromatopsia` があります。このフックは `toggle`、`reset`、`isFiltered` も公開します。プロバイダーは SVG フィルターをインストールし、選択したモードをグローバルに適用します。開発画面やプレビュー画面では、視覚的に確認できるリセット用コントロールと組み合わせて使用してください。
+モードには、`normal`、`protanopia`、`deuteranopia`、`tritanopia`、および`achromatopsia`があります。また、このフックは`toggle`、`reset`、`isFiltered`も公開しています。プロバイダーはSVGフィルターを組み込み、選択したモードをグローバルに適用します。開発画面やプレビュー画面で、視認しやすいリセットコントロールと併用してください。
 
 | プロバイダーオプション | 説明 |
 | --- | --- |
 | `defaultMode` | 保存された設定が優先されない場合の初期モード |
-| `storageKey` | 永続化キー。デフォルトは `prism-vision-mode` |
+| `storageKey` | 永続化キー。デフォルトは`prism-vision-mode`です |
 | `disablePersistence` | 保存された設定を読み書きせずに開始します |
-| `attributeName` | フィルターに使用する属性。デフォルトは `data-vision` |
+| `attributeName` | フィルターに使用される属性。デフォルトは`data-vision`です |
 
-シミュレーションは、色に依存した区別を特定するのに役立ちます。ただし、コントラストの計測や適合性の証明を行うものではなく、キーボード操作や支援技術を用いたテストの代替にはなりません。
+シミュレーションは色に依存した区別を見つけ出すのに役立ちますが、コントラストの測定や適合性の証明を行ったり、キーボードおよび支援技術によるテストを代替したりするものではありません。
 
-## アクセシブルな画面を構成する {#compose-accessible-screens}
+## アクセシブルな画面の構成 {#compose-accessible-screens}
 
-| 対象 | アプリケーション側の責務 |
+| 対象領域 | アプリケーションの責務 |
 | --- | --- |
-| アイコンのみのアクション | `aria-label` などの明確なアクセシブル名を指定し、コンパクトな円形のアイコンフォーカスリングには [`iconFocusRingProps`](./theme.md#mixins) を使用します |
+| アイコンのみのアクション | `aria-label`などの明確なアクセシブル名を指定します。コンパクトな円形アイコンのフォーカスリングには[`iconFocusRingProps`](./theme.md#mixins)を使用します |
 | 入力フィールド | ラベルと説明を関連付け、バリデーションエラーをフィールドに紐付けます |
-| ダイアログとドロワー | 初期フォーカス、Escape キーの挙動、およびフォーカスの復元を確認します |
-| テーブルと比較表示 | 見出しを保持し、ソート状態を公開します。`AdminDataTable` のチェックボックスは `selectionLabels` でローカライズし、バックグラウンドの `refreshing` 更新時（キー付き詳細行を展開した内部を含む）やキーボードによるページネーション遷移時（空になるページを含む）に `AdminDataTable` がキーボードフォーカスを一時退避・復元できるよう、安定した行キー（`rowKey` または `row.id`）を指定します。また、共通範囲の数値比較には [`ComparisonScale`](./components.md#table) を使用します |
-| インタラクティブターゲットと無効化されたコントロール | パンくずリストのリンクは `24 × 24` px のターゲットサイズを強制します。スクロール可能な `Tabs` は内側のフォーカスアウトライン（`outlineOffset: -4`）を使用し、スクローラーの両端でフォーカスリングがクリップされないようにします。`ConfirmDialog` は処理中（busy）にアクションボタンが無効化されるとフォーカスを `[role="dialog"]` に移し、`Escape` がダイアログ内に留まるようにします。利用できない `Editor` ツールバーのアクションは実際に無効化され、Tab 順序からスキップされます。装飾的な [`MapMarker`](./maps.md#mapmarker) ラベルには `interactive={false}` を設定して `inert` を適用します |
-| 非同期結果 | 読み込み中、空、失敗の各状態を提供し、意味のある変更を通知します |
-| ステータスカラー | 色に加えてテキストまたはアイコンの形状を含めます |
-| モーション | 視差効果を減らす（reduced-motion）設定を尊重します |
+| ダイアログとドロワー | 初期フォーカス、Escapeキーの動作、およびフォーカスの復元を確認します。一時的な`Drawer`は、表示されている`title`から`aria-labelledby`を自動接続し、ローカライズされた`closeLabel`に対応し、`44 × 44` pxの閉じるボタンを強制適用し、`useOverlayFocusReturn`経由で順序付き`fallbackFocusRef`配列を受け取ります（`visualViewport`、スクロールコンテナによるクリッピング、およびスティッキー要素との重なりをチェックします） |
+| テーブルと比較 | 見出しを保持します。ソート状態を公開し、`selectionLabels`で`AdminDataTable`のチェックボックスをローカライズします。行詳細ドロワーが再読み込みや空の状態をまたいで永続的なフォーカスフォールバックを必要とする場合は`viewportRef`を渡します。また、バックグラウンドの`refreshing`更新（展開されたキー付き詳細行の内部を含む）やページネーション遷移（空になったページを含む）をまたいで`AdminDataTable`がキーボードフォーカスを保持できるよう、安定した行キー（`rowKey`または`row.id`）を指定します。クリップされた`:focus-visible`コントロールの自動水平表示およびテキストサイズ200%での一括操作の折り返しを利用し、共通範囲の数値比較には[`ComparisonScale`](./components.md#table)を使用します |
+| インタラクティブターゲットと無効化されたコントロール | パンくずリストのリンクには`24 × 24` pxのターゲットサイズが強制適用されます。スクロール可能な`Tabs`は内側のフォーカスアウトライン（`outlineOffset: -4`）を使用し、フォーカスが別の場所へ移動した場合は遅延された閉じる際のフォーカス復元をキャンセルします。`ConfirmDialog`は、`busy`または`disabled`によってフォーカス中のアクションボタンが無効化されたときにフォーカスを`[role="dialog"]`へ移し、`Escape`がダイアログ内にとどまるようにします。`FilterToolbar`はブール値チップに`aria-pressed`を、数値範囲に`<fieldset>`/`<legend>`の境界を公開します。`DurationPicker`は無効な入力下書きを`onValidityChange`および`role="alert"`で報告します。利用できない`Editor`ツールバーアクションは実際に無効化され、Tab順序からスキップされます。装飾的な[`MapMarker`](./maps.md#mapmarker)ラベルには`interactive={false}`を設定して`inert`を適用します |
+| 非同期結果 | 読み込み中、空、および失敗の状態を提供し、重要な変更を読み上げ通知します |
+| ステータスカラー | 色に加えて、テキストまたはアイコンの形状も併記します |
+| モーション | 視覚効果の軽減設定を尊重します（`prefers-reduced-motion: reduce`の環境下では、`FormAlert`の`autoScroll`は`'instant'`に切り替わり、一時的な`Drawer`は`transitionDuration={0}`を使用します） |
 
-まずは基盤となるコントロールのセマンティクスから始めましょう。ボタンをクリック可能な `div` で置き換えることは避けてください。カスタムレンダラーやスロットを使用すると、デフォルトのコンポーネントが提供するセマンティクスが失われる場合があるため、最終的な構成でテストを行ってください。
+まず、基盤となるコントロールのセマンティクスから検討してください。ボタンをクリック可能な`div`で置き換えることは避けてください。カスタムレンダラーやスロットを使用すると、デフォルトのコンポーネントが提供するセマンティクスが失われる可能性があるため、最終的な構成をテストしてください。
 
 ## メニューとポップオーバー {#menus-and-popovers}
 
-`createPrismTheme` または `PrismProvider` の配下では、メニュー、Select ドロップダウン、およびポップオーバーは `open` が `false` になるとポインター入力を解放します。DOM 上では終了アニメーションが完了するまで残る場合がありますが、隣接するコントロールへの次のクリックは即座に機能します。開いているオーバーレイでは、MUI のクリックアウェイ挙動、キーボードナビゲーション、およびフォーカス復元が維持されます。ダイアログ内のメニューを閉じても、親ダイアログのモーダル状態は維持されます。
+`createPrismTheme`または`PrismProvider`の配下では、メニュー、Selectドロップダウン、およびポップオーバーは、`open`が`false`になった時点でポインター入力を解放します。DOM上で終了アニメーションが継続していても、隣接するコントロールへの次のクリックは即座に機能します。開いているオーバーレイは、MUIのクリックアウェイ動作、キーボードナビゲーション、およびフォーカス復元を維持します。ダイアログ内のメニューを閉じても、親ダイアログのモーダル状態は維持されます。
 
-トリガーはマウントされた状態を維持し、アクセシブル名を付与してください。ネイティブの Escape キーおよびフォーカス復元挙動をそのまま使用してください。アニメーションの都合でこれらを無効にすると、キーボードユーザーが操作不能になるおそれがあります。Prism の `Select`、`TextField`（`select` 指定時）、`Field.Select`、およびテーブルのページネーションメニューは、フィールドを再マウントせずに高速で Escape キーを押して再度開いた場合でも、メニュー内の移動フォーカスを選択中のオプションにリセットします。`AdminDataTable` では、読み取り処理によって中断された場合、ポータルで開かれている 1 ページあたりの行数メニューは即座に閉じられます。操作上、視覚的にも即座に非表示にする必要がある場合、`@omnitron-dev/prism/ui` からエクスポートされる MUI `Menu` は、通常の公開 API を通じて `transitionDuration={{ exit: 0 }}` を受け付けます。
+トリガーはマウントしたままにし、アクセシブルな名前を付けてください。ネイティブのEscapeキーおよびフォーカス復元動作を使用してください。アニメーションを補うためにこれらを無効にすると、キーボードユーザーが操作できなくなる恐れがあります。Prismの`Select`、`TextField`（`select`指定時）、`Field.Select`、`DurationPicker`の単位セレクター、およびテーブルページネーションメニューは、Escapeキーの後に素早く再オープンした場合でも、フィールドを再マウントすることなくロービングメニューフォーカスを選択済みオプションにリセットします。`AdminDataTable`では、ポータル化された1ページあたりの行数メニューが開いている最中に読み取り処理が割り込むと、そのメニューは即座に閉じられます。操作上、視覚的に即座に消去する必要がある場合、`@omnitron-dev/prism/ui`からエクスポートされているMUIの`Menu`は、通常の公開APIを通じて`transitionDuration={{ exit: 0 }}`を受け付けます。
 
-選択後の最初のクリック、即時の再オープン、Escape に続く Tab 操作、およびダイアログ内のメニューをテストしてください。アニメーションが終わるまでブロックされたクリックをリトライするテストでは、最初のクリックが失われる不具合を見逃す可能性があります。
+選択後の最初のクリック、即時の再オープン、Escapeキーに続くTabキーの操作、およびダイアログ内のメニューをテストしてください。アニメーションが終わるまでブロックされたクリックをリトライするテストでは、最初のクリックが失われる問題を見逃す可能性があります。
 
 ## 検証ループ {#verification-loop}
 
-Tab、Shift+Tab、Enter、Space、Escape のみを使用して代表的な画面を操作してみてください。両方のテーマで可視フォーカスを確認し、続いて拡大表示と狭いビューポートをテストします。テスト用アプリケーションに対してリポジトリの `pnpm -F @omnitron-dev/prism test:a11y` スイートを実行し、独自の画面向けのチェックも追加してください。コンポーネントレベルの例については、[React のテスト](../../testing/react.md)を参照してください。
+Tab、Shift+Tab、Enter、Space、およびEscapeキーのみを使用して代表的な画面を操作してください。両方のテーマでフォーカスが視覚的に表示されることを確認し、次に拡大表示（ズーム）と狭いビューポートでのテストを行います。テストアプリケーションに対してリポジトリの`pnpm -F @omnitron-dev/prism test:a11y`スイートを実行し、独自の画面向けのチェックも追加してください。コンポーネントレベルの例については、[Reactのテスト](../../testing/react.md)を参照してください。

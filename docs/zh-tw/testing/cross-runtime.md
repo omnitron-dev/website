@@ -6,7 +6,7 @@ title: "跨執行時期測試"
 description: "同一份測試程式碼無須修改，即可在 Node、Bun 與 Deno 上執行。"
 locale: "zh-tw"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "4e18ae13042bf415"
+canonicalSha256: "71cdd4f276796b97"
 ---
 
 # 跨執行時期測試 {#cross-runtime-testing}
@@ -259,7 +259,7 @@ console.log(RUNTIME, {
 
 ## 平台本身的應用情況 {#where-the-platform-itself-uses-this}
 
-在 `v0.4.48` 中，跨執行時期測試執行器位於 `common`（`test/runtime/{bun,deno}-all.test.ts`）、`eventemitter`（`test/runtime/bun-all.test.ts` 與 `test/runtime/deno.test.ts`）、`titan`（`test/runtime/{bun,deno}-all.test.ts`），以及 `msgpack`（使用 Vitest + `bun test`，無 Deno 測試套件）。
+在 `v0.4.49` 中，跨執行時期測試執行器位於 `common`（`test/runtime/{bun,deno}-all.test.ts`）、`eventemitter`（`test/runtime/bun-all.test.ts` 與 `test/runtime/deno.test.ts`）、`titan`（`test/runtime/{bun,deno}-all.test.ts`），以及 `msgpack`（使用 Vitest + `bun test`，無 Deno 測試套件）。
 
 Titan 在 `engines` 中宣告支援 Node 22+ 與 Bun 1.2+（並具備 Bun 與 Deno 執行時期測試套件），而 Omnitron 背景服務（daemon）則僅限於 Node（它依賴 Node 的 `child_process` 與程序監控模型）。
 

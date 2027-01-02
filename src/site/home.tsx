@@ -118,16 +118,16 @@ export function Home({
       <ConsoleGuide preview locale={locale} />
     </section>
     <section className="home-section" aria-labelledby="layers-title"><div className="section-heading"><p className="eyebrow">{copy.layersEyebrow}</p><h2 id="layers-title">{copy.layersTitle}</h2><p>{copy.layersLead}</p></div>
-      <div className="layer-list">{copy.layers.map(([number, name, role, description, href]) => <CardActionArea component="a" href={l(href)} key={name}><span className="layer-number">{number}</span><h3>{name}<small>{role}</small></h3><p>{description}</p><ArrowUpRightIcon className="layer-arrow" /></CardActionArea>)}</div>
+      <div className="layer-list">{copy.layers.map(([number, name, role, description, href]) => <CardActionArea component="a" href={l(href)} key={name}><span className="layer-number" aria-hidden="true">{number}</span><h3>{name}<small>{role}</small></h3><p>{description}</p><ArrowUpRightIcon className="layer-arrow" aria-hidden="true" /></CardActionArea>)}</div>
     </section>
     <section className="home-section" aria-labelledby="ownership-title"><div className="section-heading"><p className="eyebrow">{copy.ownershipEyebrow}</p><h2 id="ownership-title">{copy.ownershipTitle}</h2><p>{copy.ownershipLead}</p></div>
-      <div className="start-paths">{copy.ownershipCards.map(([tag, title, desc, href]) => <CardActionArea key={href} component="a" href={l(href)}><small>{tag}</small><h3>{title}</h3><p>{desc}</p><ArrowRightIcon className="start-path-arrow" /></CardActionArea>)}</div>
+      <div className="start-paths">{copy.ownershipCards.map(([tag, title, desc, href]) => <CardActionArea key={href} component="a" href={l(href)}><small>{tag}</small><h3>{title}</h3><p>{desc}</p><ArrowRightIcon className="start-path-arrow" aria-hidden="true" /></CardActionArea>)}</div>
     </section>
     <section className="home-section" aria-labelledby="start-title">
       <div className="section-heading"><h2 id="start-title">{copy.startTitle}</h2></div>
       <div className="start-paths">
         {copy.startCards.map(([title, desc, href]) => (
-          <CardActionArea key={href} component="a" href={l(href)}><h3>{title}</h3><p>{desc}</p><ArrowRightIcon className="start-path-arrow" /></CardActionArea>
+          <CardActionArea key={href} component="a" href={l(href)}><h3>{title}</h3><p>{desc}</p><ArrowRightIcon className="start-path-arrow" aria-hidden="true" /></CardActionArea>
         ))}
       </div>
       <div className="lumen-note"><span>{copy.lumenTag}</span><p>{copy.lumenText}</p><Link href={l('/docs/lumen/this-site')}>{copy.lumenLink}</Link></div>

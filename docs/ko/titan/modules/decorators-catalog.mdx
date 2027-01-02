@@ -6,7 +6,7 @@ title: "데코레이터 카탈로그"
 description: "모든 모듈에서 내보내는 각 데코레이터의 역할과 출처를 정리한 레퍼런스입니다."
 locale: "ko"
 canonicalId: "titan/modules/decorators-catalog"
-canonicalSha256: "039441369846982a"
+canonicalSha256: "6d043308d5cf373c"
 ---
 
 # 데코레이터 카탈로그 {#decorators-catalog}
@@ -51,7 +51,7 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 | 메서드에 RPC 카운터 + 지연 시간 계측 추가 | `@Metrics(metricName?)` *(titan-metrics)* |
 | 워커 프로세스 클래스 정의 | `@Process()` *(titan-pm)* |
 | 감독 계층 구조(supervised hierarchy) 정의 | `@Supervisor()` + `@Child()` *(titan-pm)* |
-| 설정 값을 읽기 위해 `ConfigService` 주입 | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(내장 설정 기능; `v0.4.48`에서 `@Configuration`/`@Config`는 메타데이터 전용이며 자동 연결되지 않음)* |
+| 설정 값을 읽기 위해 `ConfigService` 주입 | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(내장 설정 기능; `v0.4.49`에서 `@Configuration`/`@Config`는 메타데이터 전용이며 자동 연결되지 않음)* |
 | 리포지토리에 RLS(행 수준 보안) 적용 | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *(titan-database)* |
 | 리포지토리 행 소프트 삭제(Soft delete) | `@SoftDelete()` *(titan-database)* |
 | `created_at`/`updated_at` 자동 추가 | `@Timestamps()` *(titan-database)* |
@@ -146,14 +146,14 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 
 <span class="module-badge">내장 · @omnitron-dev/titan/module/config</span>
 
-`v0.4.48`에서는 `@InjectConfig()`가 `ConfigService`를 주입하는 반면,
+`v0.4.49`에서는 `@InjectConfig()`가 `ConfigService`를 주입하는 반면,
 `@Configuration`, `@ConfigSchema`, `@ConfigWatch`, `@ConfigDefaults`,
 `@ConfigProvider`는 메타데이터만 기록합니다(또한 `@Config`는
 `ConfigModule.forRoot`에 의해 자동으로 연결되지 않습니다). 따라서
 `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()` 및 `config.onChange(...)`를
 사용하는 것을 권장합니다.
 
-| 데코레이터                 | 대상                 | `v0.4.48`에서의 동작                                         |
+| 데코레이터                 | 대상                 | `v0.4.49`에서의 동작                                         |
 | -------------------------- | -------------------- | ------------------------------------------------------------ |
 | `@InjectConfig()`          | 매개변수 / 프로퍼티  | `ConfigService` 전체를 주입합니다                            |
 | `@Config(path, default?)`  | 프로퍼티 / 매개변수  | 메타데이터 / `this.__configService`를 읽는 getter(자동 연결되지 않음) |

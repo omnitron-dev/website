@@ -418,7 +418,7 @@ seeded admin password).
 - **Logs** → stdout → cluster log aggregator (Loki / Datadog /
   ELK).
 - **Metrics** → the **daemon's** Prometheus endpoint on port `9803`
-  (`/metrics`) aggregates per-app gauges, but in `v0.4.48` it is
+  (`/metrics`) aggregates per-app gauges, but in `v0.4.49` it is
   hardcoded to loopback (`127.0.0.1`) with no bind-host or
   bearer-token option. To scrape it from cluster Prometheus, run a
   same-pod scrape/proxy sidecar (or query `OmnitronMetrics` over

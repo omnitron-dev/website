@@ -6,7 +6,7 @@ title: "Mises en page"
 description: "DashboardLayout + les trois mises en page d'authentification + les primitives de mise en page fondamentales."
 locale: "fr"
 canonicalId: "frontend/prism/layouts"
-canonicalSha256: "9fbc833a814d1296"
+canonicalSha256: "6ba4e211322b19dc"
 ---
 
 # Mises en page {#layouts}
@@ -237,7 +237,7 @@ La barre latérale et la navigation supérieure mettent en surbrillance la secti
 - **`LayoutNavSection.collapsible: true`** replie les sections inactives à plusieurs éléments qui déclarent un `subheader` dans `Sidenav` et `MobileSidenav` (en partageant l'état d'ouverture dans `LayoutContext`) ; la section active, les sections à un seul élément et le rail compact composé uniquement d'icônes restent dépliés.
 
 `children`, `allowedRoles`, `allowedPermissions`, `badge` et `external` sont des
-champs de métadonnées au niveau des types sur `LayoutNavItem` dans la `v0.4.48` : les
+champs de métadonnées au niveau des types sur `LayoutNavItem` dans la `v0.4.49` : les
 moteurs de rendu d'éléments intégrés `Sidenav`, `MobileSidenav` et `Topnav` affichent des
 éléments à plat et ne déploient **pas** `children`, n'évaluent **pas** `allowedRoles`/`allowedPermissions` et
 n'affichent **pas** automatiquement les attributs `badge`/`external`. Préfiltrez `navData` selon
@@ -254,7 +254,7 @@ lorsque vous avez besoin de groupes imbriqués dépliables.
 - **Variantes de barre latérale** — `initialConfig.sidenavVariant` vaut `'default'`,
   `'mini'` ou `'stacked'` ; les largeurs proviennent de `DRAWER_WIDTHS`
   (`full: 280`, `mini: 73`, `stackedExpanded: 300`,
-  `stackedCollapsed: 72`). Dans la `v0.4.48`, `'stacked'` ajuste uniquement la largeur du tiroir
+  `stackedCollapsed: 72`). Dans la `v0.4.49`, `'stacked'` ajuste uniquement la largeur du tiroir
   (il n'affiche pas un rail secondaire à deux colonnes).
 - **Adaptatif (responsive)** — à partir de `layoutQuery`, le `Sidenav` de bureau s'affiche
   et le contenu principal est décalé de la largeur du tiroir ; en dessous, la

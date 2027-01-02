@@ -83,7 +83,7 @@ Don't span every function call. Span:
 
 - Inbound RPC / HTTP calls (wire `extractTraceparent(req.headers)` +
   `withTrace` in your ingress middleware — Netron does not auto-extract
-  `traceparent` in `v0.4.48`).
+  `traceparent` in `v0.4.49`).
 - Outbound HTTP / DB / RPC calls (inject `formatTraceparent(currentTrace())`
   explicitly).
 - Long units of work that can fail.

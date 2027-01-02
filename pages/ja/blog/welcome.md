@@ -5,7 +5,7 @@ title: "Omnitron へようこそ"
 description: "2026年5月の Omnitron 初回公開ドキュメントサイトの発表について。"
 locale: "ja"
 canonicalId: "page:/blog/welcome"
-canonicalSha256: "b082d24ab05b0fa0"
+canonicalSha256: "0bfbf2afe0d4d426"
 ---
 
 # Omnitron へようこそ {#welcome-to-omnitron}
@@ -13,8 +13,6 @@ canonicalSha256: "b082d24ab05b0fa0"
 公開日: 2026年5月15日 · [Omnitron チーム](/ja/blog/authors/omnitron-team)
 
 Omnitron ドキュメントサイトが本日 [omnitron.dev](https://omnitron.dev) で公開されました。これは、Titan、Netron、Prism、および Omnitron スーパーバイザーで構成される統合 TypeScript スタックの v0.1 パブリックプレビューを 1 か所にまとめたものです。
-
-<!-- truncate -->
 
 ## v0.1 に含まれるもの {#whats-in-v01}
 

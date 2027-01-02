@@ -6,7 +6,7 @@ title: "追蹤"
 description: "相容於 W3C 的追蹤脈絡傳遞，零相依性。"
 locale: "zh-tw"
 canonicalId: "titan/tracing"
-canonicalSha256: "9e1756775f37fbb6"
+canonicalSha256: "936331cb8f91b894"
 ---
 
 # 追蹤 {#tracing}
@@ -115,7 +115,7 @@ const trace = parseTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba9
 const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
-在 `v0.4.48` 中，`@omnitron-dev/titan/tracing` 是一個獨立的脈絡傳遞基礎元件——Netron **不會**在 RPC 呼叫之間自動擷取或注入 `traceparent` 標頭。跨程序邊界傳遞追蹤時，請在您的 HTTP 中介軟體中串接 `extractTraceparent(req.headers)` 與 `withTrace`，並在向外發出呼叫時附加 `formatTraceparent(currentTrace())`。
+在 `v0.4.49` 中，`@omnitron-dev/titan/tracing` 是一個獨立的脈絡傳遞基礎元件——Netron **不會**在 RPC 呼叫之間自動擷取或注入 `traceparent` 標頭。跨程序邊界傳遞追蹤時，請在您的 HTTP 中介軟體中串接 `extractTraceparent(req.headers)` 與 `withTrace`，並在向外發出呼叫時附加 `formatTraceparent(currentTrace())`。
 
 ## 手動傳遞 {#manual-propagation}
 

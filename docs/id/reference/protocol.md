@@ -5,7 +5,7 @@ title: "Primitif protokol dan HTTP"
 description: "Kontrak wire bersama dan mekanisme HTTP yang digunakan oleh server serta klien browser."
 locale: "id"
 canonicalId: "reference/protocol"
-canonicalSha256: "07024f9d8348a0de"
+canonicalSha256: "6dfa8bfe430381a2"
 ---
 
 # Primitif protokol dan HTTP {#protocol-and-http-primitives}
@@ -69,7 +69,7 @@ Paket yang kompatibel tidak serta-merta membangun autentikasi atau memvalidasi p
 | `HttpRequestContext`, `HttpRequestHints`, `HttpRequestMessage` | Tipe permintaan yang digunakan bersama oleh adaptor |
 | `HttpCoreLogger` | Kontrak pencatatan log minimal |
 
-Tipe pendampingnya mencakup `CacheOptions`, `CacheStats`, `RetryOptions`, `RetryStats`, `CircuitBreakerOptions`, dan `QueryOptions` (perhatikan bahwa `QueryOptions.customMiddleware` dideklarasikan pada tipe tersebut, tetapi belum diimplementasikan saat runtime pada `v0.4.48`).
+Tipe pendampingnya mencakup `CacheOptions`, `CacheStats`, `RetryOptions`, `RetryStats`, `CircuitBreakerOptions`, dan `QueryOptions` (perhatikan bahwa `QueryOptions.customMiddleware` dideklarasikan pada tipe tersebut, tetapi belum diimplementasikan saat runtime pada `v0.4.49`).
 Titik masuk ini tidak mengekspor `RequestBatcher`.
 
 Gunakan [antarmuka HTTP klien browser](../frontend/netron/browser.md) kecuali Anda sedang mengimplementasikan eksekutor. Tetapkan kepemilikan untuk invalidasi cache, pembatalan, dan pembersihan sumber daya. Ulangi permintaan yang menimbulkan efek samping hanya jika kontrak idempotensi operasi tersebut mengizinkannya.

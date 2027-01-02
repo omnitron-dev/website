@@ -5,7 +5,7 @@ title: "Події Titan (titan-events)"
 description: "Публікуйте й обробляйте типізовані події застосунку за допомогою шини подій Titan."
 locale: "uk"
 canonicalId: "titan/modules/events"
-canonicalSha256: "b264e2a59a87db26"
+canonicalSha256: "be8123218e085943"
 ---
 
 # titan-events {#titan-events}
@@ -91,11 +91,11 @@ class WelcomeMailer {
 | ------------------- | ----------------------------------------------------------------- | ---------------- |
 | `wildcard`          | `boolean` — увімкнути шаблони `*` / `**`                          | `true`           |
 | `delimiter`         | `string` — роздільник просторів імен                              | `'.'`            |
-| `maxListeners`      | `number` (оголошено в параметрах; не передається в `setMaxListeners` класом `EnhancedEventEmitter` у `v0.4.48`) | `100` |
-| `verboseMemoryLeak` | `boolean` (`NOT IMPLEMENTED` у `v0.4.48`)                                                                | —     |
+| `maxListeners`      | `number` (оголошено в параметрах; не передається в `setMaxListeners` класом `EnhancedEventEmitter` у `v0.4.49`) | `100` |
+| `verboseMemoryLeak` | `boolean` (`NOT IMPLEMENTED` у `v0.4.49`)                                                                | —     |
 | `history`           | `{ enabled, maxSize?, ttl?, metadataOnly? }`                      | `maxSize: 1_000` |
 | `metrics`           | `{ enabled, slowThreshold?, sampleRate? }`                        | `slowThreshold: 100ms`, `sampleRate: 1.0` |
-| `onError`           | `(error: Error) => void` (не підключається через `forRoot`/`forRootAsync` у `v0.4.48`; використовуйте `@OnEvent({ onError })` на рівні обробника або реєструйте безпосередньо в сервісі) | —             |
+| `onError`           | `(error: Error) => void` (не підключається через `forRoot`/`forRootAsync` у `v0.4.49`; використовуйте `@OnEvent({ onError })` на рівні обробника або реєструйте безпосередньо в сервісі) | —             |
 | `schemas`           | `Record<string, ZodSchema>` — схеми корисного навантаження подій  | —                |
 | `concurrency`       | `number` — максимальна кількість одночасних асинхронних обробників | `10`             |
 | `isGlobal`          | `boolean` (лише для `forRoot`; `forRootAsync` є неглобальним)     | `true`           |
@@ -318,7 +318,7 @@ async create(input: CreateInput) { /* … */ }
 
 ### `@ScheduleEvent(options)` {#scheduleeventoptions}
 
-> **Лише метадані у `v0.4.48`:** `@ScheduleEvent`, `@OnModuleEvent` та
+> **Лише метадані у `v0.4.49`:** `@ScheduleEvent`, `@OnModuleEvent` та
 > `@EventEmitter` лише записують метадані Reflect і не мають споживача під час виконання в
 > `EventDiscoveryService` або `EventSchedulerService` — декоровані методи не
 > плануватимуться і не підписуватимуться автоматично. Використовуйте `EventSchedulerService`
@@ -334,9 +334,9 @@ async create(input: CreateInput) { /* … */ }
 інакше генерував би тисячі ідентичних подій. Усі опції — `event`,
 `maxSize` та `maxWait` (мс) — є обов'язковими.
 
-### `@OnModuleEvent({ event, filter? })` — лише метадані у `v0.4.48` {#onmoduleevent-event-filter---listen-to-framework-module-events}
+### `@OnModuleEvent({ event, filter? })` — лише метадані у `v0.4.49` {#onmoduleevent-event-filter---listen-to-framework-module-events}
 
-### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — лише метадані у `v0.4.48` {#eventemitternamespace--class-level-emitter-binding}
+### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — лише метадані у `v0.4.49` {#eventemitternamespace--class-level-emitter-binding}
 
 ## Семантика шаблонів підстановки {#wildcard-semantics}
 

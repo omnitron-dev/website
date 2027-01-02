@@ -6,7 +6,7 @@ title: "5. Pengujian"
 description: "Cakupan pengujian unit / modul / integrasi / E2E untuk stack yang telah Anda bangun."
 locale: "id"
 canonicalId: "tutorial/tests"
-canonicalSha256: "e7324634906da57d"
+canonicalSha256: "3b4848c80d25ad18"
 ---
 
 # Langkah 5 — Pengujian {#step-5-tests}
@@ -19,7 +19,7 @@ Di akhir langkah ini: aplikasi memiliki pengujian di setiap tingkat
 ```bash
 # In each app:
 cd apps/api
-pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.48 @omnitron-dev/netron-browser@0.4.48
+pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.49 @omnitron-dev/netron-browser@0.4.49
 
 cd ../web
 pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-library/jest-dom jsdom

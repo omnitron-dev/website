@@ -6,7 +6,7 @@ title: "Token ve RPC referansı"
 description: "Her modüldeki tüm enjeksiyon token'ları ve dışa açılan RPC servisleri."
 locale: "tr"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "6ba99d1e77b3d632"
+canonicalSha256: "b29e173cdb63af41"
 ---
 
 # Token ve RPC referansı {#tokens-rpc-reference}
@@ -346,7 +346,7 @@ da önüne yalnızca kimlik doğrulama gerektiren bir ara katman (middleware) ko
 
 ## Health RPC metotları {#health-rpc-surface--health100}
 
-Tam rapor, canlılık (liveness) veya hazırlık (readiness) durumu için `Health@1.0.0` servisini sorgulayın. [Servis implementasyonu](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/titan-health/src/health.rpc-service.ts) hangi metotların anonim çağrıları kabul ettiğini bildirir.
+Tam rapor, canlılık (liveness) veya hazırlık (readiness) durumu için `Health@1.0.0` servisini sorgulayın. [Servis implementasyonu](https://github.com/omnitron-dev/omni/blob/v0.4.49/packages/titan-health/src/health.rpc-service.ts) hangi metotların anonim çağrıları kabul ettiğini bildirir.
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');

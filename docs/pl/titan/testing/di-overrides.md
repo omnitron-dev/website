@@ -6,7 +6,7 @@ title: "Nadpisywanie zależności DI"
 description: "Zastępowanie dostawców na potrzeby testów — implementacje fake, stub oraz warianty w pamięci (in-memory)."
 locale: "pl"
 canonicalId: "titan/testing/di-overrides"
-canonicalSha256: "f91425284d55d6e2"
+canonicalSha256: "8dbbb126dac65e87"
 ---
 
 # Nadpisywanie zależności DI {#di-overrides}
@@ -240,7 +240,7 @@ Spis metod (`TestModule`):
 | `resetMocks()` / `clearMocks()` / `restore()` | Zarządzanie cyklem życia mocków. |
 | `cleanup()` | Czyści i przywraca stan kontenera testowego. |
 
-> **Ostrzeżenie (`v0.4.48`):** `TestModule.createApplication()` rzuca `TypeError`,
+> **Ostrzeżenie (`v0.4.49`):** `TestModule.createApplication()` rzuca `TypeError`,
 > ponieważ próbuje przypisać wartość do właściwości tylko do odczytu `Application.container`.
 > Do testów na poziomie kontenera używaj `harness.get(token)`, a do testów pełnego
 > cyklu życia utwórz `new Application({ processHandlers: false, disableGracefulShutdown: true })`

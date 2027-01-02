@@ -5,7 +5,7 @@ title: "Boas-vindas ao Omnitron"
 description: "O anúncio de maio de 2026 do primeiro site público de documentação do Omnitron."
 locale: "pt-br"
 canonicalId: "page:/blog/welcome"
-canonicalSha256: "b082d24ab05b0fa0"
+canonicalSha256: "0bfbf2afe0d4d426"
 ---
 
 # Boas-vindas ao Omnitron {#welcome-to-omnitron}
@@ -16,8 +16,6 @@ O site de documentação do Omnitron entra no ar hoje em
 [omnitron.dev](https://omnitron.dev). Esta é a prévia pública v0.1 da
 stack TypeScript unificada — Titan, Netron, Prism e o supervisor
 Omnitron — reunida em um só lugar.
-
-<!-- truncate -->
 
 ## O que há na v0.1 {#whats-in-v01}
 

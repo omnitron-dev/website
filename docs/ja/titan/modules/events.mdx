@@ -5,7 +5,7 @@ title: "titan-events モジュール"
 description: "Titan イベントバスを使用して、型付きアプリケーションイベントを発行および処理します。"
 locale: "ja"
 canonicalId: "titan/modules/events"
-canonicalSha256: "b264e2a59a87db26"
+canonicalSha256: "be8123218e085943"
 ---
 
 # titan-events {#titan-events}
@@ -89,11 +89,11 @@ class WelcomeMailer {
 | ------------------- | ----------------------------------------------------------------- | ------------- |
 | `wildcard`          | `boolean` — `*` / `**` パターンを有効化します                            | `true`        |
 | `delimiter`         | `string` — 名前空間の区切り文字                                    | `'.'`         |
-| `maxListeners`      | `number`（オプションで宣言されていますが、`v0.4.48` では `EnhancedEventEmitter` から `setMaxListeners` へ転送されません） | `100` |
-| `verboseMemoryLeak` | `boolean`（`v0.4.48` では `NOT IMPLEMENTED`）                                                                | —     |
+| `maxListeners`      | `number`（オプションで宣言されていますが、`v0.4.49` では `EnhancedEventEmitter` から `setMaxListeners` へ転送されません） | `100` |
+| `verboseMemoryLeak` | `boolean`（`v0.4.49` では `NOT IMPLEMENTED`）                                                                | —     |
 | `history`           | `{ enabled, maxSize?, ttl?, metadataOnly? }`                      | `maxSize: 1_000` |
 | `metrics`           | `{ enabled, slowThreshold?, sampleRate? }`                        | `slowThreshold: 100ms`, `sampleRate: 1.0` |
-| `onError`           | `(error: Error) => void`（`v0.4.48` では `forRoot`/`forRootAsync` によって接続されません。ハンドラーごとの `@OnEvent({ onError })` を使用するか、サービスに直接登録してください） | —             |
+| `onError`           | `(error: Error) => void`（`v0.4.49` では `forRoot`/`forRootAsync` によって接続されません。ハンドラーごとの `@OnEvent({ onError })` を使用するか、サービスに直接登録してください） | —             |
 | `schemas`           | `Record<string, ZodSchema>` — イベントペイロードのスキーマ               | —             |
 | `concurrency`       | `number` — 非同期ハンドラーの最大同時実行数                          | `10`          |
 | `isGlobal`          | `boolean`（`forRoot` のみ。`forRootAsync` は非グローバルです）          | `true`        |
@@ -307,7 +307,7 @@ async create(input: CreateInput) { /* … */ }
 
 ### `@ScheduleEvent(options)` {#scheduleeventoptions}
 
-> **`v0.4.48` 時点ではメタデータ専用です：** `@ScheduleEvent`、`@OnModuleEvent`、および
+> **`v0.4.49` 時点ではメタデータ専用です：** `@ScheduleEvent`、`@OnModuleEvent`、および
 > `@EventEmitter` は Reflect メタデータを記録するだけであり、`EventDiscoveryService` や
 > `EventSchedulerService` にランタイムコンシューマーが存在しないため、デコレートしたメソッドは
 > 自動でスケジュール登録や購読を行いません。遅延実行や cron スケジューリングには
@@ -322,9 +322,9 @@ async create(input: CreateInput) { /* … */ }
 多数の発行を1回の配信にまとめます。タイトなループで同一イベントが数千回発火してしまうような場合に便利です。
 オプションの `event`、`maxSize`、`maxWait`（ミリ秒）はすべて必須です。
 
-### `@OnModuleEvent({ event, filter? })` — `v0.4.48` 時点ではメタデータ専用 {#onmoduleevent-event-filter---listen-to-framework-module-events}
+### `@OnModuleEvent({ event, filter? })` — `v0.4.49` 時点ではメタデータ専用 {#onmoduleevent-event-filter---listen-to-framework-module-events}
 
-### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — `v0.4.48` 時点ではメタデータ専用 {#eventemitternamespace--class-level-emitter-binding}
+### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — `v0.4.49` 時点ではメタデータ専用 {#eventemitternamespace--class-level-emitter-binding}
 
 ## ワイルドカードのセマンティクス {#wildcard-semantics}
 

@@ -5,7 +5,7 @@ title: "titan-events 事件总线"
 description: "使用 Titan 事件总线发布并处理强类型应用事件。"
 locale: "zh"
 canonicalId: "titan/modules/events"
-canonicalSha256: "b264e2a59a87db26"
+canonicalSha256: "be8123218e085943"
 ---
 
 # titan-events {#titan-events}
@@ -78,11 +78,11 @@ class WelcomeMailer {
 | --- | --- | --- |
 | `wildcard` | `boolean` — 启用 `*` / `**` 模式 | `true` |
 | `delimiter` | `string` — 命名空间分隔符 | `'.'` |
-| `maxListeners` | `number`（已在选项中声明；在 `v0.4.48` 中 `EnhancedEventEmitter` 不会将其转发给 `setMaxListeners`） | `100` |
-| `verboseMemoryLeak` | `boolean`（在 `v0.4.48` 中 `NOT IMPLEMENTED`） | — |
+| `maxListeners` | `number`（已在选项中声明；在 `v0.4.49` 中 `EnhancedEventEmitter` 不会将其转发给 `setMaxListeners`） | `100` |
+| `verboseMemoryLeak` | `boolean`（在 `v0.4.49` 中 `NOT IMPLEMENTED`） | — |
 | `history` | `{ enabled, maxSize?, ttl?, metadataOnly? }` | `maxSize: 1_000` |
 | `metrics` | `{ enabled, slowThreshold?, sampleRate? }` | `slowThreshold: 100ms`, `sampleRate: 1.0` |
-| `onError` | `(error: Error) => void`（在 `v0.4.48` 中 `forRoot`/`forRootAsync` 未接入该选项；请使用处理器级别的 `@OnEvent({ onError })` 或直接在服务上注册） | — |
+| `onError` | `(error: Error) => void`（在 `v0.4.49` 中 `forRoot`/`forRootAsync` 未接入该选项；请使用处理器级别的 `@OnEvent({ onError })` 或直接在服务上注册） | — |
 | `schemas` | `Record<string, ZodSchema>` — 事件载荷 Schema | — |
 | `concurrency` | `number` — 最大并发异步处理器数量 | `10` |
 | `isGlobal` | `boolean`（仅适用于 `forRoot`；`forRootAsync` 为非全局模块） | `true` |
@@ -256,7 +256,7 @@ async create(input: CreateInput) { /* … */ }
 
 ### `@ScheduleEvent(options)` {#scheduleeventoptions}
 
-> **在 `v0.4.48` 中仅记录元数据：** `@ScheduleEvent`、`@OnModuleEvent` 和 `@EventEmitter` 仅写入 Reflect 元数据，在 `EventDiscoveryService` 或 `EventSchedulerService` 中没有对应的运行时消费逻辑——被装饰的方法不会自动完成调度或订阅。延迟/Cron 调度请使用 `EventSchedulerService`（`EVENT_SCHEDULER_SERVICE_TOKEN`），事件订阅请使用 `@OnEvent`。
+> **在 `v0.4.49` 中仅记录元数据：** `@ScheduleEvent`、`@OnModuleEvent` 和 `@EventEmitter` 仅写入 Reflect 元数据，在 `EventDiscoveryService` 或 `EventSchedulerService` 中没有对应的运行时消费逻辑——被装饰的方法不会自动完成调度或订阅。延迟/Cron 调度请使用 `EventSchedulerService`（`EVENT_SCHEDULER_SERVICE_TOKEN`），事件订阅请使用 `@OnEvent`。
 
 `@ScheduleEvent` 声明的选项包括：`event`（必填），以及 `delay`（毫秒）、`cron` 或 `at`（`Date` 对象）三者之一。
 
@@ -264,9 +264,9 @@ async create(input: CreateInput) { /* … */ }
 
 将多次事件触发合并为一次投递——在紧凑循环原本会连续触发数千次相同事件的场景下非常有用。选项 `event`、`maxSize` 和 `maxWait`（毫秒）均为必填项。
 
-### `@OnModuleEvent({ event, filter? })` — 在 `v0.4.48` 中仅记录元数据 {#onmoduleevent-event-filter---listen-to-framework-module-events}
+### `@OnModuleEvent({ event, filter? })` — 在 `v0.4.49` 中仅记录元数据 {#onmoduleevent-event-filter---listen-to-framework-module-events}
 
-### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — 在 `v0.4.48` 中仅记录元数据 {#eventemitternamespace--class-level-emitter-binding}
+### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — 在 `v0.4.49` 中仅记录元数据 {#eventemitternamespace--class-level-emitter-binding}
 
 ## 通配符语义 {#wildcard-semantics}
 

@@ -6,7 +6,7 @@ title: "Pemancar Event"
 description: "Pemancar event asinkron dengan pola paralel, serial, dan reduce."
 locale: "id"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "5ff4f0de66354d58"
+canonicalSha256: "eed3481b70e18c44"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -204,7 +204,7 @@ Anda ingin menghubungkan riwayat secara manual. Mengatur `metadataOnly: true` pa
 (memanggil `replay()` kemudian akan melempar `'Cannot replay metadata-only history'`).
 Perhatikan juga bahwa `EmitOptions.propagate`, `WildcardOptions.maxListeners`,
 `ListenerOptions.priority`, `ListenerOptions.circuit`, dan
-`ErrorHandlingOptions` dideklarasikan pada tipe sebagai `NOT IMPLEMENTED` di `v0.4.48`.
+`ErrorHandlingOptions` dideklarasikan pada tipe sebagai `NOT IMPLEMENTED` di `v0.4.49`.
 
 ## Metrik {#metrics}
 

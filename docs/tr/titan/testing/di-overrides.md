@@ -6,7 +6,7 @@ title: "DI Geçersiz Kılmaları"
 description: "Testler için sağlayıcıları değiştirme — fake, stub ve bellek içi uygulamalar."
 locale: "tr"
 canonicalId: "titan/testing/di-overrides"
-canonicalSha256: "f91425284d55d6e2"
+canonicalSha256: "8dbbb126dac65e87"
 ---
 
 # DI Geçersiz Kılmaları {#di-overrides}
@@ -198,7 +198,7 @@ Yöntem referansı (`TestModule`):
 | `resetMocks()` / `clearMocks()` / `restore()` | Mock yaşam döngüsü kontrolü. |
 | `cleanup()` | Test kapsayıcısını temizler ve eski haline getirir. |
 
-> **Uyarı (`v0.4.48`):** `TestModule.createApplication()`, yalnızca getter olan `Application.container` özelliğine atama yaptığı için `TypeError` fırlatır. Kapsayıcı düzeyindeki testler için `harness.get(token)` kullanın veya tam yaşam döngüsü testleri için `new Application({ processHandlers: false, disableGracefulShutdown: true })` + `app.registerModule(...)` + `app.container.register(..., { override: true })` + `await app.start()` (veya `Application.create` içinde bir test modülü) oluşturun (bkz. [Entegrasyon](./integration.md)).
+> **Uyarı (`v0.4.49`):** `TestModule.createApplication()`, yalnızca getter olan `Application.container` özelliğine atama yaptığı için `TypeError` fırlatır. Kapsayıcı düzeyindeki testler için `harness.get(token)` kullanın veya tam yaşam döngüsü testleri için `new Application({ processHandlers: false, disableGracefulShutdown: true })` + `app.registerModule(...)` + `app.container.register(..., { override: true })` + `await app.start()` (veya `Application.create` içinde bir test modülü) oluşturun (bkz. [Entegrasyon](./integration.md)).
 
 ### `MockProvider` ve `createMockProvider` {#mockprovider-and-createmockprovider}
 

@@ -6,7 +6,7 @@ title: "Les services"
 description: "@Service, @Public, descripteurs de service et pairs."
 locale: "fr"
 canonicalId: "titan/netron/services"
-canonicalSha256: "2b81a2e652698acb"
+canonicalSha256: "75099e8b96e03074"
 ---
 
 # Les services {#services}
@@ -234,7 +234,7 @@ Netron (`CORE_TASK_*`) sont enregistrées avec des noms réseau explicites
 jamais le routage.
 
 `@Auth(...)` est **uniquement un décorateur de niveau méthode** dans la version
-`v0.4.48` — il ne compile pas sur une déclaration de classe, et
+`v0.4.49` — il ne compile pas sur une déclaration de classe, et
 l'autorisateur de méthodes de Netron ne lit jamais les métadonnées `@Auth` au
 niveau de la classe (ni `AuthConfig.inherit` / `override`). Déclarez
 `@Auth(...)` (ou `@Public({ auth: ... })`) sur chaque méthode `@Public()`

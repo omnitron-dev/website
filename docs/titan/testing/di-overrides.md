@@ -237,7 +237,7 @@ Method reference (`TestModule`):
 | `resetMocks()` / `clearMocks()` / `restore()` | Mock lifecycle control. |
 | `cleanup()` | Clean up and restore the test container. |
 
-> **Warning (`v0.4.48`):** `TestModule.createApplication()` throws a `TypeError`
+> **Warning (`v0.4.49`):** `TestModule.createApplication()` throws a `TypeError`
 > because it assigns to the getter-only `Application.container` property.
 > Use `harness.get(token)` for container-level tests, or construct
 > `new Application({ processHandlers: false, disableGracefulShutdown: true })`

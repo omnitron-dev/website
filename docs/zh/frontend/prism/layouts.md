@@ -6,7 +6,7 @@ title: "布局"
 description: "DashboardLayout + 三种认证布局 + 核心布局原语。"
 locale: "zh"
 canonicalId: "frontend/prism/layouts"
-canonicalSha256: "9fbc833a814d1296"
+canonicalSha256: "6ba4e211322b19dc"
 ---
 
 # 布局 {#layouts}
@@ -227,12 +227,12 @@ interface LayoutNavItem {
 - **`current`**（`'page' | 'location' | false`）允许由路由解析出的选中状态覆盖内置路径匹配逻辑（并设置 `aria-current`），在 `Sidenav`、`MobileSidenav` 和 `Topnav` 中保持一致。
 - **`LayoutNavSection.collapsible: true`** 会在 `Sidenav` 和 `MobileSidenav` 中折叠声明了 `subheader` 的非激活多条目分组（并在 `LayoutContext` 中共享展开状态）；激活分组、单条目分组以及仅显示图标的紧凑型导航栏会保持展开。
 
-在 `v0.4.48` 中，`children`、`allowedRoles`、`allowedPermissions`、`badge` 和 `external` 是 `LayoutNavItem` 上的类型级元数据字段：内置的 `Sidenav`、`MobileSidenav` 和 `Topnav` 条目渲染器只渲染扁平列表，**不会**自动展开 `children`、评估 `allowedRoles`/`allowedPermissions` 或渲染 `badge`/`external` 属性。请在将 `navData` 传入 `DashboardLayout` 前按用户角色/权限进行预过滤；如果需要嵌套可展开分组，请结合 `renderNavItem` 和 `useNavActive(pathname).isNestedActive` 构建自定义的 `Sidenav`。
+在 `v0.4.49` 中，`children`、`allowedRoles`、`allowedPermissions`、`badge` 和 `external` 是 `LayoutNavItem` 上的类型级元数据字段：内置的 `Sidenav`、`MobileSidenav` 和 `Topnav` 条目渲染器只渲染扁平列表，**不会**自动展开 `children`、评估 `allowedRoles`/`allowedPermissions` 或渲染 `badge`/`external` 属性。请在将 `navData` 传入 `DashboardLayout` 前按用户角色/权限进行预过滤；如果需要嵌套可展开分组，请结合 `renderNavItem` 和 `useNavActive(pathname).isNestedActive` 构建自定义的 `Sidenav`。
 
 ### 行为 {#behaviour}
 
 - **导航类型** —— `initialConfig.navigationMenuType` 可选 `'sidenav'`（默认）、`'topnav'` 或 `'combo'`（两者同时显示）。`sidenav` 和 `combo` 会渲染 `Sidenav` + `MobileSidenav`；`topnav` 和 `combo` 会渲染 `Topnav` 栏。
-- **侧边导航栏变体** —— `initialConfig.sidenavVariant` 可选 `'default'`、`'mini'` 或 `'stacked'`；宽度来自 `DRAWER_WIDTHS`（`full: 280`、`mini: 73`、`stackedExpanded: 300`、`stackedCollapsed: 72`）。在 `v0.4.48` 中，`'stacked'` 仅调整抽屉宽度（不会渲染双列二级导航栏）。
+- **侧边导航栏变体** —— `initialConfig.sidenavVariant` 可选 `'default'`、`'mini'` 或 `'stacked'`；宽度来自 `DRAWER_WIDTHS`（`full: 280`、`mini: 73`、`stackedExpanded: 300`、`stackedCollapsed: 72`）。在 `v0.4.49` 中，`'stacked'` 仅调整抽屉宽度（不会渲染双列二级导航栏）。
 - **响应式行为** —— 在达到或高于 `layoutQuery` 断点时显示桌面端 `Sidenav`，主内容区按抽屉宽度偏移；低于该断点时，侧边栏变为由页眉注入的菜单按钮控制的 `MobileSidenav` 抽屉。`MobileSidenav` 通过 `useTheme()` 解析断点（兼容自定义主题或默认 MUI 主题），当视口放宽到 `layoutQuery` 或启用 `prefers-reduced-motion` 时，会以 `transitionDuration: 0` 关闭（立即释放模态框焦点陷阱和页面滚动锁定），在移动端路由切换时则会正常关闭。
 - **折叠状态持久化** —— 切换折叠状态会按 `persistKey` 持久化到设置存储中（并在挂载时恢复）。未设置 `persistKey` 时，折叠状态仅保存在内存中。
 - **无障碍支持** —— 会渲染指向 `#main-content` 的 `SkipLink`、`role="main"` 地标区域，以及用于页眉/导航的 ARIA 标签。

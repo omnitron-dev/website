@@ -5,7 +5,7 @@ title: "Тестування"
 description: "Тестуйте сервіс Titan ізольовано, замінюйте його залежності та перевіряйте межі всього модуля."
 locale: "uk"
 canonicalId: "page:/docs/titan/testing"
-canonicalSha256: "370c16ec31743935"
+canonicalSha256: "f81b5c234c150c00"
 ---
 
 # Тестування {#testing}

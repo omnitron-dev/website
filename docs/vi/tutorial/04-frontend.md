@@ -6,7 +6,7 @@ title: "4. Giao diện người dùng (Frontend)"
 description: "Vite + React + Prism + netron-react với kiểu dữ liệu xuyên suốt từ đầu đến cuối."
 locale: "vi"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "4e0cc9c64bb70f84"
+canonicalSha256: "f8e19a59773af08c"
 ---
 
 # Bước 4 — Giao diện Frontend {#step-4-frontend}
@@ -25,7 +25,7 @@ pnpm install
 `apps/web/package.json` — thêm các gói phụ thuộc (lưu ý rằng `@omnitron-dev/prism` yêu cầu React 19 làm peer dependency):
 
 ```bash
-pnpm add --save-exact @omnitron-dev/netron-browser@0.4.48 @omnitron-dev/netron-react@0.4.48 @omnitron-dev/prism@0.4.48 react-router-dom@7
+pnpm add --save-exact @omnitron-dev/netron-browser@0.4.49 @omnitron-dev/netron-react@0.4.49 @omnitron-dev/prism@0.4.49 react-router-dom@7
 cd ../..
 ```
 

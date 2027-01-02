@@ -6,7 +6,7 @@ title: "共通ユーティリティ"
 description: "型述語、Promise ヘルパー、オブジェクト操作ツール、データ構造。"
 locale: "ja"
 canonicalId: "utilities/common"
-canonicalSha256: "ab3fcbe939cd0d70"
+canonicalSha256: "eb076101d7a1372f"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -36,7 +36,7 @@ pnpm add @omnitron-dev/common
 
 ## 型述語 {#type-predicates}
 
-`boolean` を返す 50 種類以上の実行時述語ヘルパーを提供します（注: `v0.4.48` 時点で TypeScript の `is X` 型ガードによる絞り込みを宣言しているのは `isBigInt`、`isAsyncGenerator`、`Array.isArray` のみで、残りの述語は通常の `boolean` を返します）。
+`boolean` を返す 50 種類以上の実行時述語ヘルパーを提供します（注: `v0.4.49` 時点で TypeScript の `is X` 型ガードによる絞り込みを宣言しているのは `isBigInt`、`isAsyncGenerator`、`Array.isArray` のみで、残りの述語は通常の `boolean` を返します）。
 
 ```typescript
 import {

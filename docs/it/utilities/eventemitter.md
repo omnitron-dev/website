@@ -6,7 +6,7 @@ title: "Emitter di eventi"
 description: "Emitter di eventi asincrono con pattern paralleli, seriali e reduce."
 locale: "it"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "5ff4f0de66354d58"
+canonicalSha256: "eed3481b70e18c44"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -204,7 +204,7 @@ tu voglia configurare manualmente la cronologia. Impostare `metadataOnly: true` 
 salvate (chiamare `replay()` in seguito lancia `'Cannot replay metadata-only history'`).
 Nota anche che `EmitOptions.propagate`, `WildcardOptions.maxListeners`,
 `ListenerOptions.priority`, `ListenerOptions.circuit` e
-`ErrorHandlingOptions` sono dichiarati nei tipi come `NOT IMPLEMENTED` nella versione `v0.4.48`.
+`ErrorHandlingOptions` sono dichiarati nei tipi come `NOT IMPLEMENTED` nella versione `v0.4.49`.
 
 ## Metriche {#metrics}
 

@@ -6,7 +6,7 @@ title: "Bağlamsal Enjeksiyon"
 description: "Çalışma zamanı bağlamına — mevcut kullanıcı, ortam, özellik bayrakları, kiracı — göre farklı sağlayıcılar çözümleyin."
 locale: "tr"
 canonicalId: "titan/di/contextual-injection"
-canonicalSha256: "0110e674ca9222c4"
+canonicalSha256: "f263dcb29db323c3"
 ---
 
 # Bağlamsal Enjeksiyon {#contextual-injection}
@@ -14,7 +14,7 @@ canonicalSha256: "0110e674ca9222c4"
 Bağlamsal enjeksiyon, tek bir belirtecin çalışma zamanı bağlamına — mevcut kullanıcı, aktif kiracı, ortam veya bir özellik bayrağı — bağlı olarak **farklı sağlayıcılara** çözümlenmesini sağlar. Aynı bağımlılık, istek başına veya kapsam başına seçilen farklı bir uygulama ile sunulur.
 
 Alt sistemin tamamı
-[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/titan/src/nexus/context.ts)
+[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.49/packages/titan/src/nexus/context.ts)
 dosyasında yer alır. Dört hareketli parçadan oluşur:
 
 - **`ContextProvider`** — üst zincirli kalıtıma sahip bir bağlam

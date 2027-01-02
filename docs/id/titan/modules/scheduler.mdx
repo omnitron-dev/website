@@ -5,7 +5,7 @@ title: "Penjadwal titan-scheduler"
 description: "Jadwalkan job cron, interval, dan satu kali jalan serta periksa cara kerjanya saat berjalan dan berhenti."
 locale: "id"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "e33ea8b2c441a229"
+canonicalSha256: "5143ed763d1fcde6"
 ---
 
 # titan-scheduler {#titan-scheduler}
@@ -121,12 +121,12 @@ lihat [Koordinasi terdistribusi](#distributed-coordination) di bawah ini.
 | `queueTimeout`      | `number` (ms)                                                                 | `60_000`      |
 | `observerTimeout`   | `number` (ms) — batas waktu bersama per fase untuk listener job serta `onSuccess`/`onError` (`1..2_147_483_647`, akan melempar `BadRequest` jika di luar rentang) | `5_000` |
 | `maxPendingObservers` | `number` — batas maksimum callback observer asinkron yang belum selesai per executor (integer aman positif, akan melempar `BadRequest` jika tidak valid; `SchedulerExecutor` internal melacak jumlahnya melalui metode instance `getPendingObserverCount()`) | `100` |
-| `debug`             | `boolean` (`NOT IMPLEMENTED` — belum ada yang membaca opsi ini pada `v0.4.48`) | `false`       |
+| `debug`             | `boolean` (`NOT IMPLEMENTED` — belum ada yang membaca opsi ini pada `v0.4.49`) | `false`       |
 | `shutdownTimeout`   | `number` (ms) — jendela tenggang                                              | `30_000`      |
-| `healthCheck`       | `{ enabled, path? }` (`NOT IMPLEMENTED` — dideklarasikan/tidak digunakan pada `v0.4.48`; daftarkan `SchedulerHealthIndicator` secara eksplisit) | `{ enabled: true, path: '/health/scheduler' }` |
+| `healthCheck`       | `{ enabled, path? }` (`NOT IMPLEMENTED` — dideklarasikan/tidak digunakan pada `v0.4.49`; daftarkan `SchedulerHealthIndicator` secara eksplisit) | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — listener global                                            | —             |
 | `lockProvider`      | `ISchedulerLockProvider` — wajib saat `distributed.enabled` aktif (SC-1)      | —             |
-| `persistenceProvider` / `metricsProvider` (`executor` berstatus `NOT IMPLEMENTED` pada `v0.4.48`) | `InjectionToken` — menimpa penyedia persistensi atau metrik bawaan | —             |
+| `persistenceProvider` / `metricsProvider` (`executor` berstatus `NOT IMPLEMENTED` pada `v0.4.49`) | `InjectionToken` — menimpa penyedia persistensi atau metrik bawaan | —             |
 
 Selama proses penghentian, penjadwal berhenti mengeluarkan tick dan memberi sinyal kepada job yang sedang berjalan.
 Job dalam antrean dan percobaan ulang yang tertunda diselesaikan tanpa memulai handler baru.
@@ -392,7 +392,7 @@ Eksekusi observer diisolasi dari hasil job dan dibatasi per fase siklus hidup:
 - Callback observer asinkron yang belum selesai (termasuk yang mengalami timeout atau dibatalkan)
   dihitung terhadap `maxPendingObservers` (default `100`; dilacak secara internal oleh
   `SchedulerExecutor#getPendingObserverCount()`, meskipun `SchedulerExecutor` dan
-  `SCHEDULER_EXECUTOR_TOKEN` bersifat internal dan tidak diekspor pada `v0.4.48`). Mencapai
+  `SCHEDULER_EXECUTOR_TOKEN` bersifat internal dan tidak diekspor pada `v0.4.49`). Mencapai
   timeout atau kapasitas akan melewati sisa callback pada fase tersebut dan memancarkan
   `scheduler:error` dengan `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }`
   (lemparan error dari callback `onError` tetap memancarkan `{ scope: 'onError-handler', ... }`).

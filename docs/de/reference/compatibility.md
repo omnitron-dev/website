@@ -5,7 +5,7 @@ title: "Kompatibilität und Status"
 description: "Runtime-Anforderungen, Paketgrenzen, Versionierung sowie die Abgrenzung zwischen implementierten APIs und Design-Entwürfen."
 locale: "de"
 canonicalId: "reference/compatibility"
-canonicalSha256: "5618657cde939645"
+canonicalSha256: "197194b997575c7c"
 ---
 
 # Kompatibilität und Status {#compatibility-and-status}
@@ -29,7 +29,7 @@ Der [API-Index](./api-index.mdx) erfasst einen Git-Snapshot der öffentlichen Ex
 
 ## Implementierte API im Vergleich zum Design {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) und [Event-Flows](../omnitron/flows.md) enthalten Workflows, die seit 0.4.15 verfügbar sind (aktuelles Release: `0.4.48`). Seiten mit der Kennzeichnung **Design proposal** oder **Design RFC** beschreiben zusätzliche Garantien oder Verhalten auf Anwendungsebene. Der
+[Agent Studio](../omnitron/studio.md#team-room) und [Event-Flows](../omnitron/flows.md) enthalten Workflows, die seit 0.4.15 verfügbar sind (aktuelles Release: `0.4.49`). Seiten mit der Kennzeichnung **Design proposal** oder **Design RFC** beschreiben zusätzliche Garantien oder Verhalten auf Anwendungsebene. Der
 [Autorisierungsbereich](../auth/index.md) enthält solche Entwürfe; er ist kein
 Schalter, mit dem ein vollständiges Berechtigungssystem installiert wird.
 

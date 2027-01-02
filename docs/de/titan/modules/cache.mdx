@@ -5,7 +5,7 @@ title: "Titan-Cache-Modul"
 description: "Wählen Sie einen Cache-Store aus und prüfen Sie Ablauf, Eviction und Invalidierung von Keys in Titan."
 locale: "de"
 canonicalId: "titan/modules/cache"
-canonicalSha256: "a3e755d03ed37cfc"
+canonicalSha256: "8d743a98ea75d09e"
 ---
 
 # Titan-Cache {#titan-cache}
@@ -101,7 +101,7 @@ TitanCacheModule.forRootAsync({
 | `maxSize`               | `number` (muss `> 0` sein; `LRUCache`/`LFUCache` werfen sonst `RangeError`) | `1_000`       |
 | `evictionPolicy`        | `'lru' \| 'lfu'` implementiert; andere deklarierte Werte wählen LRU         | `'lru'`       |
 | `enableStats`           | `boolean`                                                                   | `true`        |
-| `statsInterval`         | `number` (ms — in `v0.4.48` als `NOT IMPLEMENTED` deklariert)               | —             |
+| `statsInterval`         | `number` (ms — in `v0.4.49` als `NOT IMPLEMENTED` deklariert)               | —             |
 | `partitions`            | `ICachePartition[]` — deklarierte Option; wird vom Modul nicht ausgewertet (verwenden Sie `cache.partition(name)` zur Runtime) | — |
 | `warmingStrategies`     | `ICacheWarmingStrategy[]` — deklarierte Option; wird nicht automatisch ausgeführt | — |
 | `useWeakRef`            | `boolean`                                                                   | `false`       |

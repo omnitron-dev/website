@@ -6,7 +6,7 @@ title: "Pelacakan"
 description: "Propagasi konteks pelacakan yang kompatibel dengan W3C, tanpa dependensi."
 locale: "id"
 canonicalId: "titan/tracing"
-canonicalSha256: "9e1756775f37fbb6"
+canonicalSha256: "936331cb8f91b894"
 ---
 
 # Pelacakan {#tracing}
@@ -135,7 +135,7 @@ const trace = parseTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba9
 const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
-Pada `v0.4.48`, `@omnitron-dev/titan/tracing` adalah primitif propagasi
+Pada `v0.4.49`, `@omnitron-dev/titan/tracing` adalah primitif propagasi
 mandiri — Netron **tidak** mengekstrak atau menyuntikkan header `traceparent`
 secara otomatis pada panggilan RPC. Hubungkan `extractTraceparent(req.headers)` + `withTrace`
 di middleware HTTP Anda dan lampirkan `formatTraceparent(currentTrace())` pada

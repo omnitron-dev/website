@@ -29,7 +29,9 @@ an application maintenance window. Neither a fleet plan nor a guardian update
 transfers application ownership to a new owner process.
 
 For a local runtime update, each application's health recorded by `prepare` remains
-the acceptance floor through `apply` and final acceptance. Rechecking worse health
+the acceptance floor through `apply` and final acceptance; rollback runtime
+artifact verification overlaps with consumer SDK and source-watch reviews so
+retained artifacts stay verified without serializing inspection. Rechecking worse health
 refuses the update before admission or process changes and leaves the reviewed
 plan intact. Better health alone does not change the review digest. Generation,
 configuration, runtime-role and infrastructure checks still apply; a worker
@@ -352,7 +354,9 @@ Additional targeted recovery and upgrade controls:
   allowlisted compiler environment variables, and after acceptance hands cleanup
   to a detached background worker recorded in `runtime/accepted-cleanup.json`
   while releasing obsolete role references in `runtime/local-updates/` only
-  across an unbroken chain of accepted owner handoffs),
+  across an unbroken chain of accepted owner handoffs, reporting structured
+  retention reasons under `policy` / `reasons` and retiring superseded Console
+  references after verification),
   `pnpm exec xec update revalidate <project> <stack> --reader-commit <sha>`
   (`stack revalidate --checkout-restart`) when bridging a prior local backend
   that predates checkout gateway restart recovery, or
@@ -360,7 +364,10 @@ Additional targeted recovery and upgrade controls:
   upgrades (including Linux user-manager `kind: 'user'` resident handoffs staged
   with `xec host-operator --user-pair`, where `verifyManagedBoot` re-proves
   installed receipts, executables, infrastructure and release trees across
-  resident restarts).
+  resident restarts; after confirmed Linux system- or user-scope cold updates,
+  the controller automatically dispatches a separate retention lease to retire
+  superseded runtimes after verifying all four local SQLite stores and auditing
+  `node.runtime.retention`).
 - **Studio and Flows rollback compatibility:** before rolling a controller back
   to an older sealed release, check `shared/controller-journal-formats.json`
   (`studioProviders: 1`) and drain or fence active Studio team turns, concurrent

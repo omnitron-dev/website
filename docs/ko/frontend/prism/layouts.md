@@ -6,7 +6,7 @@ title: "레이아웃"
 description: "DashboardLayout, 세 가지 인증 레이아웃, 핵심 레이아웃 기본 요소를 다룹니다."
 locale: "ko"
 canonicalId: "frontend/prism/layouts"
-canonicalSha256: "9fbc833a814d1296"
+canonicalSha256: "6ba4e211322b19dc"
 ---
 
 # 레이아웃 {#layouts}
@@ -225,12 +225,12 @@ interface LayoutNavItem {
 - **`current`** (`'page' | 'location' | false`)를 사용하면 라우터에서 확인된 선택 상태가 기본 경로 일치를 재정의하고 `Sidenav`, `MobileSidenav`, `Topnav` 전반에 일관되게 `aria-current`를 설정할 수 있습니다.
 - **`LayoutNavSection.collapsible: true`**는 `Sidenav`와 `MobileSidenav`에서 `subheader`를 선언한 비활성 다중 항목 섹션을 접습니다(열림 상태는 `LayoutContext`에서 공유). 활성 섹션, 단일 항목 섹션 및 컴팩트 아이콘 전용 레일은 펼쳐진 상태로 유지됩니다.
 
-`v0.4.48`에서 `children`, `allowedRoles`, `allowedPermissions`, `badge`, `external`은 `LayoutNavItem`의 타입 수준 메타데이터 필드입니다. 기본 내장 `Sidenav`, `MobileSidenav`, `Topnav` 항목 렌더러는 평면 항목만 렌더링하며 `children`을 펼치거나 `allowedRoles`/`allowedPermissions`를 평가하거나 `badge`/`external` 속성을 자동으로 렌더링하지 **않습니다**. `DashboardLayout`에 전달하기 전에 사용자의 역할/권한에 따라 `navData`를 미리 필터링하거나, 중첩된 확장 가능 그룹이 필요한 경우 `renderNavItem`과 `useNavActive(pathname).isNestedActive`를 사용하여 커스텀 `Sidenav`를 구성하세요.
+`v0.4.49`에서 `children`, `allowedRoles`, `allowedPermissions`, `badge`, `external`은 `LayoutNavItem`의 타입 수준 메타데이터 필드입니다. 기본 내장 `Sidenav`, `MobileSidenav`, `Topnav` 항목 렌더러는 평면 항목만 렌더링하며 `children`을 펼치거나 `allowedRoles`/`allowedPermissions`를 평가하거나 `badge`/`external` 속성을 자동으로 렌더링하지 **않습니다**. `DashboardLayout`에 전달하기 전에 사용자의 역할/권한에 따라 `navData`를 미리 필터링하거나, 중첩된 확장 가능 그룹이 필요한 경우 `renderNavItem`과 `useNavActive(pathname).isNestedActive`를 사용하여 커스텀 `Sidenav`를 구성하세요.
 
 ### 동작 방식 {#behaviour}
 
 - **내비게이션 유형** — `initialConfig.navigationMenuType`은 `'sidenav'`(기본값), `'topnav'`, 또는 `'combo'`(둘 다) 중 하나를 선택합니다. `sidenav`와 `combo`는 `Sidenav` + `MobileSidenav`를 렌더링하고, `topnav`와 `combo`는 `Topnav` 바를 렌더링합니다.
-- **사이드 내비게이션 변형** — `initialConfig.sidenavVariant`는 `'default'`, `'mini'`, 또는 `'stacked'`이며, 너비는 `DRAWER_WIDTHS`(`full: 280`, `mini: 73`, `stackedExpanded: 300`, `stackedCollapsed: 72`)에서 가져옵니다. `v0.4.48`에서 `'stacked'`는 드로어 너비만 조정합니다(2열 보조 레일을 렌더링하지 않습니다).
+- **사이드 내비게이션 변형** — `initialConfig.sidenavVariant`는 `'default'`, `'mini'`, 또는 `'stacked'`이며, 너비는 `DRAWER_WIDTHS`(`full: 280`, `mini: 73`, `stackedExpanded: 300`, `stackedCollapsed: 72`)에서 가져옵니다. `v0.4.49`에서 `'stacked'`는 드로어 너비만 조정합니다(2열 보조 레일을 렌더링하지 않습니다).
 - **반응형** — `layoutQuery` 이상에서는 데스크톱 `Sidenav`가 표시되고 메인 콘텐츠가 드로어 너비만큼 오프셋됩니다. 그 미만에서는 사이드바가 삽입된 헤더 메뉴 버튼으로 토글되는 `MobileSidenav` 드로어로 전환됩니다. `MobileSidenav`는 `useTheme()`을 통해 브레이크포인트를 해석하며(커스텀 테마와 기본 MUI 테마 모두에서 동작), 뷰포트가 `layoutQuery` 이상으로 넓어지거나 `prefers-reduced-motion`이 활성화된 경우 `transitionDuration: 0`으로 닫혀 모달 포커스 트랩과 본문 스크롤 잠금을 즉시 해제하고, 모바일 경로 변경 시에는 정상적으로 닫힙니다.
 - **축소 상태 유지** — 축소 토글 상태는 `persistKey` 아래의 설정 스토어에 저장되며 마운트 시 복원됩니다. `persistKey`가 없으면 축소 상태는 메모리에만 유지됩니다.
 - **접근성** — `#main-content`로 이동하는 `SkipLink`, `role="main"` 랜드마크, 그리고 헤더/내비게이션용 ARIA 레이블을 렌더링합니다.

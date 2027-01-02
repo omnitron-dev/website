@@ -6,7 +6,7 @@ title: "이벤트 이미터"
 description: "병렬/직렬/리듀스 패턴을 지원하는 비동기 이벤트 이미터입니다."
 locale: "ko"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "5ff4f0de66354d58"
+canonicalSha256: "eed3481b70e18c44"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -163,7 +163,7 @@ await bus.replay({ event: 'user.created' });
 // Re-fires matching events through the bus (useful for debugging / disaster recovery)
 ```
 
-기본적으로 제한된 버퍼인 `MemoryEventStorage`를 사용하며, `EventStorage` 인터페이스를 구현한 커스텀 `storage`를 전달할 수도 있습니다. 히스토리를 직접 구성하려는 경우를 위해 `EventHistory` 및 `MemoryEventStorage` 클래스도 함께 내보냅니다. `enableHistory`에서 `metadataOnly: true`를 설정하면 한 번 활성화된 뒤 계속 유지되며 저장된 항목에서 이벤트 페이로드를 생략합니다(이 상태에서 `replay()`를 호출하면 `'Cannot replay metadata-only history'` 오류가 발생합니다). 또한 `EmitOptions.propagate`, `WildcardOptions.maxListeners`, `ListenerOptions.priority`, `ListenerOptions.circuit`, `ErrorHandlingOptions`는 `v0.4.48` 기준 타입 정의에 `NOT IMPLEMENTED`로 선언되어 있습니다.
+기본적으로 제한된 버퍼인 `MemoryEventStorage`를 사용하며, `EventStorage` 인터페이스를 구현한 커스텀 `storage`를 전달할 수도 있습니다. 히스토리를 직접 구성하려는 경우를 위해 `EventHistory` 및 `MemoryEventStorage` 클래스도 함께 내보냅니다. `enableHistory`에서 `metadataOnly: true`를 설정하면 한 번 활성화된 뒤 계속 유지되며 저장된 항목에서 이벤트 페이로드를 생략합니다(이 상태에서 `replay()`를 호출하면 `'Cannot replay metadata-only history'` 오류가 발생합니다). 또한 `EmitOptions.propagate`, `WildcardOptions.maxListeners`, `ListenerOptions.priority`, `ListenerOptions.circuit`, `ErrorHandlingOptions`는 `v0.4.49` 기준 타입 정의에 `NOT IMPLEMENTED`로 선언되어 있습니다.
 
 ## 메트릭 {#metrics}
 

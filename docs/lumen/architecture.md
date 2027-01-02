@@ -111,7 +111,7 @@ together in the initial chunk (`$initial`) so server-rendered styles are
 adopted before shared client caches initialize, while lazy interactive examples
 continue to split on demand. Programmatic consumers wrap corpus loading,
 checks and rendering in `withLumenProject(root, async ({ config, build }) => { ... })`.
-[Static renderer](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/lumen/src/ssg/ssg-engine.ts)
+[Static renderer](https://github.com/omnitron-dev/omni/blob/v0.4.49/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Formats and runtime entry points
 

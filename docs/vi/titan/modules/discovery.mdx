@@ -5,7 +5,7 @@ title: "titan-discovery — Khám phá dịch vụ"
 description: "Đăng ký các instance dịch vụ và khám phá các endpoint khả dụng thông qua registry dựa trên Redis."
 locale: "vi"
 canonicalId: "titan/modules/discovery"
-canonicalSha256: "f8cab4865e6fe8ed"
+canonicalSha256: "cd58db392edd8641"
 ---
 
 # titan-discovery {#titan-discovery}
@@ -308,7 +308,7 @@ await app.netron?.peer.exposeService(usersService);
 // → other peers' findNodesByService('users','1.0.0') sees this node
 ```
 
-Phần tích hợp này cũng tự động đăng ký lại các service hiện có khi bản thân nó khởi động (`registerExisting: true`, mặc định), đồng thời cung cấp các phương thức `setEnabled()`, `isEnabled()`, `isActive()` và `resyncServices()`. (`NetronDiscoveryIntegrationOptions.includeMetadata` đã được khai báo nhưng được đánh dấu là `NOT IMPLEMENTED` trong `v0.4.48`.)
+Phần tích hợp này cũng tự động đăng ký lại các service hiện có khi bản thân nó khởi động (`registerExisting: true`, mặc định), đồng thời cung cấp các phương thức `setEnabled()`, `isEnabled()`, `isActive()` và `resyncServices()`. (`NetronDiscoveryIntegrationOptions.includeMetadata` đã được khai báo nhưng được đánh dấu là `NOT IMPLEMENTED` trong `v0.4.49`.)
 
 ## Chế độ client {#client-mode}
 

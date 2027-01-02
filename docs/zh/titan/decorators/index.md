@@ -6,7 +6,7 @@ title: "装饰器"
 description: "Titan 内置的每一个装饰器——它的作用、使用时机以及如何导入。"
 locale: "zh"
 canonicalId: "titan/decorators/index"
-canonicalSha256: "82f9e70a74cf1979"
+canonicalSha256: "ad0474b2e1930c84"
 ---
 
 # 装饰器 {#decorators}
@@ -16,7 +16,7 @@ Titan 的装饰器来自两个导入位置：
 | 导入路径 | 导出范围 |
 | -------------------------------------- | ----------------------------------------------------------- |
 | `@omnitron-dev/titan` | 核心集合：`Service`、`Injectable`、`Inject`、`Optional`、`Singleton`、`Transient`、`Module`、`PostConstruct`、`PreDestroy` |
-| `@omnitron-dev/titan/decorators` | 完整集合：包含上述全部装饰器，外加 `Public`、`Auth`、`RateLimit`、`Cache`、`Scoped`、`Request`、`Global`、`Lazy`、`InjectAll`、`InjectMany`、`ConditionalInject`、`Value`、`InjectEnv`、`InjectConfig`、`Memoize`、`Retry`、`Deprecated`、`Validate`、`Contract`、`NoValidation`、`ValidateInput`、`ValidateOutput`、`WithValidationOptions`、`contract`、`Contracts`、`contractBuilder`、`Timeout`、`TimeoutError`、`Retryable`、`Log`、`Monitor` 以及自定义装饰器辅助函数（`createDecorator`、`createMethodInterceptor`、`createPropertyInterceptor`、`createParameterizedDecorator`、`combineDecorators`、`getCustomMetadata`、`getAllCustomMetadata`、`hasDecorator`、`getDecoratorOptions`——注意 `CustomDecoratorConfig.hooks.onResolve` 在 `v0.4.48` 中尚未在运行时实现） |
+| `@omnitron-dev/titan/decorators` | 完整集合：包含上述全部装饰器，外加 `Public`、`Auth`、`RateLimit`、`Cache`、`Scoped`、`Request`、`Global`、`Lazy`、`InjectAll`、`InjectMany`、`ConditionalInject`、`Value`、`InjectEnv`、`InjectConfig`、`Memoize`、`Retry`、`Deprecated`、`Validate`、`Contract`、`NoValidation`、`ValidateInput`、`ValidateOutput`、`WithValidationOptions`、`contract`、`Contracts`、`contractBuilder`、`Timeout`、`TimeoutError`、`Retryable`、`Log`、`Monitor` 以及自定义装饰器辅助函数（`createDecorator`、`createMethodInterceptor`、`createPropertyInterceptor`、`createParameterizedDecorator`、`combineDecorators`、`getCustomMetadata`、`getAllCustomMetadata`、`hasDecorator`、`getDecoratorOptions`——注意 `CustomDecoratorConfig.hooks.onResolve` 在 `v0.4.49` 中尚未在运行时实现） |
 
 在日常编码中，请从主入口导入核心集合；当需要额外的装饰器时，再使用 `/decorators` 子路径。
 
@@ -249,7 +249,7 @@ class UsersService {
 }
 ```
 
-> **自动 RPC 分发校验 vs `ValidationMiddleware`：** 在 `v0.4.48` 中，Netron RPC 分发**仅**强制执行类级别的 `@Contract(...)` `input` Schema（校验失败时抛出状态码为 `400 INVALID_ARGUMENT` 的 `TitanError`）。请将 `@Contract` 放置在 `@Service` **上方**（或在 `@Service({ name, version, contract })` 中传入 `contract`），以便 WebSocket / TCP / Unix 传输能够接收到契约元数据。方法装饰器（`@Validate`、`@ValidateInput`、`@ValidateOutput`、`@NoValidation`、`@WithValidationOptions`）以及 `output`/`stream` 校验仅在通过 `@omnitron-dev/titan/validation` 中的 `new ValidationMiddleware(new ValidationEngine())`（`applyToInstance` / `wrapService` / `wrapMethod`）进行包装时才会运行。
+> **自动 RPC 分发校验 vs `ValidationMiddleware`：** 在 `v0.4.49` 中，Netron RPC 分发**仅**强制执行类级别的 `@Contract(...)` `input` Schema（校验失败时抛出状态码为 `400 INVALID_ARGUMENT` 的 `TitanError`）。请将 `@Contract` 放置在 `@Service` **上方**（或在 `@Service({ name, version, contract })` 中传入 `contract`），以便 WebSocket / TCP / Unix 传输能够接收到契约元数据。方法装饰器（`@Validate`、`@ValidateInput`、`@ValidateOutput`、`@NoValidation`、`@WithValidationOptions`）以及 `output`/`stream` 校验仅在通过 `@omnitron-dev/titan/validation` 中的 `new ValidationMiddleware(new ValidationEngine())`（`applyToInstance` / `wrapService` / `wrapMethod`）进行包装时才会运行。
 
 `@Validate` 是一个**方法**装饰器，接收一个 `MethodContract` 对象（`{ input?, output?, errors?, stream?, options? }`）——它既不直接接收裸 Schema，也不是参数装饰器。`@omnitron-dev/titan/decorators` 导出的其他校验相关接口还包括：`ValidateInput`、`ValidateOutput`、`NoValidation`、`WithValidationOptions`、`Contract`、`contract`、`contractBuilder` 以及 `Contracts`（包含诸如 `Contracts.crud(...)` 等模板的命名空间）。
 

@@ -6,7 +6,7 @@ title: "Serialisierung"
 description: "msgpack als Wire-Format – Typen, benutzerdefinierte Codecs und wann ein Überschreiben sinnvoll ist."
 locale: "de"
 canonicalId: "titan/netron/serialization"
-canonicalSha256: "8a1be0aaffcf5975"
+canonicalSha256: "4f10decb33a7ba83"
 ---
 
 # Serialisierung {#serialization}
@@ -82,7 +82,7 @@ nicht wiederhergestellt, daher sollten Empfänger anhand von `e.code` (oder `e.n
 (`includeStackTraces` in `packages/titan/src/netron/packet/serializer.ts`, Sicherheitsrichtlinie T#38), um keine
 serverinternen Pfade preiszugeben. Die internen Hilfsfunktionen `getSerializerErrorOptions()` und
 `setSerializerErrorOptions({ includeStackTraces: true })` existieren in
-`netron/packet/serializer.ts` für interne Diagnosen und werden in `v0.4.48`
+`netron/packet/serializer.ts` für interne Diagnosen und werden in `v0.4.49`
 nicht aus `@omnitron-dev/titan/netron` re-exportiert.
 
 ## Benutzerdefinierte Typen {#custom-types}

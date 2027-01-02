@@ -6,7 +6,7 @@ title: "RPC ミドルウェア"
 description: "横断的関心事のための呼び出し単位のラッピング処理。"
 locale: "ja"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "e85bbfabd38ec128"
+canonicalSha256: "3a3abdba5158666a"
 ---
 
 # RPC ミドルウェア {#rpc-middleware}
@@ -122,7 +122,7 @@ Titan は `NetronBuiltinMiddleware` および `HttpBuiltinMiddleware`（`@omnitr
 `@omnitron-dev/titan/decorators` のメソッドデコレーター（`@Auth`、`@RateLimit`、`@Cache`）はミドルウェアクラス**ではなく**、メソッドに `reflect-metadata`（`METHOD_AUTH`、`METHOD_RATE_LIMIT`、`METHOD_CACHE`）を付与します。
 
 - **`@Auth`（および `@Public({ auth })`）** は、Netron の HTTP 認証ミドルウェアおよび WebSocket / TCP / Unix 上のインラインディスパッチパスによって自動的に適用されます。
-- **`@omnitron-dev/titan/decorators` の `@RateLimit` と `@Cache`** は `v0.4.48` 時点ではメタデータを付与するのみであり、Netron ディスパッチャーはこれらを自動的に適用**しません**。メソッド単位のレート制限には [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) の `@RateLimit` または `@Auth({ policies })` 内の `BuiltInPolicies.rateLimit` を使用し、リスナー全体のリクエスト上限にはトランスポートサーバー上で `TransportRequestLimiter` / `options.rateLimit` を設定してください。
+- **`@omnitron-dev/titan/decorators` の `@RateLimit` と `@Cache`** は `v0.4.49` 時点ではメタデータを付与するのみであり、Netron ディスパッチャーはこれらを自動的に適用**しません**。メソッド単位のレート制限には [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) の `@RateLimit` または `@Auth({ policies })` 内の `BuiltInPolicies.rateLimit` を使用し、リスナー全体のリクエスト上限にはトランスポートサーバー上で `TransportRequestLimiter` / `options.rateLimit` を設定してください。
 
 ```typescript
 import { Public, Auth } from '@omnitron-dev/titan/decorators';
@@ -151,7 +151,7 @@ pipeline.use(authMiddleware, {
 
 ## リクエストの変更 {#modifying-the-request}
 
-`v0.4.48` では、`HttpServer.invokeMethod` が `PRE_PROCESS` および `PRE_INVOKE` の後に `message.input` を検証し、`ctx.input` を上書きしてから検証済みペイロードをサービスハンドラーに渡します。そのため、ミドルウェア内で `ctx.input` を変更してもサービスメソッドには**届きません**。リクエストごとに派生したデータをパイプラインの下流に渡すには `ctx.metadata` に格納し、RPC 引数を正規化またはトリミングするにはコントラクトに Zod の `.transform(...)` スキーマを適用するか、ハンドラー内で正規化してください。
+`v0.4.49` では、`HttpServer.invokeMethod` が `PRE_PROCESS` および `PRE_INVOKE` の後に `message.input` を検証し、`ctx.input` を上書きしてから検証済みペイロードをサービスハンドラーに渡します。そのため、ミドルウェア内で `ctx.input` を変更してもサービスメソッドには**届きません**。リクエストごとに派生したデータをパイプラインの下流に渡すには `ctx.metadata` に格納し、RPC 引数を正規化またはトリミングするにはコントラクトに Zod の `.transform(...)` スキーマを適用するか、ハンドラー内で正規化してください。
 
 ```typescript
 const attachRequestMeta: MiddlewareFunction = async (ctx, next) => {
@@ -182,7 +182,7 @@ pipeline.use(stamp, { name: 'stamp' }, MiddlewareStage.POST_INVOKE);
 
 ## エラーのインターセプト {#error-interception}
 
-`PRE_INVOKE` はディスパッチ前に完了するため、`PRE_INVOKE` 内の `try { await next(); } catch` ではハンドラーがスローした例外を捕捉できません。代わりに、`HttpServer` は捕捉した `TitanError` を `ctx.error` に代入し、ロギング、メトリクス、アラート通知のために `MiddlewareStage.ERROR` を実行します（`v0.4.48` では HTTP レスポンスは引き続き元の捕捉された `TitanError` からフォーマットされるため、`MiddlewareStage.ERROR` はレスポンスボディを書き換えるのではなくエラーを観測します）。
+`PRE_INVOKE` はディスパッチ前に完了するため、`PRE_INVOKE` 内の `try { await next(); } catch` ではハンドラーがスローした例外を捕捉できません。代わりに、`HttpServer` は捕捉した `TitanError` を `ctx.error` に代入し、ロギング、メトリクス、アラート通知のために `MiddlewareStage.ERROR` を実行します（`v0.4.49` では HTTP レスポンスは引き続き元の捕捉された `TitanError` からフォーマットされるため、`MiddlewareStage.ERROR` はレスポンスボディを書き換えるのではなくエラーを観測します）。
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';

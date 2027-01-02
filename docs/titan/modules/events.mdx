@@ -86,11 +86,11 @@ class WelcomeMailer {
 | ------------------- | ----------------------------------------------------------------- | ------------- |
 | `wildcard`          | `boolean` — enable `*` / `**` patterns                            | `true`        |
 | `delimiter`         | `string` — namespace separator                                    | `'.'`         |
-| `maxListeners`      | `number` (declared on options; not forwarded to `setMaxListeners` by `EnhancedEventEmitter` in `v0.4.48`) | `100` |
-| `verboseMemoryLeak` | `boolean` (`NOT IMPLEMENTED` in `v0.4.48`)                                                                | —     |
+| `maxListeners`      | `number` (declared on options; not forwarded to `setMaxListeners` by `EnhancedEventEmitter` in `v0.4.49`) | `100` |
+| `verboseMemoryLeak` | `boolean` (`NOT IMPLEMENTED` in `v0.4.49`)                                                                | —     |
 | `history`           | `{ enabled, maxSize?, ttl?, metadataOnly? }`                      | `maxSize: 1_000` |
 | `metrics`           | `{ enabled, slowThreshold?, sampleRate? }`                        | `slowThreshold: 100ms`, `sampleRate: 1.0` |
-| `onError`           | `(error: Error) => void` (not wired by `forRoot`/`forRootAsync` in `v0.4.48`; use per-handler `@OnEvent({ onError })` or register on the service directly) | —             |
+| `onError`           | `(error: Error) => void` (not wired by `forRoot`/`forRootAsync` in `v0.4.49`; use per-handler `@OnEvent({ onError })` or register on the service directly) | —             |
 | `schemas`           | `Record<string, ZodSchema>` — event payload schemas               | —             |
 | `concurrency`       | `number` — max concurrent async handlers                          | `10`          |
 | `isGlobal`          | `boolean` (`forRoot` only; `forRootAsync` is non-global)          | `true`        |
@@ -305,7 +305,7 @@ property name is part of the contract.
 
 ### `@ScheduleEvent(options)` {#scheduleeventoptions}
 
-> **Metadata-only in `v0.4.48`:** `@ScheduleEvent`, `@OnModuleEvent`, and
+> **Metadata-only in `v0.4.49`:** `@ScheduleEvent`, `@OnModuleEvent`, and
 > `@EventEmitter` only record Reflect metadata and have no runtime consumer in
 > `EventDiscoveryService` or `EventSchedulerService` — decorated methods will
 > not schedule or subscribe automatically. Use `EventSchedulerService`
@@ -321,9 +321,9 @@ Coalesce many emits into one delivery — useful when a tight loop
 would otherwise fire thousands of identical events. Options: `event`,
 `maxSize`, and `maxWait` (ms) are all required.
 
-### `@OnModuleEvent({ event, filter? })` — metadata-only in `v0.4.48` {#onmoduleevent-event-filter---listen-to-framework-module-events}
+### `@OnModuleEvent({ event, filter? })` — metadata-only in `v0.4.49` {#onmoduleevent-event-filter---listen-to-framework-module-events}
 
-### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — metadata-only in `v0.4.48` {#eventemitternamespace--class-level-emitter-binding}
+### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — metadata-only in `v0.4.49` {#eventemitternamespace--class-level-emitter-binding}
 
 ## Wildcard semantics {#wildcard-semantics}
 

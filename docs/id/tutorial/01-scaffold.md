@@ -6,7 +6,7 @@ title: "1. Kerangka Awal"
 description: "Folder kosong → monorepo berfungsi → aplikasi Titan \"hello world\"."
 locale: "id"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "06911835983a7146"
+canonicalSha256: "cf83c56542c7bab5"
 ---
 
 # Langkah 1 — Kerangka Awal {#step-1-scaffold}
@@ -110,7 +110,7 @@ cd apps/api
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@omnitron-dev/titan": "0.4.48"
+    "@omnitron-dev/titan": "0.4.49"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
@@ -191,7 +191,7 @@ untuk mengompilasi ulang perubahan; Node akan dimulai ulang ketika JavaScript ha
 Di terminal lain, dari root workspace:
 
 ```bash
-pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.48
+pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.49
 node --input-type=module <<'JS'
 import { createClient } from '@omnitron-dev/netron-browser';
 const client = createClient({ url: 'http://127.0.0.1:3001' });

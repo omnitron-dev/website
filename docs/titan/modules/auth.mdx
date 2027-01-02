@@ -80,7 +80,7 @@ export function verifyPairedGrant(
 | `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | Domain-separated Ed25519 signing and verification across `RecoveryDomain` values (`'grant'`, `'receipt'`, `'begin'`, `'claim'`, `'cancel'`, `'pair'`, etc.) |
 | `parseRecoveryReceipt(value, intent)` | Verify a durable `'applied' \| 'fenced'` `RecoveryReceipt` against its originating `RecoveryIntent` |
 
-Keep the credential update, session revocation and final receipt in one database transaction shared by all application replicas. When a reply is lost, look up the receipt using the original operation. Netron omits recovery payloads from its audit trail. Browser-facing handlers can use `readRequestOrigin` from `@omnitron-dev/titan/netron/auth` to check the actual request origin. [Owner workflow](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protocol and acceptance criteria](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+Keep the credential update, session revocation and final receipt in one database transaction shared by all application replicas. When a reply is lost, look up the receipt using the original operation. Netron omits recovery payloads from its audit trail. Browser-facing handlers can use `readRequestOrigin` from `@omnitron-dev/titan/netron/auth` to check the actual request origin. [Owner workflow](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protocol and acceptance criteria](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Server-to-server HTTP reads {#server-to-server-http-reads}
 

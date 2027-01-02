@@ -5,7 +5,7 @@ title: "Chào mừng đến với Omnitron"
 description: "Thông báo tháng 5 năm 2026 về trang tài liệu công khai đầu tiên của Omnitron."
 locale: "vi"
 canonicalId: "page:/blog/welcome"
-canonicalSha256: "b082d24ab05b0fa0"
+canonicalSha256: "0bfbf2afe0d4d426"
 ---
 
 # Chào mừng đến với Omnitron {#welcome-to-omnitron}
@@ -16,8 +16,6 @@ Trang tài liệu Omnitron chính thức ra mắt hôm nay tại
 [omnitron.dev](https://omnitron.dev). Đây là bản xem trước công khai v0.1 của
 ngăn xếp TypeScript hợp nhất — Titan, Netron, Prism và trình giám sát Omnitron
 — được tập hợp tại một nơi.
-
-<!-- truncate -->
 
 ## Có gì trong v0.1 {#whats-in-v01}
 

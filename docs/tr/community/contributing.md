@@ -6,7 +6,7 @@ title: "Katkıda Bulunma"
 description: "Kaynak veya dokümantasyon deposunu kurun ve odaklı bir değişikliği doğrulayın."
 locale: "tr"
 canonicalId: "community/contributing"
-canonicalSha256: "9704c3f4b9207475"
+canonicalSha256: "382c21a6b36fbe49"
 ---
 
 # Katkıda Bulunma {#contributing}
@@ -207,7 +207,7 @@ kez paketler, tam kaynak kökenini (provenance) ekler, doğrular (paketlenmiş
 arşivlerin içindeki bağımsız source map'ler dahil) ve oluşan değişmez yığını
 tüketici kabulünden önce saklar. Tüketici kontrolleri aynı arşiv baytlarını
 okur; asla yerine yeni bir paket üretmez. Bu sözleşme yayımlanmış Xec Ops
-gerektirir. Omnitron 0.4.48 için çalışma alanı ve CLI, uyumlu Xec paketlerini
+gerektirir. Omnitron 0.4.49 için çalışma alanı ve CLI, uyumlu Xec paketlerini
 `^0.13.11` aralığında sabitler. Depodaki lockfile dosyasını koruyun.
 
 Kabul başarısız olursa, `--prepare` adımını aynı temiz commit ve girdilerle

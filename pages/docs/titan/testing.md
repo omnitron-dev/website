@@ -10,6 +10,6 @@ description: "Test a Titan service in isolation, replace its dependencies and ex
 Use a provider override to isolate a service. Use an integration test for behavior that depends on module startup, transport or an external dependency.
 
 - [Overview](/docs/titan/testing/overview)
-- [Di overrides](/docs/titan/testing/di-overrides)
+- [DI overrides](/docs/titan/testing/di-overrides)
 - [Integration](/docs/titan/testing/integration)
 - [Modules](/docs/titan/testing/modules)

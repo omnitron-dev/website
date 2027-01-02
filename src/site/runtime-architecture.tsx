@@ -22,14 +22,14 @@ export function RuntimeArchitecture({ locale: rawLocale = 'en' }: { locale?: Sit
     const [label, description] = t.scenarios[sIdx]!;
     return <Box sx={{ px: { xs: 1, sm: 2 }, pb: 1 }}>
       <Typography variant="body2" sx={{ minHeight: { xs: 144, sm: 88 }, pb: 2, lineHeight: 1.7 }}>{description}</Typography>
-      <TableContainer tabIndex={0} aria-label={t.tableAria(label)}>
-        <Table size="small" sx={{ tableLayout: { xs: 'fixed', sm: 'auto' }, '& th, & td': { px: { xs: 1, sm: 1.5 } } }}>
-          <TableHead><TableRow><TableCell>{t.colComponent}</TableCell><TableCell align="right" sx={{ width: { xs: 106, sm: 'auto' } }}>{t.colScenario}</TableCell></TableRow></TableHead>
+      <TableContainer tabIndex={0} role="region" aria-label={t.tableAria(label)}>
+        <Table size="small" sx={{ '& th, & td': { px: { xs: 1, sm: 1.5 } } }}>
+          <TableHead><TableRow><TableCell>{t.colComponent}</TableCell><TableCell align="right">{t.colScenario}</TableCell></TableRow></TableHead>
           <TableBody>{t.roles.map(([role, responsibility], index) => {
             const state = def.states[index]!;
             return <TableRow key={index}>
               <TableCell component="th" scope="row"><Typography variant="body2" sx={{ fontWeight: 600, display: 'block' }}>{role}</Typography><Typography variant="caption" color="text.secondary">{responsibility}</Typography></TableCell>
-              <TableCell align="right"><Chip size="small" variant="outlined" label={t.states[state]} color={state === 'Not observed' ? 'default' : state === 'Running' || state === 'Retained' ? 'success' : 'warning'} /></TableCell>
+              <TableCell align="right"><Chip size="small" variant="outlined" label={t.states[state]} color={state === 'Not observed' ? 'default' : state === 'Running' || state === 'Retained' ? 'success' : 'warning'} sx={{ height: 'auto', minHeight: '1.75rem', '& .MuiChip-label': { whiteSpace: 'normal', py: 0.25 } }} /></TableCell>
             </TableRow>;
           })}</TableBody>
         </Table>

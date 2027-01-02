@@ -6,7 +6,7 @@ title: "5. 测试"
 description: "为你构建的技术栈提供单元、模块、集成和 E2E 测试覆盖。"
 locale: "zh"
 canonicalId: "tutorial/tests"
-canonicalSha256: "e7324634906da57d"
+canonicalSha256: "3b4848c80d25ad18"
 ---
 
 # 第 5 步 — 测试 {#step-5-tests}
@@ -18,7 +18,7 @@ canonicalSha256: "e7324634906da57d"
 ```bash
 # In each app:
 cd apps/api
-pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.48 @omnitron-dev/netron-browser@0.4.48
+pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.49 @omnitron-dev/netron-browser@0.4.49
 
 cd ../web
 pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-library/jest-dom jsdom

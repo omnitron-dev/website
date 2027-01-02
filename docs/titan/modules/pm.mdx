@@ -145,6 +145,20 @@ The pool also rechecks shutdown intent after admission, so a pending check canno
 create a worker after draining begins. This hook does not replace application
 readiness or prove that the process subsequently remained healthy.
 
+Use `observeInternalServices` on `IProcessOptions` / `ISpawnOptions` to bind a
+parent-only async reader `(child: { processId, pid, signal }) => Promise<unknown>`
+to a single child-process fork before readiness. The callback is stripped from
+`TITAN_WORKER_CONTEXT` and legacy `config` (never serialized to the child) and
+preserved across supervisor restarts, and requires `child` isolation (combining
+it with `worker_threads` throws `Error('Internal service observation requires child isolation')`).
+Its reserved IPC frames (`'omnitron:observe-internal-services'` and
+`'omnitron:internal-services'`) are filtered from generic child `onMessage`
+handlers and rejected by `WorkerHandle.send()` with
+`Error('Reserved internal observation frame')`; each fork allows one in-flight
+observation with a `10_000` ms `AbortSignal` deadline, replies `{ ok: false }`
+opaquely on busy/timeout/missing reader/errors, and detaches permanently on
+exit, disconnect, close, or startup failure.
+
 | Method                                                                  | Returns                                       |
 | ----------------------------------------------------------------------- | --------------------------------------------- |
 | `spawn<T>(processClassOrPath, options?)`                                | `Promise<ServiceProxy<T>>`                    |
@@ -266,7 +280,7 @@ resilience and workflow compensation declaratively.
 
 ### Method-level — observability (metadata-only) {#method-level--observability}
 
-:::warning{title="Metadata-only decorators in `v0.4.48`"}
+:::warning{title="Metadata-only decorators in `v0.4.49`"}
 `@Trace()`, `@Metric()`, `@Validate()`, `@Cache()`, `@RateLimit()`, and
 `@Actor()` in `@omnitron-dev/titan-pm` record metadata only (`NOT IMPLEMENTED`
 in the worker runtime — the worker reads only `@Public`, `@HealthCheck`, and

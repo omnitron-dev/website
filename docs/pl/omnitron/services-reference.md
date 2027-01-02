@@ -6,96 +6,95 @@ title: "Dokumentacja usług"
 description: "Wszystkie usługi RPC udostępniane przez demona — nazwy, metody, role."
 locale: "pl"
 canonicalId: "omnitron/services-reference"
-canonicalSha256: "96e25077d64ae1e5"
+canonicalSha256: "fed6ccf779dcd643"
 ---
 
 # Dokumentacja usług {#services-reference}
 
-Poniżej możesz sprawdzić identyfikator usługi oraz liczbę metod publicznych dla [zindeksowanego źródła](../reference/api-index.mdx). Role, ograniczenia transportu oraz włączone moduły decydują o tym, jakie wywołania może wykonywać klient. Lokalny administrator i przyłączony peer używają różnych usług do przeglądu transferu przepływu. [Uwierzytelnianie demona](./daemon.md#auth-flow)
+Sprawdź poniżej identyfikator usługi i liczbę publicznych metod w [zindeksowanym kodzie źródłowym](../reference/api-index.mdx). Role, ograniczenia transportowe oraz włączone moduły określają, jakie wywołania może wykonywać klient. Lokalny administrator oraz zarejestrowany peer korzystają z różnych usług podczas weryfikacji transferu przepływu. [Uwierzytelnianie demona](./daemon.md#auth-flow)
 
-Sprawdź tę stronę ponownie z katalogu głównego repozytorium witryny, zastępując przykładową ścieżkę
-własną, osobno pobraną kopią kodu źródłowego Omni:
+Zweryfikuj ponownie tę stronę z katalogu głównego repozytorium witryny, zastępując przykładową ścieżkę
+własną kopią kodu źródłowego Omni:
 
 ```bash
 node scripts/check-services-reference.mjs "/absolute/path/to/omni-source"
 ```
 
-Sprawdzenie odczytuje każdą klasę usługi oraz jej własne metody `@Public` z demona i zaimportowanej usługi zdrowia Titan, a następnie porównuje je z tabelą. Zobacz
-[instrukcje pobierania źródeł](../community/contributing.md#work-on-the-documentation).
+Skrypt sprawdzający odczytuje każdą klasę usługi oraz jej własne metody `@Public` z demona i zaimportowanej usługi kondycji Titan, a następnie porównuje je z tabelą. Zobacz
+[instrukcje pobrania kodu źródłowego](../community/contributing.md#work-on-the-documentation).
 
 ## Szybki indeks {#quick-index}
 
 | Plik | Identyfikator usługi (Netron) | Metody | Bramka ról (typowa) |
-| ---- | ----------------------------- | ------ | ------------------- |
-| `daemon/backend.rpc-service.ts` | `OmnitronBackend` | 3 | odczyt płaszczyzny sterowania (status); lokalny administrator Unix (adres sterujący i publikacja Console) |
+| ---- | ------------------- | ------- | ------------------- |
+| `daemon/backend.rpc-service.ts` | `OmnitronBackend` | 3 | odczyt w płaszczyźnie sterowania (status); lokalny administrator Unix (adres sterujący i publikacja Console) |
 | `access.rpc-service.ts` | `OmnitronAccess` | 5 | viewer (efektywne uprawnienia) + admin (konta) |
 | `terminal.rpc-service.ts` | `OmnitronTerminal` | 9 | admin + aktywna sesja użytkownika / zaufane lokalne CLI |
 | `alert.rpc-service.ts` | `OmnitronAlerts` | 9 | viewer (odczyt + własne potwierdzenia odczytu) + operator (modyfikacja) |
 | `audit.rpc-service.ts` | `OmnitronAudit` | 2 | admin |
-| `auth.rpc-service.ts` | `OmnitronAuth` | 7 | mieszane (5 allowAnonymous; 2 uwierzytelnione) |
+| `auth.rpc-service.ts` | `OmnitronAuth` | 7 | mieszana (5 allowAnonymous; 2 uwierzytelnione) |
 | `backup.rpc-service.ts` | `OmnitronBackups` | 17 | viewer (odczyt) + admin (modyfikacja) |
 | `deploy.rpc-service.ts` | `OmnitronDeploy` | 4 | viewer (historia) + operator (wdrożenie/wycofanie) |
 | `discovery.rpc-service.ts` | `OmnitronDiscovery` | 3 | viewer |
 | `event-broadcaster.rpc-service.ts` | `OmnitronEvents` | 3 | viewer (subskrypcja, rezygnacja z subskrypcji, statystyki) |
-| `fleet.rpc-service.ts` | `OmnitronFleet` | 9 | Odczyt dla roli viewer, zasoby i blokady rozmieszczania dla roli operator (`drainNode`/`resumeNode`), zwalnianie offline dla roli admin |
-| `flows/flows.rpc-service.ts` | `OmnitronFlows` | 13 | Operatorzy przeglądają grafy i zgłaszają propozycje pokojów. Administratorzy zarządzają aktywacjami, dostarczaniem oraz potwierdzeniami odczytu. |
-| `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviews` | 5 | Administrator przygotowuje, zaprasza, unieważnia, dostarcza i sprawdza potwierdzenie odbioru kontrolera odbierającego. |
-| `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviewPeer` | 2 | Tożsamość przyłączonej usługi oraz dopuszczenie transferu dla sondy i potwierdzenia odbioru peera. |
+| `fleet.rpc-service.ts` | `OmnitronFleet` | 9 | Odczyty viewer, inwentarz operatora i wstrzymania rozmieszczania (`drainNode`/`resumeNode`), zwalnianie węzłów offline przez administratora |
+| `flows/flows.rpc-service.ts` | `OmnitronFlows` | 13 | Operatorzy przeglądają grafy i zgłaszają propozycje pokojów. Administratorzy zarządzają aktywacjami, dostarczaniem i potwierdzeniami odczytu. |
+| `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviews` | 5 | Administrator przygotowuje, zaprasza, unieważnia, dostarcza i sprawdza potwierdzenie kontrolera odbierającego. |
+| `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviewPeer` | 2 | Zarejestrowana tożsamość usługi oraz dopuszczenie transferu dla sondy peera i potwierdzenia odbioru. |
 | `health-check.rpc-service.ts` | `OmnitronHealth` | 4 | viewer |
-| `infrastructure.rpc-service.ts` | `OmnitronInfra` | 27 | Odczyt zasobów i obserwacji pamięci masowej dla roli viewer, sterowanie kontenerami dla roli operator, dopuszczanie pamięci masowej płaszczyzny sterowania, ograniczone akcje hosta i bramy |
+| `infrastructure.rpc-service.ts` | `OmnitronInfra` | 28 | Inwentarz i obserwacje pamięci masowej dla roli viewer, sterowanie kontenerami dla operatora, bramki akceptacji i odrzucania pamięci masowej w płaszczyźnie sterowania, ograniczone akcje hosta i bramy |
 | `kubernetes.rpc-service.ts` | `OmnitronKubernetes` | 9 | admin |
 | `log-collector.rpc-service.ts` | `OmnitronLogs` | 5 | viewer dla zapytań o logi i statystyk, `service_role` dla `readLocalLaunchLogs` |
-| `node-manager.rpc-service.ts` | `OmnitronNodes` | 56 | Zasoby dla roli viewer, operacje na pakietach dla roli operator, naprawy, ćwiczenia awaryjne, przejścia systemowe i aktualizacje par użytkownik–menedżer w systemie Linux dla roli admin |
-| `owner-recovery/rpc-service.ts` | `OmnitronOwnerRecovery` | 9 | Każda operacja weryfikuje przyłączoną tożsamość, podpis lub dowód właściwy dla danej ceremonii. [Odzyskiwanie właściciela](./auth-rbac.md#installation-owner-recovery) |
+| `node-manager.rpc-service.ts` | `OmnitronNodes` | 57 | Inwentarz dla roli viewer, operacje na pakietach dla operatora, naprawa administracyjna, ćwiczenia awaryjne, przejścia systemowe, ponowna walidacja przygotowania oraz aktualizacje par user-manager systemu Linux |
+| `owner-recovery/rpc-service.ts` | `OmnitronOwnerRecovery` | 9 | Każda operacja weryfikuje zarejestrowaną tożsamość, podpis lub dowód właściwy dla ceremonii. [Odzyskiwanie właściciela](./auth-rbac.md#installation-owner-recovery) |
 | `pipeline.rpc-service.ts` | `OmnitronPipelines` | 15 | admin + aktywna sesja użytkownika / zaufane lokalne CLI |
-| `project.rpc-service.ts` | `OmnitronProject` | 91 | Odczyty i przeglądy zatrzymań dla roli viewer; cykl życia, przeglądy uruchomień i weryfikacje wydań dla roli operator; administrator zarządza rejestracjami, przeglądami hostów/migracji/rozmieszczania, przeładowaniami lokalnej bramy, przygotowanymi migracjami wydań, zweryfikowanymi addytywnymi migracjami PostgreSQL oraz protokołem odbiorcy poświadczeń maszynowych |
-| `release.rpc-service.ts` | `OmnitronRelease` | 13 | Zasoby dla roli viewer, podgląd testów, logi, budowanie i atestacja dla roli operator, czyszczenie i nadpisania dla roli admin |
+| `project.rpc-service.ts` | `OmnitronProject` | 91 | Odczyty i przeglądy zatrzymań dla roli viewer; cykl życia, przeglądy uruchomień i weryfikacje wydań dla operatora; administrator zarządza rejestracjami, przeglądami hostów/migracji/rozmieszczenia, lokalnymi przeładowaniami bramy, przygotowanymi migracjami wydań, zweryfikowanymi addytywnymi migracjami PostgreSQL oraz protokołem odbiorcy poświadczeń maszynowych |
+| `release.rpc-service.ts` | `OmnitronRelease` | 13 | Inwentarz dla roli viewer, podgląd testów, logi, budowanie i atestacja dla operatora, czyszczenie i nadpisania dla administratora |
 | `services/retained-bindings.rpc-service.ts` | `OmnitronRetainedBindings` | 4 | Administrator instancji przez prywatne lokalne gniazdo Unix. |
-| `studio/studio.rpc-service.ts` | `OmnitronStudio` | 18 | Akcje pokoju dla roli operator, narzędzia o zasięgu tury oraz lokalnie podłączone adaptery. |
+| `studio/studio.rpc-service.ts` | `OmnitronStudio` | 18 | Akcje operatora w pokoju, narzędzia ograniczone do tury oraz lokalnie podłączone adaptery. |
 | `secrets.rpc-service.ts` | `OmnitronSecrets` | 6 | admin |
-| `sync.rpc-service.ts` | `OmnitronSync` | 7 | Odczyty płaszczyzny sterowania, ograniczone operacje naprawcze oraz ćwiczenia awaryjne przeznaczone wyłącznie dla maszyn |
+| `sync.rpc-service.ts` | `OmnitronSync` | 7 | Odczyty w płaszczyźnie sterowania, ograniczona naprawa oraz operacje ćwiczeń wyłącznie dla maszyn |
 | `system-info.rpc-service.ts` | `OmnitronSystemInfo` | 1 | viewer |
 | `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 4 | `getRelayStats` · `CONTROL_PLANE_READ_ROLES`. [`previewReset`, `resetHistory`, `resetReceipt`](#omnitrontelemetry--telemetryrpc-servicets) · `ADMIN_ROLES` |
-| `trace-collector.rpc-service.ts` | `OmnitronTraces` | 5 | viewer (odczyt); operator/admin (pozyskiwanie danych) |
+| `trace-collector.rpc-service.ts` | `OmnitronTraces` | 5 | viewer (odczyt); operator/admin (przyjmowanie danych) |
 
 Uczestnictwo w klastrze jest udostępniane na kontrolerach, workerach oraz samodzielnych demonach:
 
 | Plik | Identyfikator usługi (Netron) | Metody | Bramka ról |
-| ---- | ----------------------------- | ------ | ---------- |
-| `cluster/cluster.rpc-service.ts` | `OmnitronCluster` | 3 | uwierzytelnione odczyty oraz ustąpienie administratora |
+| ---- | ------------------- | ------- | --------- |
+| `cluster/cluster.rpc-service.ts` | `OmnitronCluster` | 3 | uwierzytelnione odczyty i ustąpienie administratora |
 
 Oraz główny nadzorca:
 
 | Plik | Identyfikator usługi | Metody | Bramka ról |
-| ---- | -------------------- | ------ | ---------- |
+| ---- | ---------- | ------- | --------- |
 | `daemon/daemon.rpc-service.ts` | `OmnitronDaemon` | 32 | mieszana — zobacz [Demon](./daemon.md#rpc-surface--omnitrondaemon-service) |
 
-Demon udostępnia chronioną rolami fasadę metryk oraz importuje usługę zdrowia Titan:
+Demon udostępnia chronioną rolami fasadę metryk oraz importuje usługę kondycji Titan:
 
 | Plik | Identyfikator usługi | Metody | Bramka ról |
-| ---- | -------------------- | ------ | ---------- |
-| `apps/omnitron/src/services/metrics.rpc-service.ts` | `OmnitronMetrics` | 7 | Odczyty dla roli viewer / płaszczyzny sterowania (w tym `getStorageStatus`); `flush` dla roli operator / płaszczyzny sterowania; `cleanup` i `evictApp` dla roli admin |
-| `packages/titan-health/src/health.rpc-service.ts` | `Health@1.0.0` | 7 | publiczne `live` i `ready`, 5 metod szczegółowych wymaga dostępu do odczytu płaszczyzny sterowania |
+| ---- | ---------- | ------- | --------- |
+| `apps/omnitron/src/services/metrics.rpc-service.ts` | `OmnitronMetrics` | 7 | Odczyty viewer/płaszczyzny sterowania (w tym `getStorageStatus`); `flush` dla operatora/płaszczyzny sterowania; `cleanup` i `evictApp` dla administratora |
+| `packages/titan-health/src/health.rpc-service.ts` | `Health@1.0.0` | 7 | publiczne `live` i `ready`, 5 metod szczegółowych wymaga dostępu do odczytu w płaszczyźnie sterowania |
 
-`OmnitronMetrics` wymaga autoryzacji dla każdej metody. Użyj `omnitron doctor`, aby sprawdzić, które metody diagnostyczne konkretny demon udostępnia nieuwierzytelnionemu połączeniu. Narzędzie raportuje zaobserwowaną ekspozycję jako `auth.anonymous-surface`.
+`OmnitronMetrics` wymaga autoryzacji dla każdej metody. Użyj polecenia `omnitron doctor`, aby sprawdzić, które metody diagnostyczne dany demon udostępnia nieuwierzytelnionemu połączeniu. Zaobserwowana ekspozycja jest raportowana jako `auth.anonymous-surface`.
 
 ## Konwencja nazewnictwa {#naming-convention}
 
-Większość identyfikatorów usług używa formatu PascalCase `Omnitron<Subsystem>` bez
-sufiksu wersji. Wyjątkiem jest `Health@1.0.0`, którego nazwa nie ulegnie
-zmianie: jest to własny, wersjonowany format Netron, deklarowany przez
+Większość identyfikatorów usług używa konwencji PascalCase w postaci `Omnitron<Subsystem>` bez
+przyrostka wersji. `Health@1.0.0` jest wyjątkiem i nie zostanie
+przemianowane: ten identyfikator ma własną, wersjonowaną postać w Netron, deklarowaną przez
 `@omnitron-dev/titan-health` dla każdej aplikacji importującej ten
-moduł, więc omnitron nie może go zmienić. Odpytuj go z uwzględnieniem
-tego sufiksu.
+moduł, więc Omnitron nie może go zmienić. Odpytuj tę usługę z uwzględnieniem przyrostka.
 
-## Co zawiera `availableServices` {#what-availableservices-lists}
+## Co zawiera lista `availableServices` {#what-availableservices-lists}
 
-Gdy wywołanie `query_interface` zakończy się niepowodzeniem, demon loguje identyfikatory, którymi dysponuje.
-Lista ta jest **nadzbiorem** zawartości tej strony: zarządzane aplikacje rejestrują
+Gdy `query_interface` zakończy się niepowodzeniem, demon zapisuje w logach posiadane identyfikatory.
+Ta lista jest **nadzbiorem** usług wymienionych na tej stronie: zarządzane aplikacje rejestrują
 własne usługi w tym samym rejestrze Netron. Aplikacja może
 zarejestrować `TransformWorker` obok własnych usług demona.
 Obecność nazwy na tej liście nie dowodzi, że jest to usługa demona, a jej brak
-na tej stronie nie oznacza luki.
+na tej stronie nie oznacza luki w dokumentacji.
 
 Odpytuj usługi za pomocą standardowego mechanizmu interfejsów Netron:
 
@@ -107,138 +106,138 @@ const project = await peer.queryInterface<IProjectRpcService>('OmnitronProject')
 const projects = await project.listProjects();
 ```
 
-CLI oraz aplikacja webowa robią pod spodem dokładnie to samo. Typowane interfejsy
-klienta dla usług demona są publikowane z pakietu
+CLI oraz aplikacja webowa robią pod spodem dokładnie to samo. Typowane
+interfejsy klienckie dla usług demona są publikowane z
 `@omnitron-dev/omnitron/dto/services` (w tym `IDaemonService`,
 `IProjectRpcService`, `IOmnitronAuthService`, `IOmnitronLogsService`,
 `IOmnitronInfraService`, `IOmnitronDeployService`, `IOmnitronNodesService`,
 `IOmnitronReleaseService`, `IOmnitronPipelinesService`, `IOmnitronAlertsService`,
 `IOmnitronFleetService`, `IOmnitronMetricsService`, `IOmnitronFlowsService`,
 `IOmnitronStudioService`, `IOmnitronFilesService`, `ITelemetryResetService`
-oraz inne); prywatne wewnętrzne usługi IPC demona i guardiana na dedykowanych lokalnych
+i inne); prywatne wewnętrzne usługi IPC demona/strażnika działające na dedykowanych lokalnych
 gniazdach Unix (`OmnitronBackendControl`, `OmnitronExecution`, `OmnitronSupervisor`,
 `OmnitronPreservedDataOwner`) nie są udostępniane na publicznej magistrali demona.
 
 ## Podsumowanie poszczególnych usług {#per-service-summary}
 
-Każda podsekcja zawiera listę metod, które możesz wywoływać bezpośrednio. Pełne
-typy parametrów i wartości zwracanych znajdziesz w plikach `src/services/<name>.rpc-service.ts`
-oraz w importowanych przez nie typach z `src/shared/dto/`.
+Każda podsekcja wymienia metody, które można wywoływać bezpośrednio. Pełne
+typy parametrów i wartości zwracanych znajdują się w pliku `src/services/<name>.rpc-service.ts`
+oraz w importowanych przez niego typach z `src/shared/dto/`.
 
 ### `OmnitronAlerts` — `alert.rpc-service.ts` {#omnitronalerts--alertrpc-servicets}
 
-Reguły alertów oraz ich dostarczanie dla progów zdefiniowanych przez operatora (np. metryka
-przekracza wartość, aplikacja uległa awarii N razy itd.).
+Reguły alertów i ich dostarczanie dla progów zdefiniowanych przez operatora
+(przekroczenie wartości metryki, N-krotna awaria aplikacji itp.).
 
 | Metoda | Działanie |
-| ------ | --------- |
+| ------ | ------ |
 | `getRules()` | Wszystkie reguły alertów |
 | `createRule(...)` | Zdefiniowanie nowej reguły |
-| `updateRule({id, expectedRevision?, ...})` | Aktualizacja reguły (opcjonalny parametr `expectedRevision` chroni przed współbieżnymi zmianami) |
-| `deleteRule({id, expectedRevision?})` | Usunięcie reguły (`AlertRuleTarget` z opcjonalnym `expectedRevision`) |
+| `updateRule({id, expectedRevision?, ...})` | Aktualizacja reguły (opcjonalne pole `expectedRevision` chroni przed współbieżną edycją) |
+| `deleteRule({id, expectedRevision?})` | Usunięcie reguły (`AlertRuleTarget` z opcjonalnym polem `expectedRevision`) |
 | `getEvents({ruleId?, status?, limit?})` | Zdarzenia wyzwolonych alertów |
-| `acknowledgeAlert({alertId})` | Oznaczenie jako potwierdzony (osoba potwierdzająca jest ustalana na podstawie uwierzytelnionej sesji) |
-| `getActiveAlerts({limit?, inboxFor?})` | Aktualnie aktywne, nierozwiązane alerty (przekaż `inboxFor`, aby uwzględnić stan odczytu dla danego użytkownika) |
-| `markNotificationsRead({inboxFor, ids})` | Zapisanie potwierdzeń odczytu w skrzynce alertów dla danego użytkownika (`viewer`+) |
-| `getSummary()` | Zbiorcze liczby alertów (otwarte / potwierdzone / rozwiązane) |
+| `acknowledgeAlert({alertId})` | Oznaczenie alertu jako potwierdzonego (osoba potwierdzająca jest pobierana z uwierzytelnionej sesji) |
+| `getActiveAlerts({limit?, inboxFor?})` | Aktualnie aktywne, nierozwiązane alerty (przekazanie `inboxFor` pozwala uwzględnić stan odczytu dla konkretnego użytkownika) |
+| `markNotificationsRead({inboxFor, ids})` | Zapisanie potwierdzeń odczytu powiadomień ze skrzynki alertów dla danego użytkownika (`viewer`+) |
+| `getSummary()` | Zbiorcze statystyki (otwarte / potwierdzone / rozwiązane) |
 
 ### `OmnitronAuth` — `auth.rpc-service.ts` {#omnitronauth--authrpc-servicets}
 
-Uwierzytelnianie użytkowników, zarządzanie sesjami i wystawianie tokenów JWT.
+Uwierzytelnianie użytkowników, zarządzanie sesjami i wydawanie tokenów JWT.
 
 | Metoda | Działanie |
-| ------ | --------- |
-| `signIn(credentials)` | Rozpoczęcie sesji; zwraca token JWT i identyfikator sesji |
-| `validateToken({token})` | Weryfikacja tokena JWT; zwraca zawarte w nim deklaracje (claims) |
+| ------ | ------ |
+| `signIn(credentials)` | Rozpoczęcie sesji; zwraca token JWT oraz identyfikator sesji |
+| `validateToken({token})` | Weryfikacja tokenu JWT; zwraca zawarte w nim oświadczenia (claims) |
 | `validateSession({sessionId})` | Weryfikacja identyfikatora sesji |
-| `refreshSession({sessionId})` | Odnowienie czasu ważności sesji |
-| `signOut({sessionId})` | Zakończenie sesji |
-| `getActiveSessions()` | Lista własnych aktywnych sesji wywołującego |
+| `refreshSession({sessionId})` | Odnowienie czasu wygaśnięcia sesji |
+| `signOut({sessionId})` | Zamknięcie sesji |
+| `getActiveSessions()` | Lista aktywnych sesji należących do wywołującego |
 | `changePassword({oldPassword, newPassword})` | Samodzielna zmiana hasła |
 
 Metody `signIn`, `validateToken`, `validateSession`, `refreshSession` oraz
-`signOut` mają ustawienie `allowAnonymous` (poświadczeniem jest identyfikator sesji lub token).
-`getActiveSessions` i `changePassword` są oznaczone jako `@Public({ auth: true })` —
-może je wywołać każdy uwierzytelniony podmiot w odniesieniu do własnej tożsamości (bez wymogu uprawnień administratora).
+`signOut` mają ustawienie `allowAnonymous` (poświadczeniem jest sam identyfikator sesji lub token).
+`getActiveSessions` i `changePassword` są oznaczone jako `@Public({ auth: true })` — może je wywołać
+dowolny uwierzytelniony podmiot w odniesieniu do własnej tożsamości (bez wymogu roli administratora).
 
 ### `OmnitronBackups` — `backup.rpc-service.ts` {#omnitronbackups--backuprpc-servicets}
 
-Tworzenie kopii zapasowych baz danych, ich przywracanie oraz planowanie harmonogramów.
+Tworzenie kopii zapasowych baz danych, przywracanie i harmonogramowanie.
 
 | Metoda | Działanie |
-| ------ | --------- |
+| ------ | ------ |
 | `createBackup({database, compress?, operationId?})` | Jednorazowa kopia zapasowa jednej bazy danych |
-| `createArtifactBackup({project, stack, kind, bucket?})` | Zapisanie artefaktów `storage-objects` (jawnie wskazany zasobnik) lub `tor-keys` jednego stosu |
-| `createAllBackups(...)` | Kopia zapasowa wszystkich baz danych w rejestrze |
+| `createArtifactBackup({project, stack, kind, bucket?})` | Zabezpieczenie zasobów `storage-objects` (jawnie wskazany bucket) lub `tor-keys` dla jednego stosu |
+| `createAllBackups(...)` | Kopia zapasowa każdej zarejestrowanej bazy danych |
 | `createFullBackup(...)` | Pełna kopia zapasowa obejmująca również stan spoza baz danych |
 | `listBackups({database?})` | Lista dostępnych kopii zapasowych |
-| `restoreBackup({backupId, operationId?})` | Przywrócenie stanu z kopii zapasowej |
+| `restoreBackup({backupId, operationId?})` | Przywrócenie danych z kopii zapasowej |
 | `deleteBackup({backupId})` | Usunięcie pliku kopii zapasowej |
 | `setSchedule({database, cron})` | Konfiguracja cyklicznych kopii zapasowych |
 | `getSchedule({database})` | Odczyt bieżącego harmonogramu |
 | `listSchedules()` | Wszystkie skonfigurowane harmonogramy |
-| `getBackupStatus()` | Efektywny budżet transferu baz danych, wyniki harmonogramów, kolejne uruchomienia i pokrycie stosów |
+| `getBackupStatus()` | Efektywny budżet transferu bazy danych, wyniki harmonogramów, kolejne uruchomienia i pokrycie stosów |
 | `removeSchedule({database})` | Usunięcie harmonogramu |
-| `listOperations()` | Oczekujące potwierdzenia operacji tworzenia kopii zapasowych i przywracania, w tym zweryfikowane nieznane kopie zapasowe |
+| `listOperations()` | Oczekujące potwierdzenia operacji kopii zapasowych i przywracania, w tym zweryfikowane nieznane kopie zapasowe |
 | `getOperation({id})` | Odczyt zachowanego potwierdzenia operacji lub `null`, jeśli nie istnieje |
-| `cancelOperation({id, revision})` | Zlecenie anulowania dokładnie wskazanej, zweryfikowanej rewizji operacji |
-| `reconcileOperation({id, revision})` | Analiza zachowanych dowodów wykonania po utracie kontroli przez backend; nigdy nie ponawia efektu operacji |
-| `acknowledgeUnknownBackup({id, revision, reason})` | Zapisanie decyzji administratora zezwalającej na wykonanie nowej kopii zapasowej przy jednoczesnym zachowaniu statusu `unknown` i ograniczenia przywracania; dostępne od wersji 0.4.13 |
+| `cancelOperation({id, revision})` | Żądanie anulowania dokładnie wskazanej, sprawdzonej wersji (revision) operacji |
+| `reconcileOperation({id, revision})` | Inspekcja zachowanych dowodów wykonania po utracie właściciela po stronie backendu; nigdy nie ponawia wykonania efektu |
+| `acknowledgeUnknownBackup({id, revision, reason})` | Zapis decyzji administratora zezwalającej na wykonanie nowej kopii zapasowej przy zachowaniu nieznanego wyniku oraz ograniczenia przywracania; dostępne od wersji 0.4.13 |
 
-Usługa jest obsługiwana przez polecenia `omnitron backup`. Operacje odczytu (`listBackups`, `getSchedule`,
-`listSchedules`, `getBackupStatus`, `listOperations`, `getOperation`) wymagają roli `viewer`;
-każda mutacja wymaga uprawnień `admin`.
+Usługa obsługiwana przez polecenia `omnitron backup`. Operacje odczytu (`listBackups`, `getSchedule`,
+`listSchedules`, `getBackupStatus`, `listOperations`, `getOperation`) wymagają roli
+`viewer`; każda operacja modyfikująca wymaga roli `admin`.
 
-Identyfikator operacji określa jedną próbę wykonania; jego ponowne użycie nie uruchamia
-ponownie tworzenia kopii zapasowej ani przywracania. Przed anulowaniem lub uzgodnieniem
-(reconciliation) należy odczytać najnowsze potwierdzenie: zmieniona rewizja zostanie odrzucona.
-Anulowanie może zwrócić status `cancelling` lub `unknown`, dopóki zakończenie nie zostanie
-potwierdzone, i nie cofa zapisów w bazie danych już wprowadzonych przez proces przywracania.
-Uzgodnienie sprawdza zapisany zasób wykonawczy; nie może wnioskować o powodzeniu na podstawie
-braku procesu ani powtórzyć niepotwierdzonej operacji. Przegląd administracyjny rejestruje
-uwierzytelnionego wykonawcę oraz dokładną rewizję; nie poświadcza poprawności archiwum ani nie
-zatrzymuje egzekutora. Zobacz [przegląd nieznanych kopii zapasowych](./cli.md#backup-unknown-review),
-aby poznać zasady dopuszczania w trybie online/offline oraz wymagania dotyczące zgodnego środowiska uruchomieniowego.
+Identyfikator operacji oznacza pojedynczą próbę;
+jego ponowne użycie nie uruchamia ponownie kopii zapasowej ani przywracania. Przed anulowaniem
+lub uzgodnieniem (reconciliation) należy odczytać najnowsze potwierdzenie: zmiana numeru wersji (revision)
+powoduje odrzucenie operacji. Anulowanie może zwrócić stan `cancelling` lub `unknown`, dopóki
+zakończenie nie zostanie potwierdzone, i nie cofa zapisów w bazie danych już wprowadzonych przez przywracanie.
+Uzgodnienie analizuje zarejestrowany zasób wykonawczy; nie może wywnioskować sukcesu na podstawie
+braku procesu ani powtórzyć niepotwierdzonej operacji. Przegląd administracyjny rejestruje uwierzytelnionego
+wykonawcę i dokładny numer wersji; nie certyfikuje archiwum ani nie zatrzymuje wykonawcy. Zobacz
+[przegląd nieznanych kopii zapasowych](./cli.md#backup-unknown-review), aby poznać zasady dopuszczania w trybie
+online/offline oraz wymaganie zgodnego środowiska uruchomieniowego.
 
 ### `OmnitronDeploy` — `deploy.rpc-service.ts` {#omnitrondeploy--deployrpc-servicets}
 
 Dostęp zgodnościowy do starszych rekordów operacji dla poszczególnych aplikacji.
 
 | Metoda | Działanie |
-| ------ | --------- |
-| `deployApp({app, version, strategy?, deployedBy?})` | Odrzuca wywołanie: należy użyć przepływu wdrażania wydań/stosów |
-| `rollback({app, deployedBy?})` | Odrzuca wywołanie przed jakąkolwiek mutacją; poprzednie wydanie należy wybrać w przepływie stosu |
+| ------ | ------ |
+| `deployApp({app, version, strategy?, deployedBy?})` | Odrzuca żądanie: należy użyć przepływu wdrażania wydań/stosów |
+| `rollback({app, deployedBy?})` | Odrzuca przed jakąkolwiek modyfikacją; poprzednie wydanie należy wybrać w ramach przepływu pracy ze stosem |
 | `getHistory({app?, limit?})` | Zachowane starsze rekordy operacji; etykiety nie stanowią dowodu istnienia artefaktów |
-| `listDeployableApps()` | Pusta lista: nie zainstalowano egzekutora artefaktów dla pojedynczych aplikacji |
+| `listDeployableApps()` | Pusta lista: nie zainstalowano wykonawcy artefaktów dla pojedynczych aplikacji |
 
-Historyczne etykiety strategii są przechowywane wyłącznie jako zapisane wywołania, a nie jako dowód przeprowadzonego wdrożenia.
+Historyczne etykiety strategii pozostają w historii jako zapisane wywołania, a nie dowód przeprowadzonego wdrożenia.
 
 ### `OmnitronDiscovery` — `discovery.rpc-service.ts` {#omnitrondiscovery--discoveryrpc-servicets}
 
 Wykrywanie celów zarządzanych przez Omnitron w środowiskach Docker i przez SSH.
 
 | Metoda | Działanie |
-| ------ | --------- |
-| `discoverContainers()` | Skanowanie lokalnego środowiska Docker |
+| ------ | ------ |
+| `discoverContainers()` | Skanowanie lokalnego Dockera |
 | `discoverNodes({hosts})` | Skanowanie wskazanych hostów przez SSH |
-| `scanAll()` | Skanowanie łączone |
+| `scanAll()` | Połączone skanowanie |
 
-Używana przez polecenie `omnitron discover`.
+Wykorzystywana przez polecenie `omnitron discover`.
 
 ### `OmnitronEvents` — `event-broadcaster.rpc-service.ts` {#omnitronevents--event-broadcasterrpc-servicets}
 
-Międzyprocesowa szyna zdarzeń działająca przez Netron. Aplikacja webowa subskrybuje tutaj
-aktualizacje interfejsu użytkownika na żywo.
+Międzyprocesowa szyna zdarzeń działająca nad Netron. Aplikacja webowa subskrybuje ją,
+aby otrzymywać aktualizacje interfejsu na żywo.
 
 | Metoda | Działanie |
-| ------ | --------- |
+| ------ | ------ |
 | `subscribe({channels, ...})` | Rejestracja subskrybenta; zwraca `subscriberId` |
 | `unsubscribe()` | Usunięcie subskrypcji należącej do wywołującego połączenia |
 | `getStats()` | Liczba subskrybentów |
 
-Wszystkie trzy metody dopuszczają rolę `viewer`. Publikacja zdarzeń odbywa się wyłącznie wewnętrznie w demonie.
+Wszystkie trzy metody są dostępne dla roli `viewer`. Publikacja odbywa się wewnętrznie po stronie demona.
 
-Typowane stałe kanałów oraz ładunki zdarzeń są eksportowane z
+Typowane stałe kanałów oraz struktury danych zdarzeń są eksportowane z pakietu
 `@omnitron-dev/omnitron/dto/events` (`APP_EVENTS`, `INFRA_EVENTS`,
 `ALERT_EVENTS`, `METRICS_EVENTS`, `PROJECT_EVENTS`, `STACK_EVENTS`,
 `NODE_EVENTS`, `DAEMON_EVENTS` — w tym `DAEMON_EVENTS.INBOX_CHANGED` =
@@ -269,105 +268,104 @@ function handleDaemonEvent(event: DaemonEvent) {
 
 ### `OmnitronFleet` — `fleet.rpc-service.ts` {#omnitronfleet--fleetrpc-servicets}
 
-Operacje na flocie między węzłami: rejestrowanie węzłów, opróżnianie (drain), ustawianie ról.
+Operacje na flocie między węzłami: rejestracja węzłów, opróżnianie (drain), ustawianie ról.
 
 | Metoda | Działanie |
-| ------ | --------- |
-| `listNodes()` | Wszystkie węzły w rejestrze |
+| ------ | ------ |
+| `listNodes()` | Wszystkie zarejestrowane węzły |
 | `getNode({nodeId})` | Inspekcja jednego węzła |
-| `getSummary()` | Zbiorczy stan zdrowia / liczby |
+| `getSummary()` | Zbiorcze podsumowanie stanu zdrowia i liczby węzłów |
 | `registerNode(registration)` | Dodanie węzła do floty |
 | `removeNode({nodeId})` | Usunięcie węzła |
-| `setRole({nodeId, role})` | Podniesienie / obniżenie roli węzła |
-| `drainNode({nodeId})` | Ustanowienie wstrzymania przydziału punktów końcowych (`{ success, drainRevision }`); działające procesy pozostają uruchomione |
-| `resumeNode({nodeId, drainRevision})` | Zdjęcie wstrzymania przydziału, gdy węzeł ma świeży sygnał heartbeat (`<= 30s`) oraz pasującą wartość `drainRevision` (`operator`) |
-| `releaseOfflineNode({nodeId, drainRevision})` | Zdjęcie wstrzymania przydziału na węźle offline i oznaczenie go jako offline (`admin`) |
+| `setRole({nodeId, role})` | Awansowanie / degradacja roli węzła |
+| `drainNode({nodeId})` | Nałożenie blokady przydzielania punktów końcowych (`{ success, drainRevision }`); działające procesy pozostają aktywne |
+| `resumeNode({nodeId, drainRevision})` | Zdjęcie blokady przydzielania, gdy węzeł ma aktualny sygnał heartbeat (`<= 30s`) i zgodną wartość `drainRevision` (`operator`) |
+| `releaseOfflineNode({nodeId, drainRevision})` | Zdjęcie blokady przydzielania na węźle offline i oznaczenie go jako offline (`admin`) |
 
-Operacje odczytu (`listNodes`, `getNode`, `getSummary`) wymagają roli `viewer`;
-aktualizacje zasobów i wstrzymania przydziału (`registerNode`, `removeNode`, `setRole`, `drainNode`, `resumeNode`)
-wymagają roli `operator`; `releaseOfflineNode` wymaga roli `admin`. Harmonogram zapisuje lokalną aktywność (liveness) dla własnego wpisu rejestracji.
+Odczyty (`listNodes`, `getNode`, `getSummary`) wymagają roli `viewer`;
+aktualizacje inwentarza oraz blokady przydzielania (`registerNode`, `removeNode`, `setRole`, `drainNode`, `resumeNode`)
+wymagają roli `operator`; `releaseOfflineNode` wymaga roli `admin`. Harmonogram (scheduler) rejestruje lokalną żywotność (liveness) względem własnego wpisu rejestracyjnego.
 
 ### `OmnitronHealth` — `health-check.rpc-service.ts` {#omnitronhealth--health-checkrpc-servicets}
 
-Aktywne sondy stanu — wykonuje doraźne sprawdzenia HTTP / TCP / DB.
+Aktywne sondy stanu zdrowia — wykonują testy HTTP / TCP / bazy danych na żądanie.
 
 | Metoda | Działanie |
-| ------ | --------- |
+| ------ | ------ |
 | `checkApp({appName, port?})` | Sprawdzenie jednej aplikacji |
-| `checkApps()` | Sprawdzenie każdej aplikacji |
+| `checkApps()` | Sprawdzenie wszystkich aplikacji |
 | `checkInfrastructure()` | Sprawdzenie usług Postgres / Redis itp. |
 | `checkAll()` | Pełny raport stanu zdrowia platformy |
 
 ### `OmnitronInfra` — `infrastructure.rpc-service.ts` {#omnitroninfra--infrastructurerpc-servicets}
 
-Inwentarz udostępnionej infrastruktury, sterowanie kontenerami oraz ruch przychodzący (ingress) zarządzany przez host.
+Inwentarz aprowizowanej infrastruktury, sterowanie kontenerami oraz ingress zarządzany przez hosta.
 
 | Metoda | Działanie |
-| ------ | --------- |
+| ------ | ------ |
 | `getState()` | Pełny stan infrastruktury (kontenery, zmienne środowiskowe, sieci) |
 | `listContainers({owner?}?)` | Wszystkie zarządzane kontenery (opcjonalny filtr `owner`) |
-| `getConnectionInfo({service, project?, stack?})` | Rozwiązany host / port / poświadczenia dla usługi logicznej |
-| `getContainerLogs({container, expectedContainerId?, tail?})` | Końcowe wpisy dziennika (logi) jednego kontenera |
+| `getConnectionInfo({service, project?, stack?})` | Rozwiązane dane połączenia (host / port / poświadczenia) dla usługi logicznej |
+| `getContainerLogs({container, expectedContainerId?, tail?})` | Podgląd końcowych wierszy logów wybranego kontenera |
 | `startContainer({container, expectedContainerId?})` | Uruchomienie zarządzanego kontenera (`ManagedContainerTarget`) |
 | `stopContainer({container, expectedContainerId?, timeout?})` | Zatrzymanie zarządzanego kontenera (`ManagedContainerTarget`) |
 | `removeContainer({container, expectedContainerId?})` | Usunięcie zarządzanego kontenera (`ManagedContainerTarget`) |
-| `reviewStack` | Inspekcja istniejącej infrastruktury stosu w celu jej zachowania bez uzgadniania (reconcile) |
-| `provisionStack` / `inspectHostServices` | Uzgodnienie lub inspekcja infrastruktury na hoście wykonującym |
-| `observeHostStartup` | Odpytywanie wybranych jednostek hosta bez odczytywania wierszy poleceń, logów ani poświadczeń |
-| `selectGatewayModule` | Weryfikacja i wybór przejrzanego modułu Lua na zachowanej bramce w punkcie zatrzymania odbiorcy |
-| `configureHostIngress` / `getHostIngress` | Konfiguracja własności ruchu przychodzącego (ingress) lub odczyt stanu skonfigurowanego/obserwowanego |
+| `reviewStack` | Przegląd istniejącej infrastruktury stosu w celu jej zachowania bez przeprowadzania uzgadniania (reconciliation) |
+| `provisionStack` / `inspectHostServices` | Uzgadnianie lub inspekcja infrastruktury na hoście wykonującym operację |
+| `observeHostStartup` | Odpytywanie wybranych jednostek hosta bez odczytu linii poleceń, logów ani poświadczeń |
+| `selectGatewayModule` | Weryfikacja i wybór sprawdzonego modułu Lua na zachowanej bramce (gateway) w ramach zatrzymania odbiorcy |
+| `configureHostIngress` / `getHostIngress` | Konfiguracja własności ruchu ingress lub odczyt stanu skonfigurowanego/zaobserwowanego |
 | `checkHostIngress` / `validateHostIngress` | Inspekcja proponowanej zmiany oraz walidacja danych wejściowych publikacji |
-| `applyHostIngress` / `removeHostIngress` | Publikacja lub usunięcie ruchu przychodzącego (ingress) właściciela z kontrolą generacji |
+| `applyHostIngress` / `removeHostIngress` | Publikacja lub usunięcie reguł ingress właściciela z weryfikacją generacji |
 | `restoreHostIngressOwner` / `rollbackHostIngressTakeover` | Przywrócenie właściciela lub cofnięcie przejęcia z użyciem oczekiwanej generacji |
-| `recoverHostIngress` | Odzyskanie przerwanej publikacji ruchu przychodzącego (ingress) |
+| `recoverHostIngress` | Odzyskanie przerwanej publikacji ingress |
 | `observeStorage` / `storageActivity` | Odczyt lokalnych marginesów pamięci masowej, limitów montowania (`readyDecline?`) oraz aktywnych/wstrzymanych rezerwacji wsadowych pamięci masowej (`CONTROL_PLANE_READ_ROLES`) |
-| `storageStatus` / `reserveStorage` / `submitStorage` / `settleStorage` | Inspekcja, rezerwowanie, przesyłanie i rozliczanie ograniczonych biletów wsadowych pamięci masowej kontrolera (`CONTROL_PLANE_ROLES`); obsługuje `observedSettlement: true`, powiązanie `jobVersion` / `withdrawalDigest` (`outstandingVersionDigest`, `outstandingTopology`, `declined`, `recovered`), świeże wywołanie `settleStorage({ ticket, outcome, snapshot?, recovery? })` po zapisie oraz nieodebrane wycofanie przez `settleStorage({ outcome: 'declined-ready', key, proof, snapshot, submitted, ticket? })` |
+| `storageStatus` / `guardStorageDecline` / `reserveStorage` / `submitStorage` / `settleStorage` | Inspekcja, zabezpieczanie niezatwierdzonych odrzuceń, rezerwowanie, przesyłanie i rozliczanie ograniczonych biletów wsadowych pamięci masowej kontrolera (`CONTROL_PLANE_ROLES`); `storageStatus(scope)` przyjmuje opcjonalne identyfikatory migawek `declineId` i `headroom` (`StorageStatusRequest`) oraz raportuje `headroom`, `declineCheck`, `declineGuard`, `lastDeclineGuard` i `declineAfterMs`; `guardStorageDecline` zapobiega zaakceptowaniu drugiego zapisu przez nieaktualny kontroler po niezatwierdzonym odrzuceniu; obsługuje `observedSettlement: true`, powiązanie `jobVersion` / `withdrawalDigest` (`outstandingVersionDigest`, `outstandingTopology`, `declined`, `recovered`), świeże rozliczenie po zapisie `settleStorage({ ticket, outcome, snapshot?, recovery? })` oraz nieodebrane wycofanie poprzez `settleStorage({ outcome: 'declined-ready', key, proof, snapshot, submitted, release?, ticket? })` |
 
-Użytkownicy z rolą `viewer` mogą odczytywać inwentarz i logi. Uruchamianie, zatrzymywanie
-oraz usuwanie kontenerów wymaga roli operatora lub administratora. Dane połączenia,
-udostępnianie zasobów, inspekcja hosta oraz wybór bramki dopuszczają operatorów,
-administratorów i uwierzytelnione maszyny. Konfiguracja ruchu przychodzącego (ingress),
-wycofanie przejęcia oraz odzyskiwanie wymagają roli `admin` lub `service_role`.
-Poświadczenie usługi nadaje dostęp wyłącznie do tych metod, które je dopuszczają.
+Role `viewer` mogą odczytywać inwentarz i logi. Uruchamianie, zatrzymywanie oraz usuwanie kontenerów
+wymaga roli operatora lub administratora. Dane połączeniowe, aprowizacja, inspekcja hosta
+oraz wybór modułu bramki dopuszczają operatorów, administratorów i uwierzytelnione
+maszyny. Konfiguracja ruchu ingress, cofanie przejęcia i odzyskiwanie wymagają roli `admin`
+lub `service_role`. Poświadczenie usługi uprawnia wyłącznie do metod, które je dopuszczają.
 
 ### `OmnitronKubernetes` — `kubernetes.rpc-service.ts` {#omnitronkubernetes--kubernetesrpc-servicets}
 
 Integracja z Kubernetes.
 
-| Metoda | Działanie |
+| Metoda | Efekt |
 | ------ | ------ |
 | `listPods({namespace?, labelSelector?})` | Lista podów |
-| `getPod({name, namespace?})` | Pojedynczy pod |
-| `deletePod({name, namespace?})` | Usunięcie poda |
-| `getPodLogs({name, namespace?, tail?})` | Końcówka logów |
+| `getPod({name, namespace?})` | Jeden pod |
+| `deletePod({name, namespace?})` | Usuń poda |
+| `getPodLogs({name, namespace?, tail?})` | Końcowe logi |
 | `listDeployments({namespace?})` | Lista deploymentów |
-| `scaleDeployment({name, replicas, namespace?})` | Skalowanie |
+| `scaleDeployment({name, replicas, namespace?})` | Skaluj |
 | `restartDeployment({name, namespace?})` | Restart kroczący |
-| `listServices({namespace?})` | Lista usług |
-| `execInPod({pod, command, namespace?})` | Wykonanie polecenia w podzie |
+| `listServices({namespace?})` | Lista serwisów |
+| `execInPod({pod, command, namespace?})` | Uruchom polecenie w podzie |
 
-Obsługiwane przez `omnitron k8s ...`. Każda metoda wymaga roli `admin`.
+Obsługiwane przez `omnitron k8s ...`. Każda metoda wymaga uprawnień `admin`.
 
 ### `OmnitronLogs` — `log-collector.rpc-service.ts` {#omnitronlogs--log-collectorrpc-servicets}
 
-Odpytywanie i strumieniowanie logów.
+Odpytywanie logów i strumieniowanie.
 
-| Metoda | Działanie |
+| Metoda | Efekt |
 | ------ | ------ |
-| `queryLogs({app?, appPrefixes?, nodeId?, level?, search?, labels?, traceId?, from?, to?, limit?, offset?})` | Filtrowanie logów |
-| `getLogStats()` | Statystyki rozmiaru i rotacji logów dla poszczególnych aplikacji |
-| `getIngestionStats()` | Łączna liczba przyjętych i odrzuconych logów oraz głębokość bufora |
+| `queryLogs({app?, appPrefixes?, nodeId?, level?, search?, labels?, traceId?, from?, to?, limit?, offset?})` | Filtruj logi |
+| `getLogStats()` | Rozmiar logów i statystyki rotacji dla każdej aplikacji |
+| `getIngestionStats()` | Sumy logów przyjętych / odrzuconych oraz głębokość bufora |
 | `streamLogs({app?, appPrefixes?, nodeId?, labels?, level?, search?, tail?, since?})` | Ostatnie `tail` wpisów, od najstarszego (domyślnie 100) |
-| `readLocalLaunchLogs({handles, ...})` | Stronicowanie lokalnych dla odbiorcy wierszy bazy danych `logs` (`nodeId IS NULL`) dla potwierdzonych uchwytów i okna uruchomienia (`service_role`) |
+| `readLocalLaunchLogs({handles, ...})` | Stronicuj lokalne dla odbiorcy wiersze bazy danych `logs` (`nodeId IS NULL`) dla potwierdzonych uchwytów i okna uruchomienia (`service_role`) |
 
-`omnitron logs` wywołuje `queryLogs` lub `streamLogs`. Warto zwrócić uwagę,
-że filtrem pełnotekstowym jest `search`, a nie `grep`, natomiast `streamLogs`
-działa w trybie odpytywania (polling) — zwraca stronę wyników kończącą się
-na bieżącej chwili i nie utrzymuje otwartej subskrypcji.
+`omnitron logs` wywołuje `queryLogs` lub `streamLogs`. Zwróć uwagę, że
+filtrem pełnotekstowym jest `search`, a nie `grep`, a `streamLogs` działa
+przez odpytywanie (polling) — zwraca stronę kończącą się na chwili obecnej
+i nie utrzymuje otwartej subskrypcji.
 
 ### `OmnitronNodes` — `node-manager.rpc-service.ts` {#omnitronnodes--node-managerrpc-servicets}
 
-Użyj `OmnitronNodes`, aby sprawdzić zarejestrowaną maszynę, przejrzeć historię jej stanu lub zarządzać jej oprogramowaniem. Kolejność operacji opisano w sekcji [Dostarczanie i odzyskiwanie systemu Linux](./cluster.md#linux-system-delivery).
+Użyj `OmnitronNodes`, aby sprawdzić zarejestrowaną maszynę, przejrzeć jej historię kondycji lub zarządzać jej oprogramowaniem. Kolejność operacji opisano w sekcji [Dostarczanie i odzyskiwanie systemu Linux](./cluster.md#linux-system-delivery).
 
 | Kategoria metod | Metody |
 | --------------- | ------- |
@@ -377,115 +375,116 @@ Użyj `OmnitronNodes`, aby sprawdzić zarejestrowaną maszynę, przejrzeć histo
 | Różne | `listSshKeys`, `getCheckConfig`, `setCheckConfig`, `getHistoryConfig` |
 | Zdalny demon | `getNodeDaemonStatus`, `getNodeDaemonHealth`, `getNodeDaemonMetrics`, `getNodeSystemSnapshot`, `getNodeClusterState` |
 | Mesh i telemetria | `getMeshStatus`, `getNodeRelayStats`, `getNodeSyncStatus`, `getNodeIndicators` |
-| Naprawa danych historycznych (admin) | `reconcileNodeMetrics({nodeId, restore?, after?, through?, epoch?})` |
-| Operacje na paczkach (bundle) | `installBundleOnNode`, `activateBundleOnNode`, `recoverBundleOnNode`, `publishStaticAssets` |
+| Naprawa historyczna (admin) | `reconcileNodeMetrics({nodeId, restore?, after?, through?, epoch?})` |
+| Operacje na pakietach | `installBundleOnNode`, `activateBundleOnNode`, `recoverBundleOnNode`, `publishStaticAssets` |
 | [Ćwiczenie dostarczania alertów](./observability.md#alert-drill) | `startAlertDrill`, `inspectAlertDrill` |
-| Pasywne odzyskiwanie etapu | `inspectLegacyStageFence`, `recoverLegacyStageFence` |
-| Dostarczanie i aktywacja systemu | `getSystemDeliveryRecipient`, `deliverSystemReceiver`, `completeSystemReceiver`, `deliverSystemInputs`, `previewSystemPair`, `sealSystemPreparation`, `transitionSystemPair` (`prepare`/`apply`/`recover`/`observe-prepare`/`observe`/`observe-external`) |
-| Aktualizacje par menedżera użytkowników (admin) | `inspectUserEnrollment`, `prepareUserPair`, `placeUserOperator`, `importUserPair`, `transitionUserPair` |
+| Odzyskiwanie etapu pasywnego | `inspectLegacyStageFence`, `recoverLegacyStageFence` |
+| Dostarczanie i aktywacja systemu | `getSystemDeliveryRecipient`, `deliverSystemReceiver`, `completeSystemReceiver`, `deliverSystemInputs`, `previewSystemPair`, `sealSystemPreparation`, `revalidateSystemPreparation`, `transitionSystemPair` (`prepare`/`apply`/`recover`/`observe-prepare`/`observe`/`observe-external`) |
+| Aktualizacje pary menedżera użytkowników (admin) | `inspectUserEnrollment`, `prepareUserPair`, `placeUserOperator`, `importUserPair`, `transitionUserPair` |
 | Aktualizacje | `planUpgrade`, `upgradeNode`, `upgradeNodes`, `getUpgradeProgress`, `cancelUpgrade` |
-| Wdrażanie zarządzanego backendu | `listKernelBuilds`, `planKernelRollout`, `startKernelRollout`, `getKernelRollout`, `reconcileKernelRollout`, `reconcileSupersededKernelRollout` (udostępniające pole `preflightSelectionRevision` w `KernelRolloutTarget`) |
+| Zarządzane wdrażanie backendu | `listKernelBuilds`, `planKernelRollout`, `startKernelRollout`, `getKernelRollout`, `reconcileKernelRollout`, `reconcileSupersededKernelRollout` (udostępnia `preflightSelectionRevision` w `KernelRolloutTarget`) |
 
-Zawiera mechanizm pasków dostępności, którego aplikacja webowa używa do
-rysowania zielono-żółto-czerwonych wskaźników dostępności.
+Zawiera mechanizm paska dostępności (uptime-bar), którego aplikacja webowa używa do rysowania
+zielonych/żółtych/czerwonych pasków dostępności.
 
 ### `OmnitronPipelines` — `pipeline.rpc-service.ts` {#omnitronpipelines--pipelinerpc-servicets}
 
-Automatyzacja Xec i powłoki współdzielona przez Console, CLI i lokalny serwer MCP. Od wersji Omnitron 0.4.13 metody `prepareRun`, `startRun`, `resumeRun`, `reconcileRun` oraz stabilne identyfikatory uruchomień generowane po stronie wywołującego współdzielą jeden trwały kontrakt wykonania. Wszystkie metody wymagają roli `admin`; sesja użytkownika jest ponownie weryfikowana na granicy usługi. Operacje modyfikujące muszą zapisać intencję audytową przed wejściem w życie.
+Automatyzacja Xec i powłoki, współdzielona przez Console, CLI i lokalne MCP. Od wersji Omnitron 0.4.13 metody `prepareRun`, `startRun`, `resumeRun`, `reconcileRun` oraz stabilne identyfikatory uruchomień generowane przez wywołującego współdzielą jeden trwały kontrakt wykonania. Wszystkie metody wymagają uprawnień `admin`; sesja człowieka jest ponownie weryfikowana na granicy usługi. Mutacje muszą zarejestrować intencję audytową przed wejściem w życie.
 
-| Metoda | Działanie |
+| Metoda | Efekt |
 | ------ | ------ |
-| `createPipeline(definition)` | Zdefiniowanie pipeline'u |
-| `updatePipeline({id, definition, expectedRevision})` | Warunkowe zastąpienie zweryfikowanej definicji z zachowaniem jej ID i historii uruchomień |
-| `getPipeline({id, workspace?})` | Odczyt jednego pipeline'u, jego rewizji oraz informacji o możliwości warunkowej aktualizacji |
-| `listPipelines(query?)` | Lista zapisanych definicji (opcjonalne zapytanie stronicujące lub filtrujące) |
-| `listWorkspace({project, stack?, limit?})` | Zwrot definicji oraz podsumowań historycznych uruchomień dla wybranej przestrzeni roboczej. Definicje korzystają z bieżących celów, a uruchomienia z celów zapisanych w chwili przyjęcia. |
-| `deletePipeline({id})` | Usunięcie pipeline'u |
-| `prepareRun({runId, id, expectedRevision, params?})` | Utrwalenie stabilnego zlecenia bez jego wykonania |
-| `startRun({runId, expectedDigest, params?})` | Jednorazowe przejęcie zweryfikowanego zlecenia lub odzyskanie jego istniejącego potwierdzenia |
-| `resumeRun({runId, expectedDigest, params?})` | Kontynuacja zweryfikowanego punktu kontrolnego z zachowaniem ukończonej pracy i blokadą niepewnych efektów |
-| `reconcileRun({runId})` | Inspekcja zdalnych potwierdzeń uruchomienia bez wysyłki, z zachowaniem stanu zbieżności celu lub nieznanego wyniku |
-| `executePipeline({runId, id, expectedRevision, params?})` | Przygotowanie i uruchomienie w ramach tego samego kontraktu stabilnego identyfikatora uruchomienia |
-| `cancelRun({runId})` | Zgłoszenie anulowania i oczekiwanie na zakończenie posiadanego wykonania |
-| `getRunStatus({runId})` | Jedno uruchomienie z ograniczonym rozmiarem wyjścia dla każdego kroku i diagnostyką |
-| `listRuns({pipelineId?, limit?})` | Ograniczone podsumowania historyczne; bez wyjścia kroków i parametrów |
-| `inspectPhysicalRestore({project, stack, ...})` | Inspekcja próbnego fizycznego odtwarzania bazy PostgreSQL i zarejestrowanego materiału dowodowego |
+| `createPipeline(definition)` | Zdefiniuj potok |
+| `updatePipeline({id, definition, expectedRevision})` | Warunkowo zastąp przejrzaną definicję, zachowując jej ID i historię uruchomień |
+| `getPipeline({id, workspace?})` | Odczytaj jeden potok, jego rewizję oraz możliwość warunkowej aktualizacji |
+| `listPipelines(query?)` | Wylistuj zarejestrowane definicje (opcjonalne zapytanie paginacji/filtrowania) |
+| `listWorkspace({project, stack?, limit?})` | Zwróć definicje i podsumowania historycznych uruchomień dla wybranej przestrzeni roboczej. Definicje używają swoich bieżących celów, a uruchomienia używają celów zarejestrowanych w momencie przyjęcia. |
+| `deletePipeline({id})` | Usuń potok |
+| `prepareRun({runId, id, expectedRevision, params?})` | Utrwal stabilne żądanie bez jego wykonywania |
+| `startRun({runId, expectedDigest, params?})` | Przejmij przejrzane żądanie raz lub odzyskaj jego istniejące potwierdzenie |
+| `resumeRun({runId, expectedDigest, params?})` | Kontynuuj przejrzany punkt kontrolny, zachowując ukończoną pracę i blokując niepewne efekty |
+| `reconcileRun({runId})` | Sprawdź zdalne potwierdzenia uruchomienia bez wysyłania, zachowując zbieżność celu lub nieznany wynik |
+| `executePipeline({runId, id, expectedRevision, params?})` | Przygotuj i uruchom przez ten sam stabilny kontrakt ID uruchomienia |
+| `cancelRun({runId})` | Zażądaj anulowania i poczekaj na obsługiwane wykonanie, zwracając `{ success, status?, unconfirmed? }` |
+| `getRunStatus({runId})` | Jedno uruchomienie z ograniczonym wyjściem na krok, `remoteOutcome?: 'completed' \| 'unconfirmed'` oraz diagnostyką |
+| `listRuns({pipelineId?, limit?})` | Ograniczone podsumowania historii; pomija wyjście kroków i parametry |
+| `inspectPhysicalRestore({project, stack, ...})` | Sprawdź próbę fizycznego odtwarzania PostgreSQL i jej zarejestrowane dowody |
 
-Informacje o limitach wykonania, przeglądzie rewizji, anulowaniu i odzyskiwaniu po awariach znajdują się w sekcji [Automatyzacja Xec](./automation.md). Krok typu `kind: "release"` przenosi obiekt `PipelineReleaseTarget`: zarejestrowany projekt, stos, aplikację, tożsamość artefaktu producenta oraz skompilowany punkt wejścia względem pakietu. Zweryfikowany rezydentny właściciel dostarcza plik wykonywalny. Przypisane do prób rekordy `PipelineReleaseExecution` oddzielają zaobserwowane dowody instalacji i właściciela od zapisanej definicji. Zobacz [przypięte kroki wydania](./automation.md#execute-a-pinned-release). Proces potomny nie stanowi piaskownicy (sandbox) dla niezaufanego kodu agenta.
+Zobacz [Automatyzacja Xec](./automation.md), aby poznać limity wykonania, przegląd rewizji, anulowanie i odzyskiwanie po awarii. Krok `kind: "release"` przenosi `PipelineReleaseTarget`: zarejestrowany projekt, stos, aplikację, tożsamość artefaktu producenta oraz skompilowany punkt wejścia względem pakietu. Zweryfikowany rezydujący właściciel dostarcza plik wykonywalny. Rekordy `PipelineReleaseExecution` dla poszczególnych prób utrzymują zaobserwowane dowody instalacji i właściciela oddzielnie od zapisanej definicji. Zobacz [przypięte kroki wydania](./automation.md#execute-a-pinned-release). Proces potomny nie stanowi piaskownicy dla niezaufanego kodu agenta.
 
 ### `OmnitronProject` — `project.rpc-service.ts` {#omnitronproject--projectrpc-servicets}
 
-Operacja `refreshTopologyMetadata({ project, stack? })` jest dostępna wyłącznie dla administratorów: przechwytuje deklaracje startowe (bootstrap) w ograniczonych procesach potomnych i utrwala ostatnią udaną migawkę. Zwraca `refreshed` oraz `failures` dla poszczególnych aplikacji, zachowując poprzednie metadane w razie niepowodzenia. Operacje `getTopology` i `getTopologyWorkspace` dla roli `viewer` raportują źródło deklaracji, czas przechwycenia oraz ostrzeżenia o pokryciu bez importowania kodu startowego. Zobacz [pokrycie deklaracji](./topology.md#declaration-coverage).
+`refreshTopologyMetadata({ project, stack? })` jest operacją dostępną wyłącznie dla administratorów (`admin`): przechwytuje deklaracje rozruchowe w ograniczonych procesach potomnych i utrwala ostatnią udaną migawkę. Zwraca `refreshed` oraz błędy poszczególnych aplikacji (`failures`), zachowując poprzednie metadane w przypadku niepowodzenia. Operacje `getTopology` oraz `getTopologyWorkspace` dostępne dla roli `viewer` raportują źródło deklaracji, czas przechwycenia oraz ostrzeżenia dotyczące pokrycia bez importowania kodu rozruchowego. Zobacz [pokrycie deklaracji](./topology.md#declaration-coverage).
 
-Operacja `inspectInstalledArtifacts({ project, stack })` to jawna operacja roli `viewer`. Porównuje zachowane skróty archiwów i liczby bajtów z katalogiem wydań, raportuje zmodyfikowane zainstalowane punkty wejścia oraz metadane kompilacji frameworka i nigdy nie tworzy potwierdzeń uruchomienia. Jej węzłowy odpowiednik, `OmnitronDaemon.inspectInstalledArtifacts({ names })`, przyjmuje kanoniczne klucze inwentarza właściciela i dopuszcza zarówno użytkowników czytających, jak i uwierzytelnione tożsamości usługowe klastra. Obie operacje są tylko do odczytu, ograniczone czasowo i nie występują w odpytywaniu statusu. Zobacz [dowody wydania](./releases.md#understand-what-is-built-and-what-is-running).
+`inspectInstalledArtifacts({ project, stack })` jest jawną operacją dla roli `viewer`. Porównuje zachowane skróty archiwów i liczby bajtów z katalogiem wydań, raportuje zmodyfikowane zainstalowane punkty wejścia oraz metadane budowania frameworka i nigdy nie tworzy potwierdzeń uruchomienia. Jej odpowiednik na poziomie węzła, `OmnitronDaemon.inspectInstalledArtifacts({ names })`, przyjmuje kanoniczne klucze inwentarza właściciela i dopuszcza czytelników ludzkich oraz uwierzytelnione tożsamości usług klastra. Obie operacje są wyłącznie do odczytu, ograniczone czasowo i nie występują w odpytywaniu o stan. Zobacz [dowody wydania](./releases.md#understand-what-is-built-and-what-is-running).
 
-`diagnoseStack({ project, stack })` to operacja dla roli `viewer`. Zwraca opatrzone znacznikami czasu sprawdzenia wymagań wstępnych, planowane zmiany oraz jawne informacje o niezweryfikowanym pokryciu bez aprowizacji ani importowania kodu startowego aplikacji. Zaimportowane nazwy konfiguracji rozwiązują się do tego samego zakresu uruchomieniowego co operacja Start; raport zachowuje publiczne nazwy projektu i stosu. Współbieżni czytelnicy współdzielą inspekcję będącą w toku. Zobacz [gotowość przed uruchomieniem](./console.md#stacks).
+`diagnoseStack({ project, stack })` jest operacją dla roli `viewer`. Zwraca opatrzone znacznikami czasu sprawdzenia wymagań wstępnych, planowane zmiany oraz jawne niezweryfikowane pokrycie bez aprowizacji ani importowania skryptów rozruchowych aplikacji. Zaimportowane nazwy konfiguracji są rozwiązywane do tego samego zakresu uruchomieniowego co Start; raport zachowuje publiczne nazwy projektu i stosu. Współbieżni czytelnicy współdzielą inspekcję będącą w toku. Zobacz [gotowość przed uruchomieniem](./console.md#stacks).
 
 Rejestr projektów i stosów udostępnia sprawdzenia wydań, operacje na kontach, własność infrastruktury oraz potwierdzenia cyklu życia dla poszczególnych węzłów.
 
 | Kategoria metod | Metody |
 | --------------- | ------ |
 | Projekty | `listProjects`, `getProject`, `scanRequirements`, `reviewProjectCreation`, `createProject`, `addProject`, `updateProject`, `removeProject`, `importConfiguration`, `detachConfiguration` |
-| Aplikacje projektu i topologia | `getProjectApps`, `getTopology`, `getTopologyInventory`, `refreshTopologyMetadata` |
-| Docelowa przestrzeń robocza | `getTopologyWorkspace`, `saveTopologyDraft`, `planTopology`, `applyTopologyPlan` |
+| Aplikacje i topologia projektu | `getProjectApps`, `getTopology`, `getTopologyInventory`, `refreshTopologyMetadata` |
+| Docelowy obszar roboczy | `getTopologyWorkspace`, `saveTopologyDraft`, `planTopology`, `applyTopologyPlan` |
 | Inwentarz stosów | `listStacks`, `getStack`, `getStackStatus`, `diagnoseStack`, `inspectInstalledArtifacts`, `createStack`, `deleteStack` |
 | Cykl życia | `reviewStackStart`, `startStack`, `reviewStackStop`, `stopStack`, `stopStackForRuntime`, `resumeInstalledStack`, `assertSdkMutable` |
 | Własność infrastruktury | `refreshInfrastructureOwnership`, `revalidateStack`, `reloadCheckoutGateway`, `inspectStackHost`, `probeLeftovers`, `stackMaintenance`, `inspectMoneroWallet` |
 | Konfiguracja hosta | `reviewStackHostBindings`, `reviewPreparedHostBindings`, `installReviewedHostConfigs` |
 | Konta stosu | `censusStackAccounts`, `createStackAccount`, `removeStackAccount`, `showStackAccount` |
 | Zatrzymanie i wznowienie odbiorcy | `inspectNodeStackStop`, `prepareNodeStackStop`, `executeNodeStackStop`, `prepareNodeInstalledResume`, `executeNodeInstalledResume`, `getNodeInstalledResumeReceipt` |
-| Routing i przekazanie odbiorcy | `inspectNodeStartPolicy`, `reviewNodeInitialRoute`, `adoptNodeInitialRoute`, `prepareNodeInitialListeners`, `inspectNodeHandoff`, `reviewNodeHandoff`, `executeNodeHandoff` |
-| Rozmieszczenie | `preflightRemotePlacement`, `reviewRemotePlacement`, `selectRemotePlacement` |
-| Przygotowanie wydania | `prepareRemoteReleaseSource`, `reviewGatewayPreparation`, `retryPublishedApplications`, `listRemoteReleasePreparations`, `readRemoteReleasePreparationLog`, `checkRemoteReleaseSource`, `reviewPreparedStackStart` |
-| Migracje i odtwarzanie | `reviewStackMigrations`, `migrateStack`, `getStackMigration`, `reviewReleaseMigrations`, `migrateRelease`, `planRecoveryQualification`, `inspectFirstWrite`, `prepareRehearsal`, `rehearseMigrations`, `planPreservedMigration`, `preservedMigrationEnrollment`, `reviewPreservedMigration`, `applyPreservedMigration`, `preservedMigrationStatus`, `receivePreservedMigration` |
+| Trasowanie i przekazanie odbiorcy | `inspectNodeStartPolicy`, `reviewNodeInitialRoute`, `adoptNodeInitialRoute`, `prepareNodeInitialListeners`, `inspectNodeHandoff`, `reviewNodeHandoff`, `executeNodeHandoff` |
+| Rozmieszczanie | `preflightRemotePlacement`, `reviewRemotePlacement`, `selectRemotePlacement` |
+| Przygotowanie wydań | `prepareRemoteReleaseSource`, `reviewGatewayPreparation`, `retryPublishedApplications`, `listRemoteReleasePreparations`, `readRemoteReleasePreparationLog`, `checkRemoteReleaseSource`, `reviewPreparedStackStart` |
+| Migracje i odzyskiwanie | `reviewStackMigrations`, `migrateStack`, `getStackMigration`, `reviewReleaseMigrations`, `migrateRelease`, `planRecoveryQualification`, `inspectFirstWrite`, `prepareRehearsal`, `rehearseMigrations`, `planPreservedMigration`, `preservedMigrationEnrollment`, `reviewPreservedMigration`, `applyPreservedMigration`, `preservedMigrationStatus`, `receivePreservedMigration` |
 | Wdrażanie | `checkRelease`, `deployReviewedRelease`, `dispatchReviewedRelease`, `getDeployProgress`, `getReleaseLaunchAttempts`, `getReleaseStartupLogs`, `confirmServingRelease` |
 
-Operacje `reviewReleaseMigrations` i `migrateRelease` (wyłącznie dla administratorów) weryfikują i uruchamiają przygotowane lokalne migracje wydania względem zachowanych powiązań PostgreSQL z rejestrami na poziomie programu (odrzucanymi przez `reviewStackMigrations`/`migrateStack`/`getStackMigration`). `dispatchReviewedRelease` (wyłącznie dla administratorów) wiąże jednorazowe liczniki prób kontrolera na potrzeby wznawialnej dystrybucji wydania, `checkRelease`/`deployReviewedRelease` akceptują `applicationChange` (`{ add }` lub `{ returnOf }`) przy `infrastructure: 'preserve'`, a `stackMaintenance` dodatkowo obsługuje zweryfikowane akcje konserwacji par użytkowników `'review' | 'hold' | 'verify' | 'release'` z parametrem `userHold` (zwracając `UserMaintenanceReceipt` oraz `holdReview`).
+`reviewReleaseMigrations` oraz `migrateRelease` (tylko dla administratorów) przeglądają i uruchamiają przygotowane lokalne migracje wydań względem zachowanych powiązań PostgreSQL z rejestrami dla poszczególnych programów (odrzucanymi przez `reviewStackMigrations`/`migrateStack`/`getStackMigration`). `dispatchReviewedRelease` (tylko dla administratorów) wiąże jednorazowe liczniki prób kontrolera na potrzeby wznawialnej wysyłki wydań, `checkRelease`/`deployReviewedRelease` akceptują parametr `applicationChange` (`{ add }` lub `{ returnOf }`) przy `infrastructure: 'preserve'`, a `stackMaintenance` dodatkowo obsługuje przejrzane akcje konserwacyjne dla par użytkowników `'review' | 'hold' | 'verify' | 'release'` z parametrem `userHold` (zwracając `UserMaintenanceReceipt` oraz `holdReview`).
 
-Operacja `reloadCheckoutGateway({ project, stack, sourceCommit, targetCommit, retainedStop?, review? })` jest dostępna wyłącznie dla administratorów. Bez podania `review` prezentuje podgląd lokalnego przeładowania bramy z drzewa roboczego dla pojedynczej zmiany `lua/*.lua` pomiędzy dwoma różnymi 40-znakowymi commitami Git względem zamontowanego checkoutu i zachowanego kontenera (`operation: 'reload'` lub `'adopt'`). Przekazanie `retainedStop` (pisanego małymi literami UUID v4 bieżącego zakończonego zatrzymania `--keep-infrastructure` na wyłączonym lokalnym stosie) weryfikuje zimną bramę checkoutu bez uruchamiania aplikacji (`savedStart: null`, `launch: 'separate-review-required'`). Przekazanie zwróconego 64-znakowego skrótu SHA-256 `review` aplikuje dokładnie to przejście i rejestruje zdarzenie audytowe `project.infrastructure.reload-gateway` (włącznie z `retainedStop`, jeśli występuje) bez zapisywania ścieżek lokalnych, zawartości plików ani obserwacji workerów.
+`reloadCheckoutGateway({ project, stack, sourceCommit, targetCommit, retainedStop?, review? })`
+jest operacją dostępną wyłącznie dla administratorów. Bez podania `review` wyświetla podgląd lokalnego przeładowania bramy z drzewa roboczego dla pojedynczej zmiany `lua/*.lua` między dwoma różnymi 40-znakowymi commitami Git względem zamontowanego repozytorium roboczego i zachowanego kontenera (`operation: 'reload'` lub `'adopt'`). Przekazanie `retainedStop` (zapisanego małymi literami UUID v4 bieżącego ukończonego zatrzymania `--keep-infrastructure` na wyłączonym lokalnym stosie) dokonuje przeglądu bramy zimnego repozytorium roboczego bez uruchamiania aplikacji (`savedStart: null`, `launch: 'separate-review-required'`). Przekazanie zwróconego 64-znakowego skrótu SHA-256 `review` stosuje dokładnie tę zmianę i rejestruje w audycie zdarzenie `project.infrastructure.reload-gateway` (w tym `retainedStop`, jeśli występuje) bez zapisywania ścieżek lokalnych, zawartości plików ani obserwacji workerów.
 
-Operacje `reviewGatewayPreparation` i `retryPublishedApplications` (obie wyłącznie dla administratorów) koordynują zweryfikowane odzyskiwanie po odrzuconym bezpośrednim przesłaniu do bramy. `reviewGatewayPreparation` weryfikuje oba zainstalowane drzewa aplikacji, bezpośredni selektor, serwującą generację oraz dowód odrzucenia w ramach dzierżawy hosta, zwracając `{ gatewayReview }`. Przekazanie `gatewayReview` do `retryPublishedApplications` wykonuje pojedynczą ponowną próbę wyłącznie dla zasobów statycznych bez ponownej instalacji aplikacji, zmiany selektora ani przeładowania bramy.
+`reviewGatewayPreparation` oraz `retryPublishedApplications` (obie tylko dla administratorów) koordynują przejrzane odzyskiwanie po odrzuconym bezpośrednim przesłaniu do bramy. `reviewGatewayPreparation` weryfikuje oba drzewa zainstalowanych aplikacji, selektor bezpośredni, generację obsługującą ruch oraz dowód odrzucenia w ramach dzierżawy hosta, zwracając `{ gatewayReview }`. Przekazanie `gatewayReview` do `retryPublishedApplications` wykonuje pojedynczą ponowną próbę wyłącznie dla zasobów statycznych bez ponownej instalacji aplikacji, zmiany selektora ani przeładowywania bramy.
 
-`updateProject({ name, path })` zmienia zarejestrowaną lokalizację przy zachowaniu nazwy projektu, historii rejestracji, ustawień włączonych stosów oraz przestrzeni nazw przestrzeni roboczej. Nazwa bazowa katalogu nie jest żądaniem zmiany nazwy. Przed przeniesieniem projektu do innego katalogu wydania należy zatrzymać działające lub uruchamiane stosy. Konfiguracja jest przeładowywana z nowej ścieżki przy kolejnym uruchomieniu. Odrzucona ścieżka pozostawia rejestrację bez zmian. Do aktualizacji należy używać niemutowalnego katalogu wydania; w przeciwnym razie mutowalne dowiązanie symboliczne `current` może doprowadzić do rozbieżności między definicjami procesów a tożsamościami zainstalowanych pakietów.
+`updateProject({ name, path })` zmienia zarejestrowaną lokalizację, zachowując nazwę projektu, historię rejestracji, ustawienia włączonych stosów oraz przestrzeń nazw obszaru roboczego. Nazwa bazowa katalogu nie jest żądaniem zmiany nazwy. Przed przeniesieniem projektu do innego katalogu wydania należy zatrzymać działające lub uruchamiające się stosy. Konfiguracja jest wczytywana ponownie z nowej ścieżki przy następnym uruchomieniu. Odrzucona ścieżka pozostawia rejestrację bez zmian. Do aktualizacji należy używać niezmiennego katalogu wydania; zmienne dowiązanie symboliczne `current` może w przeciwnym razie spowodować rozbieżność między definicjami procesów a tożsamościami zainstalowanych pakietów.
 
-Role: wszystkie operacje odczytu (`listProjects`, `getProject`, `scanRequirements`, `getProjectApps`, `getTopology`, `getTopologyInventory`, `getTopologyWorkspace`, `listStacks`, `getStack`, `getStackStatus`, `diagnoseStack`, `reviewStackStop`) wymagają roli `viewer`; `startStack`, `stopStack` i `resumeInstalledStack` roli `operator`; operacje CRUD projektów (`addProject`, `updateProject`, `removeProject`) oraz stosów (`createStack`, `deleteStack`) roli `admin`. Mutacje stanu docelowego (`saveTopologyDraft`, `planTopology`, `applyTopologyPlan`) również wymagają roli `admin`. Utrwalają one intencję docelową, a nie wykonywalną konfigurację wdrożenia. Zobacz [kontrakt przestrzeni roboczej](./topology.md).
+Role: wszystkie operacje odczytu (`listProjects`, `getProject`, `scanRequirements`, `getProjectApps`, `getTopology`, `getTopologyInventory`, `getTopologyWorkspace`, `listStacks`, `getStack`, `getStackStatus`, `diagnoseStack`, `reviewStackStop`) wymagają roli `viewer`; `startStack`, `stopStack` i `resumeInstalledStack` wymagają roli `operator`; operacje CRUD projektów (`addProject`, `updateProject`, `removeProject`) i CRUD stosów (`createStack`, `deleteStack`) wymagają roli `admin`. Mutacje celu (`saveTopologyDraft`, `planTopology`, `applyTopologyPlan`) również wymagają roli `admin`. Utrwalają one docelową intencję, a nie wykonywalną konfigurację wdrożenia. Zobacz [kontrakt obszaru roboczego](./topology.md).
 
-Operacje `reviewStackStop({ project, stack, keepInfrastructure? })` i `stopStack({ project, stack, review?, keepInfrastructure? })` współdzielą ten sam ścisły tryb logiczny. Pominięcie wartości lub wartość `false` powoduje usunięcie kontenerów stosu po zatrzymaniu aplikacji; wartość `true` zachowuje je wraz z ich własnością. Łańcuchy znaków, liczby oraz `null` są nieprawidłowe. Tryb stanowi część skrótu przeglądu, planu węzła oraz podpisanego pozwolenia klastra; jego zmiana unieważnia przegląd. Potwierdzenie zachowania infrastruktury zapisuje `keepInfrastructure: true`, `keptContainers` oraz pustą listę `removedContainers`. Publiczne pole `stopOperation.keepInfrastructure` przenosi wybrany tryb pomiędzy przeładowaniami strony i backendu. Zachowanie infrastruktury utrzymuje wybór wydania, ale wyłącza automatyczne uruchamianie aplikacji, tak samo jak pełne zatrzymanie. Nie dodaje ścieżki wykonania przeznaczonej wyłącznie dla administratora ani nie przyznaje roli `viewer` uprawnień do mutacji.
+`reviewStackStop({ project, stack, keepInfrastructure? })` oraz `stopStack({ project, stack, review?, keepInfrastructure? })` współdzielą ten sam ścisły tryb logiczny (boolean). Pominięcie lub wartość `false` usuwa kontenery stosu po zatrzymaniu aplikacji; wartość `true` zachowuje je wraz z ich własnością. Łańcuchy znaków, liczby oraz `null` są nieprawidłowe. Tryb jest częścią skrótu przeglądu, planu węzła oraz podpisanego pozwolenia klastra; jego zmiana unieważnia przegląd. Potwierdzone poświadczenie zachowania rejestruje `keepInfrastructure: true`, `keptContainers` oraz pustą listę `removedContainers`. Publiczne pole `stopOperation.keepInfrastructure` przenosi wybrany tryb przez przeładowania strony i backendu. Zachowanie infrastruktury utrzymuje wybór wydania, ale wyłącza automatyczne uruchamianie aplikacji, tak samo jak pełne zatrzymanie. Nie dodaje ścieżki wykonania wyłącznie dla administratora ani nie przyznaje roli `viewer` uprawnień do mutacji.
 
 ### `OmnitronSecrets` — `secrets.rpc-service.ts` {#omnitronsecrets--secretsrpc-servicets}
 
-Operacje CRUD na zaszyfrowanych sekretach.
+Szyfrowane operacje CRUD na sekretach.
 
 | Metoda | Efekt |
 | ------ | ----- |
-| `get({key})` | Odszyfrowuje i odczytuje pojedynczy sekret |
-| `set({key, value})` | Szyfruje i zapisuje |
-| `delete({key})` | Usuwa |
-| `list()` | Wyświetla listę kluczy (wartości są ukryte) |
-| `generate({key, bytes?, encoding?})` | Generuje i zapisuje losowy sekret bez zwracania jego postaci jawnej |
-| `copy({from, to})` | Kopiuje sekret pomiędzy kluczami sejfu bez ujawniania jego postaci jawnej |
+| `get({key})` | Odszyfruj i odczytaj jeden sekret |
+| `set({key, value})` | Zaszyfruj i zapisz |
+| `delete({key})` | Usuń |
+| `list()` | Wylistuj klucze (wartości ukryte) |
+| `generate({key, bytes?, encoding?})` | Wygeneruj i zapisz losowy sekret bez zwracania jego postaci jawnej |
+| `copy({from, to})` | Skopiuj sekret między kluczami sejfu bez ujawniania jego postaci jawnej |
 
 Zawsze chronione rolą `admin`.
 
 ### `OmnitronSync` — `sync.rpc-service.ts` {#omnitronsync--syncrpc-servicets}
 
-Międzydemonowa synchronizacja stanu (usługa-do-usługi, używana w trybie klastrowym).
+Synchronizacja stanu między demonami (usługa-do-usługi, używana w trybie klastra).
 
 | Metoda | Efekt |
 | ------ | ----- |
-| `drainBuffer({limit?, storageAlertVersion?, criticalAlertVersion?})` | Pobiera oczekujące dane synchronizacji |
-| `issueAlertDrill()` | Kolejkuje oznaczony incydent testowy na workerze dla uwierzytelnionego kontrolera |
-| `inspectAlertDrill(ticket)` | Odczytuje dowody workera dla oryginalnego zgłoszenia. Obie metody ćwiczeniowe wymagają roli `service_role`. |
-| `ackDrained({ids, receipt?})` | Potwierdza odbiór danych trwale przejętych przez wywołującego |
+| `drainBuffer({limit?, storageAlertVersion?, criticalAlertVersion?})` | Pobierz oczekujące dane synchronizacji |
+| `issueAlertDrill()` | Kolejkuj oznaczony incydent testowy na workerze dla uwierzytelnionego kontrolera |
+| `inspectAlertDrill(ticket)` | Odczytaj dowody workera dla oryginalnego zgłoszenia. Obie metody ćwiczeniowe wymagają roli `service_role`. |
+| `ackDrained({ids, receipt?})` | Potwierdź to, co wywołujący trwale przejął |
 | `getSyncStatus()` | Bieżący stan synchronizacji |
-| `readUnverifiedMetrics({after?, through?, epoch?, limit?})` | Odczytuje ograniczoną stronę zachowanych metryk historycznych; wymaga roli administratora lub tożsamości usługowej |
-| `acknowledgeReconciliation({proofs})` | Rozlicza zachowane dowody względem dowodów bazodanowych powiązanych z ładunkiem (wyłącznie tożsamość usługowa) |
+| `readUnverifiedMetrics({after?, through?, epoch?, limit?})` | Odczytaj ograniczoną stronę zachowanych metryk historycznych; rola `admin` lub tożsamość usługi |
+| `acknowledgeReconciliation({proofs})` | Rozlicz zachowane dowody względem powiązanych z ładunkiem dowodów w bazie danych (wyłącznie tożsamość usługi) |
 
-Operacje `drainBuffer` i `readUnverifiedMetrics` akceptują administratorów oraz uwierzytelnione maszyny. Wyłącznie rola `service_role` może potwierdzić pobraną partię lub rozliczyć dowody historyczne. Administratorzy sprawdzają i naprawiają rekordy za pomocą `OmnitronNodes.reconcileNodeMetrics` na kontrolerze. Domyślnym trybem jest inspekcja; w celu naprawy należy przekazać `restore: true`. Kontroler wiąże każdą partię z jej uwierzytelnionym połączeniem węzła. Wszystkie role odczytu Console oraz uwierzytelniona maszyna mogą wywoływać `getSyncStatus`.
+`drainBuffer` oraz `readUnverifiedMetrics` akceptują administratorów oraz uwierzytelnione maszyny. Tylko `service_role` może potwierdzić opróżnioną partię lub rozliczyć dowody historyczne. Administratorzy sprawdzają i naprawiają rekordy poprzez `OmnitronNodes.reconcileNodeMetrics` na kontrolerze. Inspekcja jest zachowaniem domyślnym. Przekaż `restore: true`, aby wykonać naprawę. Kontroler wiąże każdą partię z jej uwierzytelnionym połączeniem węzła. Wszystkie role odczytu w Console oraz uwierzytelniona maszyna mogą wywoływać `getSyncStatus`.
 
-Replikacja produkcyjna wykorzystuje uwierzytelnione połączenie mesh węzła nadrzędnego (`master`) do pobierania partii `drainBuffer` z każdego węzła podrzędnego (`slave`). Węzeł nadrzędny przetwarza partię przed wywołaniem `ackDrained`; oczekujące wpisy pozostają dostępne do ponownej próby aż do potwierdzenia. Odrzucone wpisy pozostają w stanie oczekującym. Wpisy odrzucone trwale są rejestrowane jako błędy i jawnie potwierdzane.
+Replikacja produkcyjna używa uwierzytelnionego połączenia mesh węzła nadrzędnego (master) do pobierania partii `drainBuffer` z każdego węzła podrzędnego (slave). Węzeł master przyjmuje partię przed wywołaniem `ackDrained`; oczekujące wpisy pozostają dostępne do ponowienia aż do momentu potwierdzenia. Odrzucone wpisy pozostają w kolejce oczekujących. Trwale odrzucone wpisy są rejestrowane jako błędy i potwierdzane jawnie.
 
-Podczas diagnozowania replikacji należy sprawdzić oczekujące wpisy, ostatnie potwierdzenie, osiągalność węzła oraz logi sieci mesh. Niedostępny odczyt oznacza stan nieznany, a nie pustą kolejkę zaległości.
+Podczas diagnozowania replikacji sprawdzaj oczekujące wpisy, ostatnie potwierdzenie, osiągalność węzła oraz logi sieci mesh. Niedostępny odczyt oznacza stan nieznany, a nie pustą kolejkę zaległości.
 
 ### `OmnitronSystemInfo` — `system-info.rpc-service.ts` {#omnitronsysteminfo--system-inforpc-servicets}
 
@@ -493,83 +492,66 @@ Inwentarz hosta.
 
 | Metoda | Efekt |
 | ------ | ----- |
-| `getSnapshot({ fresh?, section? }?)` | Procesor, pamięć, punkty montowania, interfejsy zewnętrzne, kontenery oraz działający demon hosta. Świeży odczyt oczekuje na jedno wspólne zebranie danych, gdy buforowana migawka wygasła; przekaż `{ fresh: true, section: 'disks' }`, aby uzyskać lekki obiekt `DiskSnapshot`. |
+| `getSnapshot({ fresh?, section? }?)` | CPU hosta, pamięć, punkty montowania, interfejsy zewnętrzne, kontenery oraz działający demon. Świeży odczyt oczekuje na jedno współdzielone zbieranie danych, gdy zbuforowana migawka wygasła; przekaż `{ fresh: true, section: 'disks' }`, aby uzyskać lekki obiekt `DiskSnapshot`. |
 
-Aplikacja webowa używa tej operacji na potrzeby karty informacji o hoście.
+Aplikacja webowa używa tej metody na potrzeby karty informacji o hoście.
 
 ### `OmnitronTelemetry` — `telemetry.rpc-service.ts` {#omnitrontelemetry--telemetryrpc-servicets}
 
-| Metoda | Rola | Działanie |
+| Metoda | Rola | Efekt |
 | --- | --- | --- |
-| `getRelayStats()` | `CONTROL_PLANE_READ_ROLES` | Statystyki przekazywania dla uprawnionych czytelników i węzłów maszynowych w węźle głównym |
-| `previewReset({ scope })` | `admin` | Podgląd rozmiarów tabel objętych operacją (`TelemetryResetPreview`) oraz wygenerowanie jednorazowego UUID przeglądu ważnego przez 2 minuty |
-| `resetHistory({ scope, review })` | `admin` | Weryfikacja powiązanego przeglądu, wyczyszczenie wybranych tabel (`truncate`) i zatwierdzenie potwierdzenia audytowego `telemetry.reset` w jednej transakcji (`TelemetryResetResult`) |
-| `resetReceipt({ scope, review })` | `admin` | Wyszukanie zatwierdzonego wyniku `TelemetryResetResult` (lub `null`) po utraconej odpowiedzi z potwierdzeniem |
+| `getRelayStats()` | `CONTROL_PLANE_READ_ROLES` | Statystyki przekazywania (relay) dla uprawnionych czytelników i węzłów maszynowych na węźle głównym |
+| `previewReset({ scope })` | `admin` | Podgląd rozmiarów objętych tabel (`TelemetryResetPreview`) i wystawienie jednorazowego UUID przeglądu ważnego przez 2 minuty |
+| `resetHistory({ scope, review })` | `admin` | Weryfikacja powiązanego przeglądu, wyczyszczenie wybranych tabel (truncate) i zatwierdzenie potwierdzenia audytowego `telemetry.reset` w jednej transakcji (`TelemetryResetResult`) |
+| `resetReceipt({ scope, review })` | `admin` | Wyszukanie zatwierdzonego wyniku `TelemetryResetResult` (lub `null`) po utraconej odpowiedzi potwierdzającej |
 
-Workery wykorzystują uwierzytelniony protokół `OmnitronSync` do replikacji logów
-i metryk; kontroler potwierdza zatwierdzone dane (zobacz
-[dowody replikacji](./cluster.md)).
+Procesy robocze (workers) używają uwierzytelnionego protokołu `OmnitronSync` do replikacji logów i metryk; kontroler potwierdza zatwierdzone dane (zob. [dowody replikacji](./cluster.md)).
 
-Operacje resetowania wymagają kontrolera PostgreSQL z włączonym magazynem audytu
-(workery/węzły podrzędne oraz demony działające wyłącznie na SQLite odrzucają je).
-Każdy przegląd jest powiązany z `userId`, `sessionId`, `scope`
-(`'metrics' | 'logs' | 'both'`) wywołującego oraz tożsamością bazy danych
-i tabeli (`oid` oraz `pg_relation_filenode`), wygasa po 120 sekundach
-i zostaje zużyty przed rozpoczęciem wykonywania operacji w bazie danych.
+Operacje resetowania wymagają kontrolera PostgreSQL z włączonym magazynem audytu (węzły robocze / podrzędne oraz demony korzystające wyłącznie z SQLite odrzucają te operacje). Każdy przegląd jest powiązany z `userId`, `sessionId` i `scope` (`'metrics' | 'logs' | 'both'`) wywołującego oraz tożsamością bazy danych i tabeli (`oid` oraz `pg_relation_filenode`), wygasa po 120 sekundach i zostaje zużyty przed rozpoczęciem wykonania w bazie danych.
 
-Współdzielone obiekty DTO oraz strażniki typów czasu wykonania są eksportowane
-z `@omnitron-dev/omnitron/dto/services`: `ITelemetryResetService`,
-`TelemetryResetScope`, `TelemetryResetKind`, `TelemetryResetPreview`,
-`TelemetryResetResult`, `telemetryResetKinds`, `isTelemetryResetScope`,
-`isTelemetryReview`, `isTelemetryResetPreview` oraz `isTelemetryResetResult`.
-Zobacz [`omnitron telemetry reset`](./cli.md#telemetry-reset) i
-[Resetowanie historii telemetrii](./observability.md#resetting-telemetry-history).
+Współdzielone obiekty DTO i strażniki typów czasu wykonania są eksportowane z `@omnitron-dev/omnitron/dto/services`: `ITelemetryResetService`, `TelemetryResetScope`, `TelemetryResetKind`, `TelemetryResetPreview`, `TelemetryResetResult`, `telemetryResetKinds`, `isTelemetryResetScope`, `isTelemetryReview`, `isTelemetryResetPreview` oraz `isTelemetryResetResult`. Zobacz [`omnitron telemetry reset`](./cli.md#telemetry-reset) oraz [Resetowanie historii telemetrii](./observability.md#resetting-telemetry-history).
 
 ### `OmnitronCluster` — `cluster/cluster.rpc-service.ts` {#omnitroncluster--clusterclusterrpc-servicets}
 
-Kontrolery, workery i samodzielne demony raportują swój udział w klastrze. Przyłączony kontroler dodatkowo zgłasza swoją dzierżawę PostgreSQL.
+Kontrolery, węzły robocze i samodzielne demony raportują swój udział w klastrze. Przyłączony kontroler raportuje dodatkowo swoją dzierżawę PostgreSQL.
 
-| Metoda | Działanie |
+| Metoda | Efekt |
 | --- | --- |
-| `getClusterState()` | Autorytet, powód, trwała epoka, aktualność dzierżawy, obserwowany lider oraz liczba peerów |
-| `stepDown()` | Lokalna degradacja i zwolnienie epoki tego kontrolera |
-| `isLeader()` | Czy ten węzeł utrzymuje potwierdzoną, aktualną dzierżawę |
+| `getClusterState()` | Rola nadrzędna (authority), powód, trwała epoka, świeżość dzierżawy, obserwowany lider oraz liczba węzłów równorzędnych |
+| `stepDown()` | Lokalna degradacja roli i zwolnienie epoki tego kontrolera |
+| `isLeader()` | Informacja, czy ten węzeł posiada potwierdzoną, aktualną dzierżawę |
 
-Wszystkie odczyty wymagają roli viewer/operator/admin lub tożsamości usługi
-płaszczyzny sterowania. Ustąpienie z funkcji lidera (`stepDown`) wymaga
-uprawnień administratora. Dawne anonimowe metody głosowania i heartbeat zostały
-usunięte. Sama obserwacja dzierżawy nie stanowi bariery (fence) dla zdalnych
-efektów ubocznych; zobacz [koordynacja klastra](./cluster.md).
+Wszystkie operacje odczytu wymagają roli viewer/operator/admin lub tożsamości usługi płaszczyzny sterowania. Ustąpienie z roli lidera (`stepDown`) wymaga uprawnień administratora. Dawne anonimowe metody głosowania i sygnału heartbeat zostały usunięte. Sama obserwacja dzierżawy nie stanowi bariery (fence) dla zdalnych efektów; zob. [koordynacja klastra](./cluster.md).
 
 ### `OmnitronTraces` — `trace-collector.rpc-service.ts` {#omnitrontraces--trace-collectorrpc-servicets}
 
-Zbieranie i odpytywanie rozproszonych śladów (traces).
+Zbieranie i odpytywanie śladów rozproszonych.
 
-| Metoda | Działanie |
-| ------ | ------ |
+| Metoda | Efekt |
+| ------ | ----- |
 | `ingestSpan(span)` | Przesłanie pojedynczego spana |
-| `ingestBatch({spans})` | Przesłanie wielu spanów |
+| `ingestBatch({spans})` | Przesłanie wielu spanów naraz |
 | `getTrace({traceId})` | Pobranie jednego śladu |
-| `queryTraces(filter)` | Filtrowanie według usługi / operacji / czasu trwania / tagów / zakresu czasu |
+| `queryTraces(filter)` | Filtrowanie według usługi / operacji / czasu trwania / tagów / przedziału czasu |
 | `getServiceMap()` | Wyznaczona topologia wywołań między usługami |
 
-## Podsumowanie ról uwierzytelniania {#auth-role-recap}
+## Podsumowanie ról autoryzacji {#auth-role-recap}
 
-| Rola        | Członkowie                         | Typowe możliwości |
+| Rola        | Członkowie                         | Typowe uprawnienia |
 | ----------- | ---------------------------------- | ------------------ |
-| `viewer`    | `viewer`, `operator`, `admin`      | Inspekcja wyłącznie do odczytu |
+| `viewer`    | `viewer`, `operator`, `admin`      | Inspekcja tylko do odczytu |
 | `operator`  | `operator`, `admin`                | Cykl życia i skalowanie |
-| `admin`     | tylko `admin`                      | Dowolne wykonanie kodu, automatyzacja, SSH, zamykanie systemu, sekrety, zmiany ról |
-| anonimowy   | każdy z dostępem do gniazda (socket) | `ping` i publiczne endpointy logowania/sesji |
+| `admin`     | wyłącznie `admin`                  | Dowolne wykonywanie poleceń, automatyzacja, SSH, zamykanie systemu, sekrety, zmiany ról |
+| anonimowy   | każdy z dostępem do gniazda        | `ping` oraz publiczne punkty końcowe logowania i sesji |
 
-Metody w obrębie tej samej usługi mogą wymagać różnych ról:
-- `OmnitronAuth.signIn` jest dostępna anonimowo;
-  `OmnitronAuth.getActiveSessions` wymaga dowolnego uwierzytelnionego
-  wywołującego (`@Public({ auth: true })`) i działa na własnej tożsamości
-  wywołującego — nie wymaga uprawnień administratora.
-- `OmnitronProject.listProjects` wymaga roli viewer;
-  `OmnitronProject.startStack` roli operator; `OmnitronProject.deleteStack`
-  roli admin.
+Metody tej samej usługi mogą wymagać różnych ról:
+- `OmnitronAuth.signIn` jest anonimowa;
+  `OmnitronAuth.getActiveSessions` wymaga dowolnego uwierzytelnionego wywołującego
+  (`@Public({ auth: true })`) i działa na własnej tożsamości wywołującego
+  — bez ograniczenia wyłącznie do administratora.
+- `OmnitronProject.listProjects` wymaga roli `viewer`;
+  `OmnitronProject.startStack` wymaga roli `operator`; `OmnitronProject.deleteStack`
+  wymaga roli `admin`.
 
 ## Odpytywanie usługi z własnego kodu {#querying-a-service-from-your-code}
 
@@ -594,76 +576,71 @@ const deploy = await peer.queryInterface<IOmnitronDeployService>('OmnitronDeploy
 const legacyOperations = await deploy.getHistory({ app: 'sample/test/api', limit: 20 });
 ```
 
-Ten sam kod działa ze zdalnym demonem po zmianie adresu URL
-(`tcp://server:9700`). Pakiet `@omnitron-dev/omnitron/dto/services` eksportuje
-również współdzielone funkcje pomocnicze płaszczyzny sterowania, w tym
-`isLostRpcAcknowledgement` (odróżniającą niejednoznaczną utratę połączenia
-transportowego od potwierdzonego odrzucenia RPC), `LONG_REQUEST_TIMEOUT`,
-`FIRST_WRITE_PHYSICAL_TIMEOUT_MS`, `readSystemSnapshot`, `runtimeRoleVersions`,
-`defaultProjectStarterNeeds`, `isProjectStarterNeeds` oraz
+Ten sam kod działa również ze zdalnym demonem po zmianie adresu URL
+(`tcp://server:9700`). Moduł `@omnitron-dev/omnitron/dto/services` eksportuje ponadto
+współdzielone funkcje pomocnicze płaszczyzny sterowania, w tym `isLostRpcAcknowledgement`
+(odróżniającą niejednoznaczną utratę transportu od potwierdzonego odrzucenia RPC),
+`LONG_REQUEST_TIMEOUT`, `FIRST_WRITE_PHYSICAL_TIMEOUT_MS`, `readSystemSnapshot`,
+`runtimeRoleVersions`, `defaultProjectStarterNeeds`, `isProjectStarterNeeds` oraz
 `projectStarterOptions`.
 
-### Deklaracje rozruchowe wyłącznie do obsługi żądań — `defineRequestOnly` {#define-request-only}
+### Deklaracje rozruchu wyłącznie do obsługi żądań — `defineRequestOnly` {#define-request-only}
 
-Gdy zapieczętowany artefakt rozruchowy musi przyjmować zapytania na przesuniętym
-offsecie portu, jednocześnie odraczając zadania w tle wywołujące efekty uboczne
-do czasu jawnej weryfikacji, wyeksportuj jego definicję za pomocą
-`defineRequestOnly(input, spec)` z `@omnitron-dev/omnitron`
-(`RequestOnlyDefinition`, `RequestOnlySpec`). Funkcja ta odfiltrowuje moduły
-działające wyłącznie w tle bez portów nasłuchiwania ani udostępnionej topologii,
-stosuje `spec.portOffset` i blokuje hooki cyklu życia, aby czytniki metadanych
-oraz zwykli właściciele procesów nie mogli przypadkowo uruchomić odroczonych
-workerów.
+Gdy zapieczętowany artefakt rozruchowy musi przyjmować żądania na przesuniętym offsecie portu,
+jednocześnie odraczając zadania w tle wywołujące efekty uboczne do czasu jawnej weryfikacji,
+wyeksportuj jego definicję za pomocą `defineRequestOnly(input, spec)` z
+`@omnitron-dev/omnitron` (`RequestOnlyDefinition`, `RequestOnlySpec`). Funkcja
+odfiltrowuje moduły działające wyłącznie w tle bez portów nasłuchiwania ani udostępnionej topologii,
+stosuje `spec.portOffset` oraz zabezpiecza punkty zaczepienia cyklu życia (lifecycle hooks),
+tak aby czytniki metadanych i zwykli właściciele procesów nie mogli przypadkowo uruchomić
+odroczonych procesów roboczych.
 
 ## Antywzorce {#anti-patterns}
 
 - **Wywoływanie metod mutujących przez publiczną płaszczyznę TCP bez
-  RBAC.** Metody poziomu operatora zmieniają stan aplikacji — udostępniaj je
-  wyłącznie za odpowiednim uwierzytelnianiem.
-- **Długotrwałe wywołania przez RPC.** Niektóre metody (wdrożenie, przywracanie
-  kopii zapasowej) mogą trwać wiele minut — zamiast długo utrzymywanego
-  połączenia RPC stosuj wzorzec „uruchom i zapomnij” (uruchom zadanie,
-  a następnie odpytuj o status).
-- **Wysyłanie nieuwierzytelnionej telemetrii do demona.** Zarządzane workery
-  przetrzymują wpisy replikacji w swojej skrzynce wychodzącej (outbox).
-  Monitoruj dostarczanie za pośrednictwem przypisanego węzła oraz jego
-  potwierdzeń utrwalenia.
+  RBAC.** Metody na poziomie operatora zmieniają stan aplikacji — udostępniaj je
+  wyłącznie za odpowiednim uwierzytelnianiem i autoryzacją.
+- **Długotrwałe wywołania w RPC.** Niektóre metody (wdrożenia, przywracanie kopii
+  zapasowych) mogą wykonywać się przez wiele minut — zamiast długo utrzymywanego
+  połączenia RPC wybieraj wzorzec asynchronicznego uruchomienia z odpytywaniem statusu
+  (uruchom zadanie; odpytuj o postęp).
+- **Wysyłanie nieuwierzytelnionej telemetrii do demona.** Zarządzane węzły robocze przechowują wpisy replikacji w swojej kolejce wychodzącej (outbox). Monitoruj dostarczanie przez zarejestrowany węzeł oraz jego potwierdzenia trwałego zapisu.
 - **Traktowanie `OmnitronSync` jako publicznego API.** Jest to wewnętrzny
-  mechanizm komunikacji między demonami. Jego kształt może ulec zmianie między
-  wydaniami bez wcześniejszego powiadomienia.
+  mechanizm komunikacji między demonami. Jego struktura może ulegać zmianie
+  między wydaniami bez wcześniejszego powiadomienia.
 
 ## Usługi wydań i audytu {#release-and-audit-services}
 
-`OmnitronRelease` udostępnia metody `preflight`, `list`, `get`, `getLog`, `builds`,
-`getBuild`, `previewTests`, `build`, `stopBuild`, `prune`, `attest`, `attestOnNode`
-oraz `deployments`. Operatorzy mogą użyć `previewTests`, aby przed rozpoczęciem
-budowania sprawdzić wybór testów dla żądanej rewizji projektu. Metoda `prune`
-(tylko dla administratora) przyjmuje opcjonalny zakres `project`, chroni aktywne
+Usługa `OmnitronRelease` udostępnia metody `preflight`, `list`, `get`, `getLog`, `builds`,
+`getBuild`, `previewTests`, `build`, `stopBuild`, `prune`, `attest`, `attestOnNode` oraz
+`deployments`. Operatorzy mogą używać `previewTests`, aby przed rozpoczęciem budowania
+sprawdzić dobór testów dla żądanej rewizji projektu; zarówno `projectCommit`, jak i
+`testBase` przyjmują pełne 40-znakowe identyfikatory Git OID SHA-1 lub 64-znakowe SHA-256
+zapisane małymi literami i muszą używać tego samego formatu obiektów. Metoda `prune`
+(wyłącznie dla administratorów) przyjmuje opcjonalny zakres `project`, chroni aktywne
 wybory stosów (`selectedRelease`, `launchConfirmation`,
-`deploymentOperation.release`/`rollbackRelease` oraz dowody workerów lub
-konsumentów) wraz z historią audytu, odrzuca przestarzały parametr `apply: true`
-i przed usunięciem artefaktów wymaga 64-znakowego skrótu szesnastkowego `review`
-zwróconego przez jej podgląd. W domyślnym prywatnym magazynie wydań kontrolera
-(gdy zmienna `OMNITRON_RELEASES_DIR` nie jest ustawiona i żadne budowania nie są
-aktywne ani zakolejkowane), potwierdzone wdrożenia aplikacji automatycznie
-wycofują także nieużywane, przestarzałe archiwa aplikacji, zachowując
-jednocześnie cele wycofania (rollback), ścieżki bramy `statics/`, tożsamość
-manifestu oraz logi przygotowania (zapisując wpisy audytu
-`release.retention.archived` lub `release.retention.deferred`). Wykonywanie
-budowań oraz stan artefaktów są oddzielone od historii wdrożeń. Przebieg procesu
-opisano w [Wydania i weryfikacja](./releases.md).
+`deploymentOperation.release`/`rollbackRelease` oraz dowody węzłów roboczych lub konsumentów)
+wraz z historią audytu, odrzuca przestarzały parametr `apply: true` i wymaga 64-znakowego
+szesnastkowego skrótu `review` zwróconego przez podgląd przed usunięciem artefaktów.
+W domyślnym prywatnym magazynie wydań kontrolera (gdy zmienna `OMNITRON_RELEASES_DIR`
+nie jest ustawiona oraz żadne budowania nie są aktywne ani zakolejkowane) potwierdzone
+wdrożenia aplikacji automatycznie wycofują również nieużywane, przestarzałe archiwa
+aplikacji, zachowując jednocześnie cele wycofania zmian (rollback), ścieżki bramy `statics/`,
+tożsamość manifestu oraz logi przygotowania (zapisując wpisy audytowe
+`release.retention.archived` lub `release.retention.deferred`). Wykonywanie budowania oraz
+stan artefaktów są oddzielone od historii wdrożeń. Opis przepływu pracy znajduje się w dokumencie
+[Wydania i weryfikacja](./releases.md).
 
-`OmnitronAudit` udostępnia metody `available` i `list`, obie ograniczone do
-administratorów. Przed zinterpretowaniem pustego wyniku jako dowodu na to, że
-nie wykonano żadnej operacji, należy sprawdzić dostępność. Ścieżka audytu
-rejestruje, kto wnioskował o zmiany w płaszczyźnie sterowania oraz ich
-rezultaty.
+Usługa `OmnitronAudit` udostępnia metody `available` oraz `list`, obie ograniczone do administratorów.
+Przed zinterpretowaniem pustego wyniku jako dowodu na to, że żadna operacja nie miała miejsca,
+sprawdź dostępność magazynu audytu. Dziennik audytu rejestruje, kto zlecił zmiany w płaszczyźnie
+sterowania oraz jakie były ich rezultaty.
 
-## Administracja Console i SSH {#console-administration-and-ssh}
+## Administracja konsolą i SSH {#console-administration-and-ssh}
 
-`OmnitronAccess`: `describe`, `listUsers`, `createUser`, `setRole`, `revokeSessions`. Zobacz [Dostęp do Console](./access.md), aby poznać szczegóły transakcji, audytu i unieważniania sesji.
+`OmnitronAccess`: `describe`, `listUsers`, `createUser`, `setRole`, `revokeSessions`. Informacje o transakcjach, audycie i unieważnianiu sesji znajdują się w dokumencie [Dostęp do konsoli](./access.md).
 
-`OmnitronTerminal`: `capabilities`, `inspectHost`, `trustHost`, `open`, `list`, `read`, `write`, `resize`, `close`. Zobacz [Obszar roboczy SSH](./terminal.md), aby uzyskać informacje o własności, weryfikacji hostów i ograniczonym binarnym I/O. Obie usługi są rejestrowane w węźle głównym; nie stanowią one interfejsów API do obsługi kont użytkowników aplikacji.
+`OmnitronTerminal`: `capabilities`, `inspectHost`, `trustHost`, `open`, `list`, `read`, `write`, `resize`, `close`. Informacje o własności sesji, weryfikacji hostów i ograniczonym binarnym wejściu/wyjściu znajdują się w dokumencie [Przestrzeń robocza SSH](./terminal.md). Obie usługi rejestrowane są na węźle głównym; nie stanowią one interfejsów API przeznaczonych do administrowania kontami użytkowników aplikacji.
 
 ## Dodatkowe metody usług demona {#additional-daemon-service-methods}
 
@@ -679,42 +656,40 @@ rezultaty.
 | `OmnitronStudio` (18) | `workspace`, `thread`, `send`, `createTeam`, `configureTeam`, `addMember`, `retireMember`, `post`, `writeNote`, `flowProposal`, `teamTool`, `cancel`, `review`, `connectAdapter`, `nextTurn`, `heartbeat`, `finishTurn`, `disconnectAdapter` |
 
 
-## Usługi obszaru roboczego plików {#file-workspace-services}
+## Usługi przestrzeni roboczej plików {#file-workspace-services}
 
 | Plik | Identyfikator usługi | Metody | Wymagana rola |
 | --- | --- | --- | --- |
 | `files/files.rpc-service.ts` | `OmnitronFiles` | 22 | admin + aktywna sesja człowieka / zaufane lokalne CLI |
-| `files/file-node.rpc-service.ts` | `OmnitronFileNode` | 1 | uwierzytelniona tożsamość usługi w sieci mesh |
+| `files/file-node.rpc-service.ts` | `OmnitronFileNode` | 2 | uwierzytelniona tożsamość usługi w sieci mesh |
 
-`OmnitronFiles` to API administratora działające wyłącznie w węźle głównym: `roots`, `archiveFormats`, `list`, `stat`, `readText`, `readChunk`, `saveText`, `mkdir`, `rename`, `trash`, `trashList`, `restore`, `beginUpload`, `uploadChunk`, `uploadStatus`, `finishUpload`, `acknowledgeUpload`, `abortUpload`, `copy`, `transfers`, `stackNodeTransfers`, `controlTransfer`. Każde wywołanie ponownie weryfikuje uprawnienia człowieka; operacje mutujące oraz odczyty zawartości wymagają podania intencji audytowej.
+`OmnitronFiles` to administracyjne API dostępne wyłącznie na węźle głównym: `roots`, `archiveFormats`, `list`, `stat`, `readText`, `readChunk`, `saveText`, `mkdir`, `rename`, `trash`, `trashList`, `restore`, `beginUpload`, `uploadChunk`, `uploadStatus`, `finishUpload`, `acknowledgeUpload`, `abortUpload`, `copy`, `transfers`, `stackNodeTransfers`, `controlTransfer`. Każde wywołanie ponownie weryfikuje uprawnienia człowieka; operacje modyfikujące oraz odczyty zawartości wymagają podania intencji audytowej.
 
-`OmnitronFileNode.invoke` działa na każdym węźle i akceptuje typowany protokół plikowy v1 wyłącznie dla uwierzytelnionych węzłów usługowych płaszczyzny sterowania. Implementuje dostęp na poziomie systemu operacyjnego, prywatną strefę przejściową (staging) oraz trwałe potwierdzenia zapisu. Nie jest to proxy RPC dla przeglądarki ani aplikacji. Zobacz [Obszar roboczy plików](./files.md).
+`OmnitronFileNode` działa na każdym węźle i udostępnia metody `invoke` (typowany protokół plikowy v1 do dostępu do systemu operacyjnego, prywatnego obszaru roboczego staging oraz trwałych potwierdzeń zapisu) oraz `confirmArchiveRetirement` (powiadomienie odbiorcy działające wyłącznie na węźle podrzędnym, weryfikujące wycofane archiwa transferowe po potwierdzonej promocji wydania) wyłącznie dla uwierzytelnionych węzłów usługowych płaszczyzny sterowania (`service_role`). Nie jest to serwer proxy RPC dla przeglądarki ani dla aplikacji. Zobacz [Przestrzeń robocza plików](./files.md).
 
 
-Operacje zatrzymywania, wznawiania, routingu i przekazania po stronie odbiorcy w `OmnitronProject` akceptują wyłącznie uwierzytelnione poświadczenia maszynowe.
-Metody `stopStack` oraz `resumeInstalledStack` koordynują je w imieniu operatora.
+Operacje zatrzymywania, wznawiania, routingu i przekazania po stronie odbiorcy w usłudze `OmnitronProject` akceptują wyłącznie uwierzytelnione poświadczenia maszynowe.
+Metody `stopStack` i `resumeInstalledStack` koordynują je w imieniu operatora.
 Węzły weryfikują własność i dopuszczenie przed zastosowaniem efektu. Ich trwałe
 potwierdzenia są dostępne dla kontrolera po przerwaniu połączenia transportowego.
 
-`OmnitronProject` koordynuje również przeglądane addytywne migracje PostgreSQL
-za pomocą sześciu metod (`planPreservedMigration`, `preservedMigrationEnrollment`,
+Usługa `OmnitronProject` koordynuje również poddane przeglądowi addytywne migracje
+PostgreSQL za pomocą sześciu metod (`planPreservedMigration`, `preservedMigrationEnrollment`,
 `reviewPreservedMigration`, `applyPreservedMigration`,
-`preservedMigrationStatus`, `receivePreservedMigration`), delegując izolację
-piszącego (writer fencing) oraz trwałe zapisywanie wyników do niezależnej
-lokalnej usługi odbiorcy działającej na gnieździe Unix
-`OmnitronPreservedDataOwner` (`serveMigrationDataOwner` z
-`@omnitron-dev/omnitron/recovery-review`). `OmnitronFlows` dodatkowo udostępnia
-`markNotificationsRead` (oraz `inboxFor` w `notifications`) obok
-`OmnitronAlerts.markNotificationsRead`, aby synchronizować potwierdzenia odczytu
-prywatnej skrzynki odbiorczej przez Netron (`daemon.inbox_changed`). Mutacje
-kontenerów w `OmnitronInfra` przyjmują `ManagedContainerTarget`
-(`expectedContainerId`), dzięki czemu nieaktualna akcja nie może zadziałać na
-odtworzonym kontenerze. Zobacz
+`preservedMigrationStatus`, `receivePreservedMigration`), delegując odcinanie
+zapisu (writer fencing) oraz trwałe utrwalanie wyników do niezależnej lokalnej
+usługi odbiorcy `OmnitronPreservedDataOwner` działającej na gnieździe Unix
+(`serveMigrationDataOwner` z `@omnitron-dev/omnitron/recovery-review`). Dodatkowo
+usługa `OmnitronFlows` udostępnia `markNotificationsRead` (oraz `inboxFor` w `notifications`)
+obok `OmnitronAlerts.markNotificationsRead`, aby synchronizować prywatne potwierdzenia
+odczytu skrzynki odbiorczej przez Netron (`daemon.inbox_changed`). Mutacje kontenerów
+w `OmnitronInfra` przyjmują `ManagedContainerTarget` (`expectedContainerId`), dzięki
+czemu nieaktualna akcja nie może zadziałać na odtworzonym kontenerze. Zobacz
 [Przeglądane addytywne migracje PostgreSQL](./migrations.md#reviewed-additive-postgres-migrations).
 
-## Zobacz także {#see-also}
+## Zobacz też {#see-also}
 
-- [Daemon](./daemon.md) — usługa `OmnitronDaemon` i model uwierzytelniania
+- [Demon](./daemon.md) — usługa `OmnitronDaemon` i model uwierzytelniania
 - [Architektura](./architecture.md) — gdzie działają te usługi
-- [CLI](./cli.md) — większość poleceń odpowiada bezpośrednio jednej z wymienionych metod
-- [Console](./console.md) — aplikacja webowa korzysta z tych samych usług
+- [CLI](./cli.md) — większość poleceń odpowiada bezpośrednio jednej z opisanych tutaj metod
+- [Konsola](./console.md) — aplikacja webowa korzysta z tych samych usług

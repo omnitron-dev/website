@@ -5,7 +5,7 @@ title: "ConfigModule (설정 모듈)"
 description: "내장된 ConfigModule을 사용하여 설정 소스를 로드하고, 값을 검증하며, 변경 사항을 관리합니다."
 locale: "ko"
 canonicalId: "titan/modules/config"
-canonicalSha256: "b166fad2ba5b3061"
+canonicalSha256: "9db0b59f3432a8d7"
 ---
 
 # ConfigModule (설정 모듈) {#configmodule}
@@ -135,12 +135,12 @@ class UsersService {
 
 ## 데코레이터 {#decorators}
 
-:::warning{title="`v0.4.48`의 메타데이터 전용 데코레이터"}
+:::warning{title="`v0.4.49`의 메타데이터 전용 데코레이터"}
 실시간 읽기 및 핫 리로드 구독을 위해서는 `@Inject(CONFIG_SERVICE_TOKEN)` 또는
 `@InjectConfig()`(`ConfigService`의 매개변수/프로퍼티 주입)와 `config.onChange(...)`를
 함께 사용하세요. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults`,
 그리고 `@ConfigProvider`(**메서드** 데코레이터)는 Reflect 메타데이터만 기록할 뿐
-`v0.4.48`에서는 런타임 DI/워처 컨슈머가 존재하지 않습니다. 마찬가지로 `@Config(path)`도
+`v0.4.49`에서는 런타임 DI/워처 컨슈머가 존재하지 않습니다. 마찬가지로 `@Config(path)`도
 `ConfigModule.forRoot`에 의해 자동 연결되지 않는 `this.__configService` /
 `Config:<path>` 토큰을 읽습니다([설정 / 개요](../configuration/overview.md) 참고).
 :::
@@ -152,7 +152,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| 데코레이터                 | 대상         | `v0.4.48`에서의 동작                                    |
+| 데코레이터                 | 대상         | `v0.4.49`에서의 동작                                    |
 | -------------------------- | ------------ | ------------------------------------------------------- |
 | `@InjectConfig()`          | param / prop | `ConfigService` (`CONFIG_SERVICE_TOKEN`) 주입           |
 | `@Config(path, default?)`  | prop / param | `this.__configService`를 읽는 메타데이터 / getter(자동 연결 안 됨) |
@@ -334,7 +334,7 @@ interface ConfigValidationError {
 ```
 
 운영자가 문제를 파악하기 쉬운 빠른 실패(fail-fast) 부팅 진단을 원한다면
-`Application.create(AppModule)` 이후에 명시적으로 검증을 수행하세요(`v0.4.48`에서는
+`Application.create(AppModule)` 이후에 명시적으로 검증을 수행하세요(`v0.4.49`에서는
 `initializeCoreModules()`가 코어 `ConfigService.onInit()` 오류를 부팅 중단 대신
 catch하여 경고 로그로 남기며, `eagerlyInitialize()` 중 발생하는 비동기 프로바이더
 초기화 오류는 `ErrorCode.INTERNAL_ERROR`로 래핑됩니다. `config.validate()`를 직접
@@ -392,7 +392,7 @@ ConfigModule.forRoot({
 
 ## 엄격 모드(Strict mode) {#strict-mode}
 
-`strict?: boolean`은 `IConfigModuleOptions`에 선언되어 있으나 `v0.4.48`에서는
+`strict?: boolean`은 `IConfigModuleOptions`에 선언되어 있으나 `v0.4.49`에서는
 **`구현되지 않음(NOT IMPLEMENTED)`** 상태입니다. `strict` 설정 여부와 관계없이
 존재하지 않는 경로에 대해 `get(path)`는 항상 `undefined`(또는 `defaultValue`)를 반환합니다.
 필수 키를 명시적으로 강제하려면 `schema` + `config.validate()`(또는
@@ -451,7 +451,7 @@ sequenceDiagram
 | `onStop`    | `watcher.unwatch()`                                                                                              |
 | `onDestroy` | `watcher.unwatch()`를 다시 호출합니다 (멱등성 보장)                                                              |
 
-`v0.4.48`에서는 코어 `ConfigService.onInit()`가 예외를 던지더라도 `initializeCoreModules()`가 이를 잡아 부팅을 중단하지 않고 경고 로그만 남깁니다. 잘못된 설정이 있을 때 시작 단계에서 즉시 실패(fail fast)해야 한다면 `Application.create()` 이후에 `config.validate()`를 명시적으로 호출하세요.
+`v0.4.49`에서는 코어 `ConfigService.onInit()`가 예외를 던지더라도 `initializeCoreModules()`가 이를 잡아 부팅을 중단하지 않고 경고 로그만 남깁니다. 잘못된 설정이 있을 때 시작 단계에서 즉시 실패(fail fast)해야 한다면 `Application.create()` 이후에 `config.validate()`를 명시적으로 호출하세요.
 
 ## 안티패턴 {#anti-patterns}
 

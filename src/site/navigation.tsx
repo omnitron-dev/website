@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { Button, IconButton, List, ListItemButton, ListItemText } from '@omnitron-dev/prism/ui';
-import { MenuIcon, CloseIcon } from '@omnitron-dev/prism/icons';
+import React, { useRef, useState } from 'react';
+import { Button, Divider, IconButton, List, ListItemButton, ListItemText, ListSubheader } from '@omnitron-dev/prism/ui';
+import { MenuIcon } from '@omnitron-dev/prism/icons';
 import { Drawer } from '@omnitron-dev/prism/components';
 import { staticPageLinkProps } from '@omnitron-dev/lumen-ui/layout';
 import { DocSidebar, preventCurrentPageNavigation, type DocSidebarItem } from '@omnitron-dev/prism/components/doc-layout';
@@ -124,12 +124,12 @@ export function MobileNavigation({ disabled = false, ...location }: NavigationLo
   const items = navigationSections(locale);
   const strings = SITE_STRINGS[locale];
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   return <>
-    <IconButton type="button" aria-label={strings.openNav} aria-haspopup="dialog" aria-expanded={open}
+    <IconButton ref={triggerRef} type="button" aria-label={strings.openNav} aria-haspopup="dialog" aria-expanded={open}
       disabled={disabled} onClick={() => setOpen(true)}><MenuIcon /></IconButton>
     <Drawer open={open} onClose={() => setOpen(false)} title={strings.mobileNavTitle}
-      showCloseButton={false}
-      headerActions={<IconButton type="button" edge="end" aria-label={strings.closeNav} onClick={() => setOpen(false)}><CloseIcon /></IconButton>}
+      closeLabel={strings.closeNav} returnFocusRef={triggerRef}
       width="min(320px, 100vw)" PaperProps={{ role: 'dialog', 'aria-label': strings.mobileNavTitle, 'aria-modal': true }}>
       <nav aria-label={strings.mobileNavAria}><List disablePadding>
         {items.map(({ id, label, href }) => {
@@ -139,6 +139,8 @@ export function MobileNavigation({ disabled = false, ...location }: NavigationLo
             <ListItemText primary={label} />
           </ListItemButton>;
         })}
+        <Divider sx={{ my: 1 }} />
+        <ListSubheader component="div" sx={{ bgcolor: 'transparent', lineHeight: '2rem' }}>{strings.localeAria}</ListSubheader>
         {SUPPORTED_LOCALES.filter((loc) => loc !== locale).map((loc) => {
           const info = LOCALE_INFO[loc];
           return <ListItemButton key={loc} component="a" lang={loc} hrefLang={info.hrefLang}
@@ -156,12 +158,12 @@ export function SectionNavigation({ items, activeId, title, locale = 'en', disab
 }) {
   const strings = SITE_STRINGS[locale];
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   return <>
-    <Button type="button" variant="text" startIcon={<MenuIcon />} aria-haspopup="dialog" aria-expanded={open}
+    <Button ref={triggerRef} type="button" variant="text" startIcon={<MenuIcon />} aria-haspopup="dialog" aria-expanded={open}
       disabled={disabled} onClick={() => setOpen(true)}>{strings.inThisSection}</Button>
     <Drawer open={open} onClose={() => setOpen(false)} title={title}
-      showCloseButton={false}
-      headerActions={<IconButton type="button" edge="end" aria-label={strings.closeNav} onClick={() => setOpen(false)}><CloseIcon /></IconButton>}
+      closeLabel={strings.closeNav} returnFocusRef={triggerRef}
       anchor="left" width="min(360px, 100vw)"
       PaperProps={{ role: 'dialog', 'aria-label': strings.docSectionsAria, 'aria-modal': true }}>
       <nav aria-label={strings.mobileDocNavAria}><DocSidebar items={items} activeId={activeId} onCurrentPageClick={() => setOpen(false)} /></nav>

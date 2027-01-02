@@ -6,7 +6,7 @@ title: "Bloki"
 description: "Pełnostronicowe kompozyty — wstawiasz, wypełniasz sloty i publikujesz ekran."
 locale: "pl"
 canonicalId: "frontend/prism/blocks"
-canonicalSha256: "30a9c5c8bf9a2737"
+canonicalSha256: "6d193e6911aed289"
 ---
 
 # Bloki {#blocks}
@@ -363,7 +363,7 @@ Domyślnie wszystkie kontrolki paska narzędzi (`quickFilter`, `columnVisibility
 `disableRowSelectionOnClick` mają wartość `true`, a `height` wynosi domyślnie
 `500`. Pola `export.excel`, `export.fileName` oraz
 `columnVisibility.defaultModel` są zadeklarowane w `DataGridToolbarConfig` z myślą
-o przyszłej kompatybilności, ale w wersji `v0.4.48` nie są jeszcze podpięte do
+o przyszłej kompatybilności, ale w wersji `v0.4.49` nie są jeszcze podpięte do
 `DataGrid` z MUI X; gdy potrzebujesz własnej początkowej widoczności kolumn lub
 opcji eksportu, przekaż `columnVisibilityModel` lub `slotProps` bezpośrednio do
 `<DataGridBlock>`. Dodatkowe właściwości `<DataGridBlock>` obejmują `error`,

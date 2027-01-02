@@ -5,7 +5,7 @@ title: "测试"
 description: "隔离测试 Titan 服务、替换其依赖项并验证完整的模块边界。"
 locale: "zh"
 canonicalId: "page:/docs/titan/testing"
-canonicalSha256: "370c16ec31743935"
+canonicalSha256: "f81b5c234c150c00"
 ---
 
 # 测试 {#testing}

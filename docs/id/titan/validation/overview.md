@@ -6,7 +6,7 @@ title: "Validasi"
 description: "Validasi input berbasis skema pada batas layanan."
 locale: "id"
 canonicalId: "titan/validation/overview"
-canonicalSha256: "1b2435235b6d89b9"
+canonicalSha256: "0e58df2772ad7829"
 ---
 
 # Validasi {#validation}
@@ -79,7 +79,7 @@ isi metode tidak dijalankan dan Netron melempar `TitanError` dengan kode
 Dekorator metode `@Validate({ input?, output?, options? })`,
 `@ValidateInput(schema, options?)`, dan `@ValidateOutput(schema, options?)`
 mencatat metadata validasi pada metode, tetapi **pengiriman RPC Netron tidak
-memanggil `ValidationMiddleware` secara otomatis pada `v0.4.48`**. Untuk
+memanggil `ValidationMiddleware` secara otomatis pada `v0.4.49`**. Untuk
 menerapkan `@Validate`, `@ValidateInput`, `@ValidateOutput`, atau validasi
 `output` / `stream` kontrak (yang melempar `ValidationError`, status `422`),
 buat instance `new ValidationMiddleware(new ValidationEngine())` dari
@@ -188,7 +188,7 @@ Field `mode` menentukan bagaimana key yang tidak dikenal diperlakukan:
 ```
 
 Field `ValidationOptions` aktif lainnya mencakup `abortEarly`, `coerce`, dan
-`errorFormat` (`'simple' | 'detailed'`). Pada `v0.4.48`, `cacheValidators`,
+`errorFormat` (`'simple' | 'detailed'`). Pada `v0.4.49`, `cacheValidators`,
 `lazyCompilation`, dan `errorMap` per panggilan ada pada tipe tetapi bersifat
 no-op saat runtime — validator terkompilasi di-cache secara tanpa syarat, dan
 error map kustom harus didaftarkan secara global dengan `z.setErrorMap(...)`.

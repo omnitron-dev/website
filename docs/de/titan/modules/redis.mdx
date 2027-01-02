@@ -5,7 +5,7 @@ title: "titan-redis-Modul"
 description: "Redis-Verbindungen konfigurieren und ihren Lebenszyklus in einer Titan-Anwendung verwalten."
 locale: "de"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "3f1c09fa04f8c512"
+canonicalSha256: "72004c1cb056acdf"
 ---
 
 # titan-redis {#titan-redis}
@@ -133,7 +133,7 @@ ausgewählte benannte Client-Tokens mit `TitanRedisModule.forFeature(['cache', '
 | `onClientDestroyed` | `(namespace) => void`                                           |
 | `healthCheck`     | `{ enabled?, timeout?, interval? }`                               |
 | `scripts`         | `Array<{ name, path?, content? }>` — vorab zu ladende Lua-Skripte |
-| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (deklariert/reserviert; ungenutzt in `v0.4.48`) |
+| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (deklariert/reserviert; ungenutzt in `v0.4.49`) |
 | `isGlobal`        | `boolean`                                                         |
 
 ## `IRedisClientOptions` {#iredisclientoptions}
@@ -164,7 +164,7 @@ ausgewählte benannte Client-Tokens mit `TitanRedisModule.forFeature(['cache', '
 | `sentinelName`          | `string`                                                          | —             |
 | `tls`                   | `IRedisTlsOptions`                                                | —             |
 
-(`protocol?: 2 | 3` ist in `IRedisClientOptions` deklariert, aber in `v0.4.48` als `NOT IMPLEMENTED` markiert.)
+(`protocol?: 2 | 3` ist in `IRedisClientOptions` deklariert, aber in `v0.4.49` als `NOT IMPLEMENTED` markiert.)
 
 Die Optionsweiterleitung lässt fehlende Felder aus (kompatibel mit `exactOptionalPropertyTypes`),
 sodass ausgelassene Optionen niemals `commonOptions` oder Treiber-Standards überschreiben, während

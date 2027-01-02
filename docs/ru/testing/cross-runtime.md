@@ -6,7 +6,7 @@ title: "Кросс-рантайм тестирование"
 description: "Один исходный код тестов, работающий без изменений в Node, Bun и Deno."
 locale: "ru"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "4e18ae13042bf415"
+canonicalSha256: "71cdd4f276796b97"
 ---
 
 # Кросс-рантайм тестирование {#cross-runtime-testing}
@@ -274,7 +274,7 @@ Node выигрывает за счёт зрелости экосистемы; D
 
 ## Где это использует сама платформа {#where-the-platform-itself-uses-this}
 
-В `v0.4.48` кросс-рантайм раннеры тестов расположены в `common`
+В `v0.4.49` кросс-рантайм раннеры тестов расположены в `common`
 (`test/runtime/{bun,deno}-all.test.ts`), `eventemitter`
 (`test/runtime/bun-all.test.ts` и `test/runtime/deno.test.ts`), `titan`
 (`test/runtime/{bun,deno}-all.test.ts`) и `msgpack` (Vitest + `bun test`, без

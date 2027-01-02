@@ -5,7 +5,7 @@ title: "Tests"
 description: "Testez un service Titan de manière isolée, remplacez ses dépendances et mettez à l'épreuve le périmètre complet du module."
 locale: "fr"
 canonicalId: "page:/docs/titan/testing"
-canonicalSha256: "370c16ec31743935"
+canonicalSha256: "f81b5c234c150c00"
 ---
 
 # Tests {#testing}

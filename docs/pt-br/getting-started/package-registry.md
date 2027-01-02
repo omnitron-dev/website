@@ -6,7 +6,7 @@ title: "Registro de pacotes"
 description: "Instale pacotes publicados sem um token, verifique a origem dos pacotes e resolva erros de roteamento ou integridade."
 locale: "pt-br"
 canonicalId: "getting-started/package-registry"
-canonicalSha256: "348fcc887a9599d0"
+canonicalSha256: "77b2432e9a9dd112"
 ---
 
 # Conecte-se ao registro do Omnitron {#connect-to-the-omnitron-registry}
@@ -25,10 +25,10 @@ canonicalSha256: "348fcc887a9599d0"
 Antes de alterar qualquer configuração do projeto, verifique a versão exata do Titan usada no [guia de início rápido](./quickstart.md).
 
 ```bash
-npm view @omnitron-dev/titan@0.4.48 version --registry=https://registry.omnitron.dev/
+npm view @omnitron-dev/titan@0.4.49 version --registry=https://registry.omnitron.dev/
 ```
 
-O retorno esperado é `0.4.48`. Isso verifica os metadados publicados de um pacote específico. A raiz do registro ou um ping isolado não consegue confirmar que essa versão está disponível.
+O retorno esperado é `0.4.49`. Isso verifica os metadados publicados de um pacote específico. A raiz do registro ou um ping isolado não consegue confirmar que essa versão está disponível.
 
 ## 2. Defina o registro do projeto {#project}
 

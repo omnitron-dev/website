@@ -5,7 +5,7 @@ title: "Обмеження частоти запитів (titan-ratelimit)"
 description: "Оберіть політику та сховище для обмеження частоти запитів, перевіряйте рішення й обробляйте вичерпані ліміти."
 locale: "uk"
 canonicalId: "titan/modules/ratelimit"
-canonicalSha256: "0fc35114d8f8a387"
+canonicalSha256: "b926543624c48f70"
 ---
 
 # Обмеження частоти запитів (titan-ratelimit) {#titan-ratelimit}
@@ -236,7 +236,7 @@ import {
 const algo = createAlgorithm('sliding-window');
 ```
 
-`createRateLimitMiddleware` підтримує `globalLimit`, `whitelist` (CIDR/glob), `onRateLimited` та `getTier`. Зверніть увагу, що у версії `v0.4.48` параметри `skipSuccessfulRequests` та `skipFailedRequests` у `RateLimitMiddlewareOptions` (а також `globalMaxRequests` в окремому інтерфейсі `IRateLimitHttpOptions` — `RateLimitMiddlewareOptions` використовує `globalLimit`) оголошені, але не реалізовані (не виконують жодних дій).
+`createRateLimitMiddleware` підтримує `globalLimit`, `whitelist` (CIDR/glob), `onRateLimited` та `getTier`. Зверніть увагу, що у версії `v0.4.49` параметри `skipSuccessfulRequests` та `skipFailedRequests` у `RateLimitMiddlewareOptions` (а також `globalMaxRequests` в окремому інтерфейсі `IRateLimitHttpOptions` — `RateLimitMiddlewareOptions` використовує `globalLimit`) оголошені, але не реалізовані (не виконують жодних дій).
 
 ### `@Throttle(rps, options?)` — скорочений варіант {#throttlerps--convenience}
 

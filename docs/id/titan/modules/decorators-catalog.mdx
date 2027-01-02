@@ -6,7 +6,7 @@ title: "Katalog dekorator"
 description: "Setiap dekorator yang diekspor oleh setiap modul — fungsi dan asalnya."
 locale: "id"
 canonicalId: "titan/modules/decorators-catalog"
-canonicalSha256: "039441369846982a"
+canonicalSha256: "6d043308d5cf373c"
 ---
 
 # Katalog dekorator {#decorators-catalog}
@@ -51,7 +51,7 @@ di atas.
 | Menginstrumentasikan metode dengan penghitung RPC + latensi | `@Metrics(metricName?)` *(titan-metrics)*               |
 | Mendefinisikan kelas proses worker                 | `@Process()` *(titan-pm)*                                |
 | Mendefinisikan hierarki tersupervisi                 | `@Supervisor()` + `@Child()` *(titan-pm)*                |
-| Menginjeksi `ConfigService` untuk membaca nilai konfigurasi  | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(konfigurasi bawaan; `@Configuration`/`@Config` hanya berupa metadata / tidak terhubung otomatis di `v0.4.48`)* |
+| Menginjeksi `ConfigService` untuk membaca nilai konfigurasi  | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(konfigurasi bawaan; `@Configuration`/`@Config` hanya berupa metadata / tidak terhubung otomatis di `v0.4.49`)* |
 | Menerapkan RLS pada repositori                     | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *(titan-database)* |
 | Melakukan penghapusan lunak pada baris repositori               | `@SoftDelete()` *(titan-database)*                       |
 | Menambahkan `created_at`/`updated_at` secara otomatis            | `@Timestamps()` *(titan-database)*                       |
@@ -146,13 +146,13 @@ secara bebas dengan dekorator lain.
 
 <span class="module-badge">bawaan · @omnitron-dev/titan/module/config</span>
 
-Pada `v0.4.48`, `@InjectConfig()` menyuntikkan `ConfigService`, sedangkan
+Pada `v0.4.49`, `@InjectConfig()` menyuntikkan `ConfigService`, sedangkan
 `@Configuration`, `@ConfigSchema`, `@ConfigWatch`, `@ConfigDefaults`, dan
 `@ConfigProvider` hanya mencatat metadata (dan `@Config` tidak dihubungkan secara otomatis oleh
 `ConfigModule.forRoot`); sebaiknya gunakan `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()`
 dan `config.onChange(...)`.
 
-| Dekorator                  | Target               | Efek pada `v0.4.48`                                          |
+| Dekorator                  | Target               | Efek pada `v0.4.49`                                          |
 | -------------------------- | -------------------- | ------------------------------------------------------------ |
 | `@InjectConfig()`          | parameter / properti | Menyuntikkan keseluruhan `ConfigService`                     |
 | `@Config(path, default?)`  | properti / parameter | Metadata / getter yang membaca `this.__configService` (tidak dihubungkan otomatis) |

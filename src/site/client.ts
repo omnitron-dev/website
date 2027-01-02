@@ -7,11 +7,10 @@ import '@omnitron-dev/prism/components/map/styles.css';
 import './site.css';
 import './request-trace.css';
 import './api-explorer.css';
-import React, { lazy, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { DocSectionNav } from '@omnitron-dev/lumen-ui/layout';
 import { LumenShell } from '@omnitron-dev/lumen-ui/runtime';
-import { LumenSearchDialog } from '@omnitron-dev/lumen-ui/search';
 import { PrismProvider, usePrismContext } from '@omnitron-dev/prism/core';
 import { omnitronTheme } from '@omnitron-dev/prism/identity';
 import type { documentIslands } from './islands.ts';
@@ -22,6 +21,10 @@ import { useDocSidebarScroll } from '@omnitron-dev/prism/components/doc-layout';
 import { MobileNavigation, SectionNavigation } from './navigation.tsx';
 import { resolveLocale, type SiteLocale } from './i18n.ts';
 import { SEARCH_MESSAGE_OVERRIDES } from './search-locales.ts';
+
+const LazyLumenSearchDialog = lazy(() =>
+  import('@omnitron-dev/lumen-ui/search').then((m) => ({ default: m.LumenSearchDialog })),
+);
 
 function SearchPage({ locale = 'en' }: { locale?: SiteLocale }) {
   return React.createElement(SearchTrigger, { full: true, locale });
@@ -72,8 +75,19 @@ function SiteClient() {
     enabled: !!index.current,
   });
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchMounted, setSearchMounted] = useState(false);
+  const searchFallbackRef = useRef<HTMLElement | null>(null);
+  const openSearch = () => {
+    const visibleTrigger =
+      document.querySelector<HTMLElement>('.site-search-control button:not([disabled])')
+      && Array.from(document.querySelectorAll<HTMLElement>('.site-search-control button')).find(
+        (btn) => btn.offsetParent !== null,
+      );
+    searchFallbackRef.current = visibleTrigger ?? document.getElementById('main-content');
+    setSearchMounted(true);
+    setSearchOpen(true);
+  };
   useEffect(() => {
-    const open = () => setSearchOpen(true);
     const key = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey ||
@@ -81,7 +95,7 @@ function SiteClient() {
       const modified = event.metaKey || event.ctrlKey;
       if ((!modified && event.key === '/') || (modified && event.key.toLowerCase() === 'k')) {
         event.preventDefault();
-        open();
+        openSearch();
       }
     };
     document.addEventListener('keydown', key);
@@ -89,19 +103,26 @@ function SiteClient() {
   }, []);
   return React.createElement(
     OpenSearch.Provider,
-    { value: () => setSearchOpen(true) },
+    { value: openSearch },
     React.createElement(
       LumenShell,
       { theme, locale, currentPath: location.pathname, islands, disablePrismProvider: true },
-      React.createElement(LumenSearchDialog, {
-        open: searchOpen,
-        onClose: () => setSearchOpen(false),
-        locale,
-        messages: SEARCH_MESSAGE_OVERRIDES[locale],
-        pagefindLanguage: locale,
-        maxResults: 12,
-        pagefindUrl: '/pagefind/pagefind.js',
-      }),
+      searchMounted
+        ? React.createElement(
+            Suspense,
+            { fallback: null },
+            React.createElement(LazyLumenSearchDialog, {
+              open: searchOpen,
+              onClose: () => setSearchOpen(false),
+              returnFocusRef: searchFallbackRef,
+              locale,
+              messages: SEARCH_MESSAGE_OVERRIDES[locale],
+              pagefindLanguage: locale,
+              maxResults: 12,
+              pagefindUrl: '/pagefind/pagefind.js',
+            }),
+          )
+        : null,
     ),
   );
 }

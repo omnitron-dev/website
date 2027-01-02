@@ -68,8 +68,17 @@ omnitron service install --scope user --prepare
 ```
 
 Check the runtime hashes, scope and instance identity. An independently selected
-owner must meet the backend's requirements. See [service preparation and system
-pairs](../omnitron/cli.md#omnitron-service-installuninstallstatus) for the
+owner must meet the backend's requirements. For an empty Linux host being
+commissioned as a dedicated-account resident system slave, initialize only the
+resident slave policy (`omnitron service initialize-system-slave --check` then
+`<review>`), run `omnitron service install --scope system --prepare`, publish
+the first private supervision record (`omnitron service publish-initial-system-plan
+--check` then `<review>`), and have the root administrator review and install
+the stopped `/etc/systemd/system` unit pair with `omnitron service
+system-pair-initial review|install|observe --publication <base64url>` in a clean
+environment. See [service preparation and system
+pairs](../omnitron/cli.md#omnitron-service-installuninstallstatus) and
+[Linux system delivery](../omnitron/cluster.md#linux-system-delivery) for the
 dedicated Linux account and administrator steps.
 
 ## Enable and verify {#enable--start}

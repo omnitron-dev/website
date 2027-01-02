@@ -5,7 +5,7 @@ title: "titan-events Modülü"
 description: "Titan olay yolu ile tipli uygulama olaylarını yayınlayın ve işleyin."
 locale: "tr"
 canonicalId: "titan/modules/events"
-canonicalSha256: "b264e2a59a87db26"
+canonicalSha256: "be8123218e085943"
 ---
 
 # titan-events {#titan-events}
@@ -92,11 +92,11 @@ class WelcomeMailer {
 | ------------------- | ----------------------------------------------------------------- | ------------- |
 | `wildcard`          | `boolean` — `*` / `**` desenlerini etkinleştirir                  | `true`        |
 | `delimiter`         | `string` — ad alanı ayırıcısı                                     | `'.'`         |
-| `maxListeners`      | `number` (seçeneklerde tanımlıdır; `v0.4.48` sürümünde `EnhancedEventEmitter` tarafından `setMaxListeners`'a iletilmez) | `100` |
-| `verboseMemoryLeak` | `boolean` (`v0.4.48` sürümünde `NOT IMPLEMENTED`)                                                          | —     |
+| `maxListeners`      | `number` (seçeneklerde tanımlıdır; `v0.4.49` sürümünde `EnhancedEventEmitter` tarafından `setMaxListeners`'a iletilmez) | `100` |
+| `verboseMemoryLeak` | `boolean` (`v0.4.49` sürümünde `NOT IMPLEMENTED`)                                                          | —     |
 | `history`           | `{ enabled, maxSize?, ttl?, metadataOnly? }`                      | `maxSize: 1_000` |
 | `metrics`           | `{ enabled, slowThreshold?, sampleRate? }`                        | `slowThreshold: 100ms`, `sampleRate: 1.0` |
-| `onError`           | `(error: Error) => void` (`v0.4.48` sürümünde `forRoot`/`forRootAsync` tarafından bağlanmaz; işleyici başına `@OnEvent({ onError })` kullanın veya doğrudan servis üzerine kaydedin) | —             |
+| `onError`           | `(error: Error) => void` (`v0.4.49` sürümünde `forRoot`/`forRootAsync` tarafından bağlanmaz; işleyici başına `@OnEvent({ onError })` kullanın veya doğrudan servis üzerine kaydedin) | —             |
 | `schemas`           | `Record<string, ZodSchema>` — olay yükü (payload) şemaları        | —             |
 | `concurrency`       | `number` — en fazla eşzamanlı asenkron işleyici sayısı            | `10`          |
 | `isGlobal`          | `boolean` (yalnızca `forRoot` için; `forRootAsync` global değildir) | `true`        |
@@ -322,7 +322,7 @@ bir parçasıdır.
 
 ### `@ScheduleEvent(options)` {#scheduleeventoptions}
 
-> **`v0.4.48` sürümünde yalnızca meta veri (metadata-only):** `@ScheduleEvent`, `@OnModuleEvent` ve
+> **`v0.4.49` sürümünde yalnızca meta veri (metadata-only):** `@ScheduleEvent`, `@OnModuleEvent` ve
 > `@EventEmitter` yalnızca Reflect meta verisi kaydeder ve `EventDiscoveryService`
 > ya da `EventSchedulerService` içinde çalışma zamanı tüketicisine sahip değildir —
 > bu dekoratörlerle işaretlenen metotlar otomatik olarak zamanlanmaz veya abone olmaz.
@@ -338,9 +338,9 @@ bir parçasıdır.
 hâlde binlerce özdeş olay tetikleyeceği durumlarda kullanışlıdır. `event`,
 `maxSize` ve `maxWait` (ms) seçeneklerinin tümü zorunludur.
 
-### `@OnModuleEvent({ event, filter? })` — `v0.4.48` sürümünde yalnızca meta veri {#onmoduleevent-event-filter---listen-to-framework-module-events}
+### `@OnModuleEvent({ event, filter? })` — `v0.4.49` sürümünde yalnızca meta veri {#onmoduleevent-event-filter---listen-to-framework-module-events}
 
-### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — `v0.4.48` sürümünde yalnızca meta veri {#eventemitternamespace--class-level-emitter-binding}
+### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — `v0.4.49` sürümünde yalnızca meta veri {#eventemitternamespace--class-level-emitter-binding}
 
 ## Joker karakter (wildcard) semantiği {#wildcard-semantics}
 

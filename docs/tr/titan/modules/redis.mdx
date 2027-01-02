@@ -5,7 +5,7 @@ title: "titan-redis Modülü"
 description: "Bir Titan uygulaması içinde Redis bağlantılarını yapılandırın ve yaşam döngülerini yönetin."
 locale: "tr"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "3f1c09fa04f8c512"
+canonicalSha256: "72004c1cb056acdf"
 ---
 
 # titan-redis {#titan-redis}
@@ -127,7 +127,7 @@ RedisModule.forRootAsync({
 | `onClientDestroyed` | `(namespace) => void`                                           |
 | `healthCheck`     | `{ enabled?, timeout?, interval? }`                               |
 | `scripts`         | `Array<{ name, path?, content? }>` — önceden yüklenecek Lua betikleri |
-| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (tanımlanmış/ayrılmış; `v0.4.48` sürümünde kullanılmıyor) |
+| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (tanımlanmış/ayrılmış; `v0.4.49` sürümünde kullanılmıyor) |
 | `isGlobal`        | `boolean`                                                         |
 
 ## `IRedisClientOptions` {#iredisclientoptions}
@@ -158,7 +158,7 @@ RedisModule.forRootAsync({
 | `sentinelName`          | `string`                                                          | —             |
 | `tls`                   | `IRedisTlsOptions`                                                | —             |
 
-(`protocol?: 2 | 3` `IRedisClientOptions` üzerinde tanımlanmıştır ancak `v0.4.48` sürümünde `NOT IMPLEMENTED` olarak işaretlenmiştir.)
+(`protocol?: 2 | 3` `IRedisClientOptions` üzerinde tanımlanmıştır ancak `v0.4.49` sürümünde `NOT IMPLEMENTED` olarak işaretlenmiştir.)
 
 Seçenek iletimi, eksik alanları hariç tutar (`exactOptionalPropertyTypes` ile uyumludur); böylece belirtilmeyen seçenekler hiçbir zaman `commonOptions` veya sürücü varsayılanlarının üzerine yazmaz. Buna karşın açıkça belirtilen `false`, `0` veya `null` ayarları (örneğin `maxRetriesPerRequest: null`) birebir korunur ve Küme (Cluster) düğüm varsayılanları `redisOptions` altına yönlendirilir.
 

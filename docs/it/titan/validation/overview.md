@@ -6,7 +6,7 @@ title: "Validazione"
 description: "Validazione dell'input basata su schemi al confine del servizio."
 locale: "it"
 canonicalId: "titan/validation/overview"
-canonicalSha256: "1b2435235b6d89b9"
+canonicalSha256: "0e58df2772ad7829"
 ---
 
 # Validazione {#validation}
@@ -78,7 +78,7 @@ corpo del metodo non viene eseguito e Netron lancia un `TitanError` con codice
 I decoratori di metodo `@Validate({ input?, output?, options? })`,
 `@ValidateInput(schema, options?)` e `@ValidateOutput(schema, options?)`
 registrano i metadati di validazione sul metodo, ma **il dispatch RPC di Netron non
-invoca automaticamente `ValidationMiddleware` nella `v0.4.48`**. Per applicare la validazione di
+invoca automaticamente `ValidationMiddleware` nella `v0.4.49`**. Per applicare la validazione di
 `@Validate`, `@ValidateInput`, `@ValidateOutput` oppure la validazione di `output` /
 `stream` del contratto (che lancia `ValidationError`, stato `422`), istanzia
 `new ValidationMiddleware(new ValidationEngine())` da
@@ -187,7 +187,7 @@ trattate le chiavi sconosciute:
 ```
 
 Altri campi attivi di `ValidationOptions` includono `abortEarly`, `coerce` ed
-`errorFormat` (`'simple' | 'detailed'`). Nella `v0.4.48`, `cacheValidators`,
+`errorFormat` (`'simple' | 'detailed'`). Nella `v0.4.49`, `cacheValidators`,
 `lazyCompilation` ed `errorMap` per chiamata esistono sul tipo ma sono no-op a
 runtime: i validatori compilati vengono memorizzati nella cache incondizionatamente e le mappe di errore
 personalizzate devono essere registrate globalmente con `z.setErrorMap(...)`. Il comportamento predefinito esatto

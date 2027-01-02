@@ -1,7 +1,6 @@
-import React from 'react';
+import React, { useId, useState } from 'react';
 import { Button, Menu, MenuItem } from '@omnitron-dev/prism/ui';
 import { preventCurrentPageNavigation } from '@omnitron-dev/lumen-ui/layout';
-import { useMenu } from '@omnitron-dev/prism/components';
 import { CheckIcon, ChevronDownIcon } from '@omnitron-dev/prism/icons';
 import { LOCALE_INFO, SITE_STRINGS, SUPPORTED_LOCALES, localePageHref, localeSwitchHref, type SiteLocale } from './i18n.ts';
 
@@ -12,7 +11,10 @@ export interface LocaleSelectorProps {
 }
 
 export function LocaleSelector({ locale, currentPath, disabled = false }: LocaleSelectorProps) {
-  const { open, handleOpen, handleClose, menuProps } = useMenu();
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const open = Boolean(anchorEl);
+  const menuId = useId();
+  const handleClose = () => setAnchorEl(null);
   const strings = SITE_STRINGS[locale];
   const currentCode = LOCALE_INFO[locale].shortLabel;
 
@@ -28,13 +30,14 @@ export function LocaleSelector({ locale, currentPath, disabled = false }: Locale
         aria-label={`${strings.localeAria}: ${currentCode}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={handleOpen}
+        aria-controls={open ? menuId : undefined}
+        onClick={(event) => setAnchorEl(event.currentTarget)}
         endIcon={<ChevronDownIcon fontSize="small" />}
         sx={{
           minWidth: 0,
           px: { xs: 0.75, sm: 1.1 },
           py: 0.35,
-          minHeight: 32,
+          minHeight: '2.25rem',
           fontFamily: 'var(--omni-font-mono)',
           fontSize: '0.75rem',
           borderColor: 'var(--omni-control-border, var(--omni-border))',
@@ -44,7 +47,10 @@ export function LocaleSelector({ locale, currentPath, disabled = false }: Locale
         {currentCode}
       </Button>
       <Menu
-        {...menuProps}
+        id={menuId}
+        anchorEl={anchorEl}
+        open={open}
+        onClose={handleClose}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         slotProps={{

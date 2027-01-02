@@ -58,7 +58,9 @@ import { Alert, FormAlert } from '@omnitron-dev/prism';
 **`<FormAlert>`** is the canonical surface for **inline** form
 errors — toast/snackbar is reserved for transient background
 events. It defaults to `severity="error"`; pass the message as
-**children** (there is no `error` prop). Pair with
+**children** (there is no `error` prop). When `autoScroll` is enabled, it
+respects `prefers-reduced-motion: reduce` (using `behavior: 'instant'` instead
+of `'smooth'`). Pair with
 `react-hook-form`:
 
 ```tsx
@@ -253,8 +255,10 @@ while it resolves. Internally `<ConfirmDialog>` guards both `onConfirm` and
 callbacks are ignored before React commits disabled state, suppresses held
 `Enter` repeats (`event.repeat`) on `DialogActions`, and moves focus onto
 `[role="dialog"]` in `useLayoutEffect` whenever `open && loading` disables a
-focused action button so focus never drops to `document.body` (keeping `Escape`
-trapped inside the dialog even on immediate rejection). A `<DeleteDialog>` preset is also exported. Pass
+focused action button — or when `disabled` revokes confirmation while **Confirm**
+has focus (leaving **Cancel** focused if **Cancel** had focus) — so focus never
+drops to `document.body` (keeping `Escape` trapped inside the dialog even on
+immediate rejection or mid-review permission changes). A `<DeleteDialog>` preset is also exported. Pass
 `mobileSheet` (default `false`) on `<ConfirmDialog>` or `<DeleteDialog>` — or
 apply the exported `mobileDialogSheetSx` helper from
 `@omnitron-dev/prism/components/confirm-dialog` onto a custom MUI
@@ -664,8 +668,19 @@ totals never leak across query or authorization changes.
 | Empty later page | `data={[]}`, `total > 0`, `!loading && !refreshing`, no `loadError` | Announces `paginationLabels.emptyPage` (default `'No rows on this page'`) and renders a focusable `Previous page` button (`paginationLabels.previousPage`) when `page > 0` without a misleading range. |
 | Read failed | Non-empty `loadError`, `!loading && !refreshing` | With `data={[]}`: displays `loadErrorLabels.empty` (`'Could not load this data'`) + error detail, suppresses `emptyMessage` and pagination, and keeps `Previous page` enabled when `page > 0`. With `data.length > 0`: renders a warning banner (`loadErrorLabels.partial`, `'Some of this data could not be loaded'`) above existing rows. |
 
-`AdminDataTable` holds no internal cache of previous pages. Its pagination
-control hides the page-size selector when `onPageSizeChange` is omitted,
+`AdminDataTable` holds no internal cache of previous pages. Pass `viewportRef`
+(`Ref<HTMLDivElement>`) to reference the persistent `TableViewport` scroll
+region (excluding pagination) across loading, refresh, empty and error states —
+for example, as an overlay `fallbackFocusRef` when an opening row leaves the
+table while a detail drawer is open. Inside a horizontally scrollable
+`TableViewport`, `:focus-visible` controls (`button`, `a[href]`,
+`[role="button"]`) whose box or focus ring is clipped at either horizontal edge
+scroll into view horizontally (`behavior: 'instant'`, in both LTR and RTL)
+without scrolling the page or moving focus again (skipped during programmatic
+refresh focus restoration). Its bulk-action toolbar uses flex wrapping with
+`marginInlineEnd: 'auto'` on the selected count so bulk actions wrap cleanly in
+LTR and RTL at `320px` and 200% text size without clipping focus rings. Its
+pagination control hides the page-size selector when `onPageSizeChange` is omitted,
 deduplicates the active `pageSize`, resets menu focus on reopen, dismisses open
 page-size menus if a read interrupts them, parks keyboard-initiated pagination
 focus onto `TableViewport` while `busy`/`loading`, and restores focus to the
@@ -1189,7 +1204,10 @@ closure when the tab has focus. Clicking close does not select an inactive tab.
 `closeLabel` supplies a localized accessible name. The same options work on
 `TabPanel` children. Closure is a request: the caller owns confirmation and
 removal, plus selection in controlled mode. Focus moves to the next available
-tab after removal, or the preceding tab when closing the last one. When all tabs
+tab after removal, or the preceding tab when closing the last one — only if
+focus remained on the closing tab or `document.body`. Moving focus elsewhere
+(or cancelling a deferred close) cancels pending tab focus restoration so a
+later removal never steals focus. When all tabs
 are removed, the caller should focus its creation control or another logical
 next action. Default tabs remain non-closable.
 
@@ -1433,11 +1451,31 @@ For "how long" inputs (TTLs, timeouts). The value is a duration
 <DurationPicker
   value={seconds}
   onChange={(seconds) => setDuration(seconds)}
+  onValidityChange={setDurationValid}
 />
 ```
 
-`onChange` receives a `number | null` (seconds). Pass `labels`
-to localise the unit strings.
+`onChange` receives a `number | null` (seconds). Custom amounts require a whole
+number in `1..9999` (`/^\d+$/`); empty, zero, negative, decimal, scientific or
+out-of-range drafts stay invalid without emitting `onChange` — neither blurring
+nor changing the time unit revives a stale valid value. Invalid drafts render a
+visible `role="alert"` message linked via `aria-describedby`, set native
+constraint validity via `setCustomValidity` (blocking form submission on
+`Enter`), and notify `onValidityChange?: (valid: boolean) => void` synchronously
+so parent forms and dialogs can disable confirmation while `false`. Echoed
+parent updates keep custom mode editable even when the seconds match a preset,
+while an external `value` change replaces the draft without rounding
+unrepresentable values (for example, `1.5` hours displays `1.5` and reports
+`onValidityChange(false)` until corrected or replaced by a preset).
+
+The unit selector uses Prism's focus-resetting `Select` (so cancelling with
+`Escape` and reopening resets roving focus to the active option), the preset
+group carries `aria-label={labels?.title ?? 'Duration'}`, and `rem`-based flex
+wrapping keeps controls unclipped at `320px` and 200% text size. Pass `labels`
+(`DurationPickerLabels`) to localise the preset captions (`presets`), custom
+unit strings (`hours`, `days`, `weeks`, `months`), field accessible names
+(`amount`, `unit`), and validation message (`invalidAmount`, default
+`'Enter a whole number from 1 to 9999.'`).
 
 ### `<CountrySelect>` {#countryselect}
 
@@ -1618,9 +1656,13 @@ Date ranges store `<key>From` and `<key>To`; numeric ranges store `<key>Min` and
 other filter values. Pass `dateRangeTranslations` and
 `dateRangePickerTranslations` on `<FilterToolbar>` to localize `date-range`
 inputs and calendar popovers; a per-filter `placeholder` on a `date-range`
-entry overrides the shared date-range placeholder. A partial range, including
-numeric zero, counts as active and can be reset. `onReset` lets the host restore
-its own defaults.
+entry overrides the shared date-range placeholder. `boolean` toggle chips expose
+`aria-pressed` and wrap cleanly via `multilineChipSx` (`minHeight: '2rem'`),
+while `number-range` filters render a semantic `<fieldset>`/`<legend>` with an
+auto-fit grid of `min`/`max` fields (`aria-label="<label> min"` /
+`"<label> max"`) that stay legible at `320px` and 200% text size. A partial
+range, including numeric zero, counts as active and can be reset. `onReset` lets
+the host restore its own defaults.
 
 ## Layout & utility {#layout--utility}
 
@@ -1653,6 +1695,17 @@ Use `width` for left/right anchors and `height` for top/bottom
 - `temporary` (default) — overlays, closes on backdrop click
 - `persistent` — pushes content
 - `permanent` — always visible
+
+Temporary drawers automatically set `aria-labelledby` to the visible `title`
+heading unless you supply `PaperProps['aria-label']` or
+`PaperProps['aria-labelledby']`. Pass `closeLabel` (default `'Close drawer'`) to
+localise the `44×44` header close button, and set `transitionDuration={0}` is
+applied automatically when `prefers-reduced-motion: reduce` is active. Pass
+`returnFocusRef` and `fallbackFocusRef` (either a single ref or an ordered ref
+array such as `[viewportRef, searchRef]`) to delegate close-time focus
+restoration to `useOverlayFocusReturn`, which checks visibility against
+`visualViewport`, clipping scroll ancestors and overlapping siblings before
+choosing the first visible target.
 
 ### `<PageContent>` {#pagecontent}
 

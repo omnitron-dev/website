@@ -78,7 +78,7 @@ must agree on any protocol extension.
 The companion types include `CacheOptions`, `CacheStats`, `RetryOptions`,
 `RetryStats`, `CircuitBreakerOptions` and `QueryOptions` (note that
 `QueryOptions.customMiddleware` is declared on the type but not implemented at
-runtime in `v0.4.48`).
+runtime in `v0.4.49`).
 This entry point does not export a `RequestBatcher`.
 
 Prefer the [browser client's HTTP interface](../frontend/netron/browser.md)

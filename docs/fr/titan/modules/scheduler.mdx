@@ -5,7 +5,7 @@ title: "Planificateur titan-scheduler"
 description: "Planifiez des tâches cron, par intervalle et ponctuelles, et inspectez leur exécution et leur arrêt."
 locale: "fr"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "e33ea8b2c441a229"
+canonicalSha256: "5143ed763d1fcde6"
 ---
 
 # Planificateur titan-scheduler {#titan-scheduler}
@@ -121,12 +121,12 @@ voir [Coordination distribuée](#distributed-coordination) ci-dessous.
 | `queueTimeout`        | `number` (ms)                                                                                                                                                                      | `60_000`                                                      |
 | `observerTimeout`     | `number` (ms) — échéance partagée par phase pour les écouteurs de tâches et `onSuccess`/`onError` (`1..2_147_483_647`, lève `BadRequest` sinon)                                     | `5_000`                                                       |
 | `maxPendingObservers` | `number` — nombre maximal de callbacks d'observateurs asynchrones non résolus par exécuteur (entier sûr positif, lève `BadRequest` sinon ; le `SchedulerExecutor` interne suit le décompte via la méthode d'instance `getPendingObserverCount()`) | `100`                                                         |
-| `debug`               | `boolean` (`NOT IMPLEMENTED` — rien ne lit cette option dans la `v0.4.48`)                                                                                                         | `false`                                                       |
+| `debug`               | `boolean` (`NOT IMPLEMENTED` — rien ne lit cette option dans la `v0.4.49`)                                                                                                         | `false`                                                       |
 | `shutdownTimeout`     | `number` (ms) — fenêtre de grâce                                                                                                                                                   | `30_000`                                                      |
-| `healthCheck`         | `{ enabled, path? }` (`NOT IMPLEMENTED` — déclaré/inutilisé dans la `v0.4.48` ; enregistrez `SchedulerHealthIndicator` explicitement)                                              | `{ enabled: true, path: '/health/scheduler' }`                |
+| `healthCheck`         | `{ enabled, path? }` (`NOT IMPLEMENTED` — déclaré/inutilisé dans la `v0.4.49` ; enregistrez `SchedulerHealthIndicator` explicitement)                                              | `{ enabled: true, path: '/health/scheduler' }`                |
 | `listeners`           | `IJobListener[]` — écouteurs globaux                                                                                                                                               | —                                                             |
 | `lockProvider`        | `ISchedulerLockProvider` — requis lorsque `distributed.enabled` est activé (SC-1)                                                                                                  | —                                                             |
-| `persistenceProvider` / `metricsProvider` (`executor` est `NOT IMPLEMENTED` dans la `v0.4.48`) | `InjectionToken` — surcharge les fournisseurs de persistance ou de métriques intégrés                                                                 | —                                                             |
+| `persistenceProvider` / `metricsProvider` (`executor` est `NOT IMPLEMENTED` dans la `v0.4.49`) | `InjectionToken` — surcharge les fournisseurs de persistance ou de métriques intégrés                                                                 | —                                                             |
 
 Lors de l'arrêt, le planificateur cesse d'émettre des déclenchements et signale
 l'arrêt aux tâches en cours. Les tâches en file d'attente et les nouvelles tentatives
@@ -364,7 +364,7 @@ Utilisez-les pour une observabilité unifiée (métriques, alertes, pistes d'aud
 L'exécution des observateurs est isolée du résultat des tâches et bornée par phase du cycle de vie :
 
 - Chaque phase (`onJobStart`, `onJobComplete` + `onSuccess`, `onJobError` + `onError`, `onJobRetry`, `onJobCancelled`) partage une même échéance `observerTimeout` (`5_000` ms par défaut) entre les `IJobListener` configurés et les rappels de la tâche ; le `timeout` propre au gestionnaire commence **après** `onJobStart`.
-- Les rappels d'observateurs asynchrones non résolus (y compris ceux ayant expiré ou été annulés) sont comptabilisés dans `maxPendingObservers` (`100` par défaut ; suivi en interne par `SchedulerExecutor#getPendingObserverCount()`, bien que `SchedulerExecutor` et `SCHEDULER_EXECUTOR_TOKEN` soient internes et non exportés en `v0.4.48`). Atteindre le délai d'expiration ou la capacité maximale ignore les rappels restants dans cette phase et émet `scheduler:error` avec `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` (les exceptions levées par les rappels `onError` continuent d'émettre `{ scope: 'onError-handler', ... }`).
+- Les rappels d'observateurs asynchrones non résolus (y compris ceux ayant expiré ou été annulés) sont comptabilisés dans `maxPendingObservers` (`100` par défaut ; suivi en interne par `SchedulerExecutor#getPendingObserverCount()`, bien que `SchedulerExecutor` et `SCHEDULER_EXECUTOR_TOKEN` soient internes et non exportés en `v0.4.49`). Atteindre le délai d'expiration ou la capacité maximale ignore les rappels restants dans cette phase et émet `scheduler:error` avec `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` (les exceptions levées par les rappels `onError` continuent d'émettre `{ scope: 'onError-handler', ... }`).
 - Les abonnés internes aux événements de l'exécuteur s'exécutent de manière synchrone ; les promesses rejetées sont interceptées et signalées sur `scheduler:error` (`scope: 'job-observer'`) sans affecter le statut de la tâche ni les nouvelles tentatives (et sans provoquer de récursion en cas d'erreur d'un écouteur `scheduler:error`).
 
 ## Énumérations de statut et de priorité {#status--priority-enums}

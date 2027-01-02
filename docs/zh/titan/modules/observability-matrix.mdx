@@ -3,45 +3,45 @@ sidebar_position: 6
 id: "zh/titan/modules/observability-matrix"
 slug: "/zh/docs/titan/modules/observability-matrix"
 title: "可观测性矩阵"
-description: "各模块记录的日志、触发的事件以及写入的指标概览。"
+description: "各个模块记录的日志、触发的事件及写入的指标一览。"
 locale: "zh"
 canonicalId: "titan/modules/observability-matrix"
-canonicalSha256: "e835b2cdf280b483"
+canonicalSha256: "d2bc1024000e5b42"
 ---
 
 # 可观测性矩阵 {#observability-matrix}
 
-本参考文档旨在区分调用方可读取的数值、特定对象发出的事件，以及必须由应用代码手动接入的集成能力。`getStats` 方法并非自动的 `titan-metrics` 导出器，导出的健康指示器也不会被其他模块自动注册。
+本参考文档区分了调用方可以直接读取的值、特定对象发出的事件，以及必须由应用代码安装的集成组件。`getStats` 方法并非自动的 `titan-metrics` 导出器，导出的健康指示器也不会被其他模块自动注册。
 
 ## 一览表 {#at-a-glance}
 
-| 模块包 | 读取/观测项 | 集成边界 |
+| 包名 | 读取/观测方式 | 集成边界 |
 | --- | --- | --- |
-| `titan-auth` | JWT 校验结果/错误、`getCacheStats()` | 无自动指标导出器 |
-| `titan-cache` | 单缓存/全局统计与缓存事件；健康检查辅助类 | 需显式注册/桥接 |
-| `titan-database` | 连接/查询失败及已配置的插桩信息 | 除 `titan-health` 外，另行导出自身的 `DatabaseHealthIndicator`（`DATABASE_HEALTH_INDICATOR`）；需显式向 `HealthService` 注册 |
-| `titan-discovery` | 服务发现事件与心跳/注册日志 | 必须启用发布/订阅（pub/sub）；集成启动可能独立失败 |
-| `titan-events` | `getStatistics()`、已配置的发射器历史记录 | 仅限进程内观测 |
+| `titan-auth` | JWT 验证结果/错误、`getCacheStats()` | 无自动指标导出器 |
+| `titan-cache` | 单个缓存/全局统计信息与缓存事件；健康检查辅助类 | 需显式注册/桥接 |
+| `titan-database` | `DatabaseManager.getMetrics(name?)`（已完成查询、慢查询数、独立的 `healthQueries`、`available`/`generation`）、`DatabaseHealthIndicator.check().metrics`、连接/查询失败 | 除了 `titan-health` 之外，还导出自身的 `DatabaseHealthIndicator`（`DATABASE_HEALTH_INDICATOR`）；需显式向 `HealthService` 注册 |
+| `titan-discovery` | 服务发现事件与心跳/注册日志 | 必须启用发布/订阅；集成启动可能独立失败 |
+| `titan-events` | `getStatistics()`、已配置的发射器历史记录 | 进程内观测 |
 | `titan-health` | `check`、`checkOne`、`isReady`、`isAlive` | 基于拉取模式；无健康状态变更事件或 HTTP 监听器 |
-| `titan-lock` | 获取/续约/释放结果、FailureTracker 日志 | 无指标导出器或全部释放生命周期钩子 |
-| `titan-lumen` | 已发布文档服务的结果与错误 | 运行时遥测由宿主应用负责 |
-| `titan-mailer` | 发送结果、发件箱状态/健康度、投递观察器 | SMTP 接收成功不代表邮件已送达收件箱 |
-| `titan-metrics` | 历史记录/快照、注册表文本、存储状态 | 需显式记录业务/RPC 指标并接入 SQL |
-| `titan-notifications` | 发送结果、传输诊断信息、内置健康指示器 | 生产者/渠道/事件工作器各有独立契约 |
-| `titan-pm` | 管理器、监督器与进程池事件；进程指标 | 需向实际发出事件的对象订阅 |
-| `titan-ratelimit` | 检查结果、`getStats()`、分层统计 | 无自动仪表盘/导出器 |
-| `titan-redis` | 托管连接状态与错误 | 健康指示器需传入客户端实例 |
-| `titan-scheduler` | 注册表事件与 `getMetrics()` | 需由应用自行桥接至外部存储 |
-| `titan-storage` | 单次操作结果/错误与 `getStorageInfo()` | 用量读数并非原子配额 |
-| `titan-telemetry-relay` | `stats()`，包含投递错误与丢失计数器 | 无内置外部接收端或自动模块订阅 |
+| `titan-lock` | 获取/续租/释放结果、FailureTracker 日志 | 无指标导出器或释放全部锁的生命周期钩子 |
+| `titan-lumen` | 已发布文档服务的结果与错误 | 宿主负责运维遥测 |
+| `titan-mailer` | 发送结果、发件箱状态/健康度、投递观察器 | SMTP 接收不等于送达收件箱 |
+| `titan-metrics` | 历史记录/快照、注册表文本、存储状态 | 需显式记录业务/RPC 指标及连接 SQL 存储 |
+| `titan-notifications` | 发送结果、传输诊断信息、自带的健康指示器 | 生产者/通道/事件工作线程各自拥有独立的契约 |
+| `titan-pm` | 管理器、监控器与进程池事件；进程指标 | 需订阅发出事件的具体对象 |
+| `titan-ratelimit` | 检查结果、`getStats()`、层级统计信息 | 无自动仪表盘/导出器 |
+| `titan-redis` | 托管连接的状态与错误 | 健康指示器需要传入客户端实例 |
+| `titan-scheduler` | 注册表事件与 `getMetrics()` | 由应用桥接至外部存储 |
+| `titan-storage` | 单次操作结果/错误与 `getStorageInfo()` | 用量读数并非原子性配额检查 |
+| `titan-telemetry-relay` | `stats()`，包含投递错误与丢弃计数 | 无内置外部接收端或自动模块订阅 |
 
-Config 暴露了 `onChange`；Logger 暴露了结构化日志记录、接收端（sink）健康状态及刷盘（flush）状态。这些信号各自具有独立的归属权和持久化语义。
+Config 暴露了 `onChange`；Logger 暴露了结构化记录、接收端健康状态以及刷新状态。这些信号各自拥有独立的所有权与持久化机制。
 
 ## 各模块参考 {#per-module-reference}
 
 ### `titan-pm` —— 进程观测 {#titan-pm--the-most-chatty-module}
 
-`ProcessManager` 会发出进程生命周期事件（例如 `process:crash`）。`ProcessSupervisor` 和进程池各自拥有独立的事件发射器，其子进程/进程池事件并不会全部通过管理器转发。请向你所调用 API 返回的对象订阅事件。`ProcessManager.getMetrics(processId)` 会向工作进程代理请求进程读数，且可能返回 null。
+`ProcessManager` 会发出诸如 `process:crash` 之类的进程生命周期事件。`ProcessSupervisor` 和进程池各自拥有独立的事件发射器；它们的子进程/进程池事件并不会全部通过管理器转发。请订阅你所使用 API 返回的对象。`ProcessManager.getMetrics(processId)` 会向工作进程代理请求进程读数，且可能返回 null。
 
 ```typescript
 pm.on('process:crash', (info, error) => {
@@ -49,89 +49,89 @@ pm.on('process:crash', (info, error) => {
 });
 ```
 
-健康事件、工作进程的响应能力以及特定请求的完成情况属于不同的观测维度。关于进程监督与进程池准入，请参阅 [PM](./pm.mdx)。
+健康事件、工作进程的响应能力以及特定请求的完成情况属于不同的观测维度。有关监控和进程池准入的详情，请参阅 [PM](./pm.mdx)。
 
 ### `titan-notifications` {#titan-notifications}
 
-`NOTIFICATIONS_EVENTS` 定义了可选 `EventsService` 上的生命周期主题。`@OnNotification` 所消费的传输主题属于另一条通道。宿主应用必须注册带有装饰器的处理器；仅凭元数据并不会自动创建订阅。
+`NOTIFICATIONS_EVENTS` 定义了可选 `EventsService` 上的生命周期主题。由 `@OnNotification` 消费的传输主题属于不同的通道。宿主必须注册带有装饰器的处理器；仅凭元数据并不会创建订阅。
 
-请解析 `NOTIFICATIONS_HEALTH` 并将该指示器显式注册到 `HealthService`。它涵盖传输层与观察器故障。发送状态、各渠道状态、数据库持久化以及收件人投递属于彼此独立的边界。独立事件工作器的毒丸消息（poison-message）处理机制不同于 Rotif 的死信队列（DLQ）。请参阅[通知](./notifications.mdx)。
+请解析 `NOTIFICATIONS_HEALTH` 并显式将该指示器注册到 `HealthService`。它包含传输层和观察器的失败信息。发送状态、各通道状态、数据库持久化与收件人投递属于不同的边界。独立事件工作线程的毒丸消息（poison-message）处理机制与 Rotif 的 DLQ 并不相同。请参阅[通知模块](./notifications.mdx)。
 
 ### `titan-discovery` {#titan-discovery}
 
-该服务会记录注册、心跳失败及关闭日志。启用发布/订阅后，它会在收到注册表事件时发出 `discovery:event`。默认情况下发布/订阅处于禁用状态。注册表记录的过期失效由心跳停止和 Redis TTL 控制；这并非针对应用处理器的健康探针。
+该服务会记录服务注册、心跳失败和关闭日志。启用发布/订阅后，它会在收到注册表事件时发出 `discovery:event`。默认情况下发布/订阅处于禁用状态。心跳停止与 Redis TTL 共同决定了注册表记录的过期状态；这并非对应用处理器的健康探测。
 
-该模块会单独尝试 Netron 集成，即使该初始化失败也能继续运行。请分别检查服务发现链路与 Netron 链路。
+该模块会单独尝试 Netron 集成，且在集成初始化失败时仍可继续运行。请分别检查服务发现路径与 Netron 路径。
 
 ### `titan-events` {#titan-events}
 
-`EventsService.getStatistics(event?)` 报告其内存中的事件计数和处理器观测数据。启用发射器历史记录后，`getHistory` 和 `replayEvents` 会操作该发射器保留的内存数据。`EventHistoryService` 是额外导出的服务，它的存在并不意味着历史记录具有持久化能力。请 `await` 异步事件触发以捕获处理器的异常拒绝（rejection）。处理器失败不会回滚已经提交的应用副作用。
+`EventsService.getStatistics(event?)` 报告其内存中的事件计数和处理器观测数据。当启用发射器历史记录时，`getHistory` 和 `replayEvents` 会操作该发射器保留的内存数据。`EventHistoryService` 是额外导出的服务；它的存在并不意味着历史记录具有持久性。请通过 `await` 等待异步事件发射以观测处理器异常拒绝。已经提交的应用副作用不会因处理器失败而回滚。
 
 ### `titan-scheduler` {#titan-scheduler}
 
-`SchedulerService.getMetrics()` 在指标可用时读取调度器指标。注册表会发布调度器/任务事件；启动时会记录已发现的任务数量。这些数据均不会自动写入 `titan-metrics`。
+`SchedulerService.getMetrics()` 会在可用时读取调度器指标。注册表会发布调度器/作业事件；启动时会记录已发现的作业数量。这些信息均不会自动写入 `titan-metrics`。
 
-请分别确认预期任务已注册、定时触发已执行，以及相应的业务副作用已提交。这些观测结果无法仅凭调度器正在运行或 Redis 锁的存在来推断。
+请分别观测预期作业是否已注册、计划触发是否实际执行，以及其业务副作用是否已提交。仅凭运行中的调度器或 Redis 锁本身无法推断出这些结果。
 
 ### `titan-cache` {#titan-cache}
 
-读取 `cache.getStats()` 或 `CacheService.getGlobalStats()`，并通过 `CacheService.on(...)` 订阅其转发的缓存事件。统计数据仅限当前进程本地。L2 未命中既可能意味着数据缺失，也可能是后端故障；部分 L2 操作会捕获异常。请勿将命中率等同于后端可用性。
+请读取 `cache.getStats()` 或 `CacheService.getGlobalStats()`，并通过 `CacheService.on(...)` 订阅其转发的缓存事件。统计数据仅限当前进程内有效。L2 未命中可能意味着数据缺失或后端故障；部分 L2 操作会捕获异常。请勿将命中率解读为后端可用性。
 
-该包导出了 `CacheHealthIndicator` 和 `MultiTierCacheHealthIndicator`。请显式接入所选的辅助类；仅导入缓存和健康检查模块并不会自动完成注册。
+该包导出了 `CacheHealthIndicator` 和 `MultiTierCacheHealthIndicator`。请显式连接所选的辅助类；仅仅导入缓存模块和健康模块并不会执行注册。
 
 ### `titan-lock` {#titan-lock}
 
-该服务使用 Titan 的 `FailureTracker` 来报告重复的 Redis 故障和恢复情况，而非对每条相同错误逐一打日志。获取锁会返回持有者 ID 或无租约；调用方还必须处理续约/释放失败的情况。这些属于协调层读数，不能作为外部副作用仅发生一次的凭证。模块未安装任何指标导出器。
+该服务使用 Titan 的 `FailureTracker` 来报告重复的 Redis 故障与恢复，而不是对每次相同的错误都打印日志。获取锁操作会返回持有者 ID 或无租约结果；调用方还必须处理续租/释放失败的情况。这些属于协调层面的读数，不能作为外部副作用仅执行了一次的凭证。未安装任何指标导出器。
 
 ### `titan-database` {#titan-database}
 
-查询失败会通过数据库 API 向上传播。日志记录以及查询/事务插桩取决于管理器配置和所选路径。`titan-database`（通过注册为单例提供者的 `DatabaseHealthIndicator` / `DATABASE_HEALTH_INDICATOR`）和 `titan-health` 均导出了 `DatabaseHealthIndicator`，但两者都不会自动注册到 `HealthService` —— 请使用你的连接显式接入该指示器。
+查询失败会通过数据库 API 向上传播。`DatabaseManager` 在 PostgreSQL、MySQL 和 SQLite 中对 Kysely 的 `executeQuery` 和 `streamQuery` 进行了埋点：调用 `manager.getMetrics(name?)` 可获取分离的 `DatabaseQueryMetrics` 快照（`queryCount`、针对默认 `500` ms `slowQueryThresholdMs` 的 `slowQueryCount`、`errorCount`、`totalQueryTime`、`available`、`generation`，以及将探针排除在应用计数器之外且不记录 SQL 或参数值的独立 `healthQueries`），调用 `manager.resetQueryMetrics(name?)` 则可独立于 `resetPoolMetrics()` 重置计数器并轮换 `generation`。`DatabaseHealthIndicator.check().metrics` 会跨已注册的连接池汇总这些计数器，并提供 SHA-256 `generation` 及仅限应用的 `averageQueryTime`。`titan-database`（通过作为单例提供者注册的 `DatabaseHealthIndicator` / `DATABASE_HEALTH_INDICATOR`）和 `titan-health` 均导出了 `DatabaseHealthIndicator`，但两者都不会自动注册到 `HealthService` 中——请使用你的连接显式连接该指示器。
 
-连通性检查通过并不代表模式（schema）已就绪、迁移已完成，或业务事务已持久化成功。请针对各自场景使用数据库就绪检查与事务 API。
+连通性检查成功并不代表模式（schema）已就绪、迁移已完成或业务事务已持久化成功。请使用相应的数据库就绪检查和事务 API 来验证各自的状态。
 
 ### `titan-redis` {#titan-redis}
 
-管理器通过其配置的日志记录器报告连接、重连及错误情况。如需按需检查，请结合所选客户端使用 `RedisHealthIndicator`。连接就绪并不代表通知已被路由、流已保留消息或锁仍被持有。请直接观测消费模块的运行情况。
+管理器会通过其配置的日志记录器报告连接、重连与错误信息。请将 `RedisHealthIndicator` 与选定的客户端配合使用以执行按需检查。连接就绪并不代表通知已路由、流已保留消息或锁仍处于持有状态。请观测使用方模块的实际操作。
 
 ### `titan-auth` {#titan-auth}
 
-`JWTService.getCacheStats()` 暴露校验缓存读数。校验错误和密钥/JWKS 初始化信息可通过配置的日志记录器记录。该缓存仅在本地生效，且未安装指标导出器。缓存驱逐或过期不等于令牌吊销；会话权限校验属于独立路径。
+`JWTService.getCacheStats()` 暴露了验证缓存的读数。验证错误以及密钥/JWKS 初始化情况可通过配置的日志记录器记录。该缓存为本地缓存，且未安装指标导出器。缓存逐出或过期并不等于令牌吊销；会话权限检查属于另一条独立路径。
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
-`RateLimitService.getStats()` 及分层统计暴露了本地检查次数、允许次数和拒绝次数。检查结果包含配额余量及重试/重置信息。Redis 存储层通过其日志记录器报告连接错误，但这既不保证逐条输出拒绝日志流，也不是自动指标集成。
+`RateLimitService.getStats()` 与层级统计信息暴露了本地检查、放行与拒绝的次数。检查结果包含配额余量及重试/重置信息。Redis 存储会通过其日志记录器报告连接错误，但这并非有保障的逐次拒绝日志流，也不是自动的指标集成。
 
 ### `titan-metrics` {#titan-metrics}
 
 <span class="module-badge">官方 · @omnitron-dev/titan-metrics</span>
 
-`MetricsService.getStorageStatus()` 报告持久化状态、队列样本数/字节数、已完成写入数、重试失败数、已知丢失数以及保留策略/回调错误。后台错误也会传入 `onError`；显式写入/刷盘失败则会抛出拒绝（reject）。Omnitron 会以限流方式记录结构化失败信息，并通过守护进程健康检查、CLI 和 Console 暴露相同读数。正常成功的刷盘操作保持静默。
+`MetricsService.getStorageStatus()` 报告持久性状态、队列样本数/字节数、已完成写入数、重试失败数、已知丢失数以及保留/回调错误。后台错误也会传递至 `onError`；显式的写入/刷新失败会返回拒绝。Omnitron 会记录受速率限制的结构化故障，并通过守护进程健康接口、CLI 和 Console 暴露相同的读数。正常的成功刷新保持静默。
 
-进程采集器（`collection: { process: true }`）为守护进程自身记录以下指标：`heap_used_bytes`、`heap_total_bytes`、`rss_bytes`、`external_bytes`、`cpu_percent`、`uptime_seconds`。子进程/编排器采集器（`system: true`）还会针对每个受监管的应用额外记录 `memory_bytes`、`rpc_requests_total`、`rpc_errors_total`、`app_status` 和 `app_instances`（存在子进程数据时还包括子进程的 `cpu_percent` 和 `uptime_seconds`）。内置采集器不采集事件循环延迟（event-loop lag）。
+进程采集器（`collection: { process: true }`）会为守护进程自身的进程记录以下指标：`heap_used_bytes`、`heap_total_bytes`、`rss_bytes`、`external_bytes`、`cpu_percent`、`uptime_seconds`。子进程/编排器采集器（`system: true`）还会按受监控应用额外记录 `memory_bytes`、`rpc_requests_total`、`rpc_errors_total`、`app_status` 和 `app_instances`（以及存在时的子进程 `cpu_percent` 和 `uptime_seconds`）。内置采集器不采集事件循环延迟。
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
-读取 `stats()` 可获取 `totalEmitted`、`totalSent`、`totalFailed`、`totalReceived`、`transportConnected`、`lastError`、缓冲区丢弃以及 WAL 保留/驱逐数据。该服务不会自动将这些数据发布到 Titan 指标中。虽然它继承自事件发射器，但该继承关系并不代表一个受文档支持的 WAL 事件流。
+读取 `stats()` 可获取 `totalEmitted`、`totalSent`、`totalFailed`、`totalReceived`、`transportConnected`、`lastError`、缓冲区丢弃以及 WAL 保留/逐出数据。该服务不会自动将这些数据发布到 Titan 指标中。虽然它继承自事件发射器，但这种继承关系并不构成公开文档化的 WAL 事件流。
 
-在将缓冲条目、WAL 记录或确认回执解读为持久化投递之前，请先阅读[投递与恢复](./telemetry-relay.mdx#delivery-and-recovery)。
+在将缓冲区条目、WAL 记录或确认回执解读为持久化投递之前，请先阅读[投递与恢复](./telemetry-relay.mdx#delivery-and-recovery)。
 
 ### `titan-health` {#titan-health}
 
-`check()` 返回最差状态聚合结果、各指示器结果、时间戳、总耗时与运行时长。`checkOne()` 返回单个指示器的结果。各项延迟及详细信息取决于具体指示器。
+`check()` 返回最差状态聚合结果、各指示器结果、时间戳、总延迟和运行时长。`checkOne()` 返回单个指示器的结果。各项延迟与详情取决于具体指示器。
 
-该服务会将指示器失败/超时转换为不健康结果；它不会发出 `health:changed` 事件、为每次降级记录日志或导出检查耗时。请自行轮询并显式路由观测结果。超时不会取消指示器内部正在执行的任意任务。
+该服务会将指示器失败或超时转换为不健康结果；它不会发出 `health:changed` 事件、记录每一次降级结果或导出检查延迟。请主动轮询并显式路由观测结果。超时不会取消指示器内部正在执行的任意工作。
 
 ### `titan-mailer` {#titan-mailer}
 
-`PostgresMailOutbox.status`、`failed` 和 `health` 描述持久化队列的状态。`onDelivery` 报告已提交的结果（不含邮件正文内容）。应用可将这些事件转发至 Logger；它们与 SMTP 收件箱投递属于不同阶段。
+`PostgresMailOutbox.status`、`failed` 和 `health` 描述了持久化队列的状态。`onDelivery` 会报告已提交的结果，且不包含邮件正文内容。应用会将这些事件转发至 Logger；它们与 SMTP 收件箱投递相互独立。
 
 ### `titan-storage` {#titan-storage}
 
-检查操作结果以及 `deleteMany` 返回的逐键（per-key）错误。`getStorageInfo` 返回后端用量数据；S3 用量经过缓存，并非原子配额检查。
+请检查 `deleteMany` 返回的操作结果和逐键错误。`getStorageInfo` 返回后端用量数据；S3 用量是经过缓存的，不能作为原子性配额检查。
 
 ### `titan-lumen` {#titan-lumen}
 
-请直接观测文档、访问控制与实时编辑的 RPC 实际结果。该模块不提供自动指标导出器或健康指示器；宿主应用需围绕已配置的语料库和创作存储自行接入运维检查。
+请观测实际的文档/访问/实时编辑 RPC 结果。该模块不提供自动的指标导出器或健康指示器；宿主围绕已配置的语料库和编写存储自行连接运维检查。
 
 ## 内置模块 {#built-in-modules}
 
@@ -139,7 +139,7 @@ pm.on('process:crash', (info, error) => {
 
 <span class="module-badge">内置 · @omnitron-dev/titan/module/config</span>
 
-变更通知通过回调订阅投递，而非命名的事件总线主题：
+变更通知通过回调订阅传递，而非命名事件总线主题：
 
 ```typescript
 const unsubscribe = config.onChange((event: IConfigChangeEvent) => {
@@ -147,21 +147,21 @@ const unsubscribe = config.onChange((event: IConfigChangeEvent) => {
 });
 ```
 
-关键日志：
-- `info` —— `Configuration reloaded due to file change`（当监听的配置源发生变更后）
-- `error` —— `Failed to reload configuration`
+值得关注的日志：
+- `info` — `Configuration reloaded due to file change`（受监听的配置源发生变更后）
+- `error` — `Failed to reload configuration`
 
 ### `logger` {#logger}
 
-`LoggerService.getSinkHealth()` 报告接收端错误、丢失/未确认字节数及投递状态；`flush()` 等待已配置的投递屏障（delivery barrier）并报告失败情况。在关注持久化可靠性时，请读取这些回执。仅凭 JSON 输出并不能证明下游文件、数据库或导出器已成功接收该日志记录。
+`LoggerService.getSinkHealth()` 报告接收端错误、已丢弃/未确认字节数及投递状态；`flush()` 会等待已配置的投递屏障并报告失败。当持久化至关重要时，请读取这些回执。仅凭 JSON 输出本身，并不足以证明下游文件、数据库或导出器已接受该记录。
 
-仅在有意丢弃日志的场景（例如专注特定功能的单元测试）下使用 `createNullLogger()`。请显式配置处理器与输出目标。
+仅在明确有意丢弃日志时（例如针对性单元测试）才使用 `createNullLogger()`。请显式配置处理器与输出目的地。
 
-## 跨模块建议 {#cross-cutting-recommendations}
+## 跨模块通用建议 {#cross-cutting-recommendations}
 
-### 使用订阅而非轮询 {#subscribe-instead-of-poll}
+### 优先使用订阅而非轮询 {#subscribe-instead-of-poll}
 
-当所属对象会发出事件时使用订阅，而仅存在快照 API 时再使用轮询。资源池事件属于资源池，监控器（supervisor）子进程事件属于监控器，而健康检查结果则来自显式检查。切勿根据对应的方法名或结果状态自行编造事件名称。
+在所属对象会发出事件时使用订阅，仅提供快照 API 时再使用轮询。池事件属于连接池，监督者子进程事件属于监督者，而健康状态结果来自显式检查。切勿根据对应的方法名或结果状态自行臆造事件名称。
 
 ### 将指标与事件关联 {#tie-metrics-to-events}
 
@@ -173,20 +173,20 @@ pm.on('process:crash', () => {
 });
 ```
 
-注册表会累加该计数器；历史记录会暂存所传入的增量。在读取近期历史记录前请先执行刷新（flush）。此类桥接属于应用层代码，重复订阅会导致事件被重复计数。
+注册表会累积该计数器；历史记录会将传入的增量入队。读取近期历史记录前请先刷新（flush）。此类桥接属于应用层代码，重复订阅会导致事件被重复计数。
 
-### 告警阈值——常见起步参考 {#alert-thresholds--common-starting-points}
+### 告警阈值 — 常用基准起点 {#alert-thresholds--common-starting-points}
 
-应根据实际工作负载的测量数据和故障预算来设置阈值，而不是采用通用的 CPU/RSS 百分比。常用的有效条件包括：非零存储丢失、持久化写入失败、待处理时长（pending age）持续增长、工作进程（worker）反复被替换、计划任务未按时完成以及保留的终态邮件投递失败。为每条告警定义清晰的观测窗口和恢复条件。本参考文档不负责安装任何告警后端。
+应依据实际工作负载测量值和故障预算来设定阈值，而非采用通用的 CPU/RSS 百分比。常用的有效条件包括：非零存储丢失、持久化写入失败、待处理滞留时间持续增长、工作进程反复替换、定时任务未按期完成，以及持续保留的终端邮件投递失败。请为每项告警明确定义观测窗口和恢复条件。本参考文档默认不安装任何告警后端。
 
 ### 默认不要按每次调用记录日志 {#dont-log-per-call-by-default}
 
-多个模块（`titan-ratelimit`、`titan-cache`、`titan-auth`）有意在 info 级别保持静默。按请求速率在每次调用时记录日志极易导致磁盘或 SIEM 饱和。请改用计数器和采样调试日志。
+多个模块（`titan-ratelimit`、`titan-cache`、`titan-auth`）在 info 级别会有意保持静默。按请求速率为每次调用记录日志极易打满磁盘或 SIEM 系统。请改用计数器与采样调试日志。
 
 ## 另请参阅 {#see-also}
 
-- [最佳实践 / 可观测性](../best-practices/observability.md) — 协同使用日志、指标与链路追踪
+- [最佳实践 / 可观测性](../best-practices/observability.md) — 综合运用日志、指标与链路追踪
 - [`titan-metrics`](./metrics.mdx) — 指标记录 API
-- [`titan-health`](./health.mdx) — 指示器注册表
-- [`titan-telemetry-relay`](./telemetry-relay.mdx) — 存储并转发（store-and-forward）传输
-- [生命周期参考](./lifecycle-reference.mdx) — 各模块使用的钩子
+- [`titan-health`](./health.mdx) — 健康指示器注册表
+- [`titan-telemetry-relay`](./telemetry-relay.mdx) — 存储转发传输
+- [生命周期参考](./lifecycle-reference.mdx) — 各模块使用的生命周期钩子

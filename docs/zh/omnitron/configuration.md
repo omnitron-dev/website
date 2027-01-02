@@ -3,26 +3,26 @@ sidebar_position: 7
 id: "zh/omnitron/configuration"
 slug: "/zh/docs/omnitron/configuration"
 title: "配置"
-description: "omnitron.config.ts、defineEcosystem() 与 defineSystem() 的所有字段说明。"
+description: "omnitron.config.ts、defineEcosystem() 与 defineSystem() 的完整字段说明。"
 locale: "zh"
 canonicalId: "omnitron/configuration"
-canonicalSha256: "cb817ef99f9a8814"
+canonicalSha256: "1ccc3c62490236fa"
 ---
 
 # 配置 {#configuration}
 
-一个仓库对应一个[包含多个栈的项目](./projects.md)。使用根配置定义共享的应用；额外的配置文件可以提供命名栈，而无需创建额外项目。
+一个仓库对应一个[包含多个栈的项目](./projects.md)。使用根配置来定义共享应用；额外的配置可以提供命名栈，而无需创建额外项目。
 
 Omnitron 由两个文件驱动：
 
 | 文件 | 用途 | 导入 |
 | ---- | ---- | ---- |
-| `omnitron.config.ts`（仓库根目录） | **Ecosystem**（生态）— 包含哪些应用、栈与基础设施 | `defineEcosystem({ ... })` |
-| `apps/<name>/src/bootstrap.ts`（每个应用） | **System**（系统）— 应用运行哪些进程 | `defineSystem({ ... })` |
+| `omnitron.config.ts`（仓库根目录） | **生态（Ecosystem）** — 定义存在哪些应用、栈与基础设施 | `defineEcosystem({ ... })` |
+| `apps/<name>/src/bootstrap.ts`（按应用配置） | **系统（System）** — 定义应用运行的进程 | `defineSystem({ ... })` |
 
-生态配置以 `default` 导出数据或工厂函数；引导文件则导出其系统定义。生态配置加载器会按顺序在所选项目目录中查找 `omnitron.config.ts`、`.js` 和 `.mjs`。也可以使用 `loadEcosystemConfigFile` 显式指定文件。守护进程会在启动时读取每个应用的引导文件。
+生态配置以 `default` 导出数据对象或工厂函数；bootstrap 文件则导出其系统定义。生态加载器会按顺序检查所选项目目录中的 `omnitron.config.ts`、`.js` 和 `.mjs`。也可以通过 `loadEcosystemConfigFile` 显式指定文件。守护进程会在启动时读取每个应用的 bootstrap。
 
-已对照 `apps/omnitron/src/config/`（types.ts、define-ecosystem.ts、define-system.ts、defaults.ts）核验。
+已对照 `apps/omnitron/src/config/`（types.ts、define-ecosystem.ts、define-system.ts、defaults.ts）核实。
 
 ## `defineEcosystem(config)` — `omnitron.config.ts` {#defineecosystemconfig--omnitronconfigts}
 
@@ -40,7 +40,7 @@ export default defineEcosystem({
 });
 ```
 
-当省略监督（supervisor）、监控（monitoring）或日志（logging）配置节时，将使用各自的默认值。
+当省略监控器（supervisor）、监控（monitoring）和日志（logging）配置节时，它们将使用各自的默认值。
 
 ### 工厂函数与全新配置读取 {#factories-and-fresh-configuration-reads}
 
@@ -63,11 +63,11 @@ export default async ({ phase }: { phase: EcosystemPhase }) => defineEcosystem({
 });
 ```
 
-默认阶段为 `runtime`。常规发布构建器会传入 `release`，因此无需读取示例中的 token。示例中所选中的应用仍必须声明 bootstrap、script 或精确的 release 引用。构建输入和导入的注册项都会参与[源码准入](./releases.md)。
+`runtime` 是默认阶段。常规发布构建器会传入 `release`；它无需读取示例中的令牌。示例中所选的应用仍须声明 bootstrap、script 或精确的发布引用。构建输入和导入的注册信息都会参与[源准入](./releases.md)。
 
-每次读取都会在一个新的短生命周期进程中对实际文件及其完整的原生导入图进行求值。修改传递导入会在下一次重载时生效；不会保留先前选择所留下的 ESM 或 CommonJS 缓存。TypeScript、`import.meta.url`、`createRequire`、调用时的工作目录以及当前环境变量均保持其正常语义。相对应用路径随后会锚定到配置文件所在目录；显式指定的绝对路径 `cwd` 则予以保留。
+每次读取都会在一个全新的短生命周期进程中对实际文件及其完整的原生导入图进行求值。更改传递导入项会在下次重载时生效；不会保留先前选择遗留的 ESM 或 CommonJS 缓存。TypeScript、`import.meta.url`、`createRequire`、调用工作目录以及当前环境变量均保持其常规语义。相对应用路径随后会锚定到配置所在目录；显式指定的绝对路径 `cwd` 则会原样保留。
 
-工厂函数应返回纯声明式对象、数组以及有限的原始值。可选的 `undefined` 值会被保留。结果中的函数、访问器（accessor）、类实例、循环引用、symbol 和 bigint 值会被拒绝，而不会被静默移除或强制转换。请将可执行的生命周期钩子放在 `defineSystem` 中，而不是生态配置的结果里。工厂函数不得启动服务或依赖修改控制器的 `process.env`：其进程在读取完成后即会退出。配置本质上仍是拥有文件系统和网络访问权限的可信可执行代码；这种隔离控制的是新鲜度与生命周期，而非权限。
+工厂函数返回纯声明式对象、数组和有限的原始值。可选的 `undefined` 值会被保留。结果中的函数、访问器、类实例、循环引用、symbol 和 bigint 值将被拒绝，而不会被静默移除或强制转换。请将可执行的生命周期钩子放在 `defineSystem` 中，而不要放在生态配置返回值中。工厂函数不得启动服务或依赖修改控制器的 `process.env`：其进程在读取完成后即会退出。配置仍然是具备文件系统和网络访问权限的受信任可执行代码；这种隔离机制控制的是新鲜度和生命周期，而非权限。
 
 ```typescript
 import { loadEcosystemConfig, loadEcosystemConfigFile } from '@omnitron-dev/omnitron/config';
@@ -76,20 +76,20 @@ const config = await loadEcosystemConfig(projectDirectory, 'runtime', { timeoutM
 const build = await loadEcosystemConfigFile(configFile, 'release', { timeoutMs: 30_000 });
 ```
 
-`EcosystemLoadOptions.timeoutMs` 默认为 60 秒，接受不超过 10 分钟的正值。系统定义与生态配置的读取采用相同的子进程生命周期：调用方等待结果并等待进程退出，超时会终止读取进程，而父进程断开连接则会结束挂起的异步读取。输出为私有且上限为 1 MiB；返回数据的上限为 16 MiB。失败时会保留长度受限且已脱敏凭据的 reason 和 cause。导入过程中的输出不会污染 CLI JSON。
+`EcosystemLoadOptions.timeoutMs` 默认为 60 秒，接受不超过 10 分钟的正数。系统定义与生态配置读取采用相同的子进程生命周期：调用方等待结果和进程退出，超时则会终止读取进程，父进程断开连接会结束挂起的异步读取。输出为私有且上限为 1 MiB；返回数据的上限为 16 MiB。失败信息会保留有界且已脱敏凭据的原因和根因。导入过程中的输出不会污染 CLI 的 JSON 输出。
 
 ### 顶层字段 — `IEcosystemConfig` {#top-level-fields--iecosystemconfig}
 
-| 字段 | 类型 | 必填 | 默认值 |
+| 字段          | 类型                                                       | 必填 | 默认值                              |
 | -------------- | ---------------------------------------------------------- | :------: | ------------------------------------ |
-| `project` | `string` | | — |
-| `apps` | `IEcosystemAppEntry[]` | ✓ | — |
-| `stacks` | `Record<StackName, IStackConfig>` | | — |
-| `infrastructure` | `InfrastructureConfig` | | — |
-| `gateway` | `{ port?, configDir?, image? }` | | 端口 `8080`，镜像 `openresty/openresty:alpine` |
-| `supervision` | `{ strategy, maxRestarts, window, backoff }` | | one_for_one / 5 / 60 000 ms / expo（在 `defineEcosystem` 中可选，在解析后的 `IEcosystemConfig` 中填充） |
-| `monitoring` | `{ healthCheck, metrics }` | | 15 s / 5 s（在 `defineEcosystem` 中可选，在解析后的 `IEcosystemConfig` 中填充） |
-| `logging` | `{ level, maxSize, maxFiles, compress, databaseRetentionDays }` | | info / 50 MB / 10 / true / 14 天（在 `defineEcosystem` 中可选，在解析后的 `IEcosystemConfig` 中填充） |
+| `project`      | `string`                                                   |          | —                                    |
+| `apps`         | `IEcosystemAppEntry[]`                                     |    ✓     | —                                    |
+| `stacks`       | `Record<StackName, IStackConfig>`                          |          | —                                    |
+| `infrastructure` | `InfrastructureConfig`                                   |          | —                                    |
+| `gateway`      | `{ port?, configDir?, image? }`                            |          | 端口 `8080`，镜像 `openresty/openresty:alpine` |
+| `supervision`  | `{ strategy, maxRestarts, window, backoff }`               |          | one_for_one / 5 / 60 000 ms / expo（在 `defineEcosystem` 中可选，在解析后的 `IEcosystemConfig` 中填充） |
+| `monitoring`   | `{ healthCheck, metrics }`                                 |          | 15 s / 5 s（在 `defineEcosystem` 中可选，在解析后的 `IEcosystemConfig` 中填充） |
+| `logging`      | `{ level, maxSize, maxFiles, compress, databaseRetentionDays }` |          | info / 50 MB / 10 / true / 14 天（在 `defineEcosystem` 中可选，在解析后的 `IEcosystemConfig` 中填充） |
 
 `StackName` 为 `'dev' | 'test' | 'staging' | 'prod' | string`。
 
@@ -116,31 +116,33 @@ interface IEcosystemAppEntry {
   watch?:         string | IWatchConfig | false;
   staticCheckoutFiles?: string[]; // exact cwd-relative tracked static browser assets on classic watch:false apps eligible for sdk reattest
   readiness?:     AppReadinessConfig;
+  internalServices?: InternalServicePlan; // owner-generated internal-group launch pins; forbidden in project input
 }
 ```
 
-| 字段 | 用途 |
+| 字段           | 用途                                                                   |
 | --------------- | ------------------------------------------------------------------------- |
-| `name` | 唯一应用 ID — 所有 CLI 命令均使用该 ID |
-| `bootstrap` | 源码或已编译的引导文件路径，相对于 `cwd` 或为绝对路径 |
-| `script` | 经典 `main.ts` 的路径（传统单进程应用） |
-| `enabled` | 为 `false` 时在 `startAll` 期间跳过 |
-| `critical` | 崩溃次数超过 `maxRestarts` 时会导致**守护进程**关闭 |
-| `dependsOn` | 等待这些应用报告健康后再启动当前应用 |
-| `env` | 应用级环境变量，会合并覆盖进程环境变量 |
-| `cwd` | 相对路径的基准目录；自动标记为配置文件所在目录 |
-| `restartPolicy` | 按应用覆盖生态级的 `supervision`（包括 `afterExhaustion: 'manual' \| 'retry'`） |
-| `releaseFrom` | `ReleaseArtifactReference`（`{ release, manifestSha256, app }`），用于导入经过验证的生产方发布产物 |
-| `releaseEntry` / `requestOnlyEntry` / `releaseRoot` | 基于发布的应用的已编译入口点、仅请求验证入口以及已安装边界根目录 |
-| `startupTimeout` | 认定为失败前等待就绪握手的最长毫秒数（默认值：引导子进程为 `60_000` ms，经典 `script` 应用为 `30_000` ms） |
-| `watch` | 开发模式文件监听：字符串表示目录；完整配置对象；或 `false` |
-| `staticCheckoutFiles` | 经典 `watch: false` 应用上相对于 `cwd` 的精确跟踪静态浏览器资源（`.css`、`.png`、`.jpg`/`.jpeg`、`.webp`、`.gif`、`.ico`、`.woff`、`.woff2`），可用于仅检出模式的 `omnitron sdk reattest` |
+| `name`          | 唯一应用 ID — 所有 CLI 命令均使用此标识                                 |
+| `bootstrap`     | 源码或编译后的 bootstrap 路径，相对于 `cwd` 或绝对路径                |
+| `script`        | 传统 `main.ts` 的路径（旧版单进程应用）                 |
+| `enabled`       | 为 `false` 时在 `startAll` 期间跳过                                          |
+| `critical`      | 崩溃次数超过 `maxRestarts` 时会导致**守护进程**终止                   |
+| `dependsOn`     | 在启动当前应用前等待这些应用报告健康状态            |
+| `env`           | 应用级环境变量，合并并覆盖进程环境变量                                    |
+| `cwd`           | 相对路径的基准目录；会自动标记为配置文件所在目录          |
+| `restartPolicy` | 覆盖生态级 `supervision` 的单应用策略（包括 `afterExhaustion: 'manual' \| 'retry'`） |
+| `releaseFrom`   | `ReleaseArtifactReference`（`{ release, manifestSha256, app }`），用于导入经过验证的生产方发布产物 |
+| `releaseEntry` / `requestOnlyEntry` / `releaseRoot` | 由发布产物支持的应用的编译入口点、仅请求验证入口以及已安装边界根目录 |
+| `startupTimeout`| 判定为失败前的就绪握手最大毫秒数（默认：bootstrap 子进程为 `60_000` ms，传统 `script` 应用为 `30_000` ms） |
+| `watch`         | 开发模式文件监听：字符串表示目录；完整配置对象；或 `false`        |
+| `staticCheckoutFiles` | 传统 `watch: false` 应用上相对于 `cwd` 的精确受追踪静态浏览器资源（`.css`、`.png`、`.jpg`/`.jpeg`、`.webp`、`.gif`、`.ico`、`.woff`、`.woff2`），可用于仅检出模式下的 `omnitron sdk reattest` |
+| `internalServices` | 由拥有者生成的 `InternalServicePlan`，为已安装的 worker 携带固定的隔离网络容器和端点元数据；若在项目配置中提供则会被拒绝 |
 
-一个生态条目描述一个应用。请在各个 `defineSystem` 进程条目上通过 `processes[].instances` 声明副本数量；经典的 `script` 条目只启动一个进程。不存在应用级别的 `instances` 覆盖项。现有配置中的非 1 倍数会在生命周期变更前被拒绝，而不会静默启动比请求更少的进程。运行时调整进程池大小请使用 `omnitron scale <app> <count> --process <pool>`，该操作不会重写已声明的拓扑结构。
+每个生态条目描述一个应用。请在各个 `defineSystem` 进程条目上通过 `processes[].instances` 声明副本数量；传统的 `script` 条目只启动一个进程。不存在应用级别的 `instances` 覆盖项。现有配置中非 1 的倍数会在生命周期变更前被拒绝，而不会静默启动少于请求数量的进程。运行时进程池扩缩容使用 `omnitron scale <app> <count> --process <pool>`，且不会重写已声明的拓扑结构。
 
 ### `AppReadinessConfig` {#appreadinessconfig}
 
-`probes` 包含 1–16 个唯一命名的检查项。`intervalMs`（1–300 秒，默认 5 秒）限制结果复用的时间窗口；`timeoutMs`（100 ms–10 秒，默认 3 秒）限制每次 HTTP 检查的超时时间。HTTP 探针声明 `url`、可选的成功状态码 `expectedStatus` 以及可选的包含 1–16 个精确 JSON 标量字段的 `expect`。每个经典应用最多可声明一个心跳探针，需指定相对于 `cwd` 的 `file` 以及 `maxAgeMs`（1 秒–24 小时）。可将多个业务域检查合并到该报告中。引导类应用通过 `hooks.onHealthCheck` 上报已完成的工作状态。参见[就绪检查与心跳示例](./diagnostics.md#classic-services-and-completed-work)。
+`probes` 包含 1–16 个唯一命名的检查项。`intervalMs`（1–300 秒，默认 5 秒）限制结果复用时间；`timeoutMs`（100 毫秒–10 秒，默认 3 秒）限制每次 HTTP 检查的超时时间。HTTP 探针声明 `url`、可选的成功状态码 `expectedStatus`，以及可选的包含 1–16 个精确 JSON 标量字段的 `expect`。每个经典应用可声明一个心跳探针，包含相对于 `cwd` 的 `file` 以及 `maxAgeMs`（1 秒–24 小时）。请在该报告中合并多个业务域检查。引导式（Bootstrap）应用通过 `hooks.onHealthCheck` 上报已完成的工作。参见[就绪度与心跳示例](./diagnostics.md#classic-services-and-completed-work)。
 
 ### `IWatchConfig` {#iwatchconfig}
 
@@ -153,24 +155,25 @@ interface IWatchConfig {
 }
 ```
 
-文件系统监听器按完整路径段进行匹配：`['test']` 会排除测试目录；`['test/**']` 并非 glob 模式，不会匹配任何路径段。默认排除项包括 `node_modules`、`dist`、`.git` 以及测试目录。引导源码变更使用编译器的导入图，包括工作区库。关于这两种监听模式，请参阅[开发指南](./recipes.md)。
+文件系统监听器会比较完整的路径段：`['test']` 会排除测试目录；`['test/**']` 不是 glob 模式，不会匹配任何路径段。默认排除项包括 `node_modules`、`dist`、`.git` 和测试目录。引导式应用的源码变更检测使用编译器的导入图，包括工作区库。关于这两种监听模式，请参见[开发指南](./recipes.md)。
 
-监听是共享所有者内部的一项应用策略。已安装的发布版本（release）会同时被排除在监听器和源码编译之外，即使其他应用使用开发模式也是如此。它们的 `releaseRoot` 标识着已安装的执行边界；启动回执与完整性校验仍会验证其文件。切勿为了绕过发布准入而向源码条目添加 `releaseRoot`。
+监听是共享归属者（owner）内部的应用级策略。已安装版本（installed release）会被排除在监听器和源码编译之外，即使其他应用正在使用开发模式也是如此。其 `releaseRoot` 标记了已安装版本的执行边界；启动回执和完整性校验仍会验证其文件。请勿为了绕过版本准入而向源码条目添加 `releaseRoot`。
 
-`watch: false` 会抑制源码条目的自动重新构建与重启；但显式重启仍会编译其当前的 TypeScript 源码。禁用监听会等待监听器销毁完成并取消排队中的自动重启。重新启用监听会协调同步在禁用期间发生的变更，无需再次手动编辑。
+`watch: false` 会抑制源码条目的自动重新构建和重启；显式重启仍会编译其当前的 TypeScript 源码。禁用监听会等待监听器销毁并取消排队中的自动重启。重新启用监听会协调在禁用期间发生的变更，无需再次编辑文件。
 
-如果在某次重启已经处于停止应用的过程中显式重新定义了该应用，则先前的重启请求会被取消，包括使用相同定义的重新定义。该应用将保持停止状态并保留其当前定义；请检查后显式启动它。在应用定义未发生变化时，仅禁用全局监听仍允许已经准入的重启继续完成。
+如果在重启过程正在停止某应用时显式重定义了该应用（包括完全相同的重定义），先前的重启请求将被取消。该应用会保持停止状态并保留当前定义；请检查后显式启动它。当应用定义未变更时，仅禁用全局监听仍允许已准入的重启完成。
 
-停止和恢复已安装的栈会保留其经过验证的发布版本，与该监听策略无关。这些保证需要更新后的执行所有者；仅更新控制器无法更改已加载在旧版所有者中的监听器。
+停止并恢复已安装的栈会独立于此监听策略保留其已验证版本。这些保证需要更新执行归属者（execution owner）；仅更新控制器无法改变已在旧版归属者中加载的监听器。
 
 ### `IStackConfig` {#istackconfig}
 
-栈（stack）在项目内部界定了一个环境的作用域。启动与自动恢复会独立准入已启用的栈：本地 Docker 的可用性不会阻碍远程挂载或使用外部基础设施的栈。编排（provisioning）失败会保持附着在受影响的栈上，该栈将使用自身的指数退避策略（1 到 15 分钟）进行重试。正在运行和已降级的栈仍处于应用监督之下；恢复流程不会将它们整体重启。
+栈（stack）用于限定项目内的一个环境范围。引导启动和自动恢复会独立准入已启用的栈：本地 Docker 是否可用不会阻塞远程接入或使用外部基础设施的栈。编排（provisioning）失败仅会附着在受影响的栈上，该栈会使用其自身的指数退避策略（1 到 15 分钟）进行重试。运行中和降级状态的栈仍处于应用监督之下；恢复流程不会将它们整体重启。
 
 ```typescript
 interface IStackConfig {
   infrastructureOwnership?: 'stack' | 'controller' | 'external';
   managedOrigin?:      { project: string; stack: string };
+  managedServiceGroups?: ReadonlyArray<{ app: string; service: string; group: string }>; // controller-generated allocation metadata for isolated internal groups
   installedHandoff?:   ManagedHandoff;
   type:               'local' | 'remote' | 'cluster';
   watch?:             boolean;
@@ -187,21 +190,22 @@ interface IStackConfig {
 
 | 字段 | 作用 |
 | --- | --- |
-| `type` | `local` — 单主机；`remote` — 单台远程主机；`cluster` — 多节点 |
-| `infrastructureOwnership` | `stack`（默认）拥有编排与迁移权；`controller` 是生成的非拥有型节点分配；`external` 使用显式配置的既有服务 |
-| `managedOrigin` | `controller` 分配所需的源项目/栈绑定；绝不会从项目基名（basename）推断 |
-| `watch` | 受管源码应用默认为 `true`；需要时可显式禁用 |
+| `type` | `local` — 单主机；`remote` — 单远程主机；`cluster` — 多节点 |
+| `infrastructureOwnership` | `stack`（默认）负责编排与迁移；`controller` 是生成的非自有节点分配；`external` 使用显式配置的现有服务 |
+| `managedOrigin` | `controller` 分配所需的源项目/栈绑定；绝不会从项目基名推断 |
+| `managedServiceGroups` | 控制器生成的 `{ app, service, group }` 绑定，传播到节点分配以用于[隔离的内部服务组](./infrastructure.md#isolated-internal-service-groups) |
+| `watch` | 托管源码应用默认为 `true`；需要时可显式禁用 |
 | `nodes` | 用于 `remote`/`cluster`：`IStackNode` 参与者列表 |
 | `infrastructure` | 按栈覆盖生态系统的 `infrastructure` |
 | `settings` | 容器前缀、端口偏移、环境变量、日志级别 |
-| `apps` | `'all'` 或显式列表 — 此栈中运行的生态系统应用 |
-| `portRange` | 在此窗口范围内为栈服务自动分配端口 |
-| `serviceOverrides` | 按服务覆盖已声明的基础设施（如指向外部主机等） |
-| `capacity` | 可选的 `StackCapacity`（`apps`、`peakConnections`、`peakRequestsPerSecond`、`connectionsPerNode`、`requestsPerSecondPerNode`、`headroomPercent`、`reserveNodes`、可选 `monthlyCostPerHost`），供 `omnitron topology capacity` 与滚动部署暂停准入使用 |
+| `apps` | `'all'` 或显式列表 — 在此栈中运行哪些生态系统应用 |
+| `portRange` | 在此窗口内为栈服务自动分配端口 |
+| `serviceOverrides` | 按服务覆盖已声明的基础设施（`external`、`docker`、`bareMetal`、`startupTimeout`、`critical: true`、`internalProbeAuth: 'basic' \| 'digest'`、`disabled`） |
+| `capacity` | 可选启用的 `StackCapacity`（`apps`、`peakConnections`、`peakRequestsPerSecond`、`connectionsPerNode`、`requestsPerSecondPerNode`、`headroomPercent`、`reserveNodes`，以及可选的 `monthlyCostPerHost`），供 `omnitron topology capacity` 和滚动部署暂停准入使用 |
 | `release` | `StackReleaseRequirements`：`mode`、`requiredGates`、`requiredProducerGates`、`requireOnRemote`、`verifiedOn`、`attest?: { provision?: boolean }` |
-| `installedHandoff` | 接收方本地经过验证的发布版本安装指针（绝不通过交接 RPC 传递） |
+| `installedHandoff` | 接收方本地的已验证版本安装指针（绝不通过交接 RPC 传递） |
 
-非拥有模式仅适用于本地应用分配。它们会保留显式的应用连接设置，拒绝栈级基础设施声明和 `serviceOverrides`，并忽略可能属于其他栈的生态系统基础设施默认值。需求发现不会授权节点创建替代服务或运行其迁移。请参阅[基础设施所有权](./infrastructure.md#infrastructure-ownership)。
+非自有模式仅适用于本地应用分配。它们会保留显式的应用连接设置，拒绝栈级基础设施声明和 `serviceOverrides`，并忽略可能属于其他栈的生态系统基础设施默认值。需求发现不会授权节点创建替代服务或运行其迁移。参见[基础设施归属权](./infrastructure.md#infrastructure-ownership)。
 
 ### `IStackNode` {#istacknode}
 
@@ -217,7 +221,7 @@ interface IStackNode {
 }
 ```
 
-每个远程节点都运行自己的 omnitron 守护进程（通常作为**从节点（slave）**）。主守护进程（master）通过 `OmnitronSync` 服务协调状态复制。
+每个远程节点运行各自的 omnitron 守护进程（通常作为 **slave**）。主（master）守护进程通过 `OmnitronSync` 服务协调状态复制。
 
 ### `IStackSettings` {#istacksettings}
 
@@ -236,7 +240,7 @@ interface IStackSettings {
 }
 ```
 
-端口偏移让您可以在同一台主机上并排运行 `dev` 和 `staging` 栈：
+端口偏移量允许你在同一台主机上并排运行 `dev` 和 `staging` 栈：
 
 ```typescript
 stacks: {
@@ -258,9 +262,9 @@ supervision: {
 
 | 策略 | 行为 |
 | --- | --- |
-| `one_for_one` | 仅重启崩溃的应用；其余应用继续运行 |
-| `one_for_all` | 当一个应用崩溃时重启所有应用（原子化栈重启） |
-| `rest_for_one` | 重启崩溃的应用以及在其之后启动的每个应用（级联修复） |
+| `one_for_one` | 仅重启崩溃的应用；其他应用继续运行 |
+| `one_for_all` | 当一个应用崩溃时重启所有应用（原子级栈重启） |
+| `rest_for_one` | 重启崩溃的应用以及在其之后启动的每一个应用（级联修复） |
 
 默认值：`one_for_one` / `5` 次重启 / `60 000` ms 时间窗口 / 指数退避 `{ initial: 1 000, max: 30 000, factor: 2 }`。
 
@@ -277,10 +281,10 @@ monitoring: {
 | 字段 | 作用 |
 | --- | --- |
 | `healthCheck.interval` | 探针运行频率（默认 15 s） |
-| `healthCheck.timeout` | 单次探针超时时间（默认 5 s） |
-| `metrics.interval` | 采样周期（默认 5 s） |
-| `metrics.historyMaxAge` | 持久化历史保留时长（默认为 `7d`）；Titan 会校验该时长。在配置了虚拟 `storageRoots` 的受管主节点上，`ControllerMetricsStorage` 会保护主机预留空间并自适应调整归档频率（[可观测性](./observability.md#virtual-host-reserve-protection)） |
-| `metrics.retention` | 传统数值设置；不控制持久化存储 |
+| `healthCheck.timeout` | 单次探针超时期限（默认 5 s） |
+| `metrics.interval` | 采样频率（默认 5 s） |
+| `metrics.historyMaxAge` | 持久化历史保留时长（默认为 `7d`）；Titan 会校验该时长。在具有虚拟 `storageRoots` 的托管主节点上，`ControllerMetricsStorage` 会保护主机预留空间并自适应调整归档频率（[可观测性](./observability.md#virtual-host-reserve-protection)） |
+| `metrics.retention` | 遗留的数值设置；不控制持久化存储 |
 | `alertSink` | 可选的 Netron 投递目标 `{ app, service, method, host? }`，用于守护进程告警 |
 
 ### `logging` {#logging}
@@ -295,13 +299,13 @@ logging: {
 }
 ```
 
-`maxSize` 和 `maxFiles` 限制磁盘上轮转**文件**的大小与数量。`databaseRetentionDays` 限制数据库**表**的保留时长——这是一种具有不同故障模式的独立存储，在该配置存在之前，这张表没有任何上限：开发主机上的 `logs` 表曾达到过 13 GB。两周的时间既足以排查周末发生的故障，又足够短，使该表不再成为磁盘上占用空间最大的对象。
+`maxSize` 和 `maxFiles` 限制磁盘上轮转**文件**的大小与数量。`databaseRetentionDays` 则限制数据库**表**——这是一个具有不同故障模式的不同存储，在它出现之前该表没有任何限制：开发主机上的 `logs` 曾膨胀到 13 GB。两周的时间足够调查周末发生的故障，也足够短以使该表不再成为磁盘上占用空间最大的对象。
 
-保留策略只删除数据行，不会缩小物理文件。Postgres 会将释放出来的页保留在表内部并加以复用，因此曾经膨胀过的表在磁盘上仍会保持较大体积——`doctor` 会将其单独报告为 `db.bloated`，并提示您使用 `VACUUM FULL` 或 `pg_repack` 回收空间。如果 `logs` 表远大于其活跃行数，说明保留策略正在正常生效，只是空间尚未归还给操作系统。
+保留策略会删除行，但不会缩减文件体积。Postgres 会将释放的页面保留在表内并加以复用，因此曾经很大的表在磁盘上依然很大——`doctor` 会将其单独报告为 `db.bloated`，并提示你使用 `VACUUM FULL` 或 `pg_repack` 回收空间。`logs` 表的磁盘占用远大于其存活行数，说明保留策略正在生效，只是空间尚未归还给操作系统。
 
-当守护进程接收到的配置中缺少该键时，它会**关闭**保留策略——收集器内部若采用错误的默认值，可能会删除无人要求删除的历史记录。通过常规方式加载的配置会携带上述默认值；而手工组装的配置则不会。
+当守护进程接收到的配置中缺少该键时，它会**关闭**保留策略——收集器内部若采用错误的默认值，可能会删除无人要求删除的历史记录。按正常方式加载的配置会携带上述默认值；手动组装的配置则不会。
 
-按应用覆盖的配置位于 `IAppDefinition.observability.logging` 中（请参阅下文的 `defineSystem`）。
+按应用的覆盖配置位于 `IAppDefinition.observability.logging`（参见下文 `defineSystem`）。
 
 ### `gateway` {#gateway}
 
@@ -313,9 +317,9 @@ gateway: {
 }
 ```
 
-配置后，Omnitron 会为每个栈编排一个 OpenResty/Lua 网关容器——提供反向代理、维护模式（由 Redis 驱动）、速率限制以及未来的 PoW 验证码功能。
+配置后，Omnitron 会为每个栈编排一个 OpenResty/Lua 网关容器——提供反向代理、维护模式（由 Redis 驱动）、限流以及未来的 PoW 验证码功能。
 
-## `defineSystem(definition)` — 应用级 `bootstrap.ts` {#definesystemdefinition--per-app-bootstrapts}
+## `defineSystem(definition)` — 每个应用的 `bootstrap.ts` {#definesystemdefinition--per-app-bootstrapts}
 
 ```typescript
 import { defineSystem } from '@omnitron-dev/omnitron';
@@ -343,24 +347,24 @@ export default defineSystem({
 
 ### 顶层字段 — `IAppDefinition` {#top-level-fields--iappdefinition}
 
-| 字段            | 类型                                                                                                                                | 必填 |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- | :------: |
-| `name`           | `string`                                                                                                                            |    ✓     |
-| `version`        | `string`                                                                                                                            |    ✓     |
-| `processes`      | `IProcessEntry[]` — 必须包含 ≥ 1 项                                                                                                 |    ✓     |
-| `requires`       | `IAppRequirements` *(已弃用；请改用 `config/default.json` 中的 `omnitronConfig.infrastructure`)*                                    |          |
-| `auth`           | 应用级认证管理器 / JWT 配置                                                                                                         |          |
-| `config`         | `{ sources?, envPrefix? }`                                                                                                          |          |
-| `shutdown`       | `{ timeout?, priority?, drainConnections? }`                                                                                       |          |
-| `hooks`          | `beforeCreate`、`afterCreate`、`beforeStart`、`afterStart`、`beforeStop`、`afterStop`、`onHealthCheck`                              |          |
-| `omnitronConfig` | `OmnitronAppConfig` — 声明式基础设施（database、redis、s3、自定义服务）                                                             |          |
-| `env`            | `Record<string, string>`                                                                                                            |          |
-| `cwd`            | `string`                                                                                                                            |          |
-| `observability`  | `{ metrics?, tracing?, logging? }`                                                                                                  |          |
+| 字段             | 类型                                                                                                                                | 必填 |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- | :--: |
+| `name`           | `string`                                                                                                                            |  ✓   |
+| `version`        | `string`                                                                                                                            |  ✓   |
+| `processes`      | `IProcessEntry[]` — 必须包含 ≥ 1 个                                                                                                 |  ✓   |
+| `requires`       | `IAppRequirements` *（已弃用；请改用 `config/default.json` 中的 `omnitronConfig.infrastructure`）*                                  |      |
+| `auth`           | 应用级鉴权管理器 / JWT 配置                                                                                                         |      |
+| `config`         | `{ sources?, envPrefix? }`                                                                                                          |      |
+| `shutdown`       | `{ timeout?, priority?, drainConnections? }`                                                                                       |      |
+| `hooks`          | `beforeCreate`、`afterCreate`、`beforeStart`、`afterStart`、`beforeStop`、`afterStop`、`onHealthCheck`                              |      |
+| `omnitronConfig` | `OmnitronAppConfig` — 声明式基础设施（database、redis、s3、自定义服务）                                                             |      |
+| `env`            | `Record<string, string>`                                                                                                            |      |
+| `cwd`            | `string`                                                                                                                            |      |
+| `observability`  | `{ metrics?, tracing?, logging? }`                                                                                                  |      |
 
 ### `IProcessEntry` — `defineSystem` 的核心 {#iprocessentry--the-heart-of-definesystem}
 
-每个条目都会成为一个独立的 fork 进程（或者当 `instances > 1` 时成为由 N 个 fork 进程组成的进程池）。
+每个条目都会对应一个独立的派生进程（或在 `instances > 1` 时对应由 N 个派生进程组成的进程池）。
 
 ```typescript
 interface IProcessEntry {
@@ -398,14 +402,14 @@ processes: [
 ]
 ```
 
-- `expose: true` — Omnitron 会自动从该进程发现 `@Service` 元数据，并在应用的私有 Netron 上下文中注册代理。进程池采用负载均衡调度；单例进程则跟踪其当前的子进程。
-- `access: [...]` — 该进程所需的 Netron 服务名称列表。Bootstrap 会通过 `createToken('topology:{ServiceName}')` 将代理注入到 DI 中。
+- `expose: true` — Omnitron 会自动从该进程发现 `@Service` 元数据，并在应用的私有 Netron 上下文中注册代理。进程池采用负载均衡分发；单例进程则跟踪其当前的子进程。
+- `access: [...]` — 该进程所需的 Netron 服务名称列表。引导程序会通过 `createToken('topology:{ServiceName}')` 将代理注入到 DI 容器中。
 
-服务名称在单次应用启动内进行解析。另一个项目或堆栈中的同名服务相互独立；单个应用内存在重复的提供者会导致启动失败。请参阅[应用服务隔离](./topology.md#application-service-isolation)。
+服务名称在单次应用启动内解析。其他项目或栈中的同名服务彼此独立；同一个应用内若存在重复的服务提供者，则会导致启动失败。参见[应用服务隔离](./topology.md#application-service-isolation)。
 
-`access` 声明的是注入的同级进程代理。同一应用内的各进程共享其私有服务命名空间。它不会在这些同级进程之间创建操作系统级隔离或按方法粒度的鉴权。
+`access` 声明的是所注入的同级进程代理。同一应用中的各个进程共享其私有服务命名空间。它不会在这些同级进程之间创建操作系统级隔离或逐方法的授权控制。
 
-#### 传输层 {#transports}
+#### 传输协议 {#transports}
 
 ```typescript
 interface IHttpTransportConfig {
@@ -425,7 +429,7 @@ interface IWebSocketTransportConfig {
 
 设置 `transports.http.port` 或 `.websocket.port`，即可从该特定进程通过对应协议暴露 Netron。
 
-#### 扩缩容（进程池模式，`instances > 1`） {#scaling-pool-mode-instances--1}
+#### 扩缩容（池模式，`instances > 1`） {#scaling-pool-mode-instances--1}
 
 ```typescript
 scaling: {
@@ -438,9 +442,9 @@ scaling: {
 }
 ```
 
-`auto` 策略使用 `titan-pm` 自动扩缩器 — 编排器会根据目标值增减工作进程（省略时默认为 `maxInstances: instances * 4`、`targetCPU: 70`、`targetMemory: 80`、`queueThreshold: 10` 以及 `cooldownPeriod: 30_000`）。`fixed` 则无论负载如何，始终保持所声明的 `instances` 数量。
+`auto` 策略使用 `titan-pm` 自动扩缩容组件——编排器会根据目标指标增减工作进程（省略时默认值为 `maxInstances: instances * 4`、`targetCPU: 70`、`targetMemory: 80`、`queueThreshold: 10` 以及 `cooldownPeriod: 30_000`）。`fixed` 则无论负载如何，始终保持所声明的 `instances` 数量。
 
-#### 进程级认证 {#per-process-auth}
+#### 单进程鉴权 {#per-process-auth}
 
 ```typescript
 processes: [
@@ -454,11 +458,11 @@ processes: [
 ]
 ```
 
-`auth: false` 显式禁用认证；省略则继承应用的认证配置。
+`auth: false` 显式禁用鉴权；省略时则继承应用级鉴权配置。
 
-### `OmnitronAppConfig` — 声明式基础设施（应用级 `config/default.json`） {#omnitronappconfig--declarative-infrastructure-per-app-configdefaultjson}
+### `OmnitronAppConfig` — 声明式基础设施（每个应用的 `config/default.json`） {#omnitronappconfig--declarative-infrastructure-per-app-configdefaultjson}
 
-位于 `config/default.json` 中的 `omnitron` 键下（而非 `bootstrap.ts` 中）：
+位于 `config/default.json` 的 `omnitron` 键下（而非 `bootstrap.ts` 中）：
 
 ```json
 {
@@ -483,30 +487,30 @@ processes: [
 ```
 
 | 字段             | 类型                                                          |
-| ----------------- | ------------------------------------------------------------- |
-| `database`        | `boolean \| { dialect?, pool?, extensions?, dedicated? }`（不会读取 `dedicated`；每个应用都会在堆栈共享的 PostgreSQL 容器中获得自己的数据库） |
-| `redis`           | `boolean \| { prefix?, dedicated? }`（不会读取 `dedicated`；每个应用都共享堆栈的 Redis 容器并分配一个独立的数据库索引） |
-| `s3`              | `boolean \| { bucket?, quota? }`                              |
-| `services`        | `{ discovery?, notifications?, pricing? }`                    |
-| `infrastructure`  | `Record<string, IServiceRequirement>` — 自定义容器            |
+| ---------------- | ------------------------------------------------------------- |
+| `database`       | `boolean \| { dialect?, pool?, extensions?, dedicated? }`（不会读取 `dedicated`；每个应用都会在栈的共享 PostgreSQL 容器中获得自己的数据库） |
+| `redis`          | `boolean \| { prefix?, dedicated? }`（不会读取 `dedicated`；每个应用都会共享栈的 Redis 容器，并获分配一个独立的 DB 索引） |
+| `s3`             | `boolean \| { bucket?, quota? }`                              |
+| `services`       | `{ discovery?, notifications?, pricing? }`                    |
+| `infrastructure` | `Record<string, IServiceRequirement>` — 自定义容器            |
 
-`services` 用于开启由守护进程为你接线的共享能力，而非由其置备的基础设施：
+`services` 用于开启由守护进程为你自动装配的共享能力，而非由守护进程新置备的基础设施：
 
-| 标志 | 接线内容 |
-| ---- | ------------- |
-| `discovery` | 向服务发现注册该应用 |
-| `notifications` | 将该应用连接到通知 Redis 数据库 |
-| `pricing` | 注入 `pricingRedis` — 包含主机、端口、密码以及**定价应用自身的 Redis 数据库索引** — 使该应用可以直接从源头读取价格数据，而无需通过 RPC 请求 |
+| 标志 | 装配内容 |
+| ---- | -------- |
+| `discovery` | 将应用注册到服务发现 |
+| `notifications` | 将应用连接到通知 Redis 数据库 |
+| `pricing` | 注入 `pricingRedis` — 主机、端口、密码以及 **pricing 应用自身的 Redis 数据库索引** — 以便当前应用可直接从源头读取价格数据，而无需通过 RPC 请求 |
 
-其中 `pricing` 尤其值得了解：它在设计上就是跨应用的，数据库索引由守护进程分配而非由你手动编写，而且除此之外没有任何机制能让一个应用连接到另一个应用的 Redis。
+其中值得重点了解的是 `pricing`：它在设计上即面向跨应用使用，其数据库索引由守护进程分配而非由你手动编写，并且除此之外没有其他方式能让应用连接到另一个应用的 Redis。
 
-Omnitron 会读取这些配置，置备缺失的基础设施，并在应用启动时将解析后的环境变量（`DATABASE_URL`、`REDIS_URL`、`SEARCH_URL`）注入应用。应用无需硬编码基础设施地址。
+Omnitron 会读取这些配置，置备缺失的基础设施，并在启动时将解析后的环境变量（`DATABASE_URL`、`REDIS_URL`、`SEARCH_URL`）注入应用。应用无需硬编码基础设施地址。
 
 → 完整参考：[基础设施](./infrastructure.md)。
 
 ### 生命周期钩子 {#lifecycle-hooks}
 
-应用级和进程级 `hooks` 具有相同的结构：
+应用级与进程级 `hooks` 具有相同的结构：
 
 ```typescript
 hooks: {
@@ -524,7 +528,7 @@ hooks: {
 }
 ```
 
-进程级钩子会覆盖应用级钩子。对于类模块入口（包括具名导出），`afterCreate(app, RootModule)` 会接收传递给 `Application.create` 的确切已加载 `ModuleConstructor`，从而使工作进程本地绑定与 [`@omnitron-dev/omnitron/storage-bootstrap`](./infrastructure.md#storage-roots-and-batch-reservations) 共享类标识，避免双重打包导致的不匹配（工厂函数或命名空间回退模式下不存在此参数；现有的单参数 `afterCreate(app)` 钩子仍然兼容）。使用 `beforeStart` 进行模式健全性检查；使用 `prepare`（在单实例进程上配合 `activation: 'after-ready'`，替代 `afterStart`）将激活门控在已验证的工作进程与探针就绪状态之上（当任一进程声明了 `activation` 时，默认的 `shutdown.timeout` 变为 `15_000` ms / `PREPARED_SHUTDOWN_MS`）；使用 `afterStart` 进行缓存预热；使用 `onHealthCheck` 向健康探针暴露自定义检查。请返回带有可操作 `message` 值的具名 `checks`：诸如 `details` 之类的任意字段不属于进程健康契约的一部分。守护进程会同时为 CLI 和 Console 保留检查名称与消息。请参阅[域就绪状态](./diagnostics.md#domain-readiness)。
+进程级钩子会覆盖应用级钩子。对于类模块入口（包括具名导出），`afterCreate(app, RootModule)` 会接收到传递给 `Application.create` 的同一个已加载 `ModuleConstructor`，从而确保工作进程本地绑定与 [`@omnitron-dev/omnitron/storage-bootstrap`](./infrastructure.md#storage-roots-and-batch-reservations) 共享类标识，不会因双份打包而产生不匹配（对于工厂函数或命名空间回退模式则不传该参数；现有的单参数 `afterCreate(app)` 钩子仍然兼容）。使用 `beforeStart` 执行模式健全性检查；在单实例进程上可使用 `prepare`（配合 `activation: 'after-ready'`，替代 `afterStart`），以在确认工作进程和探针就绪后再放行激活（当任意进程声明了 `activation` 时，默认的 `shutdown.timeout` 会变为 `15_000` ms / `PREPARED_SHUTDOWN_MS`）；使用 `afterStart` 进行缓存预热；使用 `onHealthCheck` 向健康探针暴露自定义检查项。分配到隔离服务组的已安装引导工作进程还会在经过验证的 `InstalledRuntimeContext`（来自 `@omnitron-dev/omnitron/runtime` 的 `RUNTIME_CONTEXT`）上收到 `observeInternalGroup?: (group: string) => Promise<RuntimeInternalGroupObservation>`，用于返回已固定的服务状态和 `workersReady: boolean`，从而让后台任务能够等待同级工作进程确认就绪后再执行。请返回具名的 `checks` 及可操作的 `message` 值：诸如 `details` 之类的任意字段并不属于进程健康检查契约。守护进程会为 CLI 和 Console 保留检查项名称与消息。参见[域就绪状态](./diagnostics.md#domain-readiness)。
 
 ### 自定义路由 {#custom-routes}
 
@@ -542,11 +546,11 @@ processes: [{
 }]
 ```
 
-自定义路由与通过 Netron 暴露的服务并存于同一个 HTTP 传输层上。
+自定义路由会与 Netron 暴露的服务一同挂载在同一个 HTTP 传输层上。
 
 ## 守护进程配置 — `IDaemonConfig`（非项目配置） {#daemon-config--idaemonconfig-not-project-config}
 
-守护进程自身的配置 — 路径、端口、角色、集群、密钥、健康监控器 — **不在** `omnitron.config.ts` 中。默认值已内置（请参阅[守护进程 / 配置默认值](./daemon.md#daemon-configuration)）。将受支持的实例策略持久化到 `~/.omnitron/config.json`（或所选的 `OMNITRON_HOME`）中。CLI 标志和环境变量仅覆盖它们显式暴露的设置。这些属于启动配置，而非实时变更。
+守护进程自身的配置——路径、端口、角色、集群、密钥、健康监控器——**不在** `omnitron.config.ts` 中。其默认值已内置于代码中（参见[守护进程 / 配置默认值](./daemon.md#daemon-configuration)）。请将受支持的实例策略持久化保存在 `~/.omnitron/config.json`（或选定的 `OMNITRON_HOME`）中。CLI 标志与环境变量仅覆盖它们显式暴露的设置。这些均为启动时配置，而非运行时动态变更。
 
 ```typescript
 interface IDaemonConfig {
@@ -579,11 +583,11 @@ interface IDaemonConfig {
 }
 ```
 
-另外还有三项实例级设置保存在 `SavedDaemonConfig`（`~/.omnitron/config.json`）中，而不是直接放在 `IDaemonConfig` 上：`webapp?: boolean`（是否自动启动 Console 服务器）、`releaseStore?: ReleaseStoreConfig`（兼容 S3 的制品库 `{ endpoint, bucket, region?, forcePathStyle?, prefix?, ssh?, accessKey: SecretRef, secretKey: SecretRef }`）以及 `storageRoots?: StorageRootPolicy`（由 `omnitron storage roots` 保存的实例本地文件系统标识，初始可通过 `OMNITRON_STORAGE_VM_ROOT`、`OMNITRON_STORAGE_BACKING_ROOT` 和 `OMNITRON_STORAGE_SCRATCH_ROOT` 设定初始值，绝不会合并到 RPC 可见的守护进程设置中，且在虚拟模式下配置时还会激活受管主节点上的 [`ControllerMetricsStorage`](./observability.md#virtual-host-reserve-protection)）。
+另外还有三项实例级设置保存在 `SavedDaemonConfig`（`~/.omnitron/config.json`）中，而非 `IDaemonConfig` 本身：`webapp?: boolean`（是否自动启动 Console 服务器）、`releaseStore?: ReleaseStoreConfig`（兼容 S3 的制品存储 `{ endpoint, bucket, region?, forcePathStyle?, prefix?, ssh?, accessKey: SecretRef, secretKey: SecretRef }`），以及 `storageRoots?: StorageRootPolicy`（由 `omnitron storage roots` 保存的实例本地文件系统标识；初始可通过 `OMNITRON_STORAGE_VM_ROOT`、`OMNITRON_STORAGE_BACKING_ROOT` 和 `OMNITRON_STORAGE_SCRATCH_ROOT` 预置；绝不会合并到 RPC 可见的守护进程设置中；在以虚拟模式配置时，还会在受管主节点上启用 [`ControllerMetricsStorage`](./observability.md#virtual-host-reserve-protection)）。
 
 ### 数据库备份策略 {#database-backup-policy}
 
-将此字段合并到守护进程现有的 `config.json` 中，同时保留其他设置和私有文件权限：
+将该字段合并到守护进程现有的 `config.json` 中，同时保留其他配置与私密文件权限：
 
 ```json
 {
@@ -593,13 +597,13 @@ interface IDaemonConfig {
 }
 ```
 
-该值是一个以毫秒为单位的正整数，最大为 `86400000`（24 小时）。省略时默认选择 30 分钟。同一时间预算涵盖每次本地或 Docker PostgreSQL 备份转储与恢复，包括流式传输、压缩以及持久化文件发布。无效值会在备份 RPC 和调度任务可用之前拒绝启动。S3 对象传输和 Tor 归档不使用此设置。
+该值为以毫秒为单位的正整数，最大为 `86400000`（24 小时）。若省略，则默认选择 30 分钟。同一时间预算适用于每次本地或 Docker PostgreSQL 转储与恢复，包括流传输、压缩以及持久化文件落盘。无效值会在备份 RPC 和定时任务可用之前直接拒绝启动。S3 对象传输与 Tor 归档不使用此设置。
 
-通过有计划的重启或经过审核的[后端替换](./backend-handoff.md)来加载变更后的策略。使用 `omnitron backup schedules --json` 读取生效的 `databaseTimeoutMs` 以及最近一次定时任务的执行情况。超时时限包含写入不断增长的归档文件所花费的时间。超时发生时，诊断信息会报告所处阶段以及已处理的归档字节数。对于 gzip 转储，该计数为压缩后的字节数。PostgreSQL 会单独报告未压缩的传输进度。增大时间预算时，请确认存储空间足以容纳整个归档。在恢复超时之前已应用的 SQL 可能会保留在数据库中。请参阅[备份与恢复](./cli.md#backups)。
+请通过有计划的重启或经过评审的[后端替换](./backend-handoff.md)来加载变更后的策略。使用 `omnitron backup schedules --json` 可读取生效的 `databaseTimeoutMs` 与最近一次定时执行记录。该截止时间包含写入持续增长的归档文件所耗费的时间。超时发生时，诊断信息会报告所处阶段以及已处理的归档字节数。对于 gzip 转储，该计数为压缩后的字节数；PostgreSQL 则单独报告未压缩的传输进度。调高预算时，请确认存储空间足以容纳整个归档。在恢复超时前已执行的 SQL 可能会保留在数据库中。参见[备份与恢复](./cli.md#backups)。
 
 #### 从定时转储中排除本地数据库 {#scheduled-database-exclusions}
 
-0.4.13 源码在守护进程的 `config.json` 中新增了 `backups.scheduledDatabaseExclusions`。将其设为精确的 `project/stack/database` 目标列表。命名为 `project/stack` 的条目会覆盖该主机上对应堆栈中的所有 PostgreSQL 数据库。例如，开发者可以排除可重新生成的缓存库和临时测试环境，同时让现有的每小时调度继续保护其他数据库。
+0.4.13 源码在守护进程的 `config.json` 中新增了 `backups.scheduledDatabaseExclusions`。将其设为精确的 `project/stack/database` 目标列表。名称为 `project/stack` 的条目会覆盖该宿主机上该栈内的所有 PostgreSQL 数据库。例如，开发者可以排除可重建的缓存数据库以及临时测试环境，同时让现有的每小时定时任务继续保护其余数据库。
 
 ```json
 {
@@ -609,11 +613,11 @@ interface IDaemonConfig {
 }
 ```
 
-省略或设为空列表则会包含所有符合条件的数据库。守护进程在启动时会将该策略应用于定时 `all`、`full` 以及单数据库任务。控制面、守护进程状态和其他资源备份保留其正常范围。经过审核的重启或后端替换后，`omnitron backup schedules --json` 会显示已加载的排除项、它们覆盖的可达数据库以及每次任务记录的排除情况。手动备份和恢复仍然使用所记录的数据库来源。定时轮转会保留属于已排除数据库的归档，当旧归档所记录的来源可能匹配某个排除项时也会予以保留。其他数据库则保持正常轮转。
+若省略或为空列表，则会包含所有符合条件的数据库。守护进程会在启动时将该策略应用于定时的 `all`、`full` 以及单数据库任务。控制面、守护进程状态及其他资源备份保持其原有范围。经过一次评审重启或后端替换后，`omnitron backup schedules --json` 会显示已加载的排除项、它们覆盖的可达数据库，以及每次定时执行所记录的排除情况。手动备份与恢复仍会使用所记录的数据库来源。定时轮转会保留属于已排除数据库的归档；当旧归档所记录的来源可能匹配某项排除规则时，也会将其保留。其他数据库则维持正常的轮转策略。
 
 ## 运行时 DTO（由 RPC 返回） {#runtime-dtos-returned-by-rpc}
 
-这些数据结构会出现在 `omnitron status` 的 JSON 输出以及 webapp 数据中。
+这些数据结构会出现在 `omnitron status` 的 JSON 输出以及 Web 应用数据中。
 
 ### `ProcessInfoDto` {#processinfodto}
 
@@ -657,15 +661,15 @@ interface DaemonStatusDto {
 
 ### `AggregatedMetricsDto`、`AggregatedHealthDto`、`LogEntryDto`、`AppDiagnosticsDto` {#aggregatedmetricsdto-aggregatedhealthdto-logentrydto-appdiagnosticsdto}
 
-定义于 `src/config/types.ts` — 具体字段结构请参阅该文件（`AggregatedHealthDto.apps[name]` 还包含可选的 `observedAt`）。CLI 和 webapp 直接通过强类型的 `DaemonClient` 使用这些结构。
+这些类型定义在 `src/config/types.ts` 中——具体字段结构请参见该文件（`AggregatedHealthDto.apps[name]` 还包含可选字段 `observedAt`）。CLI 和 Web 应用会通过强类型的 `DaemonClient` 直接消费它们。
 
 ## 校验 {#validation}
 
-`defineSystem()` 会在模块加载时使用 `validateProcessTopology`（同样从 `@omnitron-dev/omnitron` 和 `@omnitron-dev/omnitron/config` 导出）进行同步校验：
+`defineSystem()` 会在模块加载时使用 `validateProcessTopology`（同样由 `@omnitron-dev/omnitron` 和 `@omnitron-dev/omnitron/config` 导出）进行同步校验：
 
 | 检查项 | 抛出异常 |
-| --- | --- |
-| `name` 缺失或非字符串 | `DefineSystemError` |
+| --------------------------------------------- | ----------------------------------------------- |
+| 缺少 `name` 或非字符串 | `DefineSystemError` |
 | `processes` 为空 | `DefineSystemError('At least one process must be defined')` |
 | 非普通对象或不可枚举的进程描述符 | `DefineSystemError` (`validateProcessTopology`) |
 | 进程缺少 `name` | `DefineSystemError('Every process must have a name')` |
@@ -673,25 +677,25 @@ interface DaemonStatusDto {
 | 进程名称重复 | `DefineSystemError('Duplicate process name X')` |
 | HTTP 端口不是 1–65535 范围内的整数 | `DefineSystemError('Process X has invalid HTTP port N')` |
 | WebSocket 端口不是 1–65535 范围内的整数 | `DefineSystemError('Process X has invalid WebSocket port N')` |
-| 在 `instances > 1` 时使用固定 HTTP/WS 端口，或绑定地址重叠（`0.0.0.0`、`[::]`、规范化后的 IPv6） | `DefineSystemError` (`validateProcessTopology`) |
-| 无效的自动扩缩容边界（必须满足 `2 <= instances <= maxInstances`） | `DefineSystemError` (`validateProcessTopology`) |
-| `activation: 'after-ready'` 与 `instances > 1` 同时使用、缺少 `hooks.prepare`，或与 `afterStart` 组合使用 | `DefineSystemError` (`validateProcessTopology`) |
+| 在 `instances > 1` 时使用固定 HTTP/WS 端口，或绑定地址存在重叠（`0.0.0.0`、`[::]`、规范化 IPv6） | `DefineSystemError` (`validateProcessTopology`) |
+| 自动扩缩边界无效（必须满足 `2 <= instances <= maxInstances`） | `DefineSystemError` (`validateProcessTopology`) |
+| `activation: 'after-ready'` 与 `instances > 1` 同用、缺少 `hooks.prepare` 或与 `afterStart` 组合使用 | `DefineSystemError` (`validateProcessTopology`) |
 | 在没有 HTTP/WS 端口的进程上配置 `rateLimit`，或策略不可序列化 | `DefineSystemError` (`validateRateLimits`) |
 
-无效配置会在 `import('bootstrap.js')` 时直接失败——守护进程会上报该错误，并将应用标记为 `errored`。
+无效配置会在执行 `import('bootstrap.js')` 时失败——守护进程会上报该错误，并将应用标记为 `errored`。
 
 ## 加载器行为 {#loader-behaviour}
 
-`loader.ts` 中的 `loadEcosystemConfig(cwd)` 会**直接在 `cwd` 内**检查 `omnitron.config.ts`、`omnitron.config.js` 和 `omnitron.config.mjs`——它不会向上遍历父目录。运行 `omnitron up` 时，解析顺序如下：
+`loader.ts` 中的 `loadEcosystemConfig(cwd)` 会**直接在 `cwd` 目录内**检查 `omnitron.config.ts`、`omnitron.config.js` 和 `omnitron.config.mjs`——它不会向上遍历父目录。运行 `omnitron up` 时，解析顺序如下：
 
 1. 显式指定的 `--config <path>`。
 2. 项目注册表中显式指定的 `--project <name>`。
 3. 与 `cwd` 匹配的已注册项目（`omnitron.config.ts` 直接位于 `cwd` 中）。
 4. 第一个已注册项目，然后回退到 `loadEcosystemConfig(cwd)`。
 
-保存在项目目录 `omnitron.stacks.json` 中的用户自定义栈（stack）会合并到 `omnitron.config.ts` 的声明之下（名称冲突时以 `config.stacks` 为准）。`@omnitron-dev/omnitron/config` 还导出了 `createOmnitronConfigSchema(z)`（用于 `config/default.json` 中 `omnitron` 块的 Zod 校验器）、`loadEcosystemConfigSafe`、`ECOSYSTEM_CONFIG_NOT_FOUND`、`DEFAULT_ECOSYSTEM`、`DEFAULT_PORTS`、`CLI_VERSION` 和 `DAEMON_SERVICE_ID`。
+保存在项目目录 `omnitron.stacks.json` 中的用户自定义栈会合并到 `omnitron.config.ts` 的声明之下（名称冲突时以 `config.stacks` 优先）。`@omnitron-dev/omnitron/config` 还导出了 `createOmnitronConfigSchema(z)`（用于校验 `config/default.json` 中 `omnitron` 配置块的 Zod 校验器）、`loadEcosystemConfigSafe`、`ECOSYSTEM_CONFIG_NOT_FOUND`、`DEFAULT_ECOSYSTEM`、`DEFAULT_PORTS`、`CLI_VERSION` 和 `DAEMON_SERVICE_ID`。
 
-`IEcosystemAppEntry` 上的 `cwd` 会自动标记为声明该应用的配置文件所在目录——应用条目中的相对路径将基于项目根目录解析，而非守护进程的工作目录。通常很少需要手动覆盖。
+`IEcosystemAppEntry` 上的 `cwd` 会自动标记为声明该应用的配置文件所在目录——应用条目内的相对路径会相对于项目根目录解析，而非守护进程的工作目录。通常很少需要手动覆盖。
 
 ## 推荐目录结构 {#recommended-layout}
 
@@ -712,25 +716,25 @@ interface DaemonStatusDto {
 
 ## 反模式 {#anti-patterns}
 
-- **将密钥写入 `omnitron.config.ts`。** 该文件会提交到版本库中。请使用 `omnitron secret set`，并在应用内通过 `process.env` 读取。
-- **在同一应用中混用 `bootstrap` 和 `script`。** 请二选一：新代码使用 `bootstrap`，仅传统经典应用使用 `script`。
-- **在多个栈中硬编码端口号。** 请使用 `portOffsets`，以便开发环境与预发布环境能在同一台主机上共存。
-- **配置了 `instances > 1` 却未配置 `topology.expose`。** 若不配置 `expose`，池中的工作进程对同级进程不可见。请添加该配置或移除进程池。
-- **到处设置 `critical: true`。** 这样一来，任何耗尽重启次数上限的循环都会将应用标记为 `crashed` 并上报给监督器（在 `one_for_all` / `rest_for_one` 策略下终止同级子进程，但不会终止守护进程或无关应用）。请仅对缺失后确实会导致整个栈失效的进程或应用保留 `critical`。
-- **手动编辑 `config/default.json` 来添加基础设施**，而不是使用 `OmnitronAppConfig`。该 schema 会经过校验——声明式配置才是正确的方式。
+- **将密钥写入 `omnitron.config.ts`。** 该文件会提交到版本库。请改用 `omnitron secret set`，并在应用内部通过 `process.env` 读取。
+- **在同一个应用中混用 `bootstrap` 和 `script`。** 请二选一：新代码使用 `bootstrap`，仅传统经典应用使用 `script`。
+- **在多个栈中硬编码端口号。** 请使用 `portOffsets`，以便开发环境与预发布环境能在同一主机上共存。
+- **配置了 `instances > 1` 却未配置 `topology.expose`。** 若不配置 `expose`，池中的工作进程对同级进程不可见。请添加该配置，或取消进程池配置。
+- **到处设置 `critical: true`。** 这会导致任何重启次数耗尽的循环都会将应用标记为 `crashed` 并上报给其监督器（在 `one_for_all` / `rest_for_one` 策略下终止同级子进程，而不会终止守护进程或无关应用）。请仅对缺失后确实会导致整个栈失效的进程或应用保留 `critical`。
+- **手动编辑 `config/default.json` 来添加基础设施配置**，而不是使用 `OmnitronAppConfig`。该结构具有校验机制——声明式配置才是正途。
 
 ## 交互式 SSH 策略 {#interactive-ssh-policy}
 
-在通过编程方式构造或启动守护进程（`DaemonStartOptions`）时，`IDaemonConfig.terminal` 接受 `enabled`、`maxSessions`、`maxSessionsPerOwner`、`idleTimeoutMs`、`absoluteTimeoutMs` 和 `disconnectTimeoutMs`。该配置不会从 `omnitron.config.ts` 读取。请参阅 [SSH 策略表与默认值](./terminal.md#session-lifetime-and-limits)。
+在以编程方式构造或启动守护进程（`DaemonStartOptions`）时，`IDaemonConfig.terminal` 接受 `enabled`、`maxSessions`、`maxSessionsPerOwner`、`idleTimeoutMs`、`absoluteTimeoutMs` 和 `disconnectTimeoutMs`。该配置不会从 `omnitron.config.ts` 中读取。参见 [SSH 策略表与默认值](./terminal.md#session-lifetime-and-limits)。
 
 ## 文件工作区导出 {#file-workspace-exports}
 
-`~/.omnitron/config.json` 中的 `files` 用于按节点配置管理员的文件访问权限，而非项目生态配置。若省略该配置，将在守护进程的操作系统权限范围内暴露 `/` 文件系统。设置 `enabled: false` 或 `roots: []` 可禁用导出。显式指定的 `roots` 数组会以 `{ id, label, path, readOnly?, protectedPaths? }` 条目替换默认配置（每个根目录最多支持 128 条相对于根目录的受保护路径）。请参阅[文件工作区](./files.md#configure-access-per-node)了解配置示例与边界说明。
+`~/.omnitron/config.json` 中的 `files` 用于按节点配置管理员文件访问权限；它不是项目生态配置项。若省略该配置，将在守护进程操作系统权限范围内暴露 `/` 文件系统。设置 `enabled: false` 或 `roots: []` 可禁用导出。显式指定 `roots` 数组会以 `{ id, label, path, readOnly?, protectedPaths? }` 条目替换默认行为（每个根目录最多支持 128 条相对于根目录的受保护路径）。有关配置示例与边界说明，参见[文件工作区](./files.md#configure-access-per-node)。
 
 ## 另请参阅 {#see-also}
 
-- [架构](./architecture.md) — 这些配置所驱动的架构机制
-- [守护进程](./daemon.md) — 守护进程自身的配置与生命周期
-- [编排器](./orchestrator.md) — `defineSystem` 在启动时的实际运行形态
-- [基础设施](./infrastructure.md) — 深入解析 `OmnitronAppConfig`
+- [架构](./architecture.md) — 这些配置驱动的机制
+- [守护进程](./daemon.md) — 自身配置与生命周期
+- [编排器](./orchestrator.md) — `defineSystem` 在启动时的运行形态
+- [基础设施](./infrastructure.md) — 深入了解 `OmnitronAppConfig`
 - [CLI](./cli.md) — 读取此配置的命令

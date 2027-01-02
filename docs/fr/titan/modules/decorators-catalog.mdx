@@ -6,7 +6,7 @@ title: "Catalogue des décorateurs"
 description: "Chaque décorateur exporté par chaque module — son rôle et son origine."
 locale: "fr"
 canonicalId: "titan/modules/decorators-catalog"
-canonicalSha256: "039441369846982a"
+canonicalSha256: "6d043308d5cf373c"
 ---
 
 # Catalogue des décorateurs {#decorators-catalog}
@@ -43,7 +43,7 @@ Le script quitte avec un code non nul si cette page mentionne un décorateur qu'
 | Instrumenter une méthode avec des compteurs RPC + latence | `@Metrics(metricName?)` *(titan-metrics)*      |
 | Définir une classe de processus worker        | `@Process()` *(titan-pm)*                                |
 | Définir une hiérarchie supervisée             | `@Supervisor()` + `@Child()` *(titan-pm)*                |
-| Injecter `ConfigService` pour lire des valeurs de configuration | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(configuration intégrée ; `@Configuration`/`@Config` ne sont que des métadonnées / ne sont pas câblés automatiquement en `v0.4.48`)* |
+| Injecter `ConfigService` pour lire des valeurs de configuration | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(configuration intégrée ; `@Configuration`/`@Config` ne sont que des métadonnées / ne sont pas câblés automatiquement en `v0.4.49`)* |
 | Appliquer la RLS à un dépôt (repository)      | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *(titan-database)* |
 | Effectuer une suppression logique des lignes d'un dépôt | `@SoftDelete()` *(titan-database)*             |
 | Ajouter automatiquement `created_at`/`updated_at` | `@Timestamps()` *(titan-database)*                   |
@@ -120,13 +120,13 @@ La plupart des décorateurs utilitaires sont des intercepteurs de méthode qui s
 
 <span class="module-badge">intégré · @omnitron-dev/titan/module/config</span>
 
-Dans la version `v0.4.48`, `@InjectConfig()` injecte `ConfigService`, tandis que
+Dans la version `v0.4.49`, `@InjectConfig()` injecte `ConfigService`, tandis que
 `@Configuration`, `@ConfigSchema`, `@ConfigWatch`, `@ConfigDefaults` et
 `@ConfigProvider` enregistrent uniquement des métadonnées (et `@Config` n'est pas
 câblé automatiquement par `ConfigModule.forRoot`) ; privilégiez `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()`
 et `config.onChange(...)`.
 
-| Décorateur                 | Cibles                | Effet dans `v0.4.48`                                             |
+| Décorateur                 | Cibles                | Effet dans `v0.4.49`                                             |
 | -------------------------- | --------------------- | ---------------------------------------------------------------- |
 | `@InjectConfig()`          | paramètre / propriété | Injecte l'intégralité de `ConfigService`                         |
 | `@Config(path, default?)`  | propriété / paramètre | Métadonnées / accesseur lisant `this.__configService` (non câblé automatiquement) |

@@ -39,10 +39,10 @@ The check reads each service class and its own `@Public` methods from the daemon
 | `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviews` | 5 | Administrator prepares, invites, revokes, delivers and checks the receiving controller’s receipt. |
 | `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviewPeer` | 2 | Enrolled service identity and transfer admission for peer probe and receipt. |
 | `health-check.rpc-service.ts` | `OmnitronHealth` | 4 | viewer |
-| `infrastructure.rpc-service.ts` | `OmnitronInfra` | 27 | Viewer inventory & storage observations, operator container control, control-plane storage admission, restricted host and gateway actions |
+| `infrastructure.rpc-service.ts` | `OmnitronInfra` | 28 | Viewer inventory & storage observations, operator container control, control-plane storage admission & decline guards, restricted host and gateway actions |
 | `kubernetes.rpc-service.ts` | `OmnitronKubernetes` | 9 | admin |
 | `log-collector.rpc-service.ts` | `OmnitronLogs` | 5 | viewer for log queries and statistics, `service_role` for `readLocalLaunchLogs` |
-| `node-manager.rpc-service.ts` | `OmnitronNodes` | 56 | Viewer inventory, operator bundle operations, admin repair, drills, system transitions and Linux user-manager pair updates |
+| `node-manager.rpc-service.ts` | `OmnitronNodes` | 57 | Viewer inventory, operator bundle operations, admin repair, drills, system transitions, preparation revalidation and Linux user-manager pair updates |
 | `owner-recovery/rpc-service.ts` | `OmnitronOwnerRecovery` | 9 | Each operation checks its enrolled identity, signature or ceremony-specific proof. [Owner recovery](./auth-rbac.md#installation-owner-recovery) |
 | `pipeline.rpc-service.ts` | `OmnitronPipelines` | 15 | admin + live human session / trusted local CLI |
 | `project.rpc-service.ts` | `OmnitronProject` | 91 | Viewer reads and stop reviews; operator lifecycle, start reviews and release checks; administrator manages registrations, host/migration/placement reviews, local gateway reloads, prepared release migrations, reviewed additive PostgreSQL migrations and machine-credential recipient protocol |
@@ -319,7 +319,7 @@ Provisioned infrastructure inventory, container control and host-owned ingress.
 | `restoreHostIngressOwner` / `rollbackHostIngressTakeover` | Restore an owner or reverse a takeover using the expected generation |
 | `recoverHostIngress` | Recover an interrupted ingress publication |
 | `observeStorage` / `storageActivity` | Read local storage margins, mount limits (`readyDecline?`) and active/paused storage batch reservations (`CONTROL_PLANE_READ_ROLES`) |
-| `storageStatus` / `reserveStorage` / `submitStorage` / `settleStorage` | Inspect, reserve, submit and settle bounded controller storage batch tickets (`CONTROL_PLANE_ROLES`); supports `observedSettlement: true`, `jobVersion` / `withdrawalDigest` binding (`outstandingVersionDigest`, `outstandingTopology`, `declined`, `recovered`), fresh post-write `settleStorage({ ticket, outcome, snapshot?, recovery? })`, and unclaimed withdrawal via `settleStorage({ outcome: 'declined-ready', key, proof, snapshot, submitted, ticket? })` |
+| `storageStatus` / `guardStorageDecline` / `reserveStorage` / `submitStorage` / `settleStorage` | Inspect, guard unapproved declines, reserve, submit and settle bounded controller storage batch tickets (`CONTROL_PLANE_ROLES`); `storageStatus(scope)` accepts optional `declineId` and `headroom` snapshot IDs (`StorageStatusRequest`) and reports `headroom`, `declineCheck`, `declineGuard`, `lastDeclineGuard` and `declineAfterMs`; `guardStorageDecline` prevents a stale controller from accepting a second write after an unapproved decline; supports `observedSettlement: true`, `jobVersion` / `withdrawalDigest` binding (`outstandingVersionDigest`, `outstandingTopology`, `declined`, `recovered`), fresh post-write `settleStorage({ ticket, outcome, snapshot?, recovery? })`, and unclaimed withdrawal via `settleStorage({ outcome: 'declined-ready', key, proof, snapshot, submitted, release?, ticket? })` |
 
 Viewers can read inventory and logs. Starting, stopping and removing containers
 requires an operator or administrator. Connection details, provisioning, host
@@ -378,7 +378,7 @@ Use `OmnitronNodes` to check a registered machine, inspect its health history or
 | Bundle operations | `installBundleOnNode`, `activateBundleOnNode`, `recoverBundleOnNode`, `publishStaticAssets` |
 | [Alert delivery drill](./observability.md#alert-drill) | `startAlertDrill`, `inspectAlertDrill` |
 | Passive stage recovery | `inspectLegacyStageFence`, `recoverLegacyStageFence` |
-| System delivery and activation | `getSystemDeliveryRecipient`, `deliverSystemReceiver`, `completeSystemReceiver`, `deliverSystemInputs`, `previewSystemPair`, `sealSystemPreparation`, `transitionSystemPair` (`prepare`/`apply`/`recover`/`observe-prepare`/`observe`/`observe-external`) |
+| System delivery and activation | `getSystemDeliveryRecipient`, `deliverSystemReceiver`, `completeSystemReceiver`, `deliverSystemInputs`, `previewSystemPair`, `sealSystemPreparation`, `revalidateSystemPreparation`, `transitionSystemPair` (`prepare`/`apply`/`recover`/`observe-prepare`/`observe`/`observe-external`) |
 | User-manager pair updates (admin) | `inspectUserEnrollment`, `prepareUserPair`, `placeUserOperator`, `importUserPair`, `transitionUserPair` |
 | Upgrades | `planUpgrade`, `upgradeNode`, `upgradeNodes`, `getUpgradeProgress`, `cancelUpgrade` |
 | Managed backend rollout | `listKernelBuilds`, `planKernelRollout`, `startKernelRollout`, `getKernelRollout`, `reconcileKernelRollout`, `reconcileSupersededKernelRollout` (exposing `preflightSelectionRevision` on `KernelRolloutTarget`) |
@@ -403,8 +403,8 @@ Xec and shell automation, shared by Console, CLI and local MCP. From Omnitron 0.
 | `resumeRun({runId, expectedDigest, params?})` | Continue the reviewed checkpoint, preserving completed work and blocking uncertain effects |
 | `reconcileRun({runId})` | Inspect remote launch receipts without dispatch, retaining target convergence or unknown outcome |
 | `executePipeline({runId, id, expectedRevision, params?})` | Prepare and start through the same stable run-ID contract |
-| `cancelRun({runId})` | Request cancellation and await the owned execution |
-| `getRunStatus({runId})` | One run with bounded per-step output and diagnostics |
+| `cancelRun({runId})` | Request cancellation and await the owned execution, returning `{ success, status?, unconfirmed? }` |
+| `getRunStatus({runId})` | One run with bounded per-step output, `remoteOutcome?: 'completed' \| 'unconfirmed'` and diagnostics |
 | `listRuns({pipelineId?, limit?})` | Bounded history summaries; excludes step output and parameters |
 | `inspectPhysicalRestore({project, stack, ...})` | Inspect a physical PostgreSQL restore rehearsal and its recorded evidence |
 
@@ -680,7 +680,9 @@ ordinary process owners cannot accidentally start deferred workers.
 `OmnitronRelease` provides `preflight`, `list`, `get`, `getLog`, `builds`,
 `getBuild`, `previewTests`, `build`, `stopBuild`, `prune`, `attest`, `attestOnNode` and
 `deployments`. Operators can use `previewTests` to inspect a test selection at the
-requested project revision before starting a build. `prune` (admin-only) accepts an
+requested project revision before starting a build; both `projectCommit` and
+`testBase` accept full lowercase 40-character SHA-1 or 64-character SHA-256 Git
+OIDs and must share the same object format. `prune` (admin-only) accepts an
 optional `project` scope, protects active stack selections (`selectedRelease`,
 `launchConfirmation`, `deploymentOperation.release`/`rollbackRelease`, and worker or
 consumer evidence) alongside audit history, rejects legacy `apply: true`, and requires
@@ -723,11 +725,11 @@ changes and their outcomes.
 | File | Service id | Methods | Role gate |
 | --- | --- | --- | --- |
 | `files/files.rpc-service.ts` | `OmnitronFiles` | 22 | admin + live human session / trusted local CLI |
-| `files/file-node.rpc-service.ts` | `OmnitronFileNode` | 1 | authenticated mesh service identity |
+| `files/file-node.rpc-service.ts` | `OmnitronFileNode` | 2 | authenticated mesh service identity |
 
 `OmnitronFiles` is the master-only administrator API: `roots`, `archiveFormats`, `list`, `stat`, `readText`, `readChunk`, `saveText`, `mkdir`, `rename`, `trash`, `trashList`, `restore`, `beginUpload`, `uploadChunk`, `uploadStatus`, `finishUpload`, `acknowledgeUpload`, `abortUpload`, `copy`, `transfers`, `stackNodeTransfers`, `controlTransfer`. Each call revalidates human authority; mutations and content reads require audit intent.
 
-`OmnitronFileNode.invoke` runs on each node and accepts the v1 typed file protocol only for authenticated control-plane service peers. It implements OS access, private staging and durable write receipts. It is not a browser or application RPC proxy. See [File workspace](./files.md).
+`OmnitronFileNode` runs on each node and exposes `invoke` (the v1 typed file protocol for OS access, private staging and durable write receipts) and `confirmArchiveRetirement` (slave-only receiver notice verifying retired transfer archives after confirmed release promotion) exclusively for authenticated control-plane service peers (`service_role`). It is not a browser or application RPC proxy. See [File workspace](./files.md).
 
 
 The recipient stop, resume, routing and handoff operations in `OmnitronProject` accept only an authenticated machine credential.

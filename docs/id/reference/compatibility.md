@@ -5,7 +5,7 @@ title: "Kompatibilitas dan status"
 description: "Persyaratan runtime, batasan paket, pembuatan versi, serta perbedaan antara API yang sudah diimplementasikan dan proposal rancangan."
 locale: "id"
 canonicalId: "reference/compatibility"
-canonicalSha256: "5618657cde939645"
+canonicalSha256: "197194b997575c7c"
 ---
 
 # Kompatibilitas dan status {#compatibility-and-status}
@@ -29,7 +29,7 @@ canonicalSha256: "5618657cde939645"
 
 ## API terimplementasi versus rancangan {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) dan [Alur event](../omnitron/flows.md) mencakup alur kerja yang tersedia sejak 0.4.15 (rilis saat ini: `0.4.48`). Halaman yang ditandai **Design proposal** atau **Design RFC** menjelaskan jaminan tambahan atau perilaku tingkat aplikasi. [Bagian otorisasi](../auth/index.md) mencakup rancangan tersebut; bagian ini bukanlah tombol yang langsung memasang sistem izin lengkap.
+[Agent Studio](../omnitron/studio.md#team-room) dan [Alur event](../omnitron/flows.md) mencakup alur kerja yang tersedia sejak 0.4.15 (rilis saat ini: `0.4.49`). Halaman yang ditandai **Design proposal** atau **Design RFC** menjelaskan jaminan tambahan atau perilaku tingkat aplikasi. [Bagian otorisasi](../auth/index.md) mencakup rancangan tersebut; bagian ini bukanlah tombol yang langsung memasang sistem izin lengkap.
 
 Daemon mendefinisikan peran operator `admin`, `operator`, dan `viewer`. Akses diperiksa terhadap daftar peran eksplisit pada setiap metode. Kredensial control-plane menggunakan identitas layanan terpisah. Lihat [Auth & RBAC](../omnitron/auth-rbac.md) untuk batasannya; aplikasi mendefinisikan peran pengguna akhirnya sendiri.
 

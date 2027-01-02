@@ -6,7 +6,7 @@ title: "Token 與 RPC 參考"
 description: "涵蓋所有模組的注入 Token 與公開 RPC 服務。"
 locale: "zh-tw"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "6ba99d1e77b3d632"
+canonicalSha256: "b29e173cdb63af41"
 ---
 
 # Token 與 RPC 參考 {#tokens-rpc-reference}
@@ -318,7 +318,7 @@ TitanHealthModule.forRoot({
 
 ## 健康檢查 RPC 方法 {#health-rpc-surface--health100}
 
-查詢 `Health@1.0.0` 以取得完整報告、存活狀態或就緒狀態。[服務實作](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/titan-health/src/health.rpc-service.ts)中宣告了哪些方法接受匿名呼叫。
+查詢 `Health@1.0.0` 以取得完整報告、存活狀態或就緒狀態。[服務實作](https://github.com/omnitron-dev/omni/blob/v0.4.49/packages/titan-health/src/health.rpc-service.ts)中宣告了哪些方法接受匿名呼叫。
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');

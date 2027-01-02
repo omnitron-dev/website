@@ -6,7 +6,7 @@ title: "Layanan PaaS (Fly.io / Railway / Render)"
 description: "Deployment PaaS terarah untuk mempercepat waktu menuju produksi."
 locale: "id"
 canonicalId: "deployment/paas"
-canonicalSha256: "b33c6d03c1609d54"
+canonicalSha256: "b039aadc4d42e8af"
 ---
 
 # Layanan PaaS {#paas}
@@ -46,7 +46,7 @@ primary_region = "fra"
   min_machines_running = 1
   # The app transport serves /health (JSON {status:"online"}); use that for the
   # HTTP check below. There is no /healthz on this port — the daemon's /healthz
-  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.48.
+  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.49.
   [[http_service.checks]]
     method   = "GET"
     path     = "/health"
@@ -201,7 +201,7 @@ Untuk pemeriksaan terhadap **port aplikasi yang dipublikasikan**, gunakan `/heal
 transport HTTP Titan mengembalikan `200` `{"status":"online"}`
 di sana. Endpoint `/healthz` bergaya Prometheus (`200 ok` polos) hanya
 ada di **port metrik daemon** (`9803`), yang di-hardcode
-ke loopback (`127.0.0.1`) pada `v0.4.48` sehingga tidak dapat dijangkau oleh
+ke loopback (`127.0.0.1`) pada `v0.4.49` sehingga tidak dapat dijangkau oleh
 pemeriksaan port PaaS eksternal — selalu targetkan rute `/health` aplikasi.
 Baik `/readyz` maupun rute kesiapan (readiness) HTTP tidak tersedia secara bawaan
 — lihat [catatan k8s](./kubernetes.md#per-app-deployment) untuk

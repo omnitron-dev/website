@@ -6,7 +6,7 @@ title: "Middleware RPC"
 description: "Opakowywanie pojedynczych wywołań dla zagadnień przekrojowych."
 locale: "pl"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "e85bbfabd38ec128"
+canonicalSha256: "3a3abdba5158666a"
 ---
 
 # Middleware RPC {#rpc-middleware}
@@ -167,7 +167,7 @@ metadane `reflect-metadata` bezpośrednio na metodzie (`METHOD_AUTH`,
 - **`@Auth` (oraz `@Public({ auth })`)** JEST egzekwowany automatycznie przez
   middleware uwierzytelniania HTTP w Netron oraz przez ścieżkę bezpośredniej
   dyspozycji w WebSocket / TCP / Unix.
-- **`@RateLimit` i `@Cache` z `@omnitron-dev/titan/decorators`** w wersji `v0.4.48`
+- **`@RateLimit` i `@Cache` z `@omnitron-dev/titan/decorators`** w wersji `v0.4.49`
   jedynie dołączają metadane — dyspozytor Netron **nie** egzekwuje ich
   automatycznie. Aby ograniczać szybkość żądań per metoda, użyj `@RateLimit`
   z [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) albo
@@ -209,7 +209,7 @@ aby pominąć resztę bieżącego etapu (respektowane przez potok przy
 
 ## Modyfikowanie żądania {#modifying-the-request}
 
-W wersji `v0.4.48` metoda `HttpServer.invokeMethod` waliduje `message.input`
+W wersji `v0.4.49` metoda `HttpServer.invokeMethod` waliduje `message.input`
 po etapach `PRE_PROCESS` i `PRE_INVOKE`, nadpisuje `ctx.input` i przekazuje
 zwalidowany ładunek do handlera usługi — dlatego mutowanie `ctx.input` w
 middleware **nie** dociera do metody usługi. Aby przekazać wyliczone dane
@@ -253,7 +253,7 @@ Ponieważ `PRE_INVOKE` kończy się przed dyspozycją, konstrukcja
 przez handler. Zamiast tego `HttpServer` przypisuje przechwycony błąd
 `TitanError` do `ctx.error` i uruchamia `MiddlewareStage.ERROR` na potrzeby
 logowania, metryk i alertów (odpowiedź HTTP nadal jest formatowana z
-pierwotnie przechwyconego `TitanError`, więc w `v0.4.48` etap
+pierwotnie przechwyconego `TitanError`, więc w `v0.4.49` etap
 `MiddlewareStage.ERROR` służy do obserwacji błędów, a nie do przebudowy treści
 odpowiedzi):
 

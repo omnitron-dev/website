@@ -6,7 +6,7 @@ title: "Перевизначення DI"
 description: "Заміна провайдерів для тестів — фейки, заглушки та реалізації в пам’яті."
 locale: "uk"
 canonicalId: "titan/testing/di-overrides"
-canonicalSha256: "f91425284d55d6e2"
+canonicalSha256: "8dbbb126dac65e87"
 ---
 
 # Перевизначення DI {#di-overrides}
@@ -198,7 +198,7 @@ const users = harness.get(USERS_SERVICE);  // resolves from the test container
 | `resetMocks()` / `clearMocks()` / `restore()` | Керування життєвим циклом моків. |
 | `cleanup()` | Очищує та відновлює тестовий контейнер. |
 
-> **Попередження (`v0.4.48`):** `TestModule.createApplication()` викидає `TypeError`,
+> **Попередження (`v0.4.49`):** `TestModule.createApplication()` викидає `TypeError`,
 > оскільки намагається присвоїти значення властивості `Application.container`, що має лише геттер.
 > Використовуйте `harness.get(token)` для тестів на рівні контейнера або створюйте
 > `new Application({ processHandlers: false, disableGracefulShutdown: true })`

@@ -77,6 +77,14 @@ function walk(dir) {
       for (const line of outdated) failures.push(`${relative(root, file)}:${line}: pin the example to the site SDK ${sdk}`);
       for (const line of actions) failures.push(`${relative(root, file)}:${line}: replace the retired action with a reviewed stack release`);
       for (const line of titles) failures.push(`${relative(root, file)}:${line}: unsupported admonition header; use a Lumen kind and {title="..."}`);
+      const relFile = relative(root, file);
+      if (!/(?:^|\/)changelog\.md$/.test(relFile)) {
+        for (const [idx, line] of original.split(/\r?\n/).entries()) {
+          for (const [, tagVer] of line.matchAll(/github\.com\/omnitron-dev\/omni\/(?:blob|tree)\/v(\d+\.\d+\.\d+)\//g)) {
+            if (tagVer !== sdk) failures.push(`${relFile}:${idx + 1}: update GitHub source link tag v${tagVer} to v${sdk}`);
+          }
+        }
+      }
     }
     if (excluded.some(pattern => pattern.test(normalize(relative(root, file))))) failures.push(`${relative(root, file)}: private project path`);
     if (excluded.some(pattern => pattern.test(source))) failures.push(`${relative(root, file)}: private project identifier`);

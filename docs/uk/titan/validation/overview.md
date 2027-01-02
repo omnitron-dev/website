@@ -6,7 +6,7 @@ title: "Валідація"
 description: "Валідація вхідних даних на межі сервісу на основі схем."
 locale: "uk"
 canonicalId: "titan/validation/overview"
-canonicalSha256: "1b2435235b6d89b9"
+canonicalSha256: "0e58df2772ad7829"
 ---
 
 # Валідація {#validation}
@@ -63,7 +63,7 @@ class UsersService {
 
 ### Декоратор рівня методу `@Validate` та `ValidationMiddleware` {#method-level-validate-and-validationmiddleware}
 
-Декоратори методів `@Validate({ input?, output?, options? })`, `@ValidateInput(schema, options?)` та `@ValidateOutput(schema, options?)` записують метадані валідації на методі, але **диспетчеризація RPC у Netron не викликає `ValidationMiddleware` автоматично у `v0.4.48`**. Щоб примусово застосувати валідацію `@Validate`, `@ValidateInput`, `@ValidateOutput` або валідацію `output` / `stream` контракту (яка викидає `ValidationError`, статус `422`), створіть `new ValidationMiddleware(new ValidationEngine())` з `@omnitron-dev/titan/validation` і викличте `applyToInstance(instance)` / `wrapService(instance, contract)` (або `wrapMethod(instance, method, middleware.getMethodContract(instance, method))` для методів лише з `@Validate`):
+Декоратори методів `@Validate({ input?, output?, options? })`, `@ValidateInput(schema, options?)` та `@ValidateOutput(schema, options?)` записують метадані валідації на методі, але **диспетчеризація RPC у Netron не викликає `ValidationMiddleware` автоматично у `v0.4.49`**. Щоб примусово застосувати валідацію `@Validate`, `@ValidateInput`, `@ValidateOutput` або валідацію `output` / `stream` контракту (яка викидає `ValidationError`, статус `422`), створіть `new ValidationMiddleware(new ValidationEngine())` з `@omnitron-dev/titan/validation` і викличте `applyToInstance(instance)` / `wrapService(instance, contract)` (або `wrapMethod(instance, method, middleware.getMethodContract(instance, method))` для методів лише з `@Validate`):
 
 ```typescript
 import {
@@ -155,7 +155,7 @@ const OrderSchema = z.object({
 @Validate({ input: Schema, options: { mode: 'strict' } })       // unknown keys rejected
 ```
 
-Інші активні поля `ValidationOptions` включають `abortEarly`, `coerce` та `errorFormat` (`'simple' | 'detailed'`). У `v0.4.48` поля `cacheValidators`, `lazyCompilation` та `errorMap` для окремого виклику наявні в типі, але під час виконання нічого не роблять — скомпільовані валідатори кешуються безумовно, а власні карти помилок потрібно реєструвати глобально через `z.setErrorMap(...)`. Точна поведінка за замовчуванням для невідомих ключів залежить від схеми (звичайний `z.object` відкидає невідомі ключі, якщо не застосовано `.strict()` / `.passthrough()`); для продакшен-API задавайте це явно.
+Інші активні поля `ValidationOptions` включають `abortEarly`, `coerce` та `errorFormat` (`'simple' | 'detailed'`). У `v0.4.49` поля `cacheValidators`, `lazyCompilation` та `errorMap` для окремого виклику наявні в типі, але під час виконання нічого не роблять — скомпільовані валідатори кешуються безумовно, а власні карти помилок потрібно реєструвати глобально через `z.setErrorMap(...)`. Точна поведінка за замовчуванням для невідомих ключів залежить від схеми (звичайний `z.object` відкидає невідомі ключі, якщо не застосовано `.strict()` / `.passthrough()`); для продакшен-API задавайте це явно.
 
 ## Читайте далі {#read-on}
 

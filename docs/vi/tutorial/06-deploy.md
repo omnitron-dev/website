@@ -6,7 +6,7 @@ title: "6. Triển khai"
 description: "Đóng gói API và portal hướng dẫn, áp dụng các migration cơ sở dữ liệu và phục vụ cả hai qua một HTTPS origin duy nhất."
 locale: "vi"
 canonicalId: "tutorial/deploy"
-canonicalSha256: "bb10a16002215aad"
+canonicalSha256: "95cabbc2a721a637"
 ---
 
 # Bước 6 — Triển khai {#step-6-deploy}
@@ -21,7 +21,7 @@ migration CLI làm runtime dependency của API để nó được đưa vào
 thư mục triển khai.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.48
+pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.49
 pnpm install
 ```
 

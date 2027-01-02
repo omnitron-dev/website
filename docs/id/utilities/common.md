@@ -6,7 +6,7 @@ title: "Umum"
 description: "Predikat tipe, pembantu promise, alat objek, dan struktur data."
 locale: "id"
 canonicalId: "utilities/common"
-canonicalSha256: "ab3fcbe939cd0d70"
+canonicalSha256: "eb076101d7a1372f"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -41,7 +41,7 @@ Diverifikasi terhadap `packages/common/src/`.
 
 50+ pembantu predikat runtime yang mengembalikan `boolean` (catatan: hanya `isBigInt`,
 `isAsyncGenerator`, dan `Array.isArray` yang mendeklarasikan penyempitan type-guard
-TypeScript `is X` di `v0.4.48`; predikat lainnya mengembalikan `boolean` biasa):
+TypeScript `is X` di `v0.4.49`; predikat lainnya mengembalikan `boolean` biasa):
 
 ```typescript
 import {

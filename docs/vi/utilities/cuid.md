@@ -6,7 +6,7 @@ title: "Tiện ích cuid"
 description: "ID duy nhất an toàn cho URL và chống xung đột dành cho các hệ thống phân tán."
 locale: "vi"
 canonicalId: "utilities/cuid"
-canonicalSha256: "1c5d9eff80b031da"
+canonicalSha256: "5d5ac6c80178e777"
 ---
 
 # @omnitron-dev/cuid {#omnitron-dev-cuid}
@@ -156,7 +156,7 @@ tranh chấp khóa (lock contention) giữa các lần gọi.
 ## Nơi sử dụng trong stack {#where-its-used-in-the-stack}
 
 - **`@omnitron-dev/netron-browser`** — các định danh tương quan và yêu cầu phía client
-  (bên tiêu thụ nội bộ của gói trong phiên bản `v0.4.48`).
+  (bên tiêu thụ nội bộ của gói trong phiên bản `v0.4.49`).
 - **Mã ứng dụng** — các ID an toàn cho URL, dễ chia sẻ cho con người (ngắn hơn một
   UUID 36 ký tự). Các gói Titan/Omnitron phía server sử dụng `generateUuidV7()` từ
   `@omnitron-dev/titan/utils` hoặc UUID của `node:crypto` cho các bản ghi được lưu trữ và

@@ -5,7 +5,7 @@ title: "Mô-đun titan-redis"
 description: "Cấu hình các kết nối Redis và quản lý vòng đời của chúng bên trong một ứng dụng Titan."
 locale: "vi"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "3f1c09fa04f8c512"
+canonicalSha256: "72004c1cb056acdf"
 ---
 
 # Mô-đun titan-redis {#titan-redis}
@@ -133,7 +133,7 @@ những token client đặt tên được chọn bằng `TitanRedisModule.forFea
 | `onClientDestroyed` | `(namespace) => void`                                           |
 | `healthCheck`     | `{ enabled?, timeout?, interval? }`                               |
 | `scripts`         | `Array<{ name, path?, content? }>` — các script Lua cần tải trước |
-| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (đã khai báo/dành riêng; chưa dùng trong `v0.4.48`) |
+| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (đã khai báo/dành riêng; chưa dùng trong `v0.4.49`) |
 | `isGlobal`        | `boolean`                                                         |
 
 ## `IRedisClientOptions` {#iredisclientoptions}
@@ -164,7 +164,7 @@ những token client đặt tên được chọn bằng `TitanRedisModule.forFea
 | `sentinelName`          | `string`                                                          | —             |
 | `tls`                   | `IRedisTlsOptions`                                                | —             |
 
-(`protocol?: 2 | 3` được khai báo trên `IRedisClientOptions` nhưng được đánh dấu `NOT IMPLEMENTED` trong `v0.4.48`.)
+(`protocol?: 2 | 3` được khai báo trên `IRedisClientOptions` nhưng được đánh dấu `NOT IMPLEMENTED` trong `v0.4.49`.)
 
 Việc chuyển tiếp tùy chọn bỏ qua các trường vắng mặt (tương thích với `exactOptionalPropertyTypes`)
 để các tùy chọn bị lược bỏ không bao giờ ghi đè `commonOptions` hoặc giá trị mặc định của driver, trong khi

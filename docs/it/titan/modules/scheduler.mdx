@@ -5,7 +5,7 @@ title: "Modulo titan-scheduler"
 description: "Pianifica job cron, a intervalli e una tantum e ispeziona come vengono eseguiti e arrestati."
 locale: "it"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "e33ea8b2c441a229"
+canonicalSha256: "5143ed763d1fcde6"
 ---
 
 # titan-scheduler {#titan-scheduler}
@@ -112,12 +112,12 @@ consulta [Coordinamento distribuito](#distributed-coordination) più avanti.
 | `queueTimeout`      | `number` (ms)                                                                 | `60_000`           |
 | `observerTimeout`   | `number` (ms) — scadenza condivisa per fase per i listener di job e `onSuccess`/`onError` (`1..2_147_483_647`, altrimenti lancia `BadRequest`) | `5_000` |
 | `maxPendingObservers` | `number` — numero massimo di callback observer asincroni non risolti per executor (intero positivo sicuro, altrimenti lancia `BadRequest`; `SchedulerExecutor` interno tiene traccia del conteggio tramite il metodo di istanza `getPendingObserverCount()`) | `100` |
-| `debug`             | `boolean` (`NOT IMPLEMENTED` — nessun componente lo legge in `v0.4.48`)     | `false`            |
+| `debug`             | `boolean` (`NOT IMPLEMENTED` — nessun componente lo legge in `v0.4.49`)     | `false`            |
 | `shutdownTimeout`   | `number` (ms) — finestra di tolleranza per l'arresto                          | `30_000`           |
-| `healthCheck`       | `{ enabled, path? }` (`NOT IMPLEMENTED` — dichiarato/inutilizzato in `v0.4.48`; registra `SchedulerHealthIndicator` esplicitamente) | `{ enabled: true, path: '/health/scheduler' }` |
+| `healthCheck`       | `{ enabled, path? }` (`NOT IMPLEMENTED` — dichiarato/inutilizzato in `v0.4.49`; registra `SchedulerHealthIndicator` esplicitamente) | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — listener globali                                           | —                  |
 | `lockProvider`      | `ISchedulerLockProvider` — obbligatorio quando `distributed.enabled` (SC-1)   | —                  |
-| `persistenceProvider` / `metricsProvider` (`executor` è `NOT IMPLEMENTED` in `v0.4.48`) | `InjectionToken` — sovrascrive i provider integrati di persistenza o metriche | — |
+| `persistenceProvider` / `metricsProvider` (`executor` è `NOT IMPLEMENTED` in `v0.4.49`) | `InjectionToken` — sovrascrive i provider integrati di persistenza o metriche | — |
 
 Durante l'arresto, lo scheduler smette di emettere tick e segnala ai job in esecuzione di terminare.
 I job in coda e i retry in sospeso vengono conclusi senza avviare un nuovo handler.
@@ -352,7 +352,7 @@ Usali per un'osservabilità unificata (metriche, alerting, audit trail) senza ac
 L'esecuzione degli observer è isolata dagli esiti dei job e delimitata per singola fase del ciclo di vita:
 
 - Ogni fase (`onJobStart`, `onJobComplete` + `onSuccess`, `onJobError` + `onError`, `onJobRetry`, `onJobCancelled`) condivide un'unica scadenza `observerTimeout` (predefinita `5_000` ms) tra gli `IJobListener` configurati e le callback del job; il `timeout` proprio dell'handler inizia **dopo** `onJobStart`.
-- Le callback asincrone degli observer non ancora risolte (incluse quelle scadute per timeout o annullate) vengono conteggiate rispetto a `maxPendingObservers` (predefinito `100`; tracciato internamente da `SchedulerExecutor#getPendingObserverCount()`, sebbene `SchedulerExecutor` e `SCHEDULER_EXECUTOR_TOKEN` siano interni e non esportati nella `v0.4.48`). Il raggiungimento del timeout o della capacità salta le callback rimanenti in quella fase ed emette `scheduler:error` con `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` (le eccezioni lanciate dalla callback `onError` continuano a emettere `{ scope: 'onError-handler', ... }`).
+- Le callback asincrone degli observer non ancora risolte (incluse quelle scadute per timeout o annullate) vengono conteggiate rispetto a `maxPendingObservers` (predefinito `100`; tracciato internamente da `SchedulerExecutor#getPendingObserverCount()`, sebbene `SchedulerExecutor` e `SCHEDULER_EXECUTOR_TOKEN` siano interni e non esportati nella `v0.4.49`). Il raggiungimento del timeout o della capacità salta le callback rimanenti in quella fase ed emette `scheduler:error` con `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` (le eccezioni lanciate dalla callback `onError` continuano a emettere `{ scope: 'onError-handler', ... }`).
 - I subscriber interni agli eventi dell'executor vengono eseguiti in modo sincrono; le promise rifiutate vengono catturate e segnalate su `scheduler:error` (`scope: 'job-observer'`) senza influire sullo stato o sui tentativi di ripetizione del job (e senza entrare in ricorsione sugli errori dei listener di `scheduler:error`).
 
 ## Enum di stato / priorità {#status--priority-enums}

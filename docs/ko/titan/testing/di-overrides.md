@@ -6,7 +6,7 @@ title: "DI 오버라이드"
 description: "테스트를 위한 프로바이더 교체 — 페이크(fake), 스텁(stub), 인메모리 구현."
 locale: "ko"
 canonicalId: "titan/testing/di-overrides"
-canonicalSha256: "f91425284d55d6e2"
+canonicalSha256: "8dbbb126dac65e87"
 ---
 
 # DI 오버라이드 {#di-overrides}
@@ -198,7 +198,7 @@ const users = harness.get(USERS_SERVICE);  // resolves from the test container
 | `resetMocks()` / `clearMocks()` / `restore()` | 목(mock) 생명주기를 제어합니다. |
 | `cleanup()` | 테스트 컨테이너를 정리하고 복원합니다. |
 
-> **경고 (`v0.4.48`):** `TestModule.createApplication()`은 getter 전용인 `Application.container` 속성에 값을 할당하려 하기 때문에 `TypeError`를 발생시킵니다. 컨테이너 수준 테스트에는 `harness.get(token)`을 사용하고, 전체 생명주기 테스트에는 `new Application({ processHandlers: false, disableGracefulShutdown: true })` + `app.registerModule(...)` + `app.container.register(..., { override: true })` + `await app.start()` 조합(또는 `Application.create`에 테스트 모듈 전달)을 사용하세요([통합 테스트](./integration.md) 참고).
+> **경고 (`v0.4.49`):** `TestModule.createApplication()`은 getter 전용인 `Application.container` 속성에 값을 할당하려 하기 때문에 `TypeError`를 발생시킵니다. 컨테이너 수준 테스트에는 `harness.get(token)`을 사용하고, 전체 생명주기 테스트에는 `new Application({ processHandlers: false, disableGracefulShutdown: true })` + `app.registerModule(...)` + `app.container.register(..., { override: true })` + `await app.start()` 조합(또는 `Application.create`에 테스트 모듈 전달)을 사용하세요([통합 테스트](./integration.md) 참고).
 
 ### `MockProvider`와 `createMockProvider` {#mockprovider-and-createmockprovider}
 

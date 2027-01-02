@@ -6,7 +6,7 @@ title: "Tham chiếu Token & RPC"
 description: "Tất cả các injection token và dịch vụ RPC được công khai trên mọi module."
 locale: "vi"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "6ba99d1e77b3d632"
+canonicalSha256: "b29e173cdb63af41"
 ---
 
 # Tham chiếu Token & RPC {#tokens-rpc-reference}
@@ -335,7 +335,7 @@ ra bên ngoài, hoặc đặt middleware chỉ cho phép truy cập đã xác th
 
 ## Các phương thức Health RPC {#health-rpc-surface--health100}
 
-Truy vấn `Health@1.0.0` để lấy báo cáo đầy đủ, trạng thái liveness hoặc readiness. Phần [triển khai dịch vụ](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/titan-health/src/health.rpc-service.ts) khai báo những phương thức nào chấp nhận các lệnh gọi ẩn danh.
+Truy vấn `Health@1.0.0` để lấy báo cáo đầy đủ, trạng thái liveness hoặc readiness. Phần [triển khai dịch vụ](https://github.com/omnitron-dev/omni/blob/v0.4.49/packages/titan-health/src/health.rpc-service.ts) khai báo những phương thức nào chấp nhận các lệnh gọi ẩn danh.
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');

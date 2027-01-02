@@ -5,7 +5,7 @@ title: "Kompatybilność i status"
 description: "Wymagania środowiska uruchomieniowego, granice pakietów, wersjonowanie oraz rozróżnienie między zaimplementowanym API a propozycjami projektowymi."
 locale: "pl"
 canonicalId: "reference/compatibility"
-canonicalSha256: "5618657cde939645"
+canonicalSha256: "197194b997575c7c"
 ---
 
 # Kompatybilność i status {#compatibility-and-status}
@@ -29,7 +29,7 @@ canonicalSha256: "5618657cde939645"
 
 ## Zaimplementowane API a projekt {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) oraz [Przepływy zdarzeń](../omnitron/flows.md) zawierają przepływy pracy dostępne od wersji 0.4.15 (bieżące wydanie: `0.4.48`). Strony oznaczone jako **Propozycja projektowa** lub **Projekt RFC** opisują dodatkowe gwarancje lub zachowanie na poziomie aplikacji. [Sekcja autoryzacji](../auth/index.md) zawiera tego typu projekty; nie jest to przełącznik instalujący kompletny system uprawnień.
+[Agent Studio](../omnitron/studio.md#team-room) oraz [Przepływy zdarzeń](../omnitron/flows.md) zawierają przepływy pracy dostępne od wersji 0.4.15 (bieżące wydanie: `0.4.49`). Strony oznaczone jako **Propozycja projektowa** lub **Projekt RFC** opisują dodatkowe gwarancje lub zachowanie na poziomie aplikacji. [Sekcja autoryzacji](../auth/index.md) zawiera tego typu projekty; nie jest to przełącznik instalujący kompletny system uprawnień.
 
 Demon definiuje role operatorskie `admin`, `operator` oraz `viewer`. Dostęp jest sprawdzany względem jawnej listy ról przypisanej do każdej metody. Poświadczenia płaszczyzny sterowania korzystają z osobnej tożsamości usługi. Zobacz [Uwierzytelnianie i RBAC](../omnitron/auth-rbac.md), aby poznać granice tego modelu; aplikacje definiują własne role użytkowników końcowych.
 

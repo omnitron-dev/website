@@ -6,7 +6,7 @@ title: "可观测性"
 description: "日志、指标、链路追踪——三大支柱及其各自的使用方法。"
 locale: "zh"
 canonicalId: "titan/best-practices/observability"
-canonicalSha256: "4383fb4b669e4644"
+canonicalSha256: "fec1df0a1866c473"
 ---
 
 # 可观测性 {#observability}
@@ -79,7 +79,7 @@ return await withTrace(span, () => this.fetch());
 
 不要为每一次函数调用都创建 span。应当为以下操作埋点 span：
 
-- 入站 RPC / HTTP 调用（在入口中间件中串联 `extractTraceparent(req.headers)` 与 `withTrace` —— Netron 在 `v0.4.48` 中不会自动提取 `traceparent`）。
+- 入站 RPC / HTTP 调用（在入口中间件中串联 `extractTraceparent(req.headers)` 与 `withTrace` —— Netron 在 `v0.4.49` 中不会自动提取 `traceparent`）。
 - 出站 HTTP / 数据库 / RPC 调用（显式注入 `formatTraceparent(currentTrace())`）。
 - 可能发生失败的耗时工作单元。
 

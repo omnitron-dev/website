@@ -6,7 +6,7 @@ title: "Paquet @omnitron-dev/testing"
 description: "Utilitaires de test multi-environnements — assistants asynchrones, adaptateurs d'exécution et types de mocks."
 locale: "fr"
 canonicalId: "testing/testing-package"
-canonicalSha256: "a2eb9e139f8e3ffd"
+canonicalSha256: "89e81b9f1d970243"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -54,7 +54,7 @@ Le même chemin de code de test s'exécute sans modification sur Node (via Vites
 
 **Avertissement concernant les faux minuteurs :** `adapter.fakeTimers` / `adapter.vi` fonctionne sur
 Node/Vitest et Deno (`FakeTime`), mais sur **Bun**, il délègue à `timerUtils`
-et agit comme une opération sans effet silencieuse dans la version `v0.4.48`. Notez également que `supportsFakeTimers()`
+et agit comme une opération sans effet silencieuse dans la version `v0.4.49`. Notez également que `supportsFakeTimers()`
 / `skipIfNoFakeTimers()` et les assistants racine `timerUtils`, `setupFakeTimers`,
 `teardownFakeTimers`, `advanceTimersByTime` et `clearAllTimers` ne détectent et n'opèrent que sur Node/Vitest (en renvoyant `false`/`true`/sans effet sur Bun et Deno). Les exports racine de l'environnement d'exécution incluent également `isNode`, `isBun`, `isDeno`,
 `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep` et les sous-chemins directs d'adaptateurs
@@ -243,7 +243,7 @@ await assertRejects(service.load('missing'), Error);
 
 Passez toujours une chaîne attendue, une RegExp ou un `ErrorConstructor` standard
 (`typeof Error`, par ex. `Error`, `TypeError`) comme deuxième argument (omettre
-`expectedError` souffre d'un bogue dans `v0.4.48` où l'erreur d'assertion d'une promesse résolue
+`expectedError` souffre d'un bogue dans `v0.4.49` où l'erreur d'assertion d'une promesse résolue
 est interceptée et avalée ; pour les sous-classes `Error` personnalisées avec des paramètres
 de constructeur non standard telles que `NotFoundError`, utilisez
 `await expect(...).rejects.toBeInstanceOf(NotFoundError)`).
@@ -318,9 +318,9 @@ describe('users service', () => {
 
 `TestModule` expose également `mock()`, `stub()`, `override(token).useValue / useClass / useFactory`, `spy()`, `get()`, `resetMocks()`, `clearMocks()` et `restore()`.
 
-:::warning{title="`createTestModule` et `TestModule.createApplication()` en `v0.4.48`"}
+:::warning{title="`createTestModule` et `TestModule.createApplication()` en `v0.4.49`"}
 - `createTestModule({ modules })` appelle directement `Container.loadModule`, qui ne lit que les champs propres `module.name` / `module.providers` / `module.imports` et ignore les métadonnées du décorateur `@Module(...)`. Passer `new AppModule()` pour une classe décorée avec `@Module` n'enregistre aucun fournisseur, et passer des descripteurs `DynamicModule` sans `.name` (tels que `DatabaseTestingModule.forTest(...)` ou `TitanDatabaseModule.forRoot(...)`) échoue au typage TypeScript et lève `Circular module dependency detected: undefined -> undefined` à l'exécution. Chargez les classes `@Module` et les `DynamicModule` via `Application.create({ modules: [...], processHandlers: false, disableGracefulShutdown: true })` (ou `new Application(...)` + `app.registerModule(...)` + `app.register(..., { override: true })`).
-- `TestModule.createApplication()` ne démarre **pas** l'application et, en `v0.4.48`, elle tente de réassigner la propriété `container` d'`Application` qui ne possède qu'un accesseur en lecture (`TypeError` en mode strict ESM). Réservez `createTestModule` aux tests au niveau du conteneur via `mod.getContainer()`.
+- `TestModule.createApplication()` ne démarre **pas** l'application et, en `v0.4.49`, elle tente de réassigner la propriété `container` d'`Application` qui ne possède qu'un accesseur en lecture (`TypeError` en mode strict ESM). Réservez `createTestModule` aux tests au niveau du conteneur via `mod.getContainer()`.
 :::
 
 `testModule()` propose la même chose avec un constructeur fluide (`withModule`, `withProvider`, `withMock`, `withConfig`, `withAutoMock`) :
@@ -347,7 +347,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Notez deux limitations en `v0.4.48` sur `TestApplication` : `bootstrap()` passe `gracefulShutdown: false` (qu'`Application` ignore au profit de `disableGracefulShutdown` / `processHandlers`), et `override()` accède à une map `container.bindings` inexistante (`TypeError`) ; pour surcharger proprement des fournisseurs de module, utilisez `new Application({ processHandlers: false, disableGracefulShutdown: true })` avec `app.registerModule(...)` et `app.register(token, def, { override: true })` avant `app.start()`.
+Notez deux limitations en `v0.4.49` sur `TestApplication` : `bootstrap()` passe `gracefulShutdown: false` (qu'`Application` ignore au profit de `disableGracefulShutdown` / `processHandlers`), et `override()` accède à une map `container.bindings` inexistante (`TypeError`) ; pour surcharger proprement des fournisseurs de module, utilisez `new Application({ processHandlers: false, disableGracefulShutdown: true })` avec `app.registerModule(...)` et `app.register(token, def, { override: true })` avant `app.start()`.
 
 ### Fixtures {#fixtures}
 

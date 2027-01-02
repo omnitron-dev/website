@@ -6,7 +6,7 @@ title: "Kubernetes 部署"
 description: "生产级 Kubernetes 部署模式。"
 locale: "zh"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "fa9aae4b9f3dd4b7"
+canonicalSha256: "e0d6d218c1c5372d"
 ---
 
 # Kubernetes 部署 {#kubernetes}
@@ -381,7 +381,7 @@ spec:
 ## 可观测性 {#observability}
 
 - **日志** → 标准输出（stdout）→ 集群日志聚合器（Loki / Datadog / ELK）。
-- **指标** → **守护进程**在 `9803` 端口暴露的 Prometheus 端点（`/metrics`）聚合了各应用的指标（gauges），但在 `v0.4.48` 中它硬编码绑定到回环地址（`127.0.0.1`），且没有提供绑定主机或 Bearer Token 选项。要从集群 Prometheus 抓取该端点，请在同一个 Pod 中运行抓取/代理 Sidecar 容器（或者通过经过身份验证的 Netron RPC 查询 `OmnitronMetrics`）。每个应用的 HTTP 传输端口（例如 `3001`）也提供了一个 `/metrics` 路由，但它返回的是 **JSON 格式的传输层统计信息，且受 Bearer Token 保护** —— 并非 Prometheus 文本格式指标，因此切勿将抓取配置指向该路由。
+- **指标** → **守护进程**在 `9803` 端口暴露的 Prometheus 端点（`/metrics`）聚合了各应用的指标（gauges），但在 `v0.4.49` 中它硬编码绑定到回环地址（`127.0.0.1`），且没有提供绑定主机或 Bearer Token 选项。要从集群 Prometheus 抓取该端点，请在同一个 Pod 中运行抓取/代理 Sidecar 容器（或者通过经过身份验证的 Netron RPC 查询 `OmnitronMetrics`）。每个应用的 HTTP 传输端口（例如 `3001`）也提供了一个 `/metrics` 路由，但它返回的是 **JSON 格式的传输层统计信息，且受 Bearer Token 保护** —— 并非 Prometheus 文本格式指标，因此切勿将抓取配置指向该路由。
 - **链路追踪** → 以 DaemonSet 运行 OTel Collector；应用通过 OpenTelemetry SDK/Exporter 导出 Span（如需统一采集日志、指标、事件、健康状态和告警，请使用 `titan-telemetry-relay`）。
 - **告警** → `OmnitronAlerts` + PrometheusRules。
 

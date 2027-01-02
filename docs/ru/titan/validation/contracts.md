@@ -6,7 +6,7 @@ title: "Контракты"
 description: "Контракты методов — связывают схемы входа и выхода в едином объявлении."
 locale: "ru"
 canonicalId: "titan/validation/contracts"
-canonicalSha256: "e53df0dfc3e42e68"
+canonicalSha256: "1ea7a90c4225e2ad"
 ---
 
 # Контракты {#contracts}
@@ -57,7 +57,7 @@ TypeScript выполняет декораторы класса снизу вв�
 `errors` (`Record<httpStatus, ZodSchema>`), `stream`, `options`
 (`ValidationOptions`) и расширение `http`
 (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`).
-Проверка во время выполнения в версии `v0.4.48` разделена на два уровня:
+Проверка во время выполнения в версии `v0.4.49` разделена на два уровня:
 
 1. **Автоматическая валидация входных данных Netron RPC (`validateMethodInput`).** При каждом
    входящем вызове RPC по HTTP, WebSocket, TCP и Unix Netron разбирает первый
@@ -222,7 +222,7 @@ async create(input: CreateUser) {
 ## Когда использовать `@Validate`, а когда `@Contract` {#when-to-use-validate-vs-contract}
 
 Оба декоратора используют **одну и ту же структуру `MethodContract`** — `@Validate`
-принимает один `MethodContract`, а `@Contract` принимает их отображение. Однако в `v0.4.48`
+принимает один `MethodContract`, а `@Contract` принимает их отображение. Однако в `v0.4.49`
 диспетчеризация Netron RPC автоматически применяет только декоратор класса **`@Contract`**
 (и только для `input`); декораторы уровня метода **`@Validate`**, `@ValidateInput`,
 `@ValidateOutput`, а также проверки `output`/`stream` требуют обёртывания с помощью

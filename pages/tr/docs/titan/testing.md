@@ -5,7 +5,7 @@ title: "Test Etme"
 description: "Bir Titan servisini izole olarak test edin, bağımlılıklarını değiştirin ve tüm modül sınırını doğrulayın."
 locale: "tr"
 canonicalId: "page:/docs/titan/testing"
-canonicalSha256: "370c16ec31743935"
+canonicalSha256: "f81b5c234c150c00"
 ---
 
 # Test Etme {#testing}

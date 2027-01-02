@@ -6,7 +6,7 @@ title: "Kontrak"
 description: "Kontrak metode — mengikat skema input + output sebagai satu deklarasi tunggal."
 locale: "id"
 canonicalId: "titan/validation/contracts"
-canonicalSha256: "e53df0dfc3e42e68"
+canonicalSha256: "1ea7a90c4225e2ad"
 ---
 
 # Kontrak {#contracts}
@@ -44,7 +44,7 @@ class UsersService {
 TypeScript mengeksekusi decorator class dari bawah ke atas, dan `@Contract` hanya bergabung ke metadata `'netron:service'` jika `'netron:service'` sudah ada. Menempatkan `@Contract(...)` **di bawah** `@Service(...)` membuat `@Service` menimpa `'netron:service'` dengan `contract: undefined`: HTTP tetap dapat jatuh kembali ke `'validation:contract'`, tetapi WebSocket, TCP, dan Unix (`RemotePeer`) hanya membaca `stub.definition.meta` dan akan melewati validasi secara diam-diam. Selalu tempatkan `@Contract(...)` **di atas** `@Service(...)` atau teruskan `@Service({ name, version, contract })`.
 :::
 
-Setiap `MethodContract` dapat mendeklarasikan `input`, `output`, `errors` (berupa `Record<httpStatus, ZodSchema>`), `stream`, `options` (`ValidationOptions`), serta ekstensi `http` (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`). Penegakan saat runtime terbagi ke dua lapisan di `v0.4.48`:
+Setiap `MethodContract` dapat mendeklarasikan `input`, `output`, `errors` (berupa `Record<httpStatus, ZodSchema>`), `stream`, `options` (`ValidationOptions`), serta ekstensi `http` (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`). Penegakan saat runtime terbagi ke dua lapisan di `v0.4.49`:
 
 1. **Validasi input RPC Netron otomatis (`validateMethodInput`).** Pada setiap panggilan RPC HTTP, WebSocket, TCP, dan Unix yang masuk, Netron mem-parse argumen pertama terhadap skema `input` metode sebelum memanggil handler. Kegagalan akan melempar `TitanError` dengan `ErrorCode.INVALID_ARGUMENT` (status `400`, dengan `details.fields` disertakan hanya ketika `NODE_ENV === 'development'`). Netron **tidak** menjalankan validasi `output` atau `stream` secara otomatis.
 2. **Penegakan `ValidationMiddleware` penuh (`applyToInstance` / `wrapService`).** Membungkus instance layanan dengan `new ValidationMiddleware(new ValidationEngine()).applyToInstance(instance)` (atau `wrapService(instance, UsersContract)`) dari `@omnitron-dev/titan/validation` menegakkan validasi `input`, `output`, dan chunk `stream` (dan `wrapMethod(instance, method, middleware.getMethodContract(instance, method))` menegakkan decorator `@Validate` di tingkat metode), dengan melempar `ValidationError` (status `422`) saat gagal.
@@ -165,7 +165,7 @@ Tipe statis `payload` diinferensikan dari kontrak melalui `ContractTypes.Errors`
 
 ## Kapan menggunakan `@Validate` vs `@Contract` {#when-to-use-validate-vs-contract}
 
-Kedua decorator membawa **bentuk `MethodContract` yang sama** — `@Validate` menerima satu `MethodContract` dan `@Contract` menerima map dari kontrak metode tersebut. Namun di `v0.4.48`, hanya **`@Contract`** di tingkat class yang ditegakkan secara otomatis oleh dispatch RPC Netron (hanya untuk `input`); **`@Validate`**, `@ValidateInput`, `@ValidateOutput` di tingkat metode, serta pemeriksaan `output`/`stream` memerlukan pembungkusan dengan `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`).
+Kedua decorator membawa **bentuk `MethodContract` yang sama** — `@Validate` menerima satu `MethodContract` dan `@Contract` menerima map dari kontrak metode tersebut. Namun di `v0.4.49`, hanya **`@Contract`** di tingkat class yang ditegakkan secara otomatis oleh dispatch RPC Netron (hanya untuk `input`); **`@Validate`**, `@ValidateInput`, `@ValidateOutput` di tingkat metode, serta pemeriksaan `output`/`stream` memerlukan pembungkusan dengan `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`).
 
 | Gunakan `@Validate(mc)` (metode) ketika …               | Gunakan `@Contract(c)` (class) ketika …               |
 | ------------------------------------------------------- | ----------------------------------------------------- |

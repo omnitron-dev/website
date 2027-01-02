@@ -5,6 +5,7 @@ import { ArrowLeftIcon, ArrowRightIcon } from '@omnitron-dev/prism/icons';
 import data from '../data/api-index.json';
 import { localizeRoute, resolveLocale, type SiteLocale } from './i18n.ts';
 import { ISLAND_STRINGS } from './island-locales.ts';
+import { formatApiResultUnit } from './island-ui-labels.ts';
 
 // The index is immutable for a published site. Normalize each public path once.
 const catalog = data.symbols.map(row => ({
@@ -81,7 +82,7 @@ export default function ApiExplorer({ locale: rawLocale = 'en' }: { locale?: Sit
         <Button size="small" disabled={!query && !kind && !pkg} onClick={clearFilters}>{t.clearFilters}</Button>
       </div>
       <p className="api-results" ref={summary} tabIndex={-1} role="status" aria-atomic="true">
-        {formatNum(matches.length)} {matches.length === 1 ? t.resultSingular : t.resultPlural}
+        {formatNum(matches.length)} {formatApiResultUnit(locale, matches.length, t.resultSingular, t.resultPlural)}
         {matches.length > 0 && ` · ${page * pageSize + 1}–${Math.min((page + 1) * pageSize, matches.length)}`}
       </p>
       {visible.length ? (
@@ -117,7 +118,7 @@ export default function ApiExplorer({ locale: rawLocale = 'en' }: { locale?: Sit
         <ul>
           {data.entryPoints.map(entry => (
             <li key={entry.path}><Link href={localizeRoute(entry.guide, locale)}><code>{entry.path}</code></Link>
-              {'kind' in entry && <> · {entry.kind} · <Link target="_blank" rel="noopener noreferrer" href={sourceBase + entry.source}>{t.sourceLink}</Link></>}
+              {'kind' in entry && <> · {entry.kind} · <Link target="_blank" rel="noopener noreferrer" href={sourceBase + entry.source} aria-label={t.sourceFor(entry.path)}>{t.sourceLink}</Link></>}
             </li>
           ))}
         </ul>

@@ -6,7 +6,7 @@ title: "Berkontribusi"
 description: "Siapkan repositori kode sumber atau dokumentasi dan verifikasi perubahan yang terfokus."
 locale: "id"
 canonicalId: "community/contributing"
-canonicalSha256: "9704c3f4b9207475"
+canonicalSha256: "382c21a6b36fbe49"
 ---
 
 # Berkontribusi {#contributing}
@@ -309,7 +309,7 @@ satu kali, menambahkan provenansi sumber yang tepat, memvalidasinya (termasuk so
 mandiri di dalam arsip yang dikemas), dan menyimpan batch imutabel yang dihasilkan
 sebelum uji penerimaan konsumen. Pemeriksaan konsumen membaca byte arsip yang sama tersebut;
 pemeriksaan itu tidak pernah mengemas penggantinya. Kontrak ini memerlukan Xec Ops yang
-telah dipublikasikan. Untuk Omnitron 0.4.48, workspace dan CLI menyematkan paket Xec yang
+telah dipublikasikan. Untuk Omnitron 0.4.49, workspace dan CLI menyematkan paket Xec yang
 kompatibel pada `^0.13.11`. Pertahankan lockfile yang sudah di-commit.
 
 Jika uji penerimaan gagal, ulangi `--prepare` dari commit bersih dan input yang sama.

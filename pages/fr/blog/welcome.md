@@ -5,7 +5,7 @@ title: "Bienvenue sur Omnitron"
 description: "L'annonce de mai 2026 présentant le premier site public de documentation d'Omnitron."
 locale: "fr"
 canonicalId: "page:/blog/welcome"
-canonicalSha256: "b082d24ab05b0fa0"
+canonicalSha256: "0bfbf2afe0d4d426"
 ---
 
 # Bienvenue sur Omnitron {#welcome-to-omnitron}
@@ -16,8 +16,6 @@ Le site de documentation d'Omnitron est mis en ligne aujourd'hui sur
 [omnitron.dev](https://omnitron.dev). Il s'agit de l'aperçu public v0.1 de
 la pile TypeScript unifiée — Titan, Netron, Prism et le superviseur
 Omnitron — réunie au même endroit.
-
-<!-- truncate -->
 
 ## Ce que contient la v0.1 {#whats-in-v01}
 

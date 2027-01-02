@@ -6,7 +6,7 @@ title: "Zihinsel Model"
 description: "Çalışan bir Titan uygulamasını nasıl anlamalısınız."
 locale: "tr"
 canonicalId: "titan/concepts/mental-model"
-canonicalSha256: "f99bc149764d3fb8"
+canonicalSha256: "017ad18cc1971322"
 ---
 
 # Zihinsel Model {#mental-model}
@@ -66,7 +66,7 @@ Metot gövdesinden görünmeyen — ancak gerçek olan — şeyler ise şunlard�
 - Konteyner bu nesneyi tam olarak bir kez örnekler (varsayılan kapsam: Singleton) ve her çağrıda yeniden kullanır.
 - `this.logger`, `LoggerModule` üzerinden gelir (ve `logger.child({ service: 'orders' })` ya da `@Logger('orders')` ile kapsama alınabilir).
 - `@Contract(OrdersContract)` dekoratörü `@Service` üzerinde yer aldığı için Netron, metot gövdesi çalışmadan *önce* `id` argümanını `IdSchema` karşısında doğrular (uyuşmazlıkta `TitanError` `400 INVALID_ARGUMENT` fırlatır; `@Validate` veya `422 ValidationError` ile `output` doğrulaması için `ValidationMiddleware` ile sarmalayın).
-- Giriş ara katmanınızda (ingress middleware) `@omnitron-dev/titan/tracing` kurarsanız (`extractTraceparent` + `withTrace`), `currentTrace()` async kapsam boyunca bağlı kalır (`v0.4.48` sürümünde Netron'un `traceparent` başlıklarını otomatik olarak iletmediğini unutmayın — giden başlıkları `formatTraceparent` ile açıkça bağlayın).
+- Giriş ara katmanınızda (ingress middleware) `@omnitron-dev/titan/tracing` kurarsanız (`extractTraceparent` + `withTrace`), `currentTrace()` async kapsam boyunca bağlı kalır (`v0.4.49` sürümünde Netron'un `traceparent` başlıklarını otomatik olarak iletmediğini unutmayın — giden başlıkları `formatTraceparent` ile açıkça bağlayın).
 - Hatanın kablo üzerindeki davranışı aktarım katmanına bağlıdır:
   - Bir `TitanError` (`NetronError`, `HttpError`, `ValidationError` gibi alt sınıflar dahil), tüm aktarım katmanlarında `code`, `httpStatus`, `message` ve `details` alanlarıyla bozulmadan taşınır.
   - **HTTP** üzerinden fırlatılan düz bir `Error` / `TypeError`, `toTitanError` içinden geçer ve `500 INTERNAL_ERROR` olarak döndürülür. **İkili (binary) aktarım katmanlarında** (WebSocket, TCP, Unix) ise msgpack serileştiricisi standart `Error` alt sınıflarını ext `126` üzerinden kodlar; sınıf kimliğini ve mesajı korurken varsayılan olarak yığın izlerini (stack trace) temizler (bkz. [Serileştirme](../netron/serialization.md)).
@@ -102,7 +102,7 @@ Topological order for onDestroy (reverse):
 - Erken (eager) `onInit` sırasındaki bir hata `Application.create()` çağrısını reddeder; modül `onStart` sırasındaki bir hata başlatılmış modülleri `onStop` ile geri alır ve konteyneri elden çıkarır (dispose eder).
 - `onStop` / `onDestroy` sırasındaki bir hata (zaman aşımı olmadan) günlüklenir ve kalan modüller/sağlayıcılar için temizleme işlemi devam eder.
 
-Bu, modern DI çatılarının (Spring, Guice, Dagger) sağladığı garantinin aynısıdır. Yaşam döngüsü durum implementasyonu [kaynak deposunda](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/titan/src/application/_internal/lifecycle-state.ts) mevcuttur. Bu kaynak dosya desteklenen bir paket içe aktarımı (import) değildir; genel [uygulama ve yaşam döngüsü API'lerini](../../reference/api-index.mdx) kullanın.
+Bu, modern DI çatılarının (Spring, Guice, Dagger) sağladığı garantinin aynısıdır. Yaşam döngüsü durum implementasyonu [kaynak deposunda](https://github.com/omnitron-dev/omni/blob/v0.4.49/packages/titan/src/application/_internal/lifecycle-state.ts) mevcuttur. Bu kaynak dosya desteklenen bir paket içe aktarımı (import) değildir; genel [uygulama ve yaşam döngüsü API'lerini](../../reference/api-index.mdx) kullanın.
 
 ## Özümsenmesi gereken üç nokta {#three-things-to-internalise}
 

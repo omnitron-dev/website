@@ -212,7 +212,7 @@ restores the saved appearance. Reloading the page also discards the draft.
 
 To save a remote preference, wait for the server to accept the draft, then
 apply the confirmed values with `useSettingsStore.getState().updateSettings(values)`.
-If saving fails, keep the draft available for retry. [Provider implementation](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/prism/src/core/provider-root.tsx)
+If saving fails, keep the draft available for retry. [Provider implementation](https://github.com/omnitron-dev/omni/blob/v0.4.49/packages/prism/src/core/provider-root.tsx)
 
 ### Fixed-LTR provider without RTL bundle (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 
@@ -504,6 +504,14 @@ resets roving focus to the selected option without remounting the field. Both
 wrappers preserve `native`, custom `slots.select`, `MenuProps.slots.list` and
 theme-level `MuiTextField.defaultProps.slots.select` /
 `MuiMenu.defaultProps.slots.list` overrides.
+
+Theme overrides for `Button`, `Chip`, and `TextField` scale via `pxToRem` /
+`rem` units — including button font sizes, icon sizes, `circle`/`square`
+shapes, chip heights (`minHeight: 'calc(1lh + 2px)'` on root, scalable MUI
+labels without fixed-px `.MuiChip-labelSmall`/`Medium` shrink overrides),
+input line boxes, padding, label margins, and shrunk outlined label notch
+transforms — so labels and values stay legible and unclipped at 200% browser
+text size across compact and standard densities.
 
 ## Application icon families {#application-icon-families}
 

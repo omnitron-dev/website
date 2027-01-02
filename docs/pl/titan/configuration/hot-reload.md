@@ -6,7 +6,7 @@ title: "Hot reload konfiguracji"
 description: "Zmiana konfiguracji bez restartu — kiedy warto, jak to działa i na co uważać."
 locale: "pl"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "58dcceec6939f495"
+canonicalSha256: "94ae3131d1320f87"
 ---
 
 # Hot reload konfiguracji {#configuration-hot-reload}
@@ -19,7 +19,7 @@ Ten model jest celowo prosty i warto poznać jego działanie, zanim zaczniesz na
 - Obserwator korzysta z `fs.watch` z Node.js; nie ma **żadnych** opcji odpytywania (polling) ani opóźnienia zbiorczego (debounce).
 - Zmiana pliku przeładowuje i ponownie waliduje **całą** konfigurację oraz emituje **jedno** zdarzenie — nie ma wyliczania różnic na poziomie pojedynczych kluczy.
 
-W dalszej części tej strony omawiamy szczegółowo każdy z tych aspektów, wraz z odniesieniami do kodu źródłowego w [`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.48/packages/titan/src/modules/config).
+W dalszej części tej strony omawiamy szczegółowo każdy z tych aspektów, wraz z odniesieniami do kodu źródłowego w [`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.49/packages/titan/src/modules/config).
 
 ## Kiedy hot reload jest właściwym narzędziem {#when-hot-reload-is-the-right-tool}
 

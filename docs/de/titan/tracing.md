@@ -6,7 +6,7 @@ title: "Trace-Verfolgung"
 description: "W3C-kompatible Weitergabe von Trace-Kontexten, ohne Abhängigkeiten."
 locale: "de"
 canonicalId: "titan/tracing"
-canonicalSha256: "9e1756775f37fbb6"
+canonicalSha256: "936331cb8f91b894"
 ---
 
 # Trace-Verfolgung {#tracing}
@@ -115,7 +115,7 @@ const trace = parseTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba9
 const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
-In `v0.4.48` ist `@omnitron-dev/titan/tracing` ein eigenständiges Propagation-Primitiv – Netron extrahiert oder injiziert `traceparent`-Header **nicht** automatisch über RPC-Aufrufe hinweg. Binden Sie `extractTraceparent(req.headers)` + `withTrace` in Ihrer HTTP-Middleware ein und hängen Sie `formatTraceparent(currentTrace())` an ausgehende Aufrufe an, wenn Traces über Prozessgrenzen hinweg weitergegeben werden sollen.
+In `v0.4.49` ist `@omnitron-dev/titan/tracing` ein eigenständiges Propagation-Primitiv – Netron extrahiert oder injiziert `traceparent`-Header **nicht** automatisch über RPC-Aufrufe hinweg. Binden Sie `extractTraceparent(req.headers)` + `withTrace` in Ihrer HTTP-Middleware ein und hängen Sie `formatTraceparent(currentTrace())` an ausgehende Aufrufe an, wenn Traces über Prozessgrenzen hinweg weitergegeben werden sollen.
 
 ## Manuelle Weitergabe {#manual-propagation}
 

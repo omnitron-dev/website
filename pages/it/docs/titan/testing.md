@@ -5,7 +5,7 @@ title: "Test"
 description: "Testa un servizio Titan in isolamento, sostituisci le sue dipendenze ed esercita l'intero confine del modulo."
 locale: "it"
 canonicalId: "page:/docs/titan/testing"
-canonicalSha256: "370c16ec31743935"
+canonicalSha256: "f81b5c234c150c00"
 ---
 
 # Test {#testing}

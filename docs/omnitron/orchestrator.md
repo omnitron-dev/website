@@ -287,6 +287,34 @@ A key invariant: the child imports the **single module file**
 declared in `IProcessEntry.module` — not the entire bootstrap —
 so an app with 10 processes loads 10 disjoint subsets of code.
 
+## Internal service group observation {#internal-service-group-observation}
+
+When an installed bootstrap application depends on an
+[isolated internal service group](./infrastructure.md#isolated-internal-service-groups)
+(`docker.network: { name, internal: true }`), the controller propagates
+`managedServiceGroups` into the node allocation and the execution owner
+attaches an owner-generated `internalServices` (`InternalServicePlan`) before
+spawning workers (rejected if declared directly in project input):
+
+- **Pinning and forced criticality:** Before launching workers, the owner pins
+  each internal group's containers, rootless volumes, probe command and
+  loopback endpoints, and forces every supervised process in that application
+  to `critical: true`. The same pin is rechecked before `activation: 'after-ready'`
+  `claim` and `activate`.
+- **Owner-scoped worker IPC (`RUNTIME_CONTEXT.observeInternalGroup`):**
+  Verified installed workers receive
+  `observeInternalGroup(group): Promise<RuntimeInternalGroupObservation>` on
+  `InstalledRuntimeContext` (`@omnitron-dev/omnitron/runtime`), backed by
+  reserved parent-child IPC (`omnitron:observe-internal-services`, single
+  in-flight request per worker, 12-second timeout, aborted on shutdown, scoped
+  strictly to the owning fork).
+- **Confirmed peer readiness (`workersReady`):** `workersReady` is `true` only
+  when the requesting worker, every sibling worker across all process pools,
+  and their verified launch release are confirmed online both before and after
+  inspecting the internal group, allowing workers to gate background work until
+  the full generation is live. Owners supporting this contract advertise
+  `internalServiceObservation: 1` in `execution.ownerCapabilities`.
+
 ## Titan identity and installed application paths {#titan-identity-and-installed-application-paths}
 
 The application and its bootstrap adapter must resolve the same physical Titan installation. Two copies of the same version export different `Container` classes. If dependency injection reports an identity mismatch, check both paths in the startup diagnostic and restore the application's frozen installation.

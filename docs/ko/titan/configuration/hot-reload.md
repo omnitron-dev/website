@@ -6,7 +6,7 @@ title: "설정 핫 리로드"
 description: "재시작 없이 설정을 변경하는 방법, 적절한 사용 시점 및 주의 사항을 설명합니다."
 locale: "ko"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "58dcceec6939f495"
+canonicalSha256: "94ae3131d1320f87"
 ---
 
 # 설정 핫 리로드 {#configuration-hot-reload}
@@ -19,7 +19,7 @@ canonicalSha256: "58dcceec6939f495"
 - 감시자는 Node의 `fs.watch`를 사용하며, 폴링(polling)이나 디바운스(debounce) 옵션은 **없습니다**.
 - 파일이 변경되면 **전체** 설정을 다시 로드하고 다시 검증한 뒤 **단 하나의** 이벤트를 발행합니다. 말단 키(leaf key)별 diff 비교는 수행하지 않습니다.
 
-이 페이지의 나머지 부분에서는 [`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.48/packages/titan/src/modules/config)의 소스 참조와 함께 각 항목을 자세히 살펴봅니다.
+이 페이지의 나머지 부분에서는 [`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.49/packages/titan/src/modules/config)의 소스 참조와 함께 각 항목을 자세히 살펴봅니다.
 
 ## 핫 리로드가 적합한 경우 {#when-hot-reload-is-the-right-tool}
 

@@ -6,7 +6,7 @@ title: "參與貢獻"
 description: "設定原始碼或文件儲存庫，並驗證特定變更。"
 locale: "zh-tw"
 canonicalId: "community/contributing"
-canonicalSha256: "9704c3f4b9207475"
+canonicalSha256: "382c21a6b36fbe49"
 ---
 
 # 參與貢獻 {#contributing}
@@ -174,7 +174,7 @@ pnpm exec xec release <version> --prepare
 
 此指令會提交同步後的公開版本、在隔離的原始碼匯出環境中建置並檢查套件封存檔，並在取用端驗收（consumer acceptance）通過後建立本地附註標籤（annotated tag）。發布作業會直接使用這些通過驗收的封存檔。獨立建置比對、CI 與原生轉換／回滾屬於下方另外的執行時期資格驗證（runtime qualification）；npm 發布不依賴該資格驗證，也不會啟用安裝。
 
-產生端（producer）只會建置並凍結其執行時期一次。Xec 會將每個公開套件封裝一次、加上確切的原始碼出處（provenance）、進行驗證（包含已封裝封存檔內含的自足式 source map），並在取用端驗收前保留產生的不可變批次。取用端檢查會讀取完全相同的封存檔位元組，絕不會重新封裝替代品。此契約需要已發布的 Xec Ops；針對 Omnitron 0.4.48，工作區與 CLI 將相容的 Xec 套件固定在 `^0.13.11`。請保留已簽入的鎖定檔案（lockfile）。
+產生端（producer）只會建置並凍結其執行時期一次。Xec 會將每個公開套件封裝一次、加上確切的原始碼出處（provenance）、進行驗證（包含已封裝封存檔內含的自足式 source map），並在取用端驗收前保留產生的不可變批次。取用端檢查會讀取完全相同的封存檔位元組，絕不會重新封裝替代品。此契約需要已發布的 Xec Ops；針對 Omnitron 0.4.49，工作區與 CLI 將相容的 Xec 套件固定在 `^0.13.11`。請保留已簽入的鎖定檔案（lockfile）。
 
 若驗收失敗，請以相同的乾淨提交與輸入再次執行 `--prepare`。Xec 會驗證 `producer.json` 與每個封存檔，接著在全新的純原始碼快照中執行驗收；它會安裝驗證工具，但不會重新建置產生端。只有在驗收與清理都成功後，才會寫入最終的 `release.json`。任何變更的輸入或損毀的封存檔都會被明確拒絕，而不會當成快取未命中並默默啟動另一次建置。
 

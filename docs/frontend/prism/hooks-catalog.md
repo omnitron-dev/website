@@ -561,7 +561,10 @@ their signatures so every exported hook can be found directly.
 | `useEscapeKey` | `(callback: (e: KeyboardEvent) => void, options?)` | Escape, over `useKeyboardShortcut` |
 
 Hooks named on other pages — `useSnackbar`, `useLightbox`, `useCarousel`,
-`useChart`, `useMenu`, `usePrismContext`, `useOverlayFocusReturn`,
+`useChart`, `useMenu`, `usePrismContext`, `useOverlayFocusReturn` (accepts a
+single `fallbackFocusRef` or an ordered ref list, validating visibility against
+`visualViewport`, clipping scroll ancestors, and sticky overlaps — see
+[`<Drawer>`](./components.md#drawer) and [Accessibility](./accessibility.md#compose-accessible-screens)),
 `useLayoutContext`, `useSettingsStore` — are exported from `/components`,
 `/core`, `/layouts` and `/state` rather than from `/hooks`, which is why they
 are not in this list.

@@ -6,7 +6,7 @@ title: "Entegrasyon kalıpları"
 description: "Gerçek Application, sahte sınırlar — ölçeklenebilen reçeteler."
 locale: "tr"
 canonicalId: "testing/integration"
-canonicalSha256: "b2a564f1cbd886b0"
+canonicalSha256: "9ff23f65c284854f"
 ---
 
 # Entegrasyon kalıpları {#integration-patterns}
@@ -175,7 +175,7 @@ izolasyon sağlamak için test gövdenizi
 `dbTesting.runInTransaction(async (trx) => ...)` veya
 `dbTesting.runWithSavepoints(async (trx) => ...)` ile sarmalayın
 (`currentTransaction` ayarlanmadığı için `createSavepoint` ve
-`rollbackToSavepoint` işlevlerinin `v0.4.48` sürümünde her zaman hata fırlattığını
+`rollbackToSavepoint` işlevlerinin `v0.4.49` sürümünde her zaman hata fırlattığını
 unutmayın). `assertDatabaseHas`, `assertDatabaseMissing` ve
 `assertDatabaseCount` işlevleri `Promise<boolean>` döndürür ve kendi başlarına
 asla hata fırlatmaz — bunları her zaman

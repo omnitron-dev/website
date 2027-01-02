@@ -6,7 +6,7 @@ title: "Серіалізація"
 description: "msgpack як мережевий формат — типи, власні кодеки, коли варто перевизначати."
 locale: "uk"
 canonicalId: "titan/netron/serialization"
-canonicalSha256: "8a1be0aaffcf5975"
+canonicalSha256: "4f10decb33a7ba83"
 ---
 
 # Серіалізація {#serialization}
@@ -87,7 +87,7 @@ Netron кодує аргументи, результати та помилки R
 уникнути витоку внутрішніх шляхів сервера. Внутрішні допоміжні функції
 `getSerializerErrorOptions()` і `setSerializerErrorOptions({ includeStackTraces: true })`
 наявні в `netron/packet/serializer.ts` для внутрішньої діагностики й не реекспортуються
-з `@omnitron-dev/titan/netron` у `v0.4.48`.
+з `@omnitron-dev/titan/netron` у `v0.4.49`.
 
 ## Власні типи {#custom-types}
 

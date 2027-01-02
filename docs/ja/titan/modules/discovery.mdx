@@ -5,7 +5,7 @@ title: "titan-discovery モジュール"
 description: "Redis をバックエンドとしたレジストリを通じて、サービスインスタンスの登録と利用可能なエンドポイントの検出を行います。"
 locale: "ja"
 canonicalId: "titan/modules/discovery"
-canonicalSha256: "f8cab4865e6fe8ed"
+canonicalSha256: "cd58db392edd8641"
 ---
 
 # titan-discovery {#titan-discovery}
@@ -266,7 +266,7 @@ await app.netron?.peer.exposeService(usersService);
 // → other peers' findNodesByService('users','1.0.0') sees this node
 ```
 
-また、この統合は自身の起動時に既存のサービスを再登録し（`registerExisting: true`、デフォルト）、`setEnabled()`、`isEnabled()`、`isActive()`、および `resyncServices()` を公開します。（`NetronDiscoveryIntegrationOptions.includeMetadata` は宣言されていますが、`v0.4.48` では `NOT IMPLEMENTED` とマークされています。）
+また、この統合は自身の起動時に既存のサービスを再登録し（`registerExisting: true`、デフォルト）、`setEnabled()`、`isEnabled()`、`isActive()`、および `resyncServices()` を公開します。（`NetronDiscoveryIntegrationOptions.includeMetadata` は宣言されていますが、`v0.4.49` では `NOT IMPLEMENTED` とマークされています。）
 
 ## クライアントモード {#client-mode}
 

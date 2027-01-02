@@ -3,27 +3,27 @@ sidebar_position: 5
 id: "id/frontend/prism/forms"
 slug: "/id/docs/frontend/prism/forms"
 title: "Formulir"
-description: "Formulir berbasis skema dengan react-hook-form + zod + Prism Field."
+description: "Formulir yang memahami skema dengan react-hook-form + zod + Prism Field."
 locale: "id"
 canonicalId: "frontend/prism/forms"
-canonicalSha256: "079668c46de167cf"
+canonicalSha256: "cade63abbb86f263"
 ---
 
 # Formulir {#forms}
 
-Lapisan formulir Prism terdiri dari **react-hook-form** + **zod**, ditambah namespace `Field` berisi komponen input yang terikat pada RHF serta penyedia i18n opsional (`SchemaProvider`) untuk pesan validasi yang terlokalisasi.
+Lapisan formulir Prism adalah **react-hook-form** + **zod**, ditambah namespace `Field` yang berisi komponen input terikat RHF serta penyedia i18n opsional (`SchemaProvider`) untuk pesan validasi yang dilokalkan.
 
-**Tidak** ada inferensi field berbasis skema secara otomatis. Anda menulis skema zod, menghubungkannya ke `useForm` melalui `zodResolver`, lalu menempatkan komponen `Field.*` yang dialamatkan melalui `name`. Validasi berjalan melalui resolver; setiap `Field` membaca error-nya sendiri dari state react-hook-form dan merendernya secara inline.
+Tidak **ada** inferensi field berbasis skema. Anda menulis skema zod, menghubungkannya ke `useForm` melalui `zodResolver`, dan menempatkan komponen `Field.*` yang dialamatkan berdasarkan `name`. Validasi berjalan melalui resolver; setiap `Field` membaca error-nya sendiri dari state react-hook-form dan merendernya secara inline.
 
-## Komponen penyusunnya {#the-pieces}
+## Bagian-bagian utama {#the-pieces}
 
 <PrismExample example="field" hydrate="visible" locale="id" />
 
-1. **Skema zod** — sumber kebenaran tunggal untuk bentuk data + validasi, dihubungkan melalui `zodResolver`.
-2. **react-hook-form** — `useForm` + `FormProvider` memegang state formulir. Komponen `Field.*` memanggil `useFormContext()` secara internal, sehingga harus dirender di dalam `<FormProvider>`.
-3. **Komponen `Field.*`** — input yang terikat pada RHF dari namespace `Field`, dialamatkan dengan `name`.
+1. **Skema zod** — sumber kebenaran untuk bentuk data + validasi, yang dihubungkan melalui `zodResolver`.
+2. **react-hook-form** — `useForm` + `FormProvider` memiliki state formulir. Komponen `Field.*` memanggil `useFormContext()` secara internal, sehingga harus dirender di dalam `<FormProvider>`.
+3. **Komponen `Field.*`** — input yang terikat RHF dari namespace `Field`, yang dialamatkan berdasarkan `name`.
 
-`Field` diekspor dari root paket dan dari subpath `components`. `zodResolver` berasal dari `@hookform/resolvers/zod` — paket ini adalah dependensi Prism tetapi **tidak** diekspor ulang, jadi impor langsung (ini adalah impor yang sama dengan yang digunakan oleh blok-blok Prism sendiri):
+`Field` diekspor dari root paket dan dari subpath `components`. `zodResolver` berasal dari `@hookform/resolvers/zod` — ini adalah dependensi Prism tetapi **tidak** diekspor ulang, jadi impor secara langsung (ini adalah impor yang sama dengan yang digunakan oleh blok Prism sendiri):
 
 ```tsx
 import { Field } from '@omnitron-dev/prism/components';
@@ -67,12 +67,12 @@ function SignInForm() {
 ```
 
 :::note{title="FormAlert menerima pesan sebagai children"}
-`<FormAlert>` tidak menerima prop `error`. Pesannya adalah `children`-nya. Error react-hook-form adalah objek `FieldError`, jadi berikan `errors.root.message` (berupa string), bukan objek error itu sendiri. Lihat [Tampilan error](#error-display) di bawah.
+`<FormAlert>` tidak menerima prop `error`. Pesannya adalah `children`. Error react-hook-form berupa objek `FieldError`, jadi teruskan `errors.root.message` (sebuah string), bukan objek error itu sendiri. Lihat [Tampilan error](#error-display) di bawah.
 :::
 
-## Pesan validasi terlokalisasi (opsional) {#localized-validation-messages-optional}
+## Pesan validasi yang dilokalkan (opsional) {#localized-validation-messages-optional}
 
-`SchemaProvider` **tidak** menerima prop `schema` dan **tidak** mengendalikan rendering field. Komponen ini menyediakan konteks i18n — sebuah fungsi terjemahan `t`, `locale`, dan override `messages` opsional — yang menghasilkan sekumpulan builder skema zod yang sudah diterjemahkan. Baca nilai tersebut dengan `useSchema()`, yang mengembalikan `{ t, locale, schema }`, lalu susun skema formulir Anda dari helper `schema.*` agar error validasi muncul dalam bahasa yang terlokalisasi.
+`SchemaProvider` **tidak** menerima prop `schema` dan **tidak** mengendalikan rendering field. Komponen ini menyediakan konteks i18n — fungsi penerjemah `t`, sebuah `locale`, dan penimpaan `messages` opsional — yang menghasilkan sekumpulan pembangun skema zod yang sudah diterjemahkan. Baca nilainya dengan `useSchema()`, yang mengembalikan `{ t, locale, schema }`, dan susun skema formulir Anda dari helper `schema.*` agar error validasi tampil dalam bahasa yang dilokalkan.
 
 ```tsx
 import { SchemaProvider, useSchema } from '@omnitron-dev/prism/forms';
@@ -97,7 +97,7 @@ function useSignInSchema() {
 }
 ```
 
-Helper `schema` menyediakan builder seperti `email()`, `phone()`, `date()` / `dateOptional()`, `boolean()` / `booleanOptional()`, `editor()`, `file()` / `fileOptional()` / `files()`, `url()` / `urlOptional()`, `password()`, `required()`, `sliderRange()`, `nullableInput()`, dan `confirm()` — masing-masing menerima override pesan per pemanggilan. Tanpa pustaka i18n, Anda tetap bisa mendapatkan pesan default berbahasa Inggris melalui factory mandiri:
+Helper `schema` mengekspos pembangun seperti `email()`, `phone()`, `date()` / `dateOptional()`, `boolean()` / `booleanOptional()`, `editor()`, `file()` / `fileOptional()` / `files()`, `url()` / `urlOptional()`, `password()`, `required()`, `sliderRange()`, `nullableInput()`, dan `confirm()` — masing-masing menerima penimpaan pesan per pemanggilan. Tanpa pustaka i18n, Anda tetap bisa mendapatkan pesan bahasa Inggris bawaan melalui factory mandiri:
 
 ```ts
 import { createSchemaUtils } from '@omnitron-dev/prism/forms';
@@ -106,11 +106,11 @@ const schema = createSchemaUtils();          // English defaults
 const userSchema = z.object({ email: schema.email() });
 ```
 
-`useSchemaOptional()` adalah varian yang tidak melempar error — ia mengembalikan `null` di luar provider, untuk komponen yang mungkin dirender di dalam maupun di luar provider.
+`useSchemaOptional()` adalah varian yang tidak melempar error — ia mengembalikan `null` di luar penyedia, untuk komponen yang dapat dirender dalam kedua kondisi.
 
 ## Jenis field {#field-types}
 
-Setiap kontrol merupakan anggota dari namespace `Field`. Setiap field menerima `name` (path RHF), membaca error-nya dari react-hook-form, dan merender pesan error secara inline di bawah kontrol. Sebagian besar meneruskan prop tambahan langsung ke komponen MUI di baliknya; field bertipe teks juga menerima prop `rules` opsional (`RegisterOptions` dari react-hook-form) untuk validasi inline.
+Setiap kontrol merupakan anggota namespace `Field`. Setiap field menerima `name` (path RHF), membaca error-nya dari react-hook-form, dan merender pesan error secara inline di bawah kontrol. Sebagian besar meneruskan prop tambahan ke komponen MUI yang mendasarinya; field bertipe teks juga menerima prop `rules` opsional (`RegisterOptions` react-hook-form) untuk validasi inline.
 
 ```tsx
 <Field.Text   name="title"    label="Title" />
@@ -141,33 +141,33 @@ Namespace lengkap (`packages/prism/src/components/field/index.ts`):
 | ------- | -------- | ------- |
 | `Field.Text` | input teks | MUI `TextField`; `type`, `multiline`, `rows` diteruskan |
 | `Field.Number` | input numerik | `min`/`max`/`decimals`/`allowNegative`; menyimpan `number` |
-| `Field.Select` | dropdown | `options: { value, label, disabled? }[]` + `placeholder`; menggunakan wrapper `TextField` Prism yang mereset fokus dan menggabungkan `slotProps.formHelperText` / `slotProps.select` baik dalam bentuk objek maupun fungsi |
+| `Field.Select` | dropdown | `options: { value, label, disabled? }[]` + `placeholder`; menggunakan pembungkus `TextField` Prism yang mereset fokus dan menggabungkan `slotProps.formHelperText` / `slotProps.select` baik dalam bentuk objek maupun fungsi |
 | `Field.Checkbox` | kotak centang | `label`, `helperText`, `indeterminate` |
-| `Field.Switch` | sakelar toggle | `label`, `labelPlacement` |
+| `Field.Switch` | sakelar | `label`, `labelPlacement` |
 | `Field.Radio` | grup radio | `options: { value, label, disabled? }[]`, `row` |
-| `Field.Autocomplete` | pilihan dengan pencarian | `options`, `loading`, `noOptionsText`, ditambah `disablePortal` dan `slotProps` (misalnya `slotProps={{ popper: { container: () => paperRef.current } }}` untuk menjaga popup tetap berada di dalam pohon aksesibilitas dialog modal; juga dapat diimpor langsung sebagai `FieldAutocomplete` dari `@omnitron-dev/prism/components`) |
-| `Field.MultiSelect` | pilihan ganda dengan chip | `options`, `maxSelections`, `limitTags` |
+| `Field.Autocomplete` | pilihan yang dapat dicari | `options`, `loading`, `noOptionsText`, ditambah `disablePortal` dan `slotProps` (mis. `slotProps={{ popper: { container: () => paperRef.current } }}` untuk menjaga popup tetap berada di dalam pohon aksesibilitas dialog modal; juga dapat diimpor langsung sebagai `FieldAutocomplete` dari `@omnitron-dev/prism/components`) |
+| `Field.MultiSelect` | multi-pilih dengan chip | `options`, `maxSelections`, `limitTags` |
 | `Field.Rating` | peringkat bintang | `showValue` |
 | `Field.Slider` | penggeser rentang | `showValue`, `unit`, `formatValue` |
-| `Field.DatePicker` | pemilih tanggal (MUI X) | menyimpan string ISO; `minDate`/`maxDate`/`disablePast` (`PrismDatePicker`/`PrismTimePicker`/`PrismDateTimePicker` menunggu animasi keluar dialog seluler selesai sebelum memulihkan fokus, mengabaikan perubahan tampilan saat penutupan terlambat, dan mencegah putusan `onValidityChange` yang usang) |
+| `Field.DatePicker` | pemilih tanggal (MUI X) | menyimpan string ISO; `minDate`/`maxDate`/`disablePast` (`PrismDatePicker`/`PrismTimePicker`/`PrismDateTimePicker` menunggu dialog seluler keluar sebelum memulihkan fokus, mengabaikan perubahan tampilan penutupan yang terlambat, dan mencegah putusan `onValidityChange` yang usang) |
 | `Field.TimePicker` | pemilih waktu (MUI X) | |
 | `Field.DateTimePicker` | gabungan tanggal-waktu (MUI X) | |
 | `Field.MultiCheckbox` | grup kotak centang | |
-| `Field.MultiSwitch` | grup sakelar toggle | |
+| `Field.MultiSwitch` | grup sakelar | |
 | `Field.Code` | input OTP / PIN | `length`, `type` |
-| `Field.Upload` | unggah dropzone | `multiple`, `thumbnail`; nilainya berupa `File`/`File[]`/URL; mengelola satu object URL per `File` aktif (mencabutnya saat penggantian/penghapusan/unmount) dan membuang drop asinkron yang sudah usang setelah perubahan formulir/field/nilai/disabled. Impor `FieldUpload`, `FieldUploadBox`, dan `FieldUploadAvatar` dari `@omnitron-dev/prism/components/field/upload` untuk mengecualikan bundle pemilih tanggal/waktu dan editor. |
-| `Field.UploadBox` | kotak unggah ringkas | Berbagi siklus hidup object-URL dan perlindungan drop usang yang sama |
-| `Field.UploadAvatar` | unggah avatar melingkar | Berbagi siklus hidup object-URL dan perlindungan drop usang yang sama |
+| `Field.Upload` | unggah dropzone | `multiple`, `thumbnail`; nilainya berupa `File`/`File[]`/URL; mengelola satu URL objek per `File` yang aktif (mencabutnya saat penggantian/penghapusan/unmount), membuang drop asinkron yang usang/tertunda saat `form.reset()` atau perubahan state, membersihkan pilihan `<input type="file">` bawaan yang usang saat `reset()`, penghapusan file, atau drop yang ditolak yang cocok (sehingga path file yang sama dapat dipilih ulang melalui keyboard atau pointer tanpa mengganggu file yang dipertahankan), dan merender **Remove all** dengan `type="button"` agar tidak pernah mengirimkan `<form>` yang melingkupinya. Impor `FieldUpload`, `FieldUploadBox`, dan `FieldUploadAvatar` dari `@omnitron-dev/prism/components/field/upload` untuk mengecualikan pemilih tanggal/waktu dan bundel editor. |
+| `Field.UploadBox` | kotak unggah ringkas | Berbagi siklus hidup URL objek yang sama, perlindungan drop usang, dan pembersihan input bawaan saat `reset()`/penghapusan/penolakan |
+| `Field.UploadAvatar` | unggah avatar melingkar | Berbagi siklus hidup URL objek yang sama, perlindungan drop usang, dan pembersihan input bawaan saat `reset()`/penghapusan/penolakan |
 | `Field.Phone` | telepon internasional | `defaultCountry`, `preferredCountries` |
 | `Field.CountrySelect` | pemilih negara | |
 | `Field.Editor` | editor teks kaya | fallback textarea atau kustom |
 | `Field.CustomEditor` | editor headless | render-prop |
 
-Untuk header yang sempit, berikan lebar yang terbatas dan label yang aksesibel pada field. Sejak Prism 0.4.13, tema memotong nilai terpilih yang panjang sebelum ikon chevron di kedua arah baca. Menu tetap menampilkan opsi secara penuh. Simpan ikon atau chip untuk nilai kustom di dalam elemen anaknya sendiri agar pemicunya tetap mempertahankan tata letak barisnya.
+Untuk header yang sempit, berikan lebar yang terbatas dan label yang mudah diakses pada field. Mulai dari Prism 0.4.13, tema memotong nilai terpilih yang panjang sebelum chevron di kedua arah baca. Menu tetap menampilkan opsi secara lengkap. Simpan ikon atau chip untuk nilai kustom di dalam elemen anaknya sendiri agar pemicu tetap mempertahankan tata letak barisnya.
 
-(Select / Radio / MultiSelect / Autocomplete menerima array `options`; komponen-komponen tersebut **tidak** menerima children `<MenuItem>`.)
+(Select / Radio / MultiSelect / Autocomplete menerima array `options`; komponen tersebut **tidak** menerima anak `<MenuItem>`.)
 
-Untuk input tanpa wrapper `Field.*`, gunakan `<Controller>` (atau `useController`) dan hubungkan field secara manual:
+Untuk input tanpa pembungkus `Field.*`, turun ke `<Controller>` (atau `useController`) dan hubungkan field secara manual:
 
 ```tsx
 import Button from '@mui/material/Button';
@@ -210,9 +210,9 @@ useForm({
 ```
 
 Rekomendasi:
-- **`onSubmit`** — formulir pendek, UX dengan hambatan minimal
-- **`onTouched`** — paling cocok untuk penggunaan umum; pengguna baru melihat error setelah berinteraksi dengan field
-- **`onChange`** — hanya untuk kasus pengukur kekuatan kata sandi atau pratinjau langsung
+- **`onSubmit`** — formulir pendek, UX minim hambatan
+- **`onTouched`** — paling cocok untuk penggunaan umum; pengguna hanya melihat error setelah berinteraksi dengan field
+- **`onChange`** — hanya untuk pengukur kekuatan kata sandi atau kasus pratinjau langsung
 
 ## Tampilan error {#error-display}
 
@@ -220,11 +220,11 @@ Rekomendasi:
 
 ### Inline per field {#inline-per-field}
 
-Setiap komponen `Field.*` merender pesan error-nya secara otomatis di bawah input ketika `form.formState.errors[name]` terisi — ia membaca `fieldState.error` dari `<Controller>` internal dan meneruskan pesannya ke `helperText` kontrol MUI (dengan `error`, `aria-invalid`, dan `aria-describedby` yang sudah terhubung). Tidak perlu markup tambahan.
+Setiap komponen `Field.*` merender pesan error-nya secara otomatis di bawah input ketika `form.formState.errors[name]` ditetapkan — komponen membaca `fieldState.error` dari `<Controller>` internal dan memasukkan pesan tersebut ke `helperText` kontrol MUI (dengan `error`, `aria-invalid`, dan `aria-describedby` yang sudah terhubung). Tidak diperlukan markup tambahan.
 
 ### Tingkat formulir {#form-level}
 
-Untuk error tingkat root (penolakan sisi server, kegagalan aturan bisnis), gunakan `<FormAlert>`. Ini adalah permukaan inline kanonik platform untuk error tingkat formulir (sesuai kebijakan Error-UX: kegagalan formulir ditampilkan inline melalui `FormAlert`, sedangkan kejadian latar belakang melalui toast). Pesan diteruskan sebagai **children**:
+Untuk error root (penolakan sisi server, kegagalan aturan bisnis), gunakan `<FormAlert>`. Ini adalah permukaan inline kanonis platform untuk error tingkat formulir (sesuai kebijakan Error-UX: kegagalan formulir ditampilkan secara inline melalui `FormAlert`, peristiwa latar belakang melalui toast). Pesan diteruskan sebagai **children**:
 
 ```tsx
 import { ErrorCode } from '@omnitron-dev/netron-browser/errors';
@@ -256,22 +256,22 @@ return (
 
 Prop `<FormAlert>` (`packages/prism/src/components/alert/alert.tsx`):
 
-| Prop | Tipe | Default | Catatan |
-| ---- | ---- | ------- | ------- |
+| Prop | Tipe | Bawaan | Catatan |
+| ---- | ---- | ------ | ------- |
 | `children` | `ReactNode` | — | Isi peringatan — pesan error ditempatkan di sini |
 | `severity` | `'error' \| 'warning' \| 'info' \| 'success'` | `'error'` | |
 | `title` | `ReactNode` | — | Judul opsional di atas pesan |
 | `onClose` | `() => void` | — | Merender tombol tutup (×); sebaiknya membersihkan error |
-| `autoScroll` | `boolean` | `true` | Menggulir peringatan ke dalam tampilan saat mount |
-| `sx` | `SxProps` | — | Override gaya |
+| `autoScroll` | `boolean` | `true` | Menggulir peringatan ke dalam tampilan saat mount (mematuhi `prefers-reduced-motion: reduce`, menggunakan `'instant'` alih-alih `'smooth'`) |
+| `sx` | `SxProps` | — | Penimpaan gaya |
 
-Komponen ini menetapkan `role="alert"` + `aria-live="assertive"` sehingga pembaca layar langsung mengumumkan pesannya, serta menggulir otomatis ke dalam tampilan agar error di bagian bawah halaman tidak terlewat.
+Komponen ini menetapkan `role="alert"` + `aria-live="assertive"` sehingga pembaca layar langsung mengumumkan pesan tersebut, dan menggulir otomatis ke dalam tampilan agar error di bagian bawah halaman tidak terlewat.
 
-**Error formulir secara inline, bukan toast** — toast akan menghilang; pengguna perlu melihat error tersebut tetap tampil selagi mereka memperbaiki field.
+**Error formulir inline, bukan toast** — toast akan menghilang; pengguna membutuhkan error tetap terlihat saat mereka memperbaiki field.
 
 ### Penggabungan validasi server {#server-validation-merging}
 
-Melalui HTTP, `HttpClient` menolak dengan `Error` biasa yang sesuai dengan antarmuka `HttpRefusalError` (`{ status?, code?, details? }`), sedangkan `WebSocketClient` / `HttpRemotePeer` merekonstruksi `TitanError` (keduanya mengekspos masalah field di bawah `details.errors` — sebuah array berisi item `{ path, message, code }`). Gunakan `errorStatus(e)` dari `@omnitron-dev/netron-browser/middleware` agar handler bekerja pada transport HTTP maupun WebSocket:
+Melalui HTTP, `HttpClient` menolak dengan `Error` biasa yang cocok dengan antarmuka `HttpRefusalError` (`{ status?, code?, details? }`), sedangkan `WebSocketClient` / `HttpRemotePeer` merekonstruksi `TitanError` (keduanya mengekspos masalah field di bawah `details.errors` — array berisi item `{ path, message, code }`). Gunakan `errorStatus(e)` dari `@omnitron-dev/netron-browser/middleware` agar handler bekerja pada transport HTTP maupun WebSocket:
 
 ```tsx
 import { ErrorCode } from '@omnitron-dev/netron-browser/errors';
@@ -295,7 +295,7 @@ catch (e) {
 }
 ```
 
-Error server per field langsung mendarat pada `Field.*` yang sesuai persis seperti error sisi klien — tanpa jalur UI khusus; field merendernya secara inline.
+Error server per field masuk ke `Field.*` yang cocok persis seperti error sisi klien — tanpa jalur UI khusus; field merendernya secara inline.
 
 ## State pengiriman {#submit-state}
 
@@ -315,8 +315,8 @@ const { formState: { isSubmitting, isValid, isDirty } } = form;
 | ----- | ---- |
 | `isSubmitting` | Pengiriman sedang berlangsung |
 | `isValid` | Nilai saat ini lolos skema |
-| `isDirty` | Setidaknya satu field berubah dari nilai default |
-| `isSubmitted` | Formulir sudah pernah dikirim setidaknya satu kali |
+| `isDirty` | Setidaknya satu field berubah dari nilai bawaan |
+| `isSubmitted` | Formulir telah dikirim setidaknya satu kali |
 | `isSubmitSuccessful` | Pengiriman terakhir tidak melempar error |
 | `submitCount` | Total pengiriman |
 
@@ -339,7 +339,7 @@ const role = form.watch('role');
 </>
 ```
 
-Skema harus menerima bentuk kondisional tersebut. `z.discriminatedUnion` adalah cara yang bersih untuk melakukannya:
+Skema harus menerima bentuk kondisional tersebut. `z.discriminatedUnion` adalah cara yang bersih:
 
 ```typescript
 const Schema = z.discriminatedUnion('role', [
@@ -350,7 +350,7 @@ const Schema = z.discriminatedUnion('role', [
 
 ### Array field {#field-arrays}
 
-Komponen `Field.*` mengalamatkan anggota array melalui path indeks (`items.0.label`, `items.1.label`, …), sehingga langsung dapat dikomposisikan dengan `useFieldArray` dari react-hook-form:
+Komponen `Field.*` mengalamatkan anggota array berdasarkan path indeks (`items.0.label`, `items.1.label`, …), sehingga dapat langsung disusun bersama `useFieldArray` dari react-hook-form:
 
 ```tsx
 import { useFieldArray } from 'react-hook-form';
@@ -376,7 +376,7 @@ const { fields, append, remove } = useFieldArray({
 </>
 ```
 
-Skema untuk array tersebut:
+Skema untuk array:
 
 ```typescript
 items: z.array(z.object({
@@ -435,13 +435,13 @@ function Wizard() {
 }
 ```
 
-`form.trigger(name)` memvalidasi sebagian field — memungkinkan Anda mengontrol tombol "Berikutnya" tanpa melakukan pengiriman penuh. (Komponen langkah membaca state melalui `useFormContext()`, sehingga tidak memerlukan prop `form`.)
+`form.trigger(name)` memvalidasi sebagian field — memungkinkan Anda membatasi tombol "Next" tanpa melakukan pengiriman penuh. (Komponen langkah membaca state melalui `useFormContext()`, sehingga tidak memerlukan prop `form`.)
 
-## Pola penggunaan {#patterns}
+## Pola {#patterns}
 
-### Toggle visibilitas kata sandi {#password-visibility-toggle}
+### Pengalih visibilitas kata sandi {#password-visibility-toggle}
 
-`usePasswordVisibility()` mengembalikan `{ visible, toggle, show, hide, type }` — hanya state dan handler, **tanpa** tombol yang dirender. Sediakan `IconButton` Anda sendiri di dalam `endAdornment` field dan kendalikan `type` input dari hook tersebut:
+`usePasswordVisibility()` mengembalikan `{ visible, toggle, show, hide, type }` — hanya state dan handler, **tanpa** tombol yang dirender. Sediakan `IconButton` Anda sendiri di `endAdornment` field dan kendalikan `type` input dari hook:
 
 ```tsx
 import { usePasswordVisibility } from '@omnitron-dev/prism/hooks';
@@ -477,7 +477,7 @@ function PasswordField() {
 
 ### Validasi field asinkron {#async-field-validation}
 
-Untuk pemeriksaan seperti "apakah email ini sudah digunakan?":
+Untuk pemeriksaan "apakah email ini sudah digunakan?":
 
 ```typescript
 const Schema = z.object({
@@ -488,9 +488,9 @@ const Schema = z.object({
 });
 ```
 
-Gunakan `mode: 'onBlur'` — memvalidasi pada setiap ketukan tombol akan membebani server.
+Gunakan `mode: 'onBlur'` — validasi pada setiap ketikan akan membebani server.
 
-### Pengiriman optimistis {#optimistic-submit}
+### Pengiriman optimistik {#optimistic-submit}
 
 ```tsx
 const submit = async (data: ProfileInput) => {
@@ -508,30 +508,42 @@ const submit = async (data: ProfileInput) => {
 ## Aksesibilitas {#accessibility}
 
 Setiap `Field.*`:
-- Memiliki `<label>` terprogram (melalui `TextField` / `FormControlLabel` MUI).
-- Menetapkan `aria-invalid` saat berada dalam kondisi error.
+- Memiliki `<label>` terprogram (melalui `TextField` / `FormControlLabel` milik MUI).
+- Menetapkan `aria-invalid` saat dalam kondisi error.
 - Menetapkan `aria-describedby` yang tertaut ke pesan bantuan/error.
-- Menetapkan `aria-required` saat `required` diberikan.
+- Menetapkan `aria-required` saat `required` diteruskan.
 - Mendukung navigasi keyboard secara bawaan.
 
 Untuk kontrol kustom yang dihubungkan melalui `<Controller>`, ikuti kontrak yang sama — teruskan prop `error` + `helperText` yang dipetakan ke atribut ARIA.
 
-## Anti-pola {#anti-patterns}
+## Anti-pattern {#anti-patterns}
 
-- **Mencampur field controlled dan uncontrolled.** Pilih salah satu (`Field.*` bersifat controlled melalui react-hook-form) dan konsistenlah dengannya.
-- **Menggunakan `mode: 'onChange'` untuk semuanya.** UX yang mengganggu; pengguna melihat error sebelum selesai mengetik. Gunakan `onTouched` atau `onSubmit`.
-- **Toast untuk error formulir.** Gunakan `<FormAlert>` secara inline (pesan melalui children).
-- **Meneruskan objek `error` ke `<FormAlert>`.** Komponen ini tidak memiliki prop `error` — teruskan string pesan sebagai children.
-- **Mengharapkan `SchemaProvider` memvalidasi atau merender field.** Komponen ini hanya menyediakan pesan yang terlokalisasi; validasi tetap ditangani oleh `zodResolver`.
-- **Validasi HTML5 kustom di atas zod.** Pilih zod; atribut HTML5 dari skema hanya untuk ergonomi.
-- **Memvalidasi ulang secara asinkron pada setiap ketukan tombol.** Lakukan debounce atau pindahkan ke `onBlur`.
-- **Menyimpan state formulir di store global.** Gunakan react-hook-form untuk state formulir; angkat hanya nilai akhir yang sudah dikirimkan.
+- **Mencampur field controlled dan uncontrolled.** Pilih salah satu
+  (`Field.*` bersifat controlled melalui react-hook-form) dan gunakan
+  secara konsisten.
+- **`mode: 'onChange'` untuk semuanya.** UX yang mengganggu; pengguna
+  melihat error sebelum selesai mengetik. Gunakan `onTouched` atau
+  `onSubmit`.
+- **Toast untuk error formulir.** Gunakan `<FormAlert>` secara inline
+  (pesan melalui children).
+- **Mengoper objek `error` ke `<FormAlert>`.** Komponen ini tidak
+  memiliki prop `error` — oper string pesan sebagai children.
+- **Mengharapkan `SchemaProvider` memvalidasi atau merender field.**
+  Provider ini hanya menyediakan pesan terlokalisasi; validasi tetap
+  dilakukan oleh `zodResolver`.
+- **Validasi HTML5 kustom di atas zod.** Pilih zod; atribut HTML5 dari
+  skema hanya untuk kenyamanan penggunaan.
+- **Melakukan validasi ulang async pada setiap penekanan tombol.** Lakukan
+  debounce atau pindahkan ke `onBlur`.
+- **Menyimpan state formulir di global store.** Gunakan react-hook-form
+  untuk state formulir; angkat hanya nilai akhir yang dikirim.
 
 ## Lihat juga {#see-also}
 
 - [Katalog komponen / Field](./components.md#field) — API `Field`
 - [Katalog hooks](./hooks-catalog.md) — `usePasswordVisibility`,
   `useFocusTrap`, dll.
-- [Blok / AuthBlock](./blocks.md#authblock) — alur masuk siap pakai
-- [Dokumentasi zod](https://zod.dev/) — pembuatan skema
-- [react-hook-form](https://react-hook-form.com/) — manajemen state formulir
+- [Blok / AuthBlock](./blocks.md#authblock) — alur masuk bawaan
+- [Dokumentasi zod](https://zod.dev/) — penulisan skema
+- [react-hook-form](https://react-hook-form.com/) — manajemen state
+  formulir

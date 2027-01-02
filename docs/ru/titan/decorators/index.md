@@ -6,7 +6,7 @@ title: "Декораторы"
 description: "Все декораторы, входящие в Titan — что они делают, когда их использовать и откуда импортировать."
 locale: "ru"
 canonicalId: "titan/decorators/index"
-canonicalSha256: "82f9e70a74cf1979"
+canonicalSha256: "ad0474b2e1930c84"
 ---
 
 # Декораторы {#decorators}
@@ -16,7 +16,7 @@ canonicalSha256: "82f9e70a74cf1979"
 | Путь импорта                           | Состав                                                      |
 | -------------------------------------- | ----------------------------------------------------------- |
 | `@omnitron-dev/titan`                  | Базовый набор: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy` |
-| `@omnitron-dev/titan/decorators`       | Полный набор: всё перечисленное выше, а также `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor` и вспомогательные средства для пользовательских декораторов (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` — обратите внимание, что `CustomDecoratorConfig.hooks.onResolve` не реализован в среде выполнения в версии `v0.4.48`) |
+| `@omnitron-dev/titan/decorators`       | Полный набор: всё перечисленное выше, а также `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor` и вспомогательные средства для пользовательских декораторов (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` — обратите внимание, что `CustomDecoratorConfig.hooks.onResolve` не реализован в среде выполнения в версии `v0.4.49`) |
 
 Для повседневного кода импортируйте базовый набор из основной точки входа. Обращайтесь к подпути `/decorators`, когда вам требуются дополнительные возможности.
 
@@ -249,7 +249,7 @@ class UsersService {
 }
 ```
 
-> **Автоматическая диспетчеризация RPC и `ValidationMiddleware`:** В версии `v0.4.48` диспетчер RPC Netron проверяет **только** схемы `input` из `@Contract(...)` на уровне класса (выбрасывая `TitanError` `400 INVALID_ARGUMENT`). Размещайте `@Contract` **над** `@Service` (или передавайте `contract` внутри `@Service({ name, version, contract })`), чтобы транспорты WebSocket / TCP / Unix получили метаданные контракта. Декораторы методов (`@Validate`, `@ValidateInput`, `@ValidateOutput`, `@NoValidation`, `@WithValidationOptions`) и проверки `output`/`stream` выполняются только при оборачивании через `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`) из `@omnitron-dev/titan/validation`.
+> **Автоматическая диспетчеризация RPC и `ValidationMiddleware`:** В версии `v0.4.49` диспетчер RPC Netron проверяет **только** схемы `input` из `@Contract(...)` на уровне класса (выбрасывая `TitanError` `400 INVALID_ARGUMENT`). Размещайте `@Contract` **над** `@Service` (или передавайте `contract` внутри `@Service({ name, version, contract })`), чтобы транспорты WebSocket / TCP / Unix получили метаданные контракта. Декораторы методов (`@Validate`, `@ValidateInput`, `@ValidateOutput`, `@NoValidation`, `@WithValidationOptions`) и проверки `output`/`stream` выполняются только при оборачивании через `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`) из `@omnitron-dev/titan/validation`.
 
 `@Validate` — это декоратор **метода**, принимающий объект `MethodContract` (`{ input?, output?, errors?, stream?, options? }`), а не просто схему и не декоратор параметра. Другие экспорты валидации из `@omnitron-dev/titan/decorators`: `ValidateInput`, `ValidateOutput`, `NoValidation`, `WithValidationOptions`, `Contract`, `contract`, `contractBuilder` и `Contracts` (пространство имён шаблонов, таких как `Contracts.crud(...)`).
 

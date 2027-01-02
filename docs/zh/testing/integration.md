@@ -6,7 +6,7 @@ title: "集成测试模式"
 description: "真实的 Application 与模拟的外部边界——可扩展的实践方案。"
 locale: "zh"
 canonicalId: "testing/integration"
-canonicalSha256: "b2a564f1cbd886b0"
+canonicalSha256: "9ff23f65c284854f"
 ---
 
 # 集成测试模式 {#integration-patterns}
@@ -145,7 +145,7 @@ const dbTesting = await app.container.resolveAsync(DATABASE_TESTING_SERVICE) as 
 await dbTesting.initialize();
 ```
 
-在测试钩子中调用 `await dbTesting.beforeEach()` 和 `await dbTesting.afterEach()` 以在测试之间清理表数据并按需重新填充种子数据，并在拆解阶段调用 `await dbTesting.afterAll()`。若希望在不截断（truncate）整个数据库的情况下实现事务级隔离，请用 `dbTesting.runInTransaction(async (trx) => ...)` 或 `dbTesting.runWithSavepoints(async (trx) => ...)` 包裹测试主体（注意，在 `v0.4.48` 中 `createSavepoint` 和 `rollbackToSavepoint` 始终会抛出异常，因为 `currentTransaction` 未被设置）。`assertDatabaseHas`、`assertDatabaseMissing` 和 `assertDatabaseCount` 返回 `Promise<boolean>`，本身绝不会抛出异常——请务必将其包裹在 `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)` 中使用。
+在测试钩子中调用 `await dbTesting.beforeEach()` 和 `await dbTesting.afterEach()` 以在测试之间清理表数据并按需重新填充种子数据，并在拆解阶段调用 `await dbTesting.afterAll()`。若希望在不截断（truncate）整个数据库的情况下实现事务级隔离，请用 `dbTesting.runInTransaction(async (trx) => ...)` 或 `dbTesting.runWithSavepoints(async (trx) => ...)` 包裹测试主体（注意，在 `v0.4.49` 中 `createSavepoint` 和 `rollbackToSavepoint` 始终会抛出异常，因为 `currentTransaction` 未被设置）。`assertDatabaseHas`、`assertDatabaseMissing` 和 `assertDatabaseCount` 返回 `Promise<boolean>`，本身绝不会抛出异常——请务必将其包裹在 `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)` 中使用。
 
 **注意事项**：事务作用域的隔离仅覆盖同一连接上的查询；跨多个连接的测试无法在事务之间看到未提交的写入。请将此类测试移至端到端（E2E）测试，或 `await` 调用 `DatabaseTestingModule.createIsolatedModule()`，其会返回 `Promise<{ module, service?, cleanup }>`。
 

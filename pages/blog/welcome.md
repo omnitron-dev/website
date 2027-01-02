@@ -14,8 +14,6 @@ The Omnitron documentation site goes live today at
 the unified TypeScript stack — Titan, Netron, Prism, and the Omnitron
 supervisor — collected in one place.
 
-<!-- truncate -->
-
 ## What's in v0.1 {#whats-in-v01}
 
 - **Titan core** — DI container, modules, lifecycle, validation.

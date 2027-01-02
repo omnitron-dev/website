@@ -6,7 +6,7 @@ title: "Middleware RPC"
 description: "Bao bọc theo từng lời gọi cho các mối quan tâm xuyên suốt."
 locale: "vi"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "e85bbfabd38ec128"
+canonicalSha256: "3a3abdba5158666a"
 ---
 
 # Middleware RPC {#rpc-middleware}
@@ -162,7 +162,7 @@ Các decorator phương thức (`@Auth`, `@RateLimit`, `@Cache`) từ
 - **`@Auth` (và `@Public({ auth })`)** ĐƯỢC thực thi tự động bởi middleware
   xác thực HTTP của Netron và bởi luồng điều phối nội tuyến trên WebSocket / TCP / Unix.
 - **`@RateLimit` và `@Cache` từ `@omnitron-dev/titan/decorators`** chỉ
-  gắn metadata trong `v0.4.48` — bộ điều phối Netron **không**
+  gắn metadata trong `v0.4.49` — bộ điều phối Netron **không**
   tự động thực thi chúng. Để giới hạn tốc độ theo từng phương thức, hãy dùng `@RateLimit`
   từ [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) hoặc
   `BuiltInPolicies.rateLimit` bên trong `@Auth({ policies })`; để thiết lập ngân sách
@@ -203,7 +203,7 @@ giai đoạn đó (được pipeline tuân thủ tại `ctx.skipRemaining` trong
 
 ## Chỉnh sửa yêu cầu {#modifying-the-request}
 
-Trong `v0.4.48`, `HttpServer.invokeMethod` kiểm tra hợp lệ `message.input` sau
+Trong `v0.4.49`, `HttpServer.invokeMethod` kiểm tra hợp lệ `message.input` sau
 `PRE_PROCESS` và `PRE_INVOKE`, ghi đè `ctx.input`, và truyền payload đã được xác thực
 tới hàm xử lý dịch vụ — vì vậy việc thay đổi trực tiếp `ctx.input` trong middleware sẽ
 **không** truyền tới phương thức dịch vụ. Để truyền dữ liệu dẫn xuất theo từng yêu cầu xuống
@@ -246,7 +246,7 @@ Bởi vì `PRE_INVOKE` hoàn tất trước khi điều phối, `try { await nex
 trong `PRE_INVOKE` sẽ không bắt được ngoại lệ do hàm xử lý ném ra. Thay vào đó, `HttpServer` gán
 `TitanError` bắt được vào `ctx.error` và chạy `MiddlewareStage.ERROR` để
 ghi nhật ký, thu thập số liệu và cảnh báo (phản hồi HTTP vẫn được định dạng từ
-`TitanError` gốc đã bắt, nên trong `v0.4.48`, `MiddlewareStage.ERROR` đóng vai trò quan sát lỗi chứ
+`TitanError` gốc đã bắt, nên trong `v0.4.49`, `MiddlewareStage.ERROR` đóng vai trò quan sát lỗi chứ
 không ánh xạ lại nội dung phản hồi):
 
 ```typescript

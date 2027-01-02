@@ -5,7 +5,7 @@ title: "Уведомления (titan-notifications)"
 description: "Выбор каналов уведомлений, отправка сообщений и проверка результатов доставки."
 locale: "ru"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "143551fdb705afc4"
+canonicalSha256: "15a3b24a58ecbba4"
 ---
 
 # Модуль titan-notifications {#titan-notifications}
@@ -265,7 +265,7 @@ export async function attach(transport: MessagingTransport) {
 в `titan-events`, которые не перепубликуются автоматически в Rotif. Для наблюдения за жизненным циклом подписывайтесь
 на эту шину событий. Такие опции, как `exactlyOnce`, относятся к политике дедупликации транспорта, а не к однократному выполнению внешних побочных эффектов. Обратите внимание,
 что `SubscribeOptions.autoAck` и `prefetchCount` имеют статус `NOT IMPLEMENTED` (игнорируются
-методом `RotifTransport.subscribe`), а настройки пользователя `DigestConfig` / `digest` в версии `v0.4.48` предназначены только для хранения (сохраняются через `RedisPreferenceStore` без встроенного планировщика дайджестов).
+методом `RotifTransport.subscribe`), а настройки пользователя `DigestConfig` / `digest` в версии `v0.4.49` предназначены только для хранения (сохраняются через `RedisPreferenceStore` без встроенного планировщика дайджестов).
 
 ## Индикатор состояния {#health-indicator}
 

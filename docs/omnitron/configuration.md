@@ -139,6 +139,7 @@ interface IEcosystemAppEntry {
   watch?:         string | IWatchConfig | false;
   staticCheckoutFiles?: string[]; // exact cwd-relative tracked static browser assets on classic watch:false apps eligible for sdk reattest
   readiness?:     AppReadinessConfig;
+  internalServices?: InternalServicePlan; // owner-generated internal-group launch pins; forbidden in project input
 }
 ```
 
@@ -158,6 +159,7 @@ interface IEcosystemAppEntry {
 | `startupTimeout`| Max ms for ready handshake before treated as failed (defaults: `60_000` ms for bootstrap children, `30_000` ms for classic `script` apps) |
 | `watch`         | Dev-mode file watching: string=directory; full config; or `false`        |
 | `staticCheckoutFiles` | Exact cwd-relative tracked static browser assets (`.css`, `.png`, `.jpg`/`.jpeg`, `.webp`, `.gif`, `.ico`, `.woff`, `.woff2`) on classic `watch: false` apps eligible for checkout-only `omnitron sdk reattest` |
+| `internalServices` | Owner-generated `InternalServicePlan` carrying pinned isolated-network container and endpoint metadata for installed workers; rejected if supplied in project configuration |
 
 An ecosystem entry describes one application. Declare replica counts on the
 individual `defineSystem` process entries with `processes[].instances`; a classic
@@ -229,6 +231,7 @@ application supervision; recovery does not restart them wholesale.
 interface IStackConfig {
   infrastructureOwnership?: 'stack' | 'controller' | 'external';
   managedOrigin?:      { project: string; stack: string };
+  managedServiceGroups?: ReadonlyArray<{ app: string; service: string; group: string }>; // controller-generated allocation metadata for isolated internal groups
   installedHandoff?:   ManagedHandoff;
   type:               'local' | 'remote' | 'cluster';
   watch?:             boolean;
@@ -248,13 +251,14 @@ interface IStackConfig {
 | `type`            | `local` — single host; `remote` — single remote host; `cluster` — multi-node       |
 | `infrastructureOwnership` | `stack` (default) owns provisioning/migrations; `controller` is a generated non-owning node allocation; `external` uses explicitly configured existing services |
 | `managedOrigin`   | Required source project/stack binding for `controller` allocations; never inferred from a project basename |
+| `managedServiceGroups` | Controller-generated `{ app, service, group }` bindings propagated to node allocations for [isolated internal service groups](./infrastructure.md#isolated-internal-service-groups) |
 | `watch`           | Default `true` for managed source apps; disable explicitly when required                                        |
 | `nodes`           | For `remote`/`cluster`: list of `IStackNode` participants                          |
 | `infrastructure`  | Per-stack override of ecosystem `infrastructure`                                   |
 | `settings`        | Container prefix, port offsets, env, log level                                     |
 | `apps`            | `'all'` or explicit list — which ecosystem apps run in this stack                  |
 | `portRange`       | Auto-allocate ports for stack services within this window                          |
-| `serviceOverrides`| Per-service override of declared infrastructure (point at external host, etc.)     |
+| `serviceOverrides`| Per-service override of declared infrastructure (`external`, `docker`, `bareMetal`, `startupTimeout`, `critical: true`, `internalProbeAuth: 'basic' \| 'digest'`, `disabled`) |
 | `capacity`        | Opt-in `StackCapacity` (`apps`, `peakConnections`, `peakRequestsPerSecond`, `connectionsPerNode`, `requestsPerSecondPerNode`, `headroomPercent`, `reserveNodes`, optional `monthlyCostPerHost`) used by `omnitron topology capacity` and rolling-deployment pause admission |
 | `release`         | `StackReleaseRequirements`: `mode`, `requiredGates`, `requiredProducerGates`, `requireOnRemote`, `verifiedOn`, `attest?: { provision?: boolean }` |
 | `installedHandoff`| Recipient-local verified release installation pointers (never supplied over handoff RPC) |
@@ -636,7 +640,12 @@ schema sanity checks, `prepare` (with `activation: 'after-ready'` on single-inst
 processes, in place of `afterStart`) to gate activation on verified worker and probe
 readiness (when any process declares `activation`, default `shutdown.timeout`
 becomes `15_000` ms / `PREPARED_SHUTDOWN_MS`), `afterStart` for cache priming,
-`onHealthCheck` to surface custom checks to the health probe. Return named
+`onHealthCheck` to surface custom checks to the health probe. Installed
+bootstrap workers assigned to an isolated service group also receive
+`observeInternalGroup?: (group: string) => Promise<RuntimeInternalGroupObservation>`
+on the verified `InstalledRuntimeContext` (`RUNTIME_CONTEXT` from
+`@omnitron-dev/omnitron/runtime`), returning pinned service status and
+`workersReady: boolean` so background jobs can gate on confirmed peer workers. Return named
 `checks` with actionable `message` values: arbitrary fields such as `details`
 are not part of the process health contract. The daemon preserves check names
 and messages for both CLI and Console. See [domain readiness](./diagnostics.md#domain-readiness).

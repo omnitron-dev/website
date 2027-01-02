@@ -609,17 +609,43 @@ inbox IDs, manifest digests and reviews for each host.
 | Identify the host | `omnitron fleet rollout delivery-recipient <node>` | Pinned administrative registration. This reads the controller record without contacting the node. |
 | Admit the receiver archive | `omnitron fleet rollout import-receiver-catalog <directory>` | Local catalog review of the original archive and independent qualification proof. |
 | Bind the receiver | `omnitron fleet rollout import-receiver <binding>` | Local inbox ID and manifest for the selected recipient. |
-| Install the receiver | `omnitron fleet rollout receiver <operation> <inboxId>` | `review` returns a digest. `install` and `inspect` require that digest and the original manifest. Pre-transfer and post-unpack volume budgets reserve `runtimeReserveBytes` (1/64 capacity, 1–8 GiB) plus archive, verifier, source, copy and rounding on `/root` and `/root/.omnitron-maintenance/runtime/releases`. Confirmed pre-copy reserve refusals record `runtime-copy-refused` (`copy-refused.json`, audit `refused-before-copy`); an empty slot with unknown outcome records `passive-receiver-vacancy` (`replayAuthorized: false`). Use `omnitron fleet rollout receiver-completion <review\|complete\|inspect> <inboxId> ...` with an independent installed inspector to complete an unresolved passive receiver without replaying the original install. Installation leaves the runtime selection unchanged. |
+| Install the receiver | `omnitron fleet rollout receiver <operation> <inboxId>` | `review` returns a digest. `install` and `inspect` require that digest and the original manifest. Pre-transfer and post-unpack volume budgets reserve `runtimeReserveBytes` (1/64 capacity, 1–8 GiB) plus archive, verifier, source, copy and rounding on `/root` and `/root/.omnitron-maintenance/runtime/releases` (when complete volume readings exist, deficit refusals append exact byte shortfalls per role). Confirmed pre-copy reserve refusals record `runtime-copy-refused` (`copy-refused.json`, audit `refused-before-copy`); an empty slot with unknown outcome records `passive-receiver-vacancy` (`replayAuthorized: false`). Use `omnitron fleet rollout receiver-completion <review\|complete\|inspect> <inboxId> ...` with an independent installed inspector to complete an unresolved passive receiver without replaying the original install. Retiring a passive receiver upload records a durable `upload-retired.json` receipt so subsequent catalog staging runs `verify-tree` only on retired slots before falling back to ordinary catalog transfer. Installation leaves the runtime selection unchanged. |
 | Import an operator or plan | `omnitron fleet rollout delivery-import <binding>` | A separate local inbox and manifest for each delivery. |
 | Deliver the inputs | `omnitron fleet rollout delivery <operation> <inboxId>` | Keep the recipient digest from `review`. Use it for `operator` or `plan` and for later `inbox-status` or `inspect`. Kernel catalog staging (`stageCatalogRuntime`) reuses a verified passive receiver's retained `runtime.tgz` over stdin without re-uploading identical bytes. |
 | Review the switch | `omnitron fleet rollout system-transition prepare <inboxId>` | Use the **plan** inbox, its manifest, the recipient review and the native selection revision. Check the returned stacks and application and container counts before approving. |
-| Observe or seal a direct switch | `omnitron fleet rollout system-preview <inboxId>` / `system-transition observe-prepare\|observe\|observe-external\|status` / `system-seal <review\|seal\|observe> <inboxId>` | `system-preview` validates retained runtime previews and saved rollback boot (`coldStackAdmissionProtocol: 1`, `runtimeRestartProtocol: 1`); `observe-prepare` surfaces one bounded `refusal-<hostReview>-<uuid>.json` diagnostic on failure without repeating prepare; `observe-external --review <sha256>` reconciles an independently completed direct install on an unattempted schema-5 plan using the host's accepted `runtime update status --journal` receipt digest; `system-seal` (or `xec update seal-deploy`) seals an unconfirmed direct preparation via an independent verified operator without starting a replacement. |
+| Observe, seal or revalidate a direct switch | `omnitron fleet rollout system-preview <inboxId>` / `system-transition observe-prepare\|observe\|observe-external\|status` / `system-seal <review\|seal\|observe> <inboxId>` / `system-revalidate <review\|apply\|observe> <inboxId>` | `system-preview` validates retained runtime previews and saved rollback boot (`coldStackAdmissionProtocol: 1`, `runtimeRestartProtocol: 1`); `observe-prepare` surfaces one bounded `refusal-<hostReview>-<uuid>.json` diagnostic on failure without repeating prepare; `observe-external --review <sha256>` reconciles an independently completed direct install on an unattempted schema-5 plan using the host's accepted `runtime update status --journal` receipt digest; `system-seal` (or `xec update seal-deploy`) seals an unconfirmed direct preparation via an independent verified operator without starting a replacement; `system-revalidate` (or `xec update revalidate-deploy`) renews a sealed preserved-stack launch selection once via an independent renewal operator with durable attempt/ack/verification entries (`node.system-transition.revalidate.<op>`). |
 | Linux user-manager pair | `omnitron fleet rollout user-enrollment\|user-operator\|user-pair-prepare\|user-pair-import\|user-pair` | Read-only enrollment (`user-enrollment`, `schema: 1`, `activationAuthorized: false`), placing a qualified user-manager operator archive (`xec host-operator --user-pair`), observing and delivering a `userDeploymentPolicy` schema-1 plan, and executing or observing the approved resident user-pair command (`xec update deploy <policy>` with `kind: 'user'`). |
 
 These are command names. Use the pinned CLI's `--help` for required inputs.
 Only the transition's `apply` can request the reviewed switch. Both `apply`
 and `recover` require the original preparation digest in `--review`, in
 addition to the recipient digest in `--recipient-review`.
+
+#### Commission an empty Linux host as a resident slave {#commission-empty-linux-slave}
+
+For a new Linux host with no installed Omnitron systemd services yet (both the
+system and user systemd managers report `omnitron-owner.service` and
+`omnitron-daemon.service` absent), commission the stopped unit pair in three
+separated steps:
+
+1. Under the dedicated non-root service account (with `OMNITRON_HOME` equal to
+   its `~/.omnitron`), inspect and write only the resident slave policy
+   (`config.json` with `executionHost.enabled: true`, tracked by
+   `runtime/initial-slave.json`):
+   `omnitron --json service initialize-system-slave --check` followed by
+   `omnitron --json service initialize-system-slave <review>`.
+2. Under the same dedicated account, prepare the system units with
+   `omnitron service install --scope system --prepare`, then publish the first
+   private supervision record (`supervision.json` and `execution/`, tracked by
+   `runtime/initial-supervision.json`):
+   `omnitron --json service publish-initial-system-plan --check` followed by
+   `omnitron --json service publish-initial-system-plan <review>`.
+3. As the host administrator (`root`, using an independent verified runtime in a
+   clean environment with `HOME=/root` and no `OMNITRON_HOME`, `NODE_OPTIONS` or
+   `NODE_PATH`), review, install or observe the stopped `/etc/systemd/system`
+   unit pair (writing markers under `/var/lib/omnitron-system-pair` and exiting
+   `1` on `partial`):
+   `omnitron --json service system-pair-initial <review|install|observe> --publication <base64url> [--review <digest>]`.
 
 For unattended direct cold A→C replacement of all three roles on Linux systemd
 (including systemd 249, using literal `systemd-run` arguments), use
@@ -631,26 +657,37 @@ after 3 unhealthy checks over at least 30s). `xec update deploy` persists
 for the next policy enrollment, supports `releaseTrees` in policy to verify
 approved application tree relocations before staging, at acceptance and on
 rollback, and cleans up only verified duplicate inbox `runtime.tgz` files after
-durable acceptance (while ordinary successor receiver installs with
-`receiverRetentionProtocol: 1` retire only the prior upload's duplicate
-`source/` and `runtime.tgz` under lease when sufficient RPC budget remains,
-never on `inspect`). Before transferring large artifacts, inspect allocated
-host disk usage with `pnpm exec xec host-usage --node-id <uuid> --fingerprint <pin> [--tree root|outside-service|outside-workers|producer|service-data|runtime]`
+durable acceptance (while ordinary successor receiver installs with `receiverRetentionProtocol: 1`
+retire only the prior upload's duplicate `source/` and `runtime.tgz` under
+lease when sufficient RPC budget remains, never on `inspect`, and after
+confirmed Linux system- or user-scope cold updates the controller automatically
+derives consecutive accepted rollout edges and dispatches a separate retention
+lease — `service system-transition retire --retention <hex>` or
+`service user-pair-retention --request <hex>` — verifying all four local SQLite
+stores, active processes and current/rollback/bootstrap artifacts before
+detaching and removing the superseded runtime and auditing
+`node.runtime.retention`). Before transferring large artifacts, inspect allocated
+host disk usage with `pnpm exec xec host-usage --node-id <uuid> --fingerprint <pin> [--tree root|outside-service|outside-workers|producer|service-data|runtime|capacity]`
 (generates a read-only Pipeline checking the SSH pin before running bounded
-idle-priority GNU `du`). For Linux user-manager hosts (`kind: 'user'`), inspect
+idle-priority GNU `du`, or `df` capacity/inodes for `/` and `/home` with
+`--tree capacity`). For Linux user-manager hosts (`kind: 'user'`), inspect
 the enrolled host read-only with `omnitron --json fleet rollout user-enrollment <file>`,
 register the verified operator archive under
 `$OMNITRON_HOME/user-pair-operators/<review>` with
-`xec host-operator <commit> ... --user-pair`, and run
+`xec host-operator <commit> ... --user-pair [--native-archive <file>]`, and run
 `xec update deploy <policy>` for single-review backend staging,
 release/recipient-pinned gateway hold/verify/release
 (`omnitron stack maintenance --user-hold <hex>`), resident user-pair handoff
 (`verifyManagedBoot`), and post-acceptance retirement of at most one previously
 retired dead installer's unpublished `.install-<token>` copy. Use
-`xec update fetch <commit> ... --baseline-catalog <file>` to separate archive
-downloads from reader locks against a reviewed `NATIVE.json`,
+`xec update fetch <commit> ... [--baseline-catalog <file>] [--native-archive <file>]`
+to separate archive downloads from reader locks against a reviewed `NATIVE.json`
+or reuse a private verified GitHub Actions ZIP,
 `xec update seal-deploy <node-id> <request-id> --pins <file> [--dry-run | --review <digest> [--observe]]`
 to seal an unconfirmed direct preparation without replaying it,
+`xec update revalidate-deploy <node-id> <request-id> --pins <file> --renewal <file> [--dry-run | --review <digest> [--observe]]`
+to renew a sealed preserved-stack launch selection once via an independent
+renewal operator,
 `xec update supersede-deploy <node-id> <request-id> --accepted <file> [--relocation-evidence <file>]`
 to retire a stale `pending: 'prepare'` entry in the local journal after an
 accepted direct install or verified historical relocation (never an uncertain
@@ -674,22 +711,27 @@ handle passive receiver completion and prior-upload cleanup;
 rollback boot checks under the service account; and
 `omnitron service system-transition` (`prepare`, `apply`, `recover`,
 `observe-prepare`, `observe`, `reconcile`, `review-forward`, `resume-forward`,
-`verify-forward`) supervises a reviewed systemd pair transition (with hidden
-`omnitron service system-seal` sealing unconfirmed direct preparations). For
-Linux user-manager hosts, `omnitron service user-enrollment` (read-only),
-`omnitron service user-operator`, `user-pair-prepare`, `user-pair-import`,
-`user-pair` (`execute`, `observe`), and the hidden
-`omnitron service user-pair-maintenance` worker handle read-only enrollment,
-leased operator placement, plan binding, gateway holds and single-use execution.
-Host-side reconciliation can inspect an interrupted operation.
+`verify-forward`, `retire` with `--retention <hex>`) supervises a reviewed
+systemd pair transition (with hidden `omnitron service system-seal` sealing
+unconfirmed direct preparations and hidden `omnitron service system-revalidate`
+renewing a sealed preserved-stack launch selection once). For empty-host
+commissioning, the dedicated account runs `initialize-system-slave` and
+`publish-initial-system-plan`, and the root administrator runs
+`system-pair-initial`. For Linux user-manager hosts,
+`omnitron service user-enrollment` (read-only), `omnitron service user-operator`,
+`user-pair-prepare`, `user-pair-import`, `user-pair` (`execute`, `observe`),
+the hidden `omnitron service user-pair-maintenance` worker and the hidden
+`omnitron service user-pair-retention` worker handle read-only enrollment,
+leased operator placement, plan binding, gateway holds, single-use execution and
+superseded runtime retirement. Host-side reconciliation can inspect an interrupted operation.
 Forward boot after external replacement requires a separate `review-forward`
 digest. `omnitron service system-transition-worker` is a hidden worker
 launched by the transition machinery. Do not invoke it manually.
 
-See the [0.4.48 host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/HOST-UPGRADES.md),
-[receiver completion guide](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/docs/receiver-completion.md),
-[deployment guide](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/DEPLOYMENT.md) and
-[cluster capacity guide](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/CLUSTER-CAPACITY.md)
+See the [0.4.49 host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/HOST-UPGRADES.md),
+[receiver completion guide](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/docs/receiver-completion.md),
+[deployment guide](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/DEPLOYMENT.md) and
+[cluster capacity guide](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/CLUSTER-CAPACITY.md)
 for qualification inputs, admission conditions, replica capacity policies and recovery procedures.
 
 ### Cluster capacity and rolling admission {#cluster-capacity-and-rolling-admission}

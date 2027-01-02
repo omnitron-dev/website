@@ -339,7 +339,13 @@ environment:
 ```
 
 Set `networkMode` at the stack level or via env var; the
-resolver picks the matching variant.
+resolver picks the matching variant. When a stack override switches
+`networkMode` on a service that already declares a default `networkMode`, a
+declared variant for the active provisioner (`docker` or `bareMetal`) is
+required, and every command or template field present on the base block
+(`command`/`entrypoint` for Docker; `unitTemplate`/`configTemplate`/`installCommand`
+for bare-metal) must be explicitly supplied by the variant or override rather
+than silently inheriting the original network's command.
 
 ## Provisioning flow {#provisioning-flow}
 
@@ -402,6 +408,8 @@ stacks: {
 - `docker: { ... }` — override the Docker config.
 - `bareMetal: { ... }` — override the bare-metal config.
 - `startupTimeout?: number` — override startup readiness deadline (ms).
+- `critical?: true` — promote an optional service to required for this stack; an app-scoped override (`app/service`) cannot relax a shared `critical: true`.
+- `internalProbeAuth?: 'basic' | 'digest'` — force [bounded JSON-RPC health probes](#bounded-jsonrpc-probes) with a dedicated read-only `probe-netrc` volume mounted at `/run/probe/health.netrc` (`boundedProbe: true`, `requireResult: true`, `resultProfile: 'strict-v1'`, no inline `jsonrpc.auth`). App-scoped overrides cannot alter a shared `internalProbeAuth`.
 - `disabled: true` — skip this service entirely for this stack.
 
 Overrides can also be app-scoped using `<appName>/<serviceName>`
@@ -431,10 +439,19 @@ containers are restarted; orphaned ones are removed.
 ### `IDockerServiceConfig` {#idockerserviceconfig}
 
 ```typescript
+interface IDockerNetworkConfig {
+  name:      string;
+  driver?:   string;
+  subnet?:   string;
+  gateway?:  string;
+  internal?: true;     // stack-local isolated rootless bridge `omni-internal-<sha256>`
+}
+
 interface IDockerServiceConfig {
   image?:        string;                              // required unless `build` given
   build?:        { context: string; dockerfile?: string; args?: Record<string,string>; tag?: string };
   portMappings?: Record<string, number>;              // host-port overrides, keyed by port name
+  publishPorts?: readonly string[];                   // explicit distinct named ports published on loopback (for internal networks)
   bindHost?:     string;                              // default '127.0.0.1'
   environment?:  Record<string, string>;              // env for the SERVICE container
   volumes?:      Record<string, string | IVolumeMount>; // name → mount path | full spec
@@ -443,10 +460,10 @@ interface IDockerServiceConfig {
   user?:         string;
   healthCheck?:  ContainerHealthCheck;
   resources?:    ResourceLimits;
-  restart?:      string;                              // default 'unless-stopped'
+  restart?:      string;                              // default 'unless-stopped' ('no' required/default for internal groups)
   shmSize?:      string;
   network?:      string | IDockerNetworkConfig;
-  extraHosts?:   string[];                            // e.g. 'host.docker.internal:host-gateway'
+  extraHosts?:   string[];                            // e.g. 'host.docker.internal:host-gateway' (forbidden on internal groups)
   labels?:       Record<string, string>;
   variants?:     Record<string, Partial<IDockerServiceConfig>>;   // for networkMode
 }
@@ -455,6 +472,37 @@ interface IDockerServiceConfig {
 Note `volumes` is a **map** (`name → path | spec`), not an array,
 and container env is `environment` (not `env`). There is no
 `privileged` / `capabilities` field.
+
+#### Isolated internal service groups {#isolated-internal-service-groups}
+
+Setting `docker.network: { name: '<group>', internal: true }` opts a service
+into a stack-local isolated Docker bridge named
+`omni-internal-<sha256([project, stack, group])>` with ownership labels
+(`omnitron.network-group`, `omnitron.network-id`). Ordinary networks and
+abbreviated Docker network IDs are rejected from joining an internal group.
+Internal services enforce strict hardening:
+
+- **No unattended restarts or privilege escalation:** `restart` defaults to and
+  requires `'no'` (and preserved exit-255 unattended restart is disabled),
+  `critical` cannot be `false`, `extraHosts`, `docker.sock` mounts, host
+  namespaces and privilege escalations are forbidden, and published listeners
+  are loopback-only (`127.0.0.1`).
+- **Explicit port publication (`publishPorts`):** restrict loopback listeners to
+  a non-empty list of distinct named ports. Application env templates
+  `${port:<name>}` may reference only published ports, container health checks
+  continue using internal container ports, and app-scoped overrides cannot drop
+  or extend a shared `publishPorts` list.
+- **Rootless private volume pinning:** new named volumes allocate only on a
+  local rootless Docker engine (`name=rootless`) from empty `_data` directories,
+  record `omnitron.volume-owner`, a fresh UUIDv4 `omnitron.volume-creation`, and
+  a SHA-256 `omnitron.internal-volumes` receipt carried forward only across
+  verified predecessor recreations.
+- **Worker observation:** the controller propagates `managedServiceGroups` to
+  node allocations, pins container, process and endpoint identities before launch,
+  forces supervised processes in that app to `critical: true`, and exposes
+  `RUNTIME_CONTEXT.observeInternalGroup(group)` (returning `workersReady: true`
+  only when all workers and their launch release are confirmed online). See
+  [Orchestrator — internal service observation](./orchestrator.md#internal-service-group-observation).
 
 ### Container resource limits {#container-resource-limits}
 
@@ -601,6 +649,7 @@ interface ContainerState {
     maxAgeMs?:      number;
   };
   startedAt?:  string;
+  internalNetwork?: { group: string; id: string };
   error?:      string;
 }
 
@@ -864,7 +913,7 @@ both directions (`--infrastructure preserve` refuses spec mismatches):
   nesting depth `> 64`, and non-finite/NaN numbers before `jq` can collapse
   them. Omitting `resultProfile` preserves existing generated commands
   byte-for-byte.
-- **Vault-provisioned probe credentials (`probeNetrcFile` / `probeNetrcAuth`):**
+- **Vault-provisioned probe credentials (`probeNetrcFile` / `probeNetrcAuth` / `internalProbeAuth`):**
   Provision or rotate credentials with
   [`omnitron secret sync-probe-netrc <name> --key <key>`](./cli.md#secrets-encrypted-at-rest),
   which writes `$OMNITRON_HOME/probe-netrc/<name>/health.netrc` (`0600` in a
@@ -872,7 +921,13 @@ both directions (`--infrastructure preserve` refuses spec mismatches):
   never a direct file bind, which pins the old inode across atomic rotations) in
   `docker.volumes`, then set `probeNetrcFile: "<mountTarget>/health.netrc"`,
   `probeNetrcAuth: "basic" | "digest"`, `boundedProbe: true`, and omit inline
-  `auth`. Cookie-authenticated daemons require a custom `command` or `docker.healthCheck`.
+  `auth`. On isolated service groups, setting stack override
+  `internalProbeAuth: 'basic' | 'digest'` automatically enforces
+  `boundedProbe: true`, `requireResult: true`, `resultProfile: 'strict-v1'`, and
+  a dedicated read-only `probe-netrc` volume mounted at `/run/probe/health.netrc`
+  (populated from the pinned local `health.netrc` inode after container creation
+  without writing credentials into digests or receipts; inline `jsonrpc.auth` is
+  forbidden). Cookie-authenticated daemons require a custom `command` or `docker.healthCheck`.
 
 ## API gateway integration {#api-gateway-integration}
 
@@ -950,7 +1005,7 @@ the verified predecessor under `retainedIngress`. A full `stack stop` can now
 finish removing the original project after its routes have been withdrawn,
 verifying the later serving generation, active host proxy and retired
 predecessor identity while blocking automatic recreation during an incomplete
-stop. See [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/HOST-INGRESS.md).
+stop. See [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/HOST-INGRESS.md).
 
 ## Storage roots and batch reservations {#storage-roots-and-batch-reservations}
 
@@ -969,34 +1024,50 @@ Three public subpaths expose the shared admission, budget and trusted-worker
 attachment helpers:
 
 - **`@omnitron-dev/omnitron/storage-batch`** (`runStorageBatch`,
-  `bindStorageJob`, `openStorageJournal`, `StorageJournalFullError`, plus types
-  `StorageDeclineOptions`, `StorageRecoveryOptions`, `StorageJobKey`,
-  `StorageRecovery`, `StorageObligation`) — reserves
+  `bindStorageJob`, `openStorageJournal`, `readStorageHeadroom`,
+  `storageTopology`, `storageSuccessor`, `StorageJournalFullError`, plus types
+  `StorageHeadroom`, `StoragePeak`, `StoragePeakHeadroom`,
+  `StorageDeclineGuard`, `StorageDeclineGuardRequest`, `StorageDeclineRelease`,
+  `StorageUnapprovedDecline`, `StorageDeclineOptions`, `StorageRecoveryOptions`,
+  `StorageJobKey`, `StorageRecovery`, `StorageObligation`) — reserves
   peak growth across shared devices, per-mount limits and VM/backing/scratch
   roots (accounting for `2x` growth on `minio-data`), submits each batch against
-  a fresh observation (`OmnitronInfra.observeStorage`, `reserveStorage`,
-  `submitStorage`, `settleStorage`), and keeps outstanding tickets across
-  controller restarts. Pass `observedSettlement: true` on `StorageBatch` to
-  require exact ticket equality on `submitStorage`/`settleStorage` and a fresh
-  post-write observation (`settleStorage({ ticket, outcome, snapshot })`)
-  matching the current owner and topology before releasing capacity (if a legacy
-  controller omits `observedSettlement: true` on the returned lease,
-  `runStorageBatch` cancels the unsubmitted reservation and returns
-  `{ state: 'reconcile', batch }` instead of falling back to an unprotected
-  write). Versioned batches send 64-hex `jobVersion` and `withdrawalDigest` on
-  `reserveStorage` (requiring `snapshot.readyDecline === true` when
-  `withdrawalDigest` is set) and verify `outstandingVersionDigest`,
-  `withdrawalDigest`, and `outstandingTopology` via `storageStatus` after both
-  `reserveStorage` and `submitStorage` before claiming/executing or settling;
-  when `withdrawalDigest` is set, capacity refusals (`paused_capacity` including
-  `insufficient` / `expired`), missing `observedSettlement: true` on the
-  returned lease, or pre-dispatch ticket expiry retain the reservation and
-  return `{ state: 'reconcile', batch }` until `declineReady` verifies
-  withdrawal and advances the revision.
+  a fresh observation (`OmnitronInfra.observeStorage`, `storageStatus`,
+  `guardStorageDecline`, `reserveStorage`, `submitStorage`, `settleStorage`),
+  and keeps outstanding tickets across controller restarts. Pass
+  `observedSettlement: true` on `StorageBatch` to require exact deep ticket
+  equality (`isDeepStrictEqual`) on `submitStorage`/`settleStorage`, full
+  rechecking of **every** active hold before dispatch (failing if any hold
+  mutated while the fresh observation ran), and a fresh post-write observation
+  (`settleStorage({ ticket, outcome, snapshot })`) matching the current owner
+  and topology before releasing capacity (if a legacy controller omits
+  `observedSettlement: true` on the returned lease, `runStorageBatch` cancels
+  the unsubmitted reservation and returns `{ state: 'reconcile', batch }`
+  instead of falling back to an unprotected write). Call
+  `readStorageHeadroom(authority, policy, observation)` (optionally passing a
+  4th `peak: StoragePeak` argument) to compute passive owner-checked baseline
+  headroom (`StorageHeadroom`) or combined planned-peak headroom
+  (`StoragePeakHeadroom`, including `requiredBytes`, `deficitBytes` and
+  `fitsPeak`) using the exact same pool budget model as admission without
+  refreshing inventory or reserving space (`storageStatus({ ...scope, headroom: snapshotId })`
+  binds `StorageStatus.headroom` against the owner-retained snapshot and live
+  hold baseline). Use `storageTopology(snapshot)` and
+  `storageSuccessor(previous, successor)` to inspect topology keys and validate
+  newer execution epochs across instance switches. Versioned batches send 64-hex
+  `jobVersion` and `withdrawalDigest` on `reserveStorage` (requiring
+  `snapshot.readyDecline === true` when `withdrawalDigest` is set) and verify
+  `outstandingVersionDigest`, `withdrawalDigest`, and `outstandingTopology` via
+  `storageStatus` after both `reserveStorage` and `submitStorage` before
+  claiming/executing or settling; when `withdrawalDigest` is set, capacity
+  refusals (`paused_capacity` including `insufficient` / `expired`), missing
+  `observedSettlement: true` on the returned lease, or pre-dispatch ticket
+  expiry retain the reservation and return `{ state: 'reconcile', batch }` until
+  `declineReady` verifies withdrawal and advances the revision.
   Before runtime restart preparation, rollback hold, or backend handoff,
   `OmnitronDaemon` calls `StorageAdmission.assertDrained()` and refuses handoff
-  while any storage hold remains unsettled. After a lost reply, reconcile via
-  `OmnitronInfra.storageStatus` before settling or submitting again.
+  while any storage hold or active decline guard remains unsettled. After a lost
+  reply, reconcile via `OmnitronInfra.storageStatus` before settling or
+  submitting again.
 - **`@omnitron-dev/omnitron/runtime-space`** (`runtimeReserveBytes`,
   `minioHeadroom`, `storageMargin`, `RuntimeCopyRefused`) — computes the
   per-filesystem reserve (1/64 capacity clamped to 1–8 GiB) and MinIO write
@@ -1029,7 +1100,7 @@ attachment helpers:
 For trusted schedulers that must survive worker crashes without double-executing
 or releasing reserved capacity prematurely, pair `openStorageJournal` with
 `bindStorageJob` (see
-[storage-jobs.md](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/docs/storage-jobs.md)):
+[storage-jobs.md](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/docs/storage-jobs.md)):
 
 - **Policy pinning (`StorageJobPolicy`) & coverage preflight (`doctor --storage-job`)**:
   pins `project`, `stack`, `job`, `expectedOwner`, up to `32` unique
@@ -1084,9 +1155,26 @@ or releasing reserved capacity prematurely, pair `openStorageJournal` with
     approval)` for a local `{ deadlineMs, dispatched }` snapshot even after the
     owner closes the ticket (expiry never erases a claim, and neither value
     proves application commit).
+  - **Pre-approval decline guards (`OmnitronInfra.guardStorageDecline` & `TrustedJournal.declineUnapproved`):**
+    when rejecting a candidate before `approve()` is committed, acquire a
+    durable namespace exclusion via `guardStorageDecline` (`StorageDeclineGuard`,
+    bound to `attemptId`, `guardId`, `owner`, `revision`, `versionDigest`,
+    `topology` and SHA-256 `guardBinding`), blocking `reserve`, `submit`,
+    `declineReady` and owner handoff until released with
+    `result: 'declined-unapproved' | 'approval-won'` and `receiptDigest` (or
+    reclaimed under `recovery: { successor, fenceDigest }`). In the local
+    journal, `store.unapprovedKey(input)`, `store.declineUnapproved(input)`
+    (writing terminal `'storage-job/declined-unapproved/1'` in the same journal
+    slot to compete atomically with `approve()`) and
+    `store.readUnapprovedDecline(input)` record and confirm pre-approval
+    declines across lost replies.
   - **`store.declineReady(options: StorageDeclineOptions)`**: atomically
     transitions an unclaimed `'ready'` entry to `'withdrawn'` (`StorageJobEntry['state']`),
-    submits `settleStorage({ outcome: 'declined-ready', key, proof, snapshot, submitted, ticket? })`,
+    checks `storageStatus({ ...scope, declineId })` (`declineCheck: { id, released, sampledAfterMs }`),
+    requires the withdrawal observation's `measuredAt` to be strictly greater
+    than `sampledAfterMs` (owner clock), binds any prior `approval-won` guard
+    via `release?: Readonly<StorageDeclineRelease>`, submits
+    `settleStorage({ outcome: 'declined-ready', key, proof, snapshot, submitted, release?, ticket? })`,
     and returns `true` only after confirming the controller recorded `declined`
     at `revision + 1` with no application receipt (`StorageJobJournal.withdrawalDigest?`
     supplies the proof digest). A missing acknowledgement keeps the obligation open.

@@ -9,11 +9,21 @@ description: What shipped in Omnitron, where to find the matching source and how
 # Release notes
 
 The [API index](../reference/api-index.mdx) covers the 35 packages in
-[Omnitron 0.4.48](https://github.com/omnitron-dev/omni/tree/v0.4.48).
+[Omnitron 0.4.49](https://github.com/omnitron-dev/omni/tree/v0.4.49).
 This page highlights changes that affect setup, application code and operations.
-For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.48/CHANGELOG.md).
+For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.49/CHANGELOG.md).
 
-## What shipped in 0.4.48 {#where-to-find-release-notes}
+## What shipped in 0.4.49 {#where-to-find-release-notes}
+
+| Area | What to check |
+| --- | --- |
+| Isolate private Docker service groups and confirm workers before background work | [`IDockerNetworkConfig.internal: true`](../omnitron/infrastructure.md#docker-provider) creates stack-local rootless bridges with `restart: 'no'`, pinned rootless volumes, restricted loopback [`publishPorts`](../omnitron/infrastructure.md#idockerserviceconfig), required-service promotion (`IServiceOverride.critical: true`), and strict authenticated probes (`IServiceOverride.internalProbeAuth: 'basic' \| 'digest'` over a read-only `probe-netrc` volume); switching `networkMode` now requires an explicit variant for the active provisioner. Installed workers inspect their group via [`RUNTIME_CONTEXT.observeInternalGroup`](../omnitron/orchestrator.md) (`RuntimeInternalGroupObservation` with `workersReady: boolean`), backed by [`IProcessOptions.observeInternalServices`](../titan/modules/pm.mdx) on `@omnitron-dev/titan-pm` (child-isolation required, reserved IPC frames, `10_000` ms `AbortSignal` deadline). |
+| Project storage headroom, check planned peaks and fence pre-approval declines | [`@omnitron-dev/omnitron/storage-batch`](../omnitron/infrastructure.md#trusted-storage-jobs) exports `readStorageHeadroom` (baseline `StorageHeadroom` and combined data/WAL/scratch `StoragePeak` → `StoragePeakHeadroom`), `storageTopology` and `storageSuccessor`; `OmnitronInfra` (28 methods) adds `guardStorageDecline` and extends `storageStatus` with `declineId` / `headroom`; `TrustedJournal` adds `unapprovedKey`, `declineUnapproved` and `readUnapprovedDecline` (competing atomically in the same journal slot with `approve`, with `release: StorageDeclineRelease` passed to `declineReady` when approval wins a race), and `submitStorage` rechecks the exact ticket and every outstanding hold before dispatch. |
+| Separate completed database query metrics from health probes | [`@omnitron-dev/titan-database`](../titan/modules/database.mdx) exports `DatabaseQueryCounters` and `DatabaseQueryMetrics`, adds `DatabaseModuleOptions.slowQueryThresholdMs` (default `500` ms), `DatabaseManager.getMetrics(name?)` and `resetQueryMetrics(name?)` (independent of `resetPoolMetrics`), instruments Kysely `executeQuery`/`streamQuery` across Postgres/MySQL/SQLite without capturing SQL or parameters, isolates `healthQueries` via `AsyncLocalStorage`, and reports aggregated `available` / SHA-256 `generation` / application-only `averageQueryTime` on `DatabaseHealthIndicator.check().metrics`. |
+| Commission empty Linux hosts, revalidate sealed plans and reclaim obsolete runtimes | New empty-host Linux systemd slave commissioning commands ([`omnitron service initialize-system-slave`](../omnitron/cli.md), `publish-initial-system-plan`, `service system-pair-initial`), single-use sealed preserve revalidation ([`fleet rollout system-revalidate`](../omnitron/cluster.md#linux-system-delivery), `OmnitronNodes.revalidateSystemPreparation` — 57 methods, `service system-revalidate`, `xec update revalidate-deploy`), automatic retirement of superseded Linux system/user runtimes (`service system-transition retire --retention`, `service user-pair-retention`, `node.runtime.retention`), recipient release archive reclamation after confirmed promotion (`OmnitronFileNode.confirmArchiveRetirement` — 2 methods), `xec host-usage --tree capacity`, `--native-archive` ZIP reuse, and stranded artifact range completion. |
+| Harden pipeline cancellation, full SHA-1/SHA-256 Git OIDs, Console and Prism accessibility | [`OmnitronPipelines`](../omnitron/automation.md) tracks `PipelineRunStepResult.remoteOutcome` (`'completed' \| 'unconfirmed'`), widens `cancelRun` to `{ success, status?, unconfirmed? }`, drains complete issuer stdout before accepting receipts, and withholds unconfirmed build/deployment receipts across CLI, Fleet and [Console](../omnitron/console.md) (`isGitOid` enforces 40-hex SHA-1 or 64-hex SHA-256 with matching formats; Console isolates `shared/dto/internal-service.ts`). [Prism](../frontend/prism/components.md) adds `DurationPicker.onValidityChange` + strict `1..9999` integer validation + `labels`, `Drawer.closeLabel` + automatic `aria-labelledby` + ordered `fallbackFocusRef` arrays in `useOverlayFocusReturn`, `AdminDataTable.viewportRef` + clipped horizontal focus reveal + wrapping bulk actions, `FilterToolbar` `aria-pressed` & `<fieldset>` bounds, `ConfirmDialog` revoked-action focus guard, `Tabs` deferred-close safety, `Field.Upload` reset/rejection cleanup, `FormAlert` reduced-motion scroll, and `pxToRem` scaling for `Button`/`Chip`/`TextField` at 200% text size. |
+
+## What shipped in 0.4.48 {#release-0-4-48}
 
 | Area | What to check |
 | --- | --- |
@@ -154,7 +164,7 @@ For every release, see the [full changelog](https://github.com/omnitron-dev/omni
 | Find out why a node raised a storage alert | Inspect the reporting Linux node’s RAID and NVMe observations in Console. [Host storage health](../omnitron/diagnostics.md#host-storage-health) |
 | Build a documentation site | Lumen yields between pages during parallel rendering and can serve a published generation without loading its renderer. [Rendering a large corpus](../lumen/architecture.md#rendering-a-large-corpus) |
 
-The release also covers controller updates, release retention, Netron React and Prism. For the complete list and earlier releases, read the [repository changelog](https://github.com/omnitron-dev/omni/blob/v0.4.48/CHANGELOG.md).
+The release also covers controller updates, release retention, Netron React and Prism. For the complete list and earlier releases, read the [repository changelog](https://github.com/omnitron-dev/omni/blob/v0.4.49/CHANGELOG.md).
 
 ## Match an installation to its source {#versioning-policy}
 

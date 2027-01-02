@@ -6,7 +6,7 @@ title: "Трассировка"
 description: "W3C-совместимое распространение контекста трассировки без внешних зависимостей."
 locale: "ru"
 canonicalId: "titan/tracing"
-canonicalSha256: "9e1756775f37fbb6"
+canonicalSha256: "936331cb8f91b894"
 ---
 
 # Трассировка {#tracing}
@@ -115,7 +115,7 @@ const trace = parseTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba9
 const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
-В версии `v0.4.48` модуль `@omnitron-dev/titan/tracing` представляет собой самостоятельный примитив распространения контекста — Netron **не** извлекает и не внедряет заголовки `traceparent` автоматически при RPC-вызовах. Подключите `extractTraceparent(req.headers)` + `withTrace` в вашем HTTP middleware и добавляйте `formatTraceparent(currentTrace())` в исходящие вызовы, чтобы передавать трассировку через границы процессов.
+В версии `v0.4.49` модуль `@omnitron-dev/titan/tracing` представляет собой самостоятельный примитив распространения контекста — Netron **не** извлекает и не внедряет заголовки `traceparent` автоматически при RPC-вызовах. Подключите `extractTraceparent(req.headers)` + `withTrace` в вашем HTTP middleware и добавляйте `formatTraceparent(currentTrace())` в исходящие вызовы, чтобы передавать трассировку через границы процессов.
 
 ## Ручное распространение контекста {#manual-propagation}
 

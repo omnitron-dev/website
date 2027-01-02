@@ -3,45 +3,45 @@ sidebar_position: 6
 id: "ja/titan/modules/observability-matrix"
 slug: "/ja/docs/titan/modules/observability-matrix"
 title: "オブザーバビリティマトリックス"
-description: "各モジュールがログ出力する内容、イベントとして発行する内容、およびメトリクスとして記録する内容をまとめたリファレンスです。"
+description: "各モジュールが何をログ出力し、イベントとして発行し、メトリクスとして記録するかをまとめています。"
 locale: "ja"
 canonicalId: "titan/modules/observability-matrix"
-canonicalSha256: "e835b2cdf280b483"
+canonicalSha256: "d2bc1024000e5b42"
 ---
 
 # オブザーバビリティマトリックス {#observability-matrix}
 
-このリファレンスでは、呼び出し元が読み取れる値、特定のオブジェクトから発生するイベント、およびアプリケーションコード側で組み込む必要がある統合処理の区別を明確にします。`getStats` メソッドが存在しても自動的に `titan-metrics` へエクスポートされるわけではなく、エクスポートされたヘルスインジケーターも別のモジュールによって自動的に登録されるわけではありません。
+このリファレンスでは、呼び出し元が読み取れる値、特定のオブジェクトから発行されるイベント、およびアプリケーションコード側で組み込む必要がある連携を区別して説明します。`getStats` メソッドがあるからといって自動的に `titan-metrics` のエクスポーターになるわけではなく、エクスポートされたヘルスインジケーターも別のモジュールによって自動登録されるわけではありません。
 
 ## 一覧 {#at-a-glance}
 
-| パッケージ | 読み取り／観測対象 | 統合の境界 |
+| パッケージ | 読み取り・観測対象 | 連携の境界 |
 | --- | --- | --- |
-| `titan-auth` | JWT 検証結果／エラー、`getCacheStats()` | 自動メトリクスエクスポーターなし |
-| `titan-cache` | キャッシュ単位／グローバル統計およびキャッシュイベント、ヘルスヘルパークラス | 明示的な登録／ブリッジが必要 |
-| `titan-database` | 接続／クエリ失敗および設定された計装 | `titan-health` とは別に独自の `DatabaseHealthIndicator`（`DATABASE_HEALTH_INDICATOR`）をエクスポート。`HealthService` へ明示的に登録すること |
-| `titan-discovery` | ディスカバリイベントおよびハートビート／登録ログ | pub/sub を有効化する必要あり。統合機能の起動は独立して失敗する場合がある |
+| `titan-auth` | JWT 検証の結果・エラー、`getCacheStats()` | 自動メトリクスエクスポーターなし |
+| `titan-cache` | キャッシュ単位およびグローバル統計、キャッシュイベント、ヘルスヘルパークラス | 明示的な登録・ブリッジが必要 |
+| `titan-database` | `DatabaseManager.getMetrics(name?)`（完了クエリ数、スロークエリ数、独立した `healthQueries`、`available`/`generation`）、`DatabaseHealthIndicator.check().metrics`、接続・クエリ失敗 | `titan-health` のものとは別に独自の `DatabaseHealthIndicator`（`DATABASE_HEALTH_INDICATOR`）をエクスポート。`HealthService` へ明示的に登録が必要 |
+| `titan-discovery` | ディスカバリーイベント、ハートビート・登録ログ | Pub/Sub の有効化が必須。連携の起動は独立して失敗する可能性あり |
 | `titan-events` | `getStatistics()`、設定されたエミッター履歴 | プロセス内での観測 |
-| `titan-health` | `check`、`checkOne`、`isReady`、`isAlive` | プル型。ヘルス変更イベントや HTTP リスナーはなし |
-| `titan-lock` | 取得／更新／解放の結果、FailureTracker ログ | メトリクスエクスポーターや全解放ライフサイクルフックはなし |
-| `titan-lumen` | 公開されたドキュメントサービスの結果およびエラー | 運用テレメトリはホスト側が管理 |
-| `titan-mailer` | 送信結果、アウトボックスの状態／ヘルス、配信オブザーバー | SMTP の受け付けは受信トレイへの到達を意味しない |
-| `titan-metrics` | 履歴／スナップショット、レジストリテキスト、ストレージ状態 | ビジネス／RPC 記録および SQL 接続は明示的に配線が必要 |
-| `titan-notifications` | 送信結果、トランスポート診断、提供されるヘルスインジケーター | プロデューサー／チャネル／イベントワーカーごとに異なる契約 |
-| `titan-pm` | マネージャー、スーパーバイザー、およびプールのイベント、プロセスメトリクス | イベントを発行するオブジェクトをサブスクライブすること |
-| `titan-ratelimit` | チェック結果、`getStats()`、ティア統計 | 自動ダッシュボード／エクスポーターなし |
-| `titan-redis` | 管理された接続状態およびエラー | ヘルスインジケーターにはクライアントを渡す必要あり |
-| `titan-scheduler` | レジストリイベントおよび `getMetrics()` | アプリケーション側で外部ストレージへブリッジ |
-| `titan-storage` | 操作ごとの結果／エラーおよび `getStorageInfo()` | 使用量の読み取り値はアトミックなクォータではない |
-| `titan-telemetry-relay` | 配信エラーおよび損失カウンターを含む `stats()` | 組み込みの外部シンクや自動モジュールサブスクリプションはなし |
+| `titan-health` | `check`、`checkOne`、`isReady`、`isAlive` | プル型。ヘルス状態変更イベントや HTTP リスナーはなし |
+| `titan-lock` | 取得・更新・解放の結果、FailureTracker ログ | メトリクスエクスポーターおよび全解放ライフサイクルフックなし |
+| `titan-lumen` | 公開ドキュメントサービスの結果およびエラー | 運用テレメトリはホスト側が管理 |
+| `titan-mailer` | 送信結果、アウトボックスの状態・ヘルス、配信オブザーバー | SMTP 受付は受信トレイへの到達を意味しない |
+| `titan-metrics` | 履歴・スナップショット、レジストリテキスト、ストレージ状態 | ビジネス・RPC 記録および SQL 接続は明示的に記述が必要 |
+| `titan-notifications` | 送信結果、トランスポート診断、提供されるヘルスインジケーター | プロデューサー・チャネル・イベントワーカー間で契約が独立 |
+| `titan-pm` | マネージャー、スーパーバイザー、プールイベント、プロセスメトリクス | イベントを発行するオブジェクトに対して購読が必要 |
+| `titan-ratelimit` | チェック結果、`getStats()`、ティア統計 | 自動ダッシュボード・エクスポーターなし |
+| `titan-redis` | 管理下の接続状態およびエラー | ヘルスインジケーターにはクライアントの受け渡しが必要 |
+| `titan-scheduler` | レジストリイベントおよび `getMetrics()` | 外部ストレージへの連携はアプリケーション側で実装 |
+| `titan-storage` | 操作ごとの結果・エラーおよび `getStorageInfo()` | 使用量の読み取りはアトミックなクォータチェックではない |
+| `titan-telemetry-relay` | 配信エラーおよびロストカウンターを含む `stats()` | 組み込みの外部シンクや自動モジュール購読なし |
 
-Config は `onChange` を公開し、Logger は構造化レコード、シンクのヘルス、およびフラッシュ状態を公開します。これらのシグナルはそれぞれ所有権と永続化が独立しています。
+Config は `onChange` を公開し、Logger は構造化レコード、シンクのヘルス状態、フラッシュ状態を公開します。これらのシグナルはそれぞれ独立した所有権と永続性を持っています。
 
 ## モジュール別リファレンス {#per-module-reference}
 
 ### `titan-pm` — プロセスの観測 {#titan-pm--the-most-chatty-module}
 
-`ProcessManager` は `process:crash` などのプロセスライフサイクルイベントを発行します。`ProcessSupervisor` とプールにはそれぞれ独自のエミッターがあり、それらの子プロセスやプールのイベントがすべてマネージャー経由で転送されるわけではありません。使用する API が返すオブジェクトを直接サブスクライブしてください。`ProcessManager.getMetrics(processId)` はワーカープロキシにプロセスの読み取り値を問い合わせますが、null を返すことがあります。
+`ProcessManager` は `process:crash` などのプロセスライフサイクルイベントを発行します。`ProcessSupervisor` とプールにはそれぞれ独自のエミッターがあり、子プロセスやプールのイベントすべてがマネージャー経由で転送されるわけではありません。使用する API が返すオブジェクトを購読してください。`ProcessManager.getMetrics(processId)` はワーカープロキシにプロセス指標を問い合わせるため、`null` を返す場合があります。
 
 ```typescript
 pm.on('process:crash', (info, error) => {
@@ -49,97 +49,97 @@ pm.on('process:crash', (info, error) => {
 });
 ```
 
-ヘルスイベント、ワーカーの応答性、および特定リクエストの完了は、それぞれ異なる観測対象です。監視とプールのアドミッションについては [PM](./pm.mdx) を参照してください。
+ヘルスイベント、ワーカーの応答性、および特定のリクエストの完了はそれぞれ異なる観測対象です。監視およびプールの受け入れ制御については、[PM](./pm.mdx) を参照してください。
 
 ### `titan-notifications` {#titan-notifications}
 
-`NOTIFICATIONS_EVENTS` は、任意の `EventsService` 上のライフサイクルトピックを定義します。`@OnNotification` が消費するトランスポートトピックは別のチャネルです。ホストはデコレーターが付与されたハンドラーを登録する必要があり、メタデータだけではサブスクリプションは作成されません。
+`NOTIFICATIONS_EVENTS` は、オプションの `EventsService` 上のライフサイクルトピックを定義します。`@OnNotification` が購読するトランスポートトピックとは別のチャネルです。ホスト側でデコレーター付きハンドラーを登録する必要があり、メタデータだけでは購読は作成されません。
 
-`NOTIFICATIONS_HEALTH` を解決し、そのインジケーターを `HealthService` に明示的に登録してください。これにはトランスポートおよびオブザーバーの失敗が含まれます。送信ステータス、チャネルごとのステータス、データベースへの永続化、および受信者への配信はそれぞれ明確に異なる境界です。スタンドアロンイベントワーカーのポイズンメッセージ処理は、Rotif の DLQ とは同じではありません。詳細は [通知](./notifications.mdx) を参照してください。
+`NOTIFICATIONS_HEALTH` を解決し、そのインジケーターを `HealthService` に明示的に登録してください。これにはトランスポートおよびオブザーバーの障害が含まれます。送信ステータス、チャネルごとのステータス、データベースへの永続化、および受信者への配信はそれぞれ独立した境界です。スタンドアロンイベントワーカーのポイズンメッセージ処理は Rotif の DLQ とは異なります。詳細は [通知](./notifications.mdx) を参照してください。
 
 ### `titan-discovery` {#titan-discovery}
 
-このサービスは登録、ハートビートの失敗、およびシャットダウンをログに記録します。pub/sub が有効な場合、受信したレジストリイベントに対して `discovery:event` を発行します。デフォルトでは pub/sub は無効です。停止したハートビートと Redis の TTL がレジストリの鮮度（staleness）を制御しますが、これはアプリケーションハンドラーのヘルスプローブではありません。
+このサービスは登録、ハートビートの失敗、およびシャットダウンをログに記録します。Pub/Sub を有効にすると、受信したレジストリイベントに対して `discovery:event` を発行します。デフォルトでは Pub/Sub は無効です。ハートビートの停止と Redis の TTL によってレジストリの失効が制御されますが、これはアプリケーションハンドラーのヘルスプローブではありません。
 
-このモジュールは Netron 統合を別途試行するため、その初期化が失敗しても処理を継続できます。ディスカバリの経路と Netron の経路はそれぞれ独立して確認してください。
+モジュールは Netron 連携を個別に試行し、その初期化が失敗しても処理を続行できます。ディスカバリーのパスと Netron のパスは独立して確認してください。
 
 ### `titan-events` {#titan-events}
 
-`EventsService.getStatistics(event?)` は、インメモリのイベント数とハンドラーの観測情報を報告します。エミッター履歴が有効な場合、`getHistory` および `replayEvents` はそのエミッターが保持しているメモリ上で動作します。`EventHistoryService` は追加でエクスポートされるサービスですが、その存在によって履歴が永続化されるわけではありません。ハンドラーの拒否（rejection）を観測するには、非同期発行を await してください。すでにコミットされたアプリケーションの副作用は、ハンドラーが失敗してもロールバックされません。
+`EventsService.getStatistics(event?)` は、インメモリのイベント数とハンドラーの観測結果を報告します。エミッター履歴が有効な場合、`getHistory` と `replayEvents` はそのエミッターが保持するメモリ上で動作します。`EventHistoryService` は追加でエクスポートされるサービスですが、このサービスが存在しても履歴が永続化されるわけではありません。ハンドラーの拒否（rejection）を観測するには非同期発行を `await` してください。すでにコミットされたアプリケーション上の副作用は、ハンドラーが失敗してもロールバックされません。
 
 ### `titan-scheduler` {#titan-scheduler}
 
-`SchedulerService.getMetrics()` は、利用可能な場合にスケジューラーメトリクスを読み取ります。レジストリはスケジューラー／ジョブイベントを公開し、起動時には検出されたジョブ数をログに記録します。これらのいずれも自動的に `titan-metrics` へ書き込まれることはありません。
+`SchedulerService.getMetrics()` は利用可能な場合にスケジューラーのメトリクスを読み取ります。レジストリはスケジューラーおよびジョブのイベントを発行し、起動時には検出されたジョブ数をログに出力します。これらはいずれも `titan-metrics` へ自動的には書き込まれません。
 
-期待したジョブが登録されたこと、スケジュールされた起動が実行されたこと、そしてそのビジネス上の副作用がコミットされたことをそれぞれ観測してください。これらの観測結果は、稼働中のスケジューラーや Redis ロックのみから推論することはできません。
+想定どおりのジョブが登録されたこと、スケジュールされた実行が行われたこと、およびそのビジネス上の処理結果がコミットされたことをそれぞれ観測してください。これらの事実は、スケジューラーが稼働していることや Redis ロックの存在だけから推測することはできません。
 
 ### `titan-cache` {#titan-cache}
 
-`cache.getStats()` または `CacheService.getGlobalStats()` を読み取り、`CacheService.on(...)` を通じて転送されるキャッシュイベントをサブスクライブしてください。統計値はプロセスローカルです。L2 ミスはデータが存在しないこと、またはバックエンドの障害のいずれかを意味する場合があり、一部の L2 操作は失敗を捕捉します。ヒット率をバックエンドの可用性と解釈しないでください。
+`cache.getStats()` または `CacheService.getGlobalStats()` を読み取り、`CacheService.on(...)` を通じて転送されるキャッシュイベントを購読してください。統計値はプロセスローカルです。L2 ミスはデータの欠損だけでなくバックエンド障害を意味する場合もあり、一部の L2 操作は障害を捕捉して握りつぶします。ヒット率をバックエンドの可用性と解釈しないでください。
 
-このパッケージは `CacheHealthIndicator` と `MultiTierCacheHealthIndicator` をエクスポートします。選択したヘルパーを明示的に配線してください。cache モジュールと health モジュールをインポートするだけでは、その登録は行われません。
+このパッケージは `CacheHealthIndicator` と `MultiTierCacheHealthIndicator` をエクスポートしています。選択したヘルパーを明示的に組み込んでください。キャッシュモジュールとヘルスモジュールをインポートするだけでは、その登録は行われません。
 
 ### `titan-lock` {#titan-lock}
 
-このサービスは、同一のエラーを毎回ログに記録するのではなく、Titan の `FailureTracker` を使用して反復する Redis 障害と復旧を報告します。取得（acquire）はオーナー ID またはリースなしを返しますが、呼び出し元は更新（renewal）／解放（release）の失敗も処理する必要があります。これらは協調制御に関する読み取り値であり、外部の副作用が 1 回だけ実行されたことの証拠ではありません。メトリクスエクスポーターは組み込まれていません。
+このサービスは同一のエラーを毎回ログ出力する代わりに、Titan の `FailureTracker` を使用して反復的な Redis 障害とその復旧を報告します。取得（acquire）は所有者 ID またはリースなしを返しますが、呼び出し元は更新（renewal）や解放（release）の失敗も処理する必要があります。これらは協調制御上の指標であり、外部の副作用が1回だけ実行されたことの証拠ではありません。メトリクスエクスポーターは組み込まれていません。
 
 ### `titan-database` {#titan-database}
 
-クエリの失敗はデータベース API を通じて伝播します。ログ記録やクエリ／トランザクションの計装は、マネージャーの設定および選択されたパスに依存します。`titan-database`（シングルトンプロバイダーとして登録される `DatabaseHealthIndicator` / `DATABASE_HEALTH_INDICATOR` 経由）と `titan-health` の双方が `DatabaseHealthIndicator` をエクスポートしますが、いずれも `HealthService` へ自動登録はされません。使用する接続とあわせてインジケーターを明示的に配線してください。
+クエリの失敗はデータベース API を通じて伝播します。`DatabaseManager` は PostgreSQL、MySQL、SQLite 全体で Kysely の `executeQuery` および `streamQuery` を計測します。`manager.getMetrics(name?)` を呼び出すと、分離された `DatabaseQueryMetrics` スナップショット（`queryCount`、デフォルト `500` ms の `slowQueryThresholdMs` に対する `slowQueryCount`、`errorCount`、`totalQueryTime`、`available`、`generation`、および SQL やパラメーター値を記録せずにアプリケーションカウンターからプローブを除外した独立した `healthQueries`）を取得でき、`manager.resetQueryMetrics(name?)` を呼び出すと `resetPoolMetrics()` とは独立してカウンターをリセットし `generation` をローテーションできます。`DatabaseHealthIndicator.check().metrics` は登録済みプール全体でそれらのカウンターを集計し、SHA-256 の `generation` とアプリケーションクエリのみの `averageQueryTime` を返します。`titan-database`（シングルトンプロバイダーとして登録された `DatabaseHealthIndicator` / `DATABASE_HEALTH_INDICATOR` 経由）と `titan-health` の両方が `DatabaseHealthIndicator` をエクスポートしますが、どちらも `HealthService` に自動登録はされません。使用する接続を指定してインジケーターを明示的に組み込んでください。
 
-接続チェックの成功は、スキーマの準備完了、マイグレーション結果、またはビジネストランザクションの永続的な結果を保証するものではありません。それぞれの確認には、データベースの readiness API およびトランザクション API を使用してください。
+接続チェックが成功しても、スキーマの準備完了、マイグレーション結果、あるいはビジネストランザクションの永続的な完了が保証されるわけではありません。それぞれの確認には、データベースのレディネス API とトランザクション API を使用してください。
 
 ### `titan-redis` {#titan-redis}
 
-マネージャーは設定されたロガーを通じて接続／再接続／エラーを報告します。オンデマンドチェックには、選択したクライアントを指定して `RedisHealthIndicator` を使用してください。接続の準備完了は、通知がルーティングされたこと、ストリームに保持されたこと、またはロックが依然として所有されていることを保証するものではありません。利用側モジュールの動作を観測してください。
+マネージャーは、設定されたロガーを通じて接続・再接続・エラーを報告します。オンデマンドのチェックには、対象のクライアントを指定して `RedisHealthIndicator` を使用してください。接続が確立されていても、通知がルーティングされたこと、ストリームに保持されていること、またはロックが依然として所有されていることが保証されるわけではありません。利用側モジュールの動作を直接観測してください。
 
 ### `titan-auth` {#titan-auth}
 
-`JWTService.getCacheStats()` は検証キャッシュの読み取り値を公開します。検証エラーや鍵／JWKS の初期化は、設定されたロガーを通じて記録できます。キャッシュはローカルであり、メトリクスエクスポーターは組み込まれていません。キャッシュの退避や有効期限切れはトークンの失効（revocation）とは異なるため、セッション権限のチェックは別のパスで行います。
+`JWTService.getCacheStats()` は検証キャッシュの指標を公開します。検証エラーや鍵・JWKS の初期化処理は、設定されたロガーを通じてログ出力できます。キャッシュはプロセスローカルであり、メトリクスエクスポーターは組み込まれていません。キャッシュの退避や期限切れはトークンの失効を意味するものではなく、セッション権限の検証は別のパスで行われます。
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
-`RateLimitService.getStats()` およびティア統計は、ローカルのチェック数、許可数、拒否数を公開します。チェック結果には許容量およびリトライ／リセット情報が含まれます。Redis ストレージはロガーを通じて接続エラーを報告しますが、これは拒否ごとの確実なログストリームや自動メトリクス統合ではありません。
+`RateLimitService.getStats()` とティア統計は、ローカルでのチェック数、許可数、拒否数を公開します。チェック結果には許可枠やリトライ・リセット情報が含まれます。Redis ストレージはロガーを通じて接続エラーを報告しますが、これは拒否ごとのログストリームや自動的なメトリクス連携を保証するものではありません。
 
 ### `titan-metrics` {#titan-metrics}
 
-<span class="module-badge">公式 · @omnitron-dev/titan-metrics</span>
+<span class="module-badge">official · @omnitron-dev/titan-metrics</span>
 
-`MetricsService.getStorageStatus()` は、永続性、キュー内のサンプル数／バイト数、完了した書き込み数、リトライ失敗数、既知の損失、および保持／コールバックエラーを報告します。バックグラウンドのエラーは `onError` にも到達し、明示的な書き込み／フラッシュの失敗は reject されます。Omnitron はレート制限付きの構造化エラーを記録し、同じ読み取り値をデーモンのヘルス、CLI、および Console を通じて公開します。通常の成功したフラッシュは静かに処理されます。
+`MetricsService.getStorageStatus()` は永続性、キュー内のサンプル数・バイト数、完了した書き込み数、リトライ失敗数、既知の損失、および保持・コールバックエラーを報告します。バックグラウンドエラーは `onError` にも渡され、明示的な書き込み・フラッシュの失敗は reject されます。Omnitron はレート制限付きの構造化障害を記録し、デーモンヘルス、CLI、Console を通じて同じ指標を公開します。通常の正常なフラッシュではログは出力されません。
 
-プロセスコレクター（`collection: { process: true }`）は、デーモン自身のプロセスについて `heap_used_bytes`、`heap_total_bytes`、`rss_bytes`、`external_bytes`、`cpu_percent`、`uptime_seconds` を記録します。子プロセス／オーケストレーターコレクター（`system: true`）はさらに、監視対象アプリごとに `memory_bytes`、`rpc_requests_total`、`rpc_errors_total`、`app_status`、および `app_instances`（存在する場合は子プロセスの `cpu_percent` と `uptime_seconds` も含む）を記録します。イベントループの遅延（event-loop lag）は組み込みコレクターでは収集されません。
+プロセスコレクター（`collection: { process: true }`）は、デーモン自身のプロセスについて `heap_used_bytes`、`heap_total_bytes`、`rss_bytes`、`external_bytes`、`cpu_percent`、`uptime_seconds` を記録します。子プロセス・オーケストレーターコレクター（`system: true`）は、これに加えて監視対象アプリごとに `memory_bytes`、`rpc_requests_total`、`rpc_errors_total`、`app_status`、`app_instances`（および存在する場合は子プロセスの `cpu_percent` と `uptime_seconds`）を記録します。イベントループの遅延は組み込みコレクターでは収集されません。
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
-`stats()` を読み取ることで、`totalEmitted`、`totalSent`、`totalFailed`、`totalReceived`、`transportConnected`、`lastError`、バッファドロップ、および WAL の保持／退避データを取得できます。このサービスはこれらを Titan メトリクスへ自動公開しません。イベントエミッターを継承していますが、その継承関係はドキュメント化された WAL イベントストリームではありません。
+`stats()` を読み取ることで、`totalEmitted`、`totalSent`、`totalFailed`、`totalReceived`、`transportConnected`、`lastError`、バッファードロップ数、および WAL の保持・退避データを取得できます。このサービスはこれらを自動的に Titan メトリクスへ公開しません。イベントエミッターを継承していますが、その継承は文書化された WAL イベントストリームとして提供されているわけではありません。
 
-バッファ内のエントリ、WAL レコード、または確認応答（acknowledgement）を永続的な配信として解釈する前に、[配信とリカバリ](./telemetry-relay.mdx#delivery-and-recovery) を参照してください。
+バッファリングされたエントリ、WAL レコード、または確認応答を永続的な配信と解釈する前に、[配信とリカバリ](./telemetry-relay.mdx#delivery-and-recovery) を確認してください。
 
 ### `titan-health` {#titan-health}
 
-`check()` は、最悪ステータスの集約結果、インジケーターごとの結果、タイムスタンプ、集約レイテンシ、および稼働時間を返します。`checkOne()` は単一のインジケーター結果を返します。個別のレイテンシや詳細はインジケーターに依存します。
+`check()` は最悪ステータスによる集約結果、インジケーターごとの結果、タイムスタンプ、合計レイテンシ、および稼働時間を返します。`checkOne()` は単一のインジケーター結果を返します。個々のレイテンシや詳細はインジケーターによって異なります。
 
-このサービスはインジケーターの失敗やタイムアウトを unhealthy な結果に変換しますが、`health:changed` の発行、すべての degraded 結果のログ記録、およびチェックレイテンシのエクスポートは行いません。明示的にポーリングし、観測結果をルーティングしてください。なお、タイムアウトが発生してもインジケーター内部で実行中の任意の処理がキャンセルされるわけではありません。
+このサービスはインジケーターの失敗やタイムアウトを不健全（unhealthy）な結果に変換しますが、`health:changed` の発行、すべての劣化結果のログ出力、あるいはチェックレイテンシのエクスポートは行いません。ポーリングを行い、観測結果を明示的にルーティングしてください。タイムアウトが発生しても、インジケーター内部で実行中の任意の処理はキャンセルされません。
 
 ### `titan-mailer` {#titan-mailer}
 
-`PostgresMailOutbox.status`、`failed`、および `health` は永続キューの状態を表します。`onDelivery` はメッセージ本文を含まないコミット済みの結果を報告します。アプリケーションはそれらのイベントを Logger へ転送しますが、これらは SMTP による受信トレイへの到達とは別のものです。
+`PostgresMailOutbox.status`、`failed`、および `health` は永続化キューの状態を表します。`onDelivery` はメッセージ本文を含まないコミット済みの結果を報告します。アプリケーションはこれらのイベントを Logger に転送しますが、これらは SMTP による受信トレイへの配信とは別個のものです。
 
 ### `titan-storage` {#titan-storage}
 
-`deleteMany` から返される操作結果とキーごとのエラーを確認してください。`getStorageInfo` はバックエンドの使用量データを返します。S3 の使用量はキャッシュされており、アトミックなクォータチェックではありません。
+操作結果および `deleteMany` から返されるキーごとのエラーを確認してください。`getStorageInfo` はバックエンドの使用量データを返します。S3 の使用量はキャッシュされており、アトミックなクォータチェックではありません。
 
 ### `titan-lumen` {#titan-lumen}
 
-実際のドキュメント／アクセス／ライブ編集 RPC の結果を観測してください。このモジュールは自動メトリクスエクスポーターやヘルスインジケーターを提供しないため、ホスト側で設定されたコーパスおよびオーサリングストアに合わせて運用チェックを配線します。
+実際のドキュメント・アクセス・ライブ編集 RPC の結果を観測してください。このモジュールは自動メトリクスエクスポーターやヘルスインジケーターを提供しないため、ホスト側で設定済みのコーパスやオーサリングストア周辺に運用チェックを組み込む必要があります。
 
 ## 組み込みモジュール {#built-in-modules}
 
 ### `config` {#config}
 
-<span class="module-badge">組み込み · @omnitron-dev/titan/module/config</span>
+<span class="module-badge">built-in · @omnitron-dev/titan/module/config</span>
 
-変更通知は名前付きのイベントバストピックではなく、コールバックのサブスクリプションを通じて配信されます。
+変更通知は、名前付きのイベントバストピックではなくコールバックの購読を通じて配信されます。
 
 ```typescript
 const unsubscribe = config.onChange((event: IConfigChangeEvent) => {
@@ -147,25 +147,25 @@ const unsubscribe = config.onChange((event: IConfigChangeEvent) => {
 });
 ```
 
-主なログ：
-- `info` — `Configuration reloaded due to file change`（監視対象のソースが変更された後）
+主なログ:
+- `info` — `Configuration reloaded due to file change`（監視対象ソースの変更後）
 - `error` — `Failed to reload configuration`
 
 ### `logger` {#logger}
 
-`LoggerService.getSinkHealth()` はシンクエラー、ドロップ／未確認バイト数、および配信状態を報告します。`flush()` は設定された配信バリアを待機し、失敗を報告します。永続性が重要な場合はこれらのレシートを確認してください。JSON 出力だけでは、下流のファイル／データベース／エクスポーターがレコードを受け入れた証拠にはなりません。
+`LoggerService.getSinkHealth()` はシンクエラー、ドロップ・未確認バイト数、および配信状態を報告します。`flush()` は設定された配信バリアを待機し、失敗を報告します。永続性が重要な場合はこれらの結果を確認してください。JSON 出力が行われたというだけでは、後段のファイル・データベース・エクスポーターがそのレコードを受理した証拠にはなりません。
 
-`createNullLogger()` は、焦点を絞ったユニットテストなど、ログを意図的に破棄する場合にのみ使用してください。プロセッサーおよび出力先は明示的に設定してください。
+`createNullLogger()` は、対象を絞ったユニットテストなど、ログを破棄することが意図的である場合にのみ使用してください。プロセッサーと出力先は明示的に設定してください。
 
 ## 横断的な推奨事項 {#cross-cutting-recommendations}
 
-### ポーリングではなくサブスクリプションを使用する {#subscribe-instead-of-poll}
+### ポーリングの代わりにサブスクライブを使用する {#subscribe-instead-of-poll}
 
-所有オブジェクトがイベントを発行する箇所ではサブスクリプションを使用し、スナップショット API のみが存在する箇所ではポーリングを使用してください。プールイベントはプールに、スーパーバイザーの子イベントはスーパーバイザーに、ヘルスチェックの結果は明示的なチェックにそれぞれ属します。対応するメソッド名や結果ステータスからイベント名を勝手に作成しないでください。
+所有オブジェクトがイベントを発行する箇所ではサブスクリプションを使用し、スナップショット API のみが存在する箇所ではポーリングを使用してください。プールイベントはプールに、スーパーバイザーの子イベントはスーパーバイザーに、ヘルスチェックの結果は明示的なチェックにそれぞれ属します。対応するメソッド名や結果のステータスからイベント名を独自に推測して作成しないでください。
 
 ### メトリクスをイベントに紐付ける {#tie-metrics-to-events}
 
-アプリケーションは、既知のイベントをカスタムの観測値へと橋渡しできます。
+アプリケーションは、既知のイベントをカスタム観測データに橋渡しできます。
 
 ```typescript
 pm.on('process:crash', () => {
@@ -173,20 +173,20 @@ pm.on('process:crash', () => {
 });
 ```
 
-レジストリはこのカウンターを累積し、履歴は渡された増分をキューに入れます。最近の履歴を読み取る前にフラッシュしてください。この橋渡しはアプリケーション側のコードであり、重複してサブスクリプションを登録するとイベントが二重にカウントされます。
+レジストリはこのカウンターを累積し、履歴は渡された増分をキューに格納します。直近の履歴を読み取る前にフラッシュしてください。このブリッジはアプリケーションコードであるため、重複してサブスクライブするとイベントが二重にカウントされます。
 
-### アラートしきい値 — 一般的な出発点 {#alert-thresholds--common-starting-points}
+### アラートのしきい値 — 一般的な出発点 {#alert-thresholds--common-starting-points}
 
-しきい値は、画一的な CPU や RSS の使用率ではなく、ワークロードの計測結果と障害バジェットに基づいて設定してください。有用な条件としては、ゼロでないストレージ損失、永続書き込みの失敗、保留経過時間の増加、ワーカーの繰り返しの置き換え、スケジュールされた完了の欠落、保持された最終的なメール送信失敗などが挙げられます。各アラートに対して観測ウィンドウと復旧条件を定義してください。このリファレンスでは、アラート用のバックエンドはインストールされません。
+一律の CPU や RSS の使用率ではなく、ワークロードの計測結果と障害バジェットに基づいてしきい値を設定してください。有効な条件としては、ゼロ以外のストレージ損失、永続書き込みの失敗、保留経過時間の増加、ワーカーの繰り返しの置き換え、スケジュールされた完了の欠落、保持された最終的なメール送信失敗などが挙げられます。各アラートについて、観測ウィンドウと復旧条件を定義してください。このリファレンスによってアラート用のバックエンドがインストールされることはありません。
 
-### デフォルトで呼び出しごとのログを出力しない {#dont-log-per-call-by-default}
+### デフォルトで呼び出しごとのログ出力を行わない {#dont-log-per-call-by-default}
 
-いくつかのモジュール（`titan-ratelimit`、`titan-cache`、`titan-auth`）は、info レベルでは意図的にログを出力しないようになっています。リクエストレートに応じた呼び出しごとのログ出力は、ディスクや SIEM の飽和を招きます。代わりに、カウンターとサンプリングされたデバッグログを使用してください。
+いくつかのモジュール（`titan-ratelimit`、`titan-cache`、`titan-auth`）は、info レベルでは意図的にログを抑制しています。リクエストレートに合わせて呼び出しごとにログを出力すると、ディスクや SIEM の飽和を招きます。代わりにカウンターとサンプリングされた debug ログを使用してください。
 
 ## 関連項目 {#see-also}
 
 - [ベストプラクティス / オブザーバビリティ](../best-practices/observability.md) — ログ、メトリクス、トレースの連携
 - [`titan-metrics`](./metrics.mdx) — 記録 API
 - [`titan-health`](./health.mdx) — インジケーターレジストリ
-- [`titan-telemetry-relay`](./telemetry-relay.mdx) — ストアアンドフォワード配信
-- [ライフサイクルリファレンス](./lifecycle-reference.mdx) — 各モジュールが使用するフック
+- [`titan-telemetry-relay`](./telemetry-relay.mdx) — ストア・アンド・フォワード方式の送信
+- [ライフサイクルリファレンス](./lifecycle-reference.mdx) — 各モジュールが使用するフックの一覧

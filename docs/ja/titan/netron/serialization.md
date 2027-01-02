@@ -6,7 +6,7 @@ title: "シリアライゼーション"
 description: "ワイヤーフォーマットとしての msgpack — 型、カスタムコーデック、オーバーライドの基準。"
 locale: "ja"
 canonicalId: "titan/netron/serialization"
-canonicalSha256: "8a1be0aaffcf5975"
+canonicalSha256: "4f10decb33a7ba83"
 ---
 
 # シリアライゼーション {#serialization}
@@ -62,7 +62,7 @@ Netron は `@omnitron-dev/msgpack` を使用して RPC の引数、結果、お�
 | `Reference` | `108` | サービス参照（内部プロキシ配線用） |
 | `StreamReference` | `107` | ストリームハンドル（内部用。[ストリーミング](./streaming.md)を参照） |
 
-`TitanError`（コード `110`）により、型付きエラーが損なわれることなくワイヤー越しに転送されます。`TitanError` は `Error` を継承しているため、より具体的なコーデックが優先されるよう、汎用的な `Error` ハンドラー（`126`）よりも先にハンドラーがチェックされる目的で、共通型よりも**前に**（`packages/titan/src/netron/packet/serializer.ts`）登録されています。デコード時には、元の `name`、`code`、`message`、トレーシングフィールド、`cause` チェーン、およびサブクラス固有の列挙可能フィールド（`serviceId`、`requiredPermission`、`retryAfter` など）を保持した基底の `TitanError` を再構築します。サブクラスの `instanceof` プロトタイプはワイヤー越しに復元されないため、受信側では `e.code`（または `e.name`）で分岐する必要があります。サーバー内部のパスが漏洩するのを防ぐため、スタックトレースは**デフォルトでワイヤー上では省略されます**（`packages/titan/src/netron/packet/serializer.ts` の `includeStackTraces`、セキュリティポリシー T#38）。内部診断用に `netron/packet/serializer.ts` には内部ヘルパーの `getSerializerErrorOptions()` と `setSerializerErrorOptions({ includeStackTraces: true })` が存在しますが、`v0.4.48` の `@omnitron-dev/titan/netron` からは再エクスポートされていません。
+`TitanError`（コード `110`）により、型付きエラーが損なわれることなくワイヤー越しに転送されます。`TitanError` は `Error` を継承しているため、より具体的なコーデックが優先されるよう、汎用的な `Error` ハンドラー（`126`）よりも先にハンドラーがチェックされる目的で、共通型よりも**前に**（`packages/titan/src/netron/packet/serializer.ts`）登録されています。デコード時には、元の `name`、`code`、`message`、トレーシングフィールド、`cause` チェーン、およびサブクラス固有の列挙可能フィールド（`serviceId`、`requiredPermission`、`retryAfter` など）を保持した基底の `TitanError` を再構築します。サブクラスの `instanceof` プロトタイプはワイヤー越しに復元されないため、受信側では `e.code`（または `e.name`）で分岐する必要があります。サーバー内部のパスが漏洩するのを防ぐため、スタックトレースは**デフォルトでワイヤー上では省略されます**（`packages/titan/src/netron/packet/serializer.ts` の `includeStackTraces`、セキュリティポリシー T#38）。内部診断用に `netron/packet/serializer.ts` には内部ヘルパーの `getSerializerErrorOptions()` と `setSerializerErrorOptions({ includeStackTraces: true })` が存在しますが、`v0.4.49` の `@omnitron-dev/titan/netron` からは再エクスポートされていません。
 
 ## カスタム型 {#custom-types}
 

@@ -6,7 +6,7 @@ title: "Despliegue en Kubernetes"
 description: "Patrones de despliegue en Kubernetes aptos para producción."
 locale: "es"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "fa9aae4b9f3dd4b7"
+canonicalSha256: "e0d6d218c1c5372d"
 ---
 
 # Kubernetes {#kubernetes}
@@ -381,7 +381,7 @@ Esto replica lo que hace `omnitron webapp` en un único host: un contenedor `ngi
 ## Observabilidad {#observability}
 
 - **Logs** → stdout → agregador de logs del clúster (Loki / Datadog / ELK).
-- **Métricas** → el endpoint de Prometheus del **daemon** en el puerto `9803` (`/metrics`) agrega indicadores por aplicación, pero en `v0.4.48` está fijado a loopback (`127.0.0.1`) sin opción de host de enlace ni token bearer. Para recolectarlo desde el Prometheus del clúster, ejecuta un sidecar de recolección/proxy en el mismo pod (o consulta `OmnitronMetrics` a través de Netron RPC autenticado). El puerto de transporte HTTP por aplicación (p. ej., `3001`) también tiene una ruta `/metrics`, pero devuelve **estadísticas de transporte en JSON y requiere token bearer** — no es texto de exposición de Prometheus, así que no apuntes una configuración de recolección hacia ella.
+- **Métricas** → el endpoint de Prometheus del **daemon** en el puerto `9803` (`/metrics`) agrega indicadores por aplicación, pero en `v0.4.49` está fijado a loopback (`127.0.0.1`) sin opción de host de enlace ni token bearer. Para recolectarlo desde el Prometheus del clúster, ejecuta un sidecar de recolección/proxy en el mismo pod (o consulta `OmnitronMetrics` a través de Netron RPC autenticado). El puerto de transporte HTTP por aplicación (p. ej., `3001`) también tiene una ruta `/metrics`, pero devuelve **estadísticas de transporte en JSON y requiere token bearer** — no es texto de exposición de Prometheus, así que no apuntes una configuración de recolección hacia ella.
 - **Trazas** → colector OTel como DaemonSet; las aplicaciones exportan spans mediante un SDK/exportador de OpenTelemetry (para logs, métricas, eventos, estado de salud y alertas, usa `titan-telemetry-relay`).
 - **Alertas** → `OmnitronAlerts` + PrometheusRules.
 

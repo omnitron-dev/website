@@ -1,31 +1,31 @@
 ---
 id: "zh-tw/titan/modules/pm"
 slug: "/zh-tw/docs/titan/modules/pm"
-title: "titan-pm 模組"
-description: "監管應用程式 Worker、進行跨處理程序通訊並管理 Worker 生命週期。"
+title: "titan-pm 行程管理"
+description: "監管應用程式工作行程、進行跨行程通訊並管理工作行程生命週期。"
 locale: "zh-tw"
 canonicalId: "titan/modules/pm"
-canonicalSha256: "e9de458262c5cd00"
+canonicalSha256: "21aeb1dcb9b24edf"
 ---
 
 # titan-pm {#titan-pm}
 
 <span class="module-badge">official · @omnitron-dev/titan-pm</span>
 
-提供處理程序監管功能，包含 Worker 集區、IPC（Unix / TCP / WebSocket）、監管器模式、具指數退避的重啟策略、可設定的衍生資源、指標與健康狀態 API、讓每個處理程序表現如同本地 Netron 服務的透明服務代理，以及用於處理程序內工作流程與韌性機制的裝飾器。
+提供工作行程集區、IPC（Unix / TCP / WebSocket）、監管者模式、含指數退避的重啟原則、可設定的衍生資源、指標與健康狀態 API、讓每個行程表現得如同本機 Netron 服務的透明服務代理，以及用於行程內工作流程與韌性的裝飾器，實現完整的行程監管。
 
 ```bash
 pnpm add @omnitron-dev/titan-pm
 ```
 
-## 適用情境 {#when-you-need-it}
+## 適用時機 {#when-you-need-it}
 
-- **CPU 密集型工作。** 影像處理、機器學習推論、語法解析 — 將其與主事件迴圈隔離。
-- **崩潰隔離。** 單一 Worker 崩潰不應導致整個應用程式停擺。監管器會依據重啟策略與退避機制自動重新啟動。
-- **Worker 集區。** 跨多顆 CPU 執行多個平行 Worker 並具備負載平衡。
-- **多步驟工作。** 依相依順序執行的階段並具備明確的補償機制。工作流程狀態儲存在記憶體中；若發生處理程序或主機遺失，則需要外部的持久化操作與復原契約。
+- **CPU 密集型工作。** 影像處理、機器學習推論、剖析等作業——將其與主事件迴圈隔離。
+- **當機隔離。** 單一工作行程當機不應導致整個應用程式中斷。監管者會依據原則與退避策略進行重啟。
+- **工作行程集區。** 透過負載平衡跨多個 CPU 執行大量並行工作行程。
+- **多步驟工作。** 具備明確補償機制的相依順序階段。工作流程狀態僅存於記憶體中；若發生行程或主機遺失，則需要外部的持久性操作／復原契約。
 
-## 快速入門 {#quickstart}
+## 快速開始 {#quickstart}
 
 ```typescript
 import { ProcessManagerModule } from '@omnitron-dev/titan-pm';
@@ -58,7 +58,7 @@ import { ProcessManagerModule } from '@omnitron-dev/titan-pm';
 class AppModule {}
 ```
 
-亦可透過 `forRootAsync({ useFactory, inject?, useExisting? })` 進行非同步設定。
+可透過 `forRootAsync({ useFactory, inject?, useExisting? })` 進行非同步設定。
 
 ## `IProcessManagerConfig` {#iprocessmanagerconfig}
 
@@ -74,11 +74,11 @@ class AppModule {}
 | `handleSignals` | `boolean` — 頂層選擇性啟用的作業系統訊號處理常式（預設為 `false`） |
 | `advanced` | `{ tempDir?, gracefulShutdownTimeout? }` |
 
-預設值取自 `DEFAULT_PM_CONFIG`。`resources.maxCpu` 雖已宣告並提供預設值，但目前在執行時期並無任何取用端；它不會強制限制 CPU 配額。請針對所選用的衍生器（spawner）與主機驗證實際生效的資源控制設定。
+預設值取自 `DEFAULT_PM_CONFIG`。`resources.maxCpu` 雖已宣告並提供預設值，但在執行時期沒有使用端，不會強制執行 CPU 配額。請針對所選的衍生器（spawner）與主機驗證實際生效的資源控制設定。
 
-此管理員沒有註冊 Titan 關閉勾點。請在擁有者進行清理作業時，先停止應用程式的生產端，再明確地等待 `ProcessManager.shutdown()` 完成。`handleSignals` 預設為 `false`；匯入此模組並不會自動安裝訊號處理常式。
+此管理器沒有 Titan 關機勾點（shutdown hook）。請在擁有者進行清理時，停止應用程式生產者並明確地 `await ProcessManager.shutdown()`。`handleSignals` 預設為 `false`；匯入此模組不會自動安裝訊號處理常式。
 
-## `ProcessManager` — API 介面 {#processmanager--the-api}
+## `ProcessManager` — API 說明 {#processmanager--the-api}
 
 ```typescript
 import { ProcessManager, PM_MANAGER_TOKEN, Process, Public, type ServiceProxy }
@@ -112,15 +112,17 @@ class MediaService {
 }
 ```
 
-`spawn()` 可接受處理程序**類別**或**模組路徑字串**（用於 fork 或處理程序隔離情境，讓 Worker 在獨立模組中執行）。
+`spawn()` 接受行程**類別**或**模組路徑字串**（用於工作行程在獨立模組中執行的 fork／行程隔離）。
 
-處理程序選項從管理員、原生衍生器到 Worker 皆採用同一套契約。`cwd`、環境變數、日誌記錄、啟動與關閉時間預算、RPC `requestTimeout` 以及明確的方法可見性都會被保留。若未設定 `allMethodsPublic: true`，未加上裝飾器的方法將無法透過 RPC 呼叫。
+從管理器、原生衍生器到工作行程，行程選項皆採用單一契約。`cwd`、環境變數、日誌記錄、啟動與關機時間預算、RPC `requestTimeout`，以及明確的方法可見性都會被保留。若未設定 `allMethodsPublic: true`，未加上裝飾器的方法將無法透過 RPC 呼叫。
 
-在子處理程序隔離模式下，可使用 `cwd` 指定應用程式專屬的工作目錄。Worker 執行緒會共用父處理程序的工作目錄並拒絕不同的 `cwd`；它們絕不會變更父處理程序的目錄。集區會繼承共通的 `spawnOptions`；`spawnOptionsFactory(index)` 則可為個別 Worker 提供覆寫選項。請將可變動的應用程式狀態保存在封裝的執行時期目錄之外。
+搭配子行程隔離使用 `cwd` 來指定應用程式專屬的工作目錄。工作執行緒（worker thread）會共用父行程的目錄並拒絕不同的 `cwd`；它們絕不會變更父行程的目錄。集區會繼承共用的 `spawnOptions`；`spawnOptionsFactory(index)` 則提供個別工作行程的覆寫設定。請將可變動的應用程式狀態保留在密封的執行時期目錄之外。
 
-可使用 `beforeSpawn` 在父處理程序端進行非同步准入檢查，例如在啟動前驗證已安裝的可執行檔。管理員會在註冊或衍生處理程序之前等待此檢查完成，這也包含監管器重啟與集區替換作業。若檢查被拒絕，將阻止該次衍生；此函式絕不會被序列化傳送至 Worker。集區在准入檢查後也會再次確認關閉意圖，因此等待中的檢查不會在開始排空後仍建立新的 Worker。此勾點無法取代應用程式的就緒檢查，也不保證處理程序在啟動後能持續維持健康狀態。
+使用 `beforeSpawn` 進行非同步的父行程端准入檢查，例如在啟動前驗證已安裝的可執行檔。管理器在註冊或衍生行程（包含監管者重啟與集區替換）之前都會等待此檢查完成。若遭拒絕（rejection），將會阻止該次衍生；此函式絕不會被序列化至工作行程。集區也會在准入檢查後重新確認關機意圖，因此排空開始後，擱置中的檢查不會建立新的工作行程。此勾點不能取代應用程式就緒檢查，也無法保證行程後續維持健康狀態。
 
-| 方法 | 回傳型別 |
+在 `IProcessOptions` / `ISpawnOptions` 上使用 `observeInternalServices`，可在就緒前將僅限父行程的非同步讀取器 `(child: { processId, pid, signal }) => Promise<unknown>` 繫結至單一子行程 fork。此回呼函式會從 `TITAN_WORKER_CONTEXT` 與舊版 `config` 中移除（絕不會序列化至子行程），並在監管者重啟期間保留，且必須使用 `child` 隔離模式（若與 `worker_threads` 併用會拋出 `Error('Internal service observation requires child isolation')`）。其保留的 IPC 框架（`'omnitron:observe-internal-services'` 與 `'omnitron:internal-services'`）會從一般子行程 `onMessage` 處理常式中過濾，並由 `WorkerHandle.send()` 以 `Error('Reserved internal observation frame')` 拒絕；每個 fork 僅允許一次進行中的觀察，並設有 `10_000` 毫秒的 `AbortSignal` 期限，在忙碌、逾時、缺少讀取器或發生錯誤時會不透明地回覆 `{ ok: false }`，且會在結束（exit）、中斷連線（disconnect）、關閉（close）或啟動失敗時永久解除繫結。
+
+| 方法 | 回傳值 |
 | ----------------------------------------------------------------------- | --------------------------------------------- |
 | `spawn<T>(processClassOrPath, options?)` | `Promise<ServiceProxy<T>>` |
 | `pool<T>(processClassOrPath, options?)` | `Promise<IProcessPool<T>>` |
@@ -133,9 +135,9 @@ class MediaService {
 | `getMetrics(processId)` | `Promise<IProcessMetrics \| null>` |
 | `getHealth(processId)` | `Promise<IHealthStatus \| null>` |
 
-`spawn()` 回傳的 `ServiceProxy` 會將處理程序類別上的每個 `@Public` 方法公開為具備型別的遠端呼叫 — 底層傳輸細節完全被隱藏。
+`spawn()` 回傳的 `ServiceProxy` 會將行程類別中的每個 `@Public` 方法公開為具型別的遠端呼叫——傳輸層細節完全隱藏。
 
-### Worker 集區 {#worker-pools}
+### 工作行程集區 {#worker-pools}
 
 ```typescript
 const pool = await this.pm.pool(ImageWorker, {
@@ -145,23 +147,23 @@ const pool = await this.pm.pool(ImageWorker, {
 const result = await pool.resize(input, width);
 ```
 
-`IProcessPool<T>` 本身即是具備型別的 `ServiceProxy<T>`（並沒有 `pool.execute(...)` 方法）— 可直接在集區代理上呼叫 `@Public` Worker 方法。集區會將每次呼叫路由至空閒的 Worker，若所有 Worker 皆忙碌中則進入佇列等待，並遵循集區的負載平衡策略。
+`IProcessPool<T>` 是具型別的 `ServiceProxy<T>`（沒有 `pool.execute(...)` 方法）——請直接在集區代理上呼叫 `@Public` 工作行程方法。集區會將每次呼叫路由至空閒的工作行程，若所有工作行程皆忙碌則排入佇列，並遵循集區的負載平衡原則。
 
-`membershipChanging` 用於回報集區目前是否正在衍生、替換、汰除或排空 Worker。當調整大小或替換嘗試離開生命週期佇列後（包含失敗的嘗試），`pool:membership-settled` 會通知觀察者。處理此事件時請讀取當前的旗標與 Worker 識別資訊：排隊等候的繼任 Worker 可能已經開始執行。此事件並不代表已達成請求的集區大小，也不保證所有 Worker 皆處於健康狀態。
+`membershipChanging` 回報集區目前是否正在衍生、替換、汰除或排空工作行程。當調整大小或替換嘗試（包括失敗的嘗試）離開生命週期佇列後，`pool:membership-settled` 會通知觀察者。處理此事件時請讀取目前的旗標與工作行程識別資訊：排入佇列的繼任者可能已在執行中。此事件並不代表已達到請求的集區大小，也不代表每個工作行程皆處於健康狀態。
 
-Worker 汰除會在開始終止之前，先將舊的代理從直接呼叫與佇列請求中排除。替換的 Worker 會先進入就緒狀態；已准入的呼叫則會在 `requestTimeout`（未啟用時為 30 秒）內完成。若預定的排空作業無法完成，該操作將會拒絕並保留 Worker 的擁有權以便重試。明確銷毀集區時仍會遵循其有界限的關閉策略。終止失敗絕不會重新啟用舊的代理。請求不會自動重播，因為未知的執行結果可能已經變更了應用程式狀態。
+工作行程汰除會在終止程序開始前，先將舊代理從直接呼叫與佇列請求中排除。替換的工作行程會先進入就緒狀態；已核准執行的呼叫則會在 `requestTimeout`（停用時為 30 秒）內完成。若計劃中的排空無法完成，則會拒絕並保留該工作行程的擁有權以便重試。明確銷毀集區仍會保留其有界關機原則。失敗的終止操作絕不會重新啟用舊代理。請求也不會自動重播，因為未知的執行結果可能已經變更了應用程式狀態。
 
-只有處於健康且空閒狀態的 Worker 才會接收新的呼叫。當所有 Worker 皆處於忙碌、不健康或汰除狀態時，請求會在有界佇列中等待，並在容量或健康狀態恢復時繼續執行。正常的回收作業可以在不重啟應用程式或替換其拓撲端點的情況下變更 Worker 的 PID。
+只有健康且空閒的工作行程會接受新呼叫。當所有工作行程皆處於忙碌、不健康或汰除中狀態時，請求會在有界佇列中等待，並在容量或健康狀態恢復時繼續執行。正常的回收作業可能會變更工作行程 PID，但無需重啟應用程式或替換其拓撲端點。
 
-集區心跳偵測（`IProcessPoolOptions.heartbeat`：`enabled`、`interval` 預設為 `10_000` 毫秒、`timeout` 預設為 `5_000` 毫秒、`maxMissed` 預設為 `3`）會獨立於 `healthCheck.unhealthyThreshold` 與健康檢查退避機制之外追蹤遺漏的心跳次數：任何健康檢查 RPC 回覆（即使是 `'unhealthy'`）都會重設連續遺漏心跳計數，而 RPC 無法連線或心跳逾時則會遞增計數。並行的 `ServiceProxy.__getHealth()` 呼叫會共用同一個進行中的 RPC 請求，但不會快取已完成的結果。退避計算（`computeBackoff`、`BackoffConfig`、`BackoffType`）則直接與 `@omnitron-dev/titan/utils` 共用。
+集區心跳檢查（`IProcessPoolOptions.heartbeat`：`enabled`、`interval` 預設 `10_000` 毫秒、`timeout` 預設 `5_000` 毫秒、`maxMissed` 預設 `3`）會獨立於 `healthCheck.unhealthyThreshold` 與健康檢查退避機制之外追蹤遺失的心跳次數：任何健康狀態 RPC 回覆（即使是 `'unhealthy'`）都會重設連續遺失心跳次數，而 RPC 無法連線或心跳逾時則會使其遞增。並行呼叫 `ServiceProxy.__getHealth()` 時會共用同一個進行中的 RPC，且不會快取已底定的結果。退避計算函式與型別（`computeBackoff`、`BackoffConfig`、`BackoffType`）皆直接與 `@omnitron-dev/titan/utils` 共用。
 
-### 監管器 {#supervisors}
+### 監管者 {#supervisors}
 
 ```typescript
 const supervisor = this.pm.createSupervisor(ParentProcess);
 ```
 
-先建立監管器並附加觀察者，接著呼叫 `await supervisor.start()`：
+建立監管者、附加觀察者，然後呼叫 `await supervisor.start()`：
 
 ```typescript
 const supervisor = pm.createSupervisor({
@@ -176,24 +178,24 @@ supervisor.on('child:recovery-stopped', (name, error) => logger.error({ name, er
 await supervisor.start();
 ```
 
-請從 `@omnitron-dev/titan-pm` 匯入 `SupervisionStrategy`。非關鍵子項目的初始啟動失敗與崩潰重啟期間的失敗，皆會消耗相同的已設定重試額度與退避時間。設定 `maxRestarts: 0` 可停用自動重試。必要的關鍵子項目在監管器初始啟動失敗時仍會立即失敗；一旦監管器進入執行狀態，其復原行為則會依循重啟策略。
+從 `@omnitron-dev/titan-pm` 匯入 `SupervisionStrategy`。非關鍵子行程的初始啟動失敗與當機重啟期間的失敗，皆會消耗相同的已設定重試配額與退避時間。`maxRestarts: 0` 會停用自動重試。必要的關鍵子行程在監管者初始啟動時若失敗仍會立即導致啟動失敗；在監管者開始執行後，其復原行為則遵循所設定的原則。
 
-每個監管器的復原作業皆採序列化執行。`ONE_FOR_ONE` 會保留未受影響的同層子項目；`ONE_FOR_ALL` 與 `REST_FOR_ONE` 則會維持宣告順序，包含先前啟動失敗的子項目。`stop()` 會取消等待中的重試，並等待任何已進行中的衍生作業完成後再停止其結果。任何延遲的重啟皆不得重新喚醒已停止的監管器。當失敗的子處理程序或 Worker 執行緒在啟動期間無法確認已退出時，`ProcessManager` 會在服務探索範圍之外保留其控制代碼以進行可重試的 `kill()`（同時忽略延遲送達的 `'ready'` 訊息）；而 `ProcessSupervisor` 則會追蹤未確認退出的失敗啟動項目，並在替換、升級回報或停止作業觸及健康的同層子項目之前先確認其已退出，同時協調群組替換與並行的 `restartChild()`/`stop()` 呼叫，並在停止中或部分啟動狀態下拒絕 `start()`。
+每個監管者的復原流程皆為循序執行。`ONE_FOR_ONE` 會保留未受影響的同層級子行程；`ONE_FOR_ALL` 與 `REST_FOR_ONE` 則會保留宣告順序，包括前一次啟動失敗的子行程。`stop()` 會取消等待中的重試，並等待任何已在進行中的衍生作業完成後再停止其產生的行程。任何延遲的重啟都不得讓已停止的監管者重新啟動。當啟動失敗的子行程或工作執行緒無法在啟動期間確認結束時，`ProcessManager` 會在探索機制之外保留其控制代碼（handle）以便重試 `kill()`（同時忽略延遲送達的 `'ready'` 訊息），而 `ProcessSupervisor` 則會追蹤未確認結束的失敗啟動，並在替換、升級或停止期間動用健康同層級子行程之前先確認其結束、協調群組替換與並行呼叫的 `restartChild()`／`stop()`，並在停止中或部分啟動狀態下拒絕 `start()`。
 
-使用 `child:start-failed` 取得原始失敗原因、`child:restart` 追蹤重啟嘗試，並使用 `child:started` 確認就緒狀態。`child:recovery-stopped` 表示策略已拒絕進一步嘗試或策略本身失敗；關鍵子項目額度耗盡時會發出 `escalate` 事件。明確呼叫 `restartChild(name)` 可重試失敗的宣告項目。Omnitron 會保留最後一次失敗紀錄直到整個應用程式上線，並在策略停止復原時回報。
+使用 `child:start-failed` 取得原始失敗原因、使用 `child:restart` 追蹤重試嘗試，並使用 `child:started` 監聽就緒狀態。`child:recovery-stopped` 表示原則已拒絕進一步嘗試或原則本身執行失敗；關鍵子行程重試耗盡時會發出 `escalate` 事件。明確呼叫 `restartChild(name)` 可重試失敗的宣告項目。Omnitron 會保留最後一次失敗資訊直到整個應用程式上線，並在原則停止復原時進行回報。
 
 ## 裝飾器 {#decorators}
 
-豐富的裝飾器組合讓程序用起來就像本地服務一樣。加上註記的程序可以宣告式地定義生命週期、可觀測性、韌性與工作流程補償機制。
+豐富的裝飾器集合讓行程用起來就像本機服務一樣。透過註解行程，即可宣告式地定義生命週期、可觀測性、韌性與工作流程補償機制。
 
 ### 類別層級 {#class-level}
 
 | 裝飾器 | 用途 |
 | --- | --- |
-| `@Process(opts?)` | 將類別標記為可執行的程序 |
-| `@Workflow()` | 依相依性順序執行的程序內工作流程 |
-| `@Actor()` | 僅作為相容性中繼資料；不提供 Actor 執行時期或序列信箱（serial mailbox） |
-| `@Supervisor(opts?)` | 子程序的監督器 |
+| `@Process(opts?)` | 將類別標記為可執行的行程 |
+| `@Workflow()` | 依相依關係排序的行程內工作流程 |
+| `@Actor()` | 僅限相容性中繼資料；不提供 Actor 執行時期或循序信箱 |
+| `@Supervisor(opts?)` | 子行程的監督者 |
 
 ### 方法層級 — 公開與生命週期 {#method-level--exposure-and-lifecycle}
 
@@ -203,18 +205,18 @@ await supervisor.start();
 | `@Stage()` | 工作流程階段 |
 | `@Compensate(stage)` | 在已知的工作流程失敗後補償已完成的階段 |
 | `@HealthCheck()` | 將方法標記為健康檢查 |
-| `@OnShutdown()` | 程序結束前的清理掛鉤 |
+| `@OnShutdown()` | 行程結束前的清理掛鉤 |
 
 ### 屬性層級 — 監督 {#property-level--supervision}
 
 | 裝飾器 | 用途 |
 | --- | --- |
-| `@Child()` | `@Supervisor` 類別上的屬性裝飾器，用於宣告受監督的子程序 |
+| `@Child()` | `@Supervisor` 類別上的屬性裝飾器，用於宣告受監督的子行程 |
 
 ### 方法層級 — 可觀測性（僅限中繼資料） {#method-level--observability}
 
-:::warning{title="`v0.4.48` 中僅限中繼資料的裝飾器"}
-`@omnitron-dev/titan-pm` 中的 `@Trace()`、`@Metric()`、`@Validate()`、`@Cache()`、`@RateLimit()` 與 `@Actor()` 僅記錄中繼資料（在 worker 執行時期中為 `NOT IMPLEMENTED` — worker 僅讀取 `@Public`、`@HealthCheck` 與 `@OnShutdown`，且 `@Metric(name?)` 會忽略 `name`）。切勿期望從 `@omnitron-dev/titan-pm` 匯入 `@RateLimit` 來強制執行限流；請改用 `@omnitron-dev/titan-ratelimit`。
+:::warning{title="`v0.4.49` 中僅限中繼資料的裝飾器"}
+`@omnitron-dev/titan-pm` 中的 `@Trace()`、`@Metric()`、`@Validate()`、`@Cache()`、`@RateLimit()` 與 `@Actor()` 僅會記錄中繼資料（在 worker 執行時期中為 `NOT IMPLEMENTED` —— worker 僅會讀取 `@Public`、`@HealthCheck` 與 `@OnShutdown`，且 `@Metric(name?)` 會忽略 `name`）。切勿期望能強制執行而從 `@omnitron-dev/titan-pm` 匯入 `@RateLimit`；請改用 `@omnitron-dev/titan-ratelimit`。
 :::
 
 | 裝飾器 | 用途 |
@@ -228,11 +230,11 @@ await supervisor.start();
 
 | 裝飾器 | 用途 |
 | --- | --- |
-| `@CircuitBreaker(opts)` | 為方法加上斷路器保護（`{ threshold?, timeout?, fallback? }`） |
-| `@RateLimit(opts)` | 僅限中繼資料（在 worker 執行時期中為 `NOT IMPLEMENTED` — 請使用 `@omnitron-dev/titan-ratelimit` 來強制執行） |
-| `@Idempotent(opts)` | 依鍵值在程序內去重（`{ key, ttl? }` — `key` 會讀取物件引數上的 `args[0][key]`；`ttl` 僅接受 `s`/`m`/`h`/`d` 並拒絕 `ms`） |
+| `@CircuitBreaker(opts)` | 為方法加上斷路器（`{ threshold?, timeout?, fallback? }`） |
+| `@RateLimit(opts)` | 僅限中繼資料（在 worker 執行時期中為 `NOT IMPLEMENTED` —— 請改用 `@omnitron-dev/titan-ratelimit` 進行強制執行） |
+| `@Idempotent(opts)` | 依鍵值在行程內去重（`{ key, ttl? }` —— `key` 會在物件引數上讀取 `args[0][key]`；`ttl` 僅接受 `s`/`m`/`h`/`d` 並拒絕 `ms`） |
 
-### 綜合範例 — Worker 類別 {#combined-example--a-worker-class}
+### 綜合範例 — worker 類別 {#combined-example--a-worker-class}
 
 ```typescript
 import {
@@ -269,15 +271,15 @@ class ImageWorker {
 
 ## 維運與監督原語 {#operational-and-supervision-primitives}
 
-除了 `ProcessManager` 與 `ProcessSupervisor` 之外，`@omnitron-dev/titan-pm` 還匯出了 Omnitron 用於常駐執行擁有權（resident execution ownership）的底層原語：
+除了 `ProcessManager` 與 `ProcessSupervisor` 之外，`@omnitron-dev/titan-pm` 還匯出了 Omnitron 用於常駐執行所有權的低階原語：
 
 | 匯出項目 | 角色 |
 | --- | --- |
-| `ControllerHandoff` / `ControllerFencedError` / `HandoffBusyError` | 控制器之間具備單調紀元柵欄（monotonic epoch-fenced）的執行擁有者交接 |
-| `ProcessLifecycleQueue` / `LifecyclePreempted` | 具備明確搶占機制的單一程序序列化啟動/停止/重啟佇列 |
+| `ControllerHandoff` / `ControllerFencedError` / `HandoffBusyError` | 控制器之間具單調遞增時期隔離（epoch-fenced）的執行擁有者交接 |
+| `ProcessLifecycleQueue` / `LifecyclePreempted` | 具明確搶佔機制的單一行程序列化啟動／停止／重新啟動佇列 |
 | `OutputCapture` / `RestartWindow` | 有界 stdout/stderr 環狀擷取與滑動當機視窗計數 |
-| `discoverManagedProcesses` / `getLiveness` / `isAlive` / `verifyPidIdentity` / `killChildAndVerify` | 經 PID 身分驗證的程序檢查與終止（防範 PID 重用） |
-| `isChildToParent` / `isParentToChild` / `HEARTBEAT_INTERVAL_MS` / `HEARTBEAT_TIMEOUT_MS` | 具型別的父程序↔子程序 IPC 訊息守衛（`ChildReadyMessage`、`ParentDrainMessage` 等）與心跳常數 |
+| `discoverManagedProcesses` / `getLiveness` / `isAlive` / `verifyPidIdentity` / `killChildAndVerify` | 經 PID 身分驗證的行程檢查與終止（防範 PID 重用） |
+| `isChildToParent` / `isParentToChild` / `HEARTBEAT_INTERVAL_MS` / `HEARTBEAT_TIMEOUT_MS` | 具型別的父↔子行程 IPC 訊息守衛（`ChildReadyMessage`、`ParentDrainMessage` 等）與心跳常數 |
 
 ## 架構 {#architecture}
 
@@ -298,7 +300,7 @@ flowchart TB
   Sweep -- detect dead PID --> Sup
 ```
 
-**存活掃描（liveness sweep）** 是一種縱深防禦機制：即使程序在結束時未觸發結束訊號，掃描仍會偵測到已死亡的 PID（每隔 `livenessSweepIntervalMs`，預設為 30 秒）並通知監督器依策略重啟。`ProcessHealthChecker` 會使用獨立的 `AbortController` 隔離每個監控世代，並將初始探測與週期性間隔檢查序列化執行，因此 `stopMonitoring()` 或 `destroy()` 會立即中止等待中的探測與退避延遲，且已退役的檢查無法將健康狀態或失敗記錄回已停止或替換的新監控器中。
+**存活性掃描（liveness sweep）**是縱深防禦機制：即使行程在未觸發退出訊號的情況下結束，掃描仍會偵測到已死亡的 PID（每 `livenessSweepIntervalMs` 執行一次，預設為 30 秒），並通知監督者依策略重新啟動。`ProcessHealthChecker` 會為每個監控世代隔離各自的 `AbortController`，並將初始探測與週期性間隔計時器序列化，因此呼叫 `stopMonitoring()` 或 `destroy()` 會立即中止待處理的探測與退避延遲，且已退役的檢查不會將健康狀態或失敗記錄寫入已停止或替代的監控器中。
 
 ## 權杖 {#tokens}
 
@@ -308,62 +310,62 @@ flowchart TB
 | `PM_REGISTRY_TOKEN` | ✓ |
 | `PM_METRICS_TOKEN` | ✓ |
 | `PM_HEALTH_TOKEN` | ✓ |
-| `PM_CONFIG_TOKEN` | 僅註冊於 `providers` 中（模組未重新匯出） |
-| `PM_SPAWNER_TOKEN` | 僅註冊於 `providers` 中（模組未重新匯出） |
+| `PM_CONFIG_TOKEN` | 僅註冊於 `providers` 中（未由模組重新匯出） |
+| `PM_SPAWNER_TOKEN` | 僅註冊於 `providers` 中（未由模組重新匯出） |
 
 ## 生命週期 {#lifecycle}
 
-`ProcessManager` 註冊為單例服務，但**並未**實作 Titan 的 `onStop`、`onDestroy` 或 `dispose` 生命週期掛鉤。呼叫端必須在應用程式的關閉掛鉤中明確 `await pm.shutdown({ timeout?, force? })`（遵循 `gracefulShutdownTimeout` 設定），以終止衍生出的程序與集區。
+`ProcessManager` 註冊為單例服務，但**並未**實作 Titan 的 `onStop`、`onDestroy` 或 `dispose` 生命週期掛鉤。呼叫端必須在應用程式關閉掛鉤中明確 `await` `pm.shutdown({ timeout?, force? })`（遵循 `gracefulShutdownTimeout`），以終止衍生行程與集區。
 
-管理器的關閉是終局性的：它會立即停止受理新的程序/集區建立，並接管已在進行中的初始化作業。並行或重複的呼叫會共用同一個 Promise 與結果；後續傳入的 `force` 引數不會覆寫第一次呼叫的策略。每個集區與 worker 的清理作業都會在逾時時間內嘗試執行，並收集錯誤而非將其隱藏。若超過期限或排空/終止失敗，呼叫將會 reject，且即使 worker 稍後才結束仍會維持 rejected 狀態。在進行復原之前，請先檢查保留的擁有權與原生程序證據；再次呼叫 `shutdown()` 並不能證明程序已乾淨結束。
+管理器的關閉是終結性的：它會立即關閉新的行程／集區准入，並接管已在進行中的初始化。並行與重複的呼叫會共用同一個 Promise 與結果；後續的 `force` 引數不會取代第一次呼叫的策略。系統會在逾時時間內嘗試清理每一個集區與 worker，並收集而非隱藏錯誤。若超過期限或排空／終止失敗，呼叫將會拒絕，即使 worker 稍後才退出亦會保持拒絕狀態。在進行復原之前，請先檢查保留的所有權與原生行程證據；再次呼叫 `shutdown()` 並不能證明已乾淨退出。
 
-Omnitron 應用程式的 `stopAll` 屬於另一項可逆操作：它會停止應用程式控制代碼並回報彙總失敗，同時讓管理器維持在可用狀態以供後續明確啟動。管理器的終局性關閉應由常駐執行擁有者或 Titan 的應用程式生命週期負責。
+Omnitron 的應用程式 `stopAll` 是另一項可逆的操作：它會停止應用程式控點並回報彙總失敗，同時讓管理器保持可用以供後續明確啟動。終結性的管理器關閉屬於常駐執行擁有者或 Titan 的應用程式生命週期。
 
 ## 隔離模式 {#isolation-modes}
 
-| 隔離模式 | 底層機制 | 最適用情境 |
+| 隔離模式 | 底層機制 | 最適用於 |
 | --- | --- | --- |
-| `worker` | `worker_threads` | CPU 密集型工作、低 IPC 延遲；具備共用記憶體選項（預設） |
-| `child` | `child_process.fork` | 強隔離性，程序崩潰時不會連帶影響同儕程序 |
-| `none` | 呼叫端程序本身 | 測試用途。不會為 worker 建立 Netron 管理用戶端。 |
+| `worker` | `worker_threads` | CPU 密集型工作、低 IPC 延遲；支援共用記憶體選項（預設） |
+| `child` | `child_process.fork` | 強隔離，單一執行個體當機不會拖垮同儕行程 |
+| `none` | 呼叫端行程 | 測試用途。不會為 worker 建立 Netron 管理用戶端。 |
 
-即使 `isolation` 設為 `'worker'`，只要指定了 `execArgv` 就會強制改用 `child`：worker 執行緒不接受 Node CLI 旗標。
+即使 `isolation` 設為 `'worker'`，`execArgv` 仍會強制改用 `child`：worker 執行緒不接受 Node CLI 旗標。
 
-沙盒化（Sandboxing）是啟動衍生程序時的另一個獨立選項 `security.isolation`（`'none' | 'vm' | 'container'`），它並不負責選擇衍生策略。目前 `'vm'` 與 `'container'` 皆尚未實作 — 兩者都會衍生一個與父程序共用檔案系統與網路的普通子程序，並在衍生時以警告訊息說明。切勿將這兩者作為安全邊界使用。
+沙盒隔離是衍生行程上的另一個選項 `security.isolation`（`'none' | 'vm' | 'container'`），它不會決定衍生策略。`'vm'` 與 `'container'` 皆未實作——兩者都會衍生共用父行程檔案系統與網路的普通子行程，並在衍生時以警告訊息說明。切勿將這兩者當作安全邊界使用。
 
 ## 傳輸方式選擇 {#transport-choice}
 
-| 傳輸方式 | 最適用情境 |
+| 傳輸方式 | 最適用於 |
 | --- | --- |
-| `unix` | 本地 IPC；同一主機上的最低延遲 |
-| `tcp` | 跨主機 worker；若有需要可使用 TLS 加密 |
-| `ws` | 位於代理伺服器後方的長連線 worker |
+| `unix` | 本機 IPC；在同一台主機上具有最低延遲 |
+| `tcp` | 跨主機 worker；必要時可使用 TLS 加密 |
+| `ws` | 位於 Proxy 後方的長生命週期 worker |
 
 ## 反模式 {#anti-patterns}
 
-- **在 `child` 隔離模式中執行微小型任務。** 程序 fork 具有約 50 毫秒的啟動成本。請將其保留給長生命週期的工作或預熱好的集區。
-- **未設定重啟策略。** 若未設定 `restartPolicy: { backoff }`，持續崩潰的 worker 會以全速不斷重新啟動。請務必設定具上限的指數退避（exponential backoff）。
-- **未實作 `@OnShutdown`。** 在任務執行途中被強制終止的 worker 會遺失處理中的工作。請在關閉掛鉤中排空佇列。
-- **透過 IPC 共享可變狀態。** IPC 是用來傳遞訊息的，而非用來共享可變狀態。若需要共享狀態，請將其存放於 Redis 或資料庫中。
+- **在 `child` 隔離模式中執行微小任務。** 行程 fork 具有約 50 ms 的啟動成本。請保留給長生命週期工作或預先預熱的集區。
+- **未設定重新啟動策略。** 若未設定 `restartPolicy: { backoff }`，當機的 worker 會持續以全速重新衍生。請務必設定具上限的指數退避（exponential backoff）。
+- **未使用 `@OnShutdown`。** 在任務中途被終止的 worker 會遺失處理中的工作。請在關閉掛鉤中排空佇列。
+- **透過 IPC 共用可變狀態。** IPC 適用於傳遞訊息，而非共用可變狀態。若需要共用狀態，請將其置於 Redis 或資料庫中。
 
 ## 工作流程失敗與復原 {#workflow-failure-and-recovery}
 
-`@Workflow()`、`@Stage({ dependsOn, timeout, retries })` 與 `@Compensate(stageName)` 由 Titan PM 負責執行。相依性驗證使用 Titan 共用的 `dependencyBatches` 公用程式（同時也用於 Omnitron 應用程式啟動）。在副作用開始執行前，缺少前置條件、重複的階段名稱與循環相依都會遭到拒絕。補償方法的宣告順序並不重要；子類別的中繼資料不會改變其父工作流程。
+Titan PM 會執行 `@Workflow()`、`@Stage({ dependsOn, timeout, retries })` 與 `@Compensate(stageName)`。相依性驗證使用 Titan 共用的 `dependencyBatches` 公用程式，Omnitron 應用程式啟動亦使用同一程式。遺漏前置條件、重複的階段名稱與循環相依會在副作用開始前遭到拒絕。補償宣告的順序並不重要；子類別中繼資料不會變動其父工作流程。
 
-單一執行個體一次只能執行一回。請為獨立的並行執行使用個別的執行個體。後續每次執行都會取得新的執行 ID 與全新的階段結果。失敗的並行階段會等待其作用中的同級階段（siblings）完成後，再依相反的相依性順序對已完成的階段執行補償。補償結果可在 `getContext().stages` 中查看；失敗的補償會傳回包含原始失敗與復原失敗的 `AggregateError`，並封鎖該執行個體的重複使用。
+單一執行個體一次僅能執行一次。請為獨立的並行執行使用個別的執行個體。每次後續執行都會取得新的執行 ID 與全新的階段結果。失敗的平行階段會等待其作用中的同級階段底定後，才依反向相依順序對已完成的階段進行補償。補償結果會顯示於 `getContext().stages` 中；補償失敗會傳回包含原始失敗與復原失敗的 `AggregateError`，並封鎖該執行個體的重複使用。
 
-逾時並不會取消任意的 JavaScript 處理函式。Titan 會回報 `WorkflowStageUncertainError`（由 `@omnitron-dev/titan-pm` 匯出）並將階段狀態標記為 `unknown`，接著封鎖自動重試、補償與執行個體重複使用。該處理函式仍可能在外部繼續完成執行。請先協調（reconcile）其實際產生的副作用，再啟動新的工作流程。在一般失敗後進行明確重試時，處理函式必須具備冪等性（idempotent）或以其他方式確保重試安全。無效的逾時或重試設定會在執行前遭到拒絕。
+逾時並不會取消任意的 JavaScript 處理函式。Titan 會回報 `WorkflowStageUncertainError`（由 `@omnitron-dev/titan-pm` 匯出）並將階段狀態設為 `unknown`，接著封鎖自動重試、補償與執行個體重複使用。該處理函式仍可能在外部完成執行。在啟動新的工作流程之前，請先核對其實際副作用。一般失敗後的明確重試需要具冪等性（idempotent）或以其他方式確保重試安全的處理函式。無效的逾時／重試設定會在執行前遭到拒絕。
 
-這並非持久化工作流程執行，也不保證外部副作用的精確一次（exactly-once）語意。對於基礎設施操作，請使用[韌性控制平面設計](../../omnitron/resilient-control-plane.md)中的日誌（journal）、副作用收據（effect receipts）與協調合約。`@Actor()` 相容性裝飾器僅記錄中繼資料；它不會建立 Actor 信箱、序列化訊息，也不會提供分散式 Actor 監督機制。
+這並非持久化工作流程執行或精確一次（exactly-once）的外部副作用保證。針對基礎架構操作，請使用[韌性控制平面設計](../../omnitron/resilient-control-plane.md)中的日誌（journal）、副作用收據（effect receipt）與核對（reconciliation）合約。`@Actor()` 相容性裝飾器僅記錄中繼資料；它不會建立 Actor 信箱、序列化訊息或提供分散式 Actor 監督。
 
-## 確認程序終止 {#confirmed-process-termination}
+## 確認的行程終止 {#confirmed-process-termination}
 
-`kill()` 會在終止與清理完成後解析為 `true`，且僅在程序尚未註冊時解析為 `false`。未經確認的結束會 reject 並保留 worker 控制代碼以供重試。發送訊號、IPC 通道關閉或超過期限皆不構成程序結束的證明。`SIGKILL` 會選擇立即強制關閉；對監督器的子程序而言，選填的 `shutdownTimeout` 會走相同的管理器清理路徑。
+`kill()` 會在終止並完成清理後解析為 `true`，僅當行程未註冊時才會解析為 `false`。未經確認的退出會拒絕並保留 worker 控點以便重試。傳送訊號、IPC 通道已關閉或超過期限，皆不足以證明行程已退出。`SIGKILL` 會選擇立即強制關閉；選用的 `shutdownTimeout` 則會為監督者子行程走相同的管理器清理路徑。
 
-監督器停止與集區銷毀會嘗試停止每一個擁有的子程序並回報彙總失敗。成功停止的子程序會從擁有權中移除；存活的子程序會維持註冊狀態，且在拆解期間停用自動復原。集區銷毀也會等待已受理的衍生作業完成加入（join），以防止較晚啟動的 worker 逃脫停止作業。請在解決回報的原因後再重試操作；切勿將逾時解讀為可在未確認程序上啟動替代程序的許可。
+監督者停止與集區銷毀會嘗試處理每一個擁有的子行程並回報彙總失敗。成功停止的子行程會從所有權中移除；存活的行程則會維持註冊狀態，且在拆解期間會停用自動復原。集區銷毀亦會匯合已准入的衍生行程，防止較晚啟動的 worker 逃脫停止作業。請在解決回報的原因後重試操作；切勿將逾時視為可在未確認行程之上啟動替代行程的許可。
 
-## 另請參閱 {#see-also}
+## 延伸閱讀 {#see-also}
 
-- [韌性 / 重試](../resilience/retry.md)、[斷路器](../resilience/circuit-breaker.md)
-- [`titan-metrics`](./metrics.mdx) — 當 `monitoring.metrics: true` 時收集程序指標
-- [`titan-events`](./events.mdx) — 程序內事件傳遞（跨程序傳遞請使用 [`titan-notifications`](./notifications.mdx) / Rotif）
+- [韌性／重試](../resilience/retry.md)、[斷路器](../resilience/circuit-breaker.md)
+- [`titan-metrics`](./metrics.mdx) — 當 `monitoring.metrics: true` 時收集行程指標
+- [`titan-events`](./events.mdx) — 行程內事件傳遞（跨行程傳遞請使用 [`titan-notifications`](./notifications.mdx) / Rotif）

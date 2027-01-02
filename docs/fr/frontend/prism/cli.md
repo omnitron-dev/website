@@ -5,7 +5,7 @@ title: "CLI des composants"
 description: "Initialisez, inspectez, copiez et maintenez les composants Prism avec la CLI fournie."
 locale: "fr"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "b0ce6c49d116a146"
+canonicalSha256: "ab50b3e029e64760"
 ---
 
 # CLI des composants {#component-cli}
@@ -63,7 +63,7 @@ Validez ou conservez autrement vos modifications locales avant d'exécuter `upda
   `.prism-backup/` ; passer `--overwrite` ignore la création de cette sauvegarde.
 - **`remove`** supprime le répertoire de l'élément cible sans condition — même sans
   `--force` ni `--yes`, il ne demande **pas** de confirmation et ne vérifie pas les modifications locales dans
-  la version `v0.4.48`.
+  la version `v0.4.49`.
 
 ## Utilisation programmatique {#programmatic-use}
 

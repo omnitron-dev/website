@@ -6,7 +6,7 @@ title: "Basis Pengetahuan (kb)"
 description: "Framework basis pengetahuan — kecerdasan kode + pencarian semantik."
 locale: "id"
 canonicalId: "utilities/kb"
-canonicalSha256: "7d5d37fce2df8cbd"
+canonicalSha256: "6285db4021eb5376"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -95,7 +95,7 @@ export default defineKnowledge({
 `defineKnowledge` mengisi default yang masuk akal (`symbols: true`,
 set decorator standar, `entryPoints: ['src/index.ts']`,
 `specs: './specs'`). (`relationships` ada pada tipe konfigurasi tetapi tidak
-dibaca oleh discovery atau pengindeksan di `v0.4.48`.) Discovery menelusuri workspace untuk
+dibaca oleh discovery atau pengindeksan di `v0.4.49`.) Discovery menelusuri workspace untuk
 setiap `kb/kb.config.ts` dan indexer menggabungkan hasilnya ke dalam penyimpanan
 pusat.
 
@@ -117,7 +117,7 @@ omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
 *(Catatan: `--watch` diterima oleh penguraian opsi CLI dan `IKbModuleConfig.watchMode`
-ada pada tipe, tetapi mode watch belum diimplementasikan di `v0.4.48` — `omnitron kb index`
+ada pada tipe, tetapi mode watch belum diimplementasikan di `v0.4.49` — `omnitron kb index`
 menjalankan satu kali pengindeksan ulang lalu keluar.)*
 
 → [Halaman Omnitron MCP](../omnitron/mcp.md) membahas integrasi agen
@@ -158,7 +158,7 @@ await kb.close();
 `KnowledgeBaseConfig` juga menerima `builtinSpecs` dan `usePrebuilt`. Perhatikan bahwa
 `IQueryOptions.includeScores`, `IQueryResult.scores`,
 `IKbModuleConfig.watchMode`, dan `IKbModuleConfig.additionalSpecs` dideklarasikan
-pada tipe tetapi ditandai `NOT IMPLEMENTED` di `v0.4.48`. Ekspor root juga
+pada tipe tetapi ditandai `NOT IMPLEMENTED` di `v0.4.49`. Ekspor root juga
 mencakup `SpecsManager` dan `SpecsParser`.
 
 Bentuk nilai kembalian mencerminkan respons alat MCP — lihat
@@ -232,7 +232,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="Kompatibilitas `KnowledgeBaseModule.forRoot` di `v0.4.48`"}
+:::note{title="Kompatibilitas `KnowledgeBaseModule.forRoot` di `v0.4.49`"}
 `@omnitron-dev/kb/titan` juga mengekspor `KnowledgeBaseModule.forRoot(...)`, yang
 mengatur `module: 'KnowledgeBaseModule'` (sebuah string) alih-alih konstruktor kelas.
 `ModuleRegistry` Titan membutuhkan konstruktor kelas pada `DynamicModule.module`
@@ -269,7 +269,7 @@ Dua jalur pencarian di `SurrealKbStore.query()`:
 Secara default, `query()` menjalankan pencocokan substring tidak peka huruf besar/kecil pada `spec`,
 `symbol`, `gotcha`, dan `pattern` (bukan `chunk`), lalu secara opsional menambahkan
 kecocokan kemiripan kosinus HNSW yang telah dideduplikasi dari `spec` tanpa pemeringkatan ulang skor
-gabungan (belum ada indeks teks penuh BM25 di `v0.4.48`). Kueri kata kunci murni bekerja
+gabungan (belum ada indeks teks penuh BM25 di `v0.4.49`). Kueri kata kunci murni bekerja
 tanpa embedding; kecocokan semantik memerlukan baik penyedia embedding maupun
 `embeddingDimension` yang cocok pada `SurrealKbStore`.
 

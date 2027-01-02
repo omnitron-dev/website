@@ -5,7 +5,7 @@ title: "欢迎使用 Omnitron"
 description: "2026 年 5 月发布的 Omnitron 首个公开文档站点公告。"
 locale: "zh"
 canonicalId: "page:/blog/welcome"
-canonicalSha256: "b082d24ab05b0fa0"
+canonicalSha256: "0bfbf2afe0d4d426"
 ---
 
 # 欢迎使用 Omnitron {#welcome-to-omnitron}
@@ -13,8 +13,6 @@ canonicalSha256: "b082d24ab05b0fa0"
 发布于 2026 年 5 月 15 日 · [Omnitron 团队](/zh/blog/authors/omnitron-team)
 
 Omnitron 文档站点今日在 [omnitron.dev](https://omnitron.dev) 正式上线。这是统一 TypeScript 技术栈的 v0.1 公开预览版——将 Titan、Netron、Prism 与 Omnitron 守护进程（supervisor）汇集于一处。
-
-<!-- truncate -->
 
 ## v0.1 包含内容 {#whats-in-v01}
 

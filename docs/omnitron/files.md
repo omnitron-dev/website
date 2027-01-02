@@ -92,7 +92,7 @@ Temporary writes and recoverable trash live in a private `.omnitron-files` direc
 
 `OmnitronFiles` is the human-facing service shared by Console and CLI. Every public method requires `admin`; sensitive calls revalidate the current human session independently of cached transport authorization. Content reads and write intents are audited. Required intent persistence fails closed. File contents and chunk payloads are not written to audit details.
 
-`OmnitronFileNode` is the authenticated mesh endpoint. It requires a signed `service_role` identity with a `mesh:` subject and accepts the typed v1 file request union, never arbitrary RPC names or shell commands. The control-plane peer namespaces the actor identity; upload receipts and trash are owned by that actor. The master resolves registered node IDs through the existing `SlaveConnector`. Human browser credentials cannot call this internal endpoint. The fleet TCP transport carries the verified peer identity into the same invocation context used by service guards and audit; missing identity fails closed.
+`OmnitronFileNode` is the authenticated mesh endpoint. It requires a signed `service_role` identity with a `mesh:` subject and exposes `invoke` (the typed v1 file request union, never arbitrary RPC names or shell commands) and `confirmArchiveRetirement` (slave-only receiver notice verifying retired transfer archives after confirmed controller release promotion). The control-plane peer namespaces the actor identity; upload receipts and trash are owned by that actor. The master resolves registered node IDs through the existing `SlaveConnector`. Human browser credentials cannot call this mesh endpoint. The fleet TCP transport carries the verified peer identity into the same invocation context used by service guards and audit; missing identity fails closed.
 
 Upload admission has a caller-generated idempotency key, persisted before the remote begin request so a lost response does not allocate another session. A copy first creates a bounded manifest, then transfers one verified block at a time. The receiving node synchronizes bytes before advancing its durable acknowledgement. Duplicate frames are accepted only when their already-acknowledged contents match. SHA-256 protects each block; commit records the complete destination hash. Regular-file publication uses a no-overwrite link from private staging, so partial files are not visible under their final name. A lost commit response is reconciled against the recorded destination inode and receipt, not blindly repeated as a new copy.
 
@@ -111,7 +111,7 @@ In ordinary **Files** mode, existing destination files are never overwritten and
 | Concurrent coordinator jobs | 4 |
 | Per-node archive preparation / restoration | 2 / 2 |
 | Concurrent node requests / unfinished writes | 32 / 32 |
-| Retained jobs | 100; completed/cancelled jobs with confirmed cleanup make room |
+| Retained jobs | 100; completed/cancelled jobs with confirmed cleanup make room (pending directory-transfer receipts are preserved across eviction) |
 | Node upload/trash receipts | 1,000 each; unfinished writes and unrestored trash never expire automatically |
 | Portable browser download | 32 MiB; use CLI for larger files |
 
@@ -151,7 +151,12 @@ an unresolved publication for explicit recovery.
 Archive files use the regular atomic file-publication receipt. Restored directories
 use an exclusive destination reservation and recorded filesystem identities:
 existing entries are never replaced, and the folder can become visible while its
-verified contents are published. This is **not** an atomic tree rename. The queue
+verified contents are published. This is **not** an atomic tree rename. Acknowledged
+mesh directory uploads into `~/.omnitron/releases/<release>` (when
+`OMNITRON_RELEASES_DIR` is unset) also record private physical publication receipts
+(`files:release-ack:<uploadId>`) so the controller can later notify idle slaves via
+`OmnitronFileNode.confirmArchiveRetirement` to safely reclaim superseded release
+archives after confirmed promotion. The queue
 marks incomplete publication; Resume reconciles the same receipt rather than
 starting another copy. Consumers must wait for **completed** before using that
 folder. Archive utilities emit bytes only; they do not choose filesystem paths or

@@ -6,7 +6,7 @@ title: "Współtworzenie"
 description: "Skonfiguruj repozytorium kodu źródłowego lub dokumentacji i zweryfikuj konkretną zmianę."
 locale: "pl"
 canonicalId: "community/contributing"
-canonicalSha256: "9704c3f4b9207475"
+canonicalSha256: "382c21a6b36fbe49"
 ---
 
 # Współtworzenie {#contributing}
@@ -286,7 +286,7 @@ pnpm exec xec release <version> --prepare
 
 To polecenie zatwierdza zsynchronizowane wersje publiczne, buduje i sprawdza archiwa pakietów w odizolowanym eksporcie źródeł, a po akceptacji po stronie konsumenta tworzy lokalny tag z adnotacją. Publikacja wykorzystuje właśnie te zaakceptowane archiwa. Niezależne porównanie budowania, CI oraz natywne przejście/wycofanie (transition/rollback) należą do opisanej poniżej osobnej kwalifikacji środowiska uruchomieniowego; publikacja w npm nie wymaga tej kwalifikacji ani aktywacji instalacji.
 
-Producent buduje i zamraża swoje środowisko uruchomieniowe raz. Xec pakuje każdy publiczny pakiet jednokrotnie, dodaje jego dokładne pochodzenie źródłowe (provenance), waliduje go (w tym samowystarczalne mapy źródeł wewnątrz spakowanych archiwów) i zachowuje wynikową niezmienną partię przed akceptacją konsumenta. Testy konsumenta odczytują dokładnie te same bajty archiwum; nigdy nie pakują zamiennika. Kontrakt ten wymaga opublikowanego Xec Ops. Dla wersji Omnitron 0.4.48 przestrzeń robocza i CLI przypinają kompatybilne pakiety Xec w zakresie `^0.13.11`. Zachowaj plik blokady zależności (lockfile) obecny w repozytorium.
+Producent buduje i zamraża swoje środowisko uruchomieniowe raz. Xec pakuje każdy publiczny pakiet jednokrotnie, dodaje jego dokładne pochodzenie źródłowe (provenance), waliduje go (w tym samowystarczalne mapy źródeł wewnątrz spakowanych archiwów) i zachowuje wynikową niezmienną partię przed akceptacją konsumenta. Testy konsumenta odczytują dokładnie te same bajty archiwum; nigdy nie pakują zamiennika. Kontrakt ten wymaga opublikowanego Xec Ops. Dla wersji Omnitron 0.4.49 przestrzeń robocza i CLI przypinają kompatybilne pakiety Xec w zakresie `^0.13.11`. Zachowaj plik blokady zależności (lockfile) obecny w repozytorium.
 
 Jeśli akceptacja się nie powiedzie, powtórz `--prepare` z tego samego czystego commita i tych samych danych wejściowych. Xec weryfikuje `producer.json` oraz każde archiwum, a następnie uruchamia akceptację w świeżej migawce zawierającej wyłącznie kod źródłowy. Instaluje narzędzia weryfikacyjne, ale nie przebudowuje producenta. Końcowy plik `release.json` jest zapisywany dopiero po pomyślnej akceptacji i posprzątaniu. Zmienione dane wejściowe lub uszkodzone archiwum skutkują jawną odmową, a nie nietrafieniem pamięci podręcznej (cache miss), które po cichu uruchamia kolejne budowanie.
 

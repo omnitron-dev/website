@@ -6,7 +6,7 @@ title: "Mitwirken"
 description: "Richten Sie das Quellcode- oder Dokumentations-Repository ein und verifizieren Sie eine gezielte Änderung."
 locale: "de"
 canonicalId: "community/contributing"
-canonicalSha256: "9704c3f4b9207475"
+canonicalSha256: "382c21a6b36fbe49"
 ---
 
 # Mitwirken {#contributing}
@@ -280,7 +280,7 @@ pnpm exec xec release <version> --prepare
 
 Dieser Befehl committet synchronisierte öffentliche Versionen, erstellt und prüft die Paketarchive in einem isolierten Quellcode-Export und legt nach der Consumer-Abnahme ein lokales annotiertes Tag an. Für die Veröffentlichung werden diese abgenommenen Archive verwendet. Der unabhängige Build-Vergleich, die CI sowie die native Transition und das Rollback gehören zur separaten Runtime-Qualifizierung weiter unten; die npm-Veröffentlichung setzt diese Qualifizierung nicht voraus und aktiviert auch keine Installation.
 
-Der Producer erstellt und friert seine Runtime einmalig ein. Xec verpackt jedes öffentliche Paket einmal, fügt seine exakte Quellcode-Provenance hinzu, validiert es (einschließlich eigenständiger Source-Maps innerhalb der gepackten Archive) und bewahrt den resultierenden unveränderlichen Batch vor der Consumer-Abnahme auf. Consumer-Prüfungen lesen genau diese Archiv-Bytes; sie packen niemals einen Ersatz. Dieser Vertrag erfordert veröffentlichte Xec Ops. Für Omnitron 0.4.48 pinnen der Workspace und die CLI kompatible Xec-Pakete in `^0.13.11`. Behalten Sie das eingecheckte Lockfile bei.
+Der Producer erstellt und friert seine Runtime einmalig ein. Xec verpackt jedes öffentliche Paket einmal, fügt seine exakte Quellcode-Provenance hinzu, validiert es (einschließlich eigenständiger Source-Maps innerhalb der gepackten Archive) und bewahrt den resultierenden unveränderlichen Batch vor der Consumer-Abnahme auf. Consumer-Prüfungen lesen genau diese Archiv-Bytes; sie packen niemals einen Ersatz. Dieser Vertrag erfordert veröffentlichte Xec Ops. Für Omnitron 0.4.49 pinnen der Workspace und die CLI kompatible Xec-Pakete in `^0.13.11`. Behalten Sie das eingecheckte Lockfile bei.
 
 Schlägt die Abnahme fehl, wiederholen Sie `--prepare` ausgehend von demselben sauberen Commit und denselben Eingaben. Xec verifiziert `producer.json` und jedes Archiv und führt die Abnahme anschließend in einem frischen reinen Quellcode-Snapshot aus. Dabei werden Verifizierungswerkzeuge installiert, der Producer wird jedoch nicht neu gebaut. Die endgültige `release.json` wird erst geschrieben, nachdem Abnahme und Bereinigung erfolgreich waren. Eine geänderte Eingabe oder ein beschädigtes Archiv führt zu einer expliziten Ablehnung und ist kein Cache-Miss, der stillschweigend einen weiteren Build startet.
 

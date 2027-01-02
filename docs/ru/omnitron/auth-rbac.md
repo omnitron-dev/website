@@ -6,7 +6,7 @@ title: "Аутентификация и RBAC"
 description: "Аутентификация, сессии, JWT, роли RBAC и передача контекста RLS."
 locale: "ru"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "aa713a3b1988f117"
+canonicalSha256: "78ae48de9c20d3e5"
 ---
 
 # Аутентификация и RBAC {#auth-rbac}
@@ -461,7 +461,7 @@ WebAuthn / ключи доступа (passkeys) обеспечивают бол�
 4. **Запрос и применение (Claim & apply):** владелец вводит новый пароль на источнике приложения; приложение вызывает `claim` для получения разделённого по домену разрешения (grant) и запускает `ApplicationOwnerRecovery@1.replaceOwnPassword`, обновляя верификатор пароля, продвигая эпоху отзыва сессий и записывая подписанную квитанцию в одной транзакции.
 5. **Подтверждение / сверка (Acknowledge / reconcile):** приложение передаёт подписанную квитанцию в `OmnitronOwnerRecovery.acknowledge`. Если ответ потерян после `claim`, методы `OmnitronOwnerRecovery.status` и `cancel` возвращают подписанные авторизации `receipt-query` / `fence`, которые приложение выполняет в своём собственном сервисе `ApplicationOwnerRecovery@1` (`cancel` закрывает только невостребованные операции; повторная попытка не может заново выдать полномочия только по идентификатору операции).
 
-[Интеграция в приложение](../titan/modules/auth.mdx#owner-recovery-protocol) · [Протокол ввода в эксплуатацию и восстановления](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+[Интеграция в приложение](../titan/modules/auth.mdx#owner-recovery-protocol) · [Протокол ввода в эксплуатацию и восстановления](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Аутентификация в WebSockets {#auth-in-websockets}
 

@@ -6,7 +6,7 @@ title: "Middleware RPC"
 description: "Encapsulamento por chamada para preocupações transversais."
 locale: "pt-br"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "e85bbfabd38ec128"
+canonicalSha256: "3a3abdba5158666a"
 ---
 
 # Middleware RPC {#rpc-middleware}
@@ -122,7 +122,7 @@ O Titan também fornece fábricas de middleware prontas em `NetronBuiltinMiddlew
 Os decoradores de método (`@Auth`, `@RateLimit`, `@Cache`) de `@omnitron-dev/titan/decorators` **não** são classes de middleware — eles gravam `reflect-metadata` no método (`METHOD_AUTH`, `METHOD_RATE_LIMIT`, `METHOD_CACHE`).
 
 - **`@Auth` (e `@Public({ auth })`)** É aplicado automaticamente pelo middleware de autenticação HTTP do Netron e pelo caminho de despacho inline em WebSocket / TCP / Unix.
-- **`@RateLimit` e `@Cache` de `@omnitron-dev/titan/decorators`** apenas anexam metadados na `v0.4.48` — o despachante do Netron **não** os aplica automaticamente. Para limitação de taxa por método, use `@RateLimit` de [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) ou `BuiltInPolicies.rateLimit` dentro de `@Auth({ policies })`; para orçamentos de requisição em todo o listener, configure `TransportRequestLimiter` / `options.rateLimit` no servidor de transporte.
+- **`@RateLimit` e `@Cache` de `@omnitron-dev/titan/decorators`** apenas anexam metadados na `v0.4.49` — o despachante do Netron **não** os aplica automaticamente. Para limitação de taxa por método, use `@RateLimit` de [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) ou `BuiltInPolicies.rateLimit` dentro de `@Auth({ policies })`; para orçamentos de requisição em todo o listener, configure `TransportRequestLimiter` / `options.rateLimit` no servidor de transporte.
 
 ```typescript
 import { Public, Auth } from '@omnitron-dev/titan/decorators';
@@ -151,7 +151,7 @@ O middleware de autenticação integrado (`createAuthMiddleware` / `NetronAuthMi
 
 ## Modificando a requisição {#modifying-the-request}
 
-Na `v0.4.48`, `HttpServer.invokeMethod` valida `message.input` após `PRE_PROCESS` e `PRE_INVOKE`, sobrescreve `ctx.input` e passa o payload validado para o handler do serviço — portanto, alterar `ctx.input` em um middleware **não** chega ao método do serviço. Para passar dados derivados por requisição ao longo do pipeline, anexe-os a `ctx.metadata`; para normalizar ou aparar argumentos RPC, aplique um esquema Zod `.transform(...)` no contrato ou normalize dentro do handler:
+Na `v0.4.49`, `HttpServer.invokeMethod` valida `message.input` após `PRE_PROCESS` e `PRE_INVOKE`, sobrescreve `ctx.input` e passa o payload validado para o handler do serviço — portanto, alterar `ctx.input` em um middleware **não** chega ao método do serviço. Para passar dados derivados por requisição ao longo do pipeline, anexe-os a `ctx.metadata`; para normalizar ou aparar argumentos RPC, aplique um esquema Zod `.transform(...)` no contrato ou normalize dentro do handler:
 
 ```typescript
 const attachRequestMeta: MiddlewareFunction = async (ctx, next) => {
@@ -182,7 +182,7 @@ pipeline.use(stamp, { name: 'stamp' }, MiddlewareStage.POST_INVOKE);
 
 ## Interceptação de erros {#error-interception}
 
-Como `PRE_INVOKE` termina antes do despacho, `try { await next(); } catch` em `PRE_INVOKE` não captura exceções lançadas pelo handler. Em vez disso, o `HttpServer` atribui o `TitanError` capturado a `ctx.error` e executa `MiddlewareStage.ERROR` para registro de logs, métricas e alertas (a resposta HTTP ainda é formatada a partir do `TitanError` original capturado, portanto `MiddlewareStage.ERROR` apenas observa os erros em vez de remapear o corpo da resposta na `v0.4.48`):
+Como `PRE_INVOKE` termina antes do despacho, `try { await next(); } catch` em `PRE_INVOKE` não captura exceções lançadas pelo handler. Em vez disso, o `HttpServer` atribui o `TitanError` capturado a `ctx.error` e executa `MiddlewareStage.ERROR` para registro de logs, métricas e alertas (a resposta HTTP ainda é formatada a partir do `TitanError` original capturado, portanto `MiddlewareStage.ERROR` apenas observa os erros em vez de remapear o corpo da resposta na `v0.4.49`):
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';

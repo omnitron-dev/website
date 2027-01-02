@@ -5,7 +5,7 @@ title: "Testen"
 description: "Testen Sie einen Titan-Service isoliert, ersetzen Sie seine Abhängigkeiten und prüfen Sie die gesamte Modulgrenze."
 locale: "de"
 canonicalId: "page:/docs/titan/testing"
-canonicalSha256: "370c16ec31743935"
+canonicalSha256: "f81b5c234c150c00"
 ---
 
 # Testen {#testing}

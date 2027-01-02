@@ -5,7 +5,7 @@ title: "測試"
 description: "獨立測試 Titan 服務、替換其相依項目，並驗證完整的模組邊界。"
 locale: "zh-tw"
 canonicalId: "page:/docs/titan/testing"
-canonicalSha256: "370c16ec31743935"
+canonicalSha256: "f81b5c234c150c00"
 ---
 
 # 測試 {#testing}

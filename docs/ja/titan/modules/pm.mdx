@@ -1,18 +1,18 @@
 ---
 id: "ja/titan/modules/pm"
 slug: "/ja/docs/titan/modules/pm"
-title: "titan-pm（プロセス管理）"
+title: "titan-pm モジュール"
 description: "アプリケーションワーカーの監視、プロセス間通信、およびワーカーのライフサイクル管理を行います。"
 locale: "ja"
 canonicalId: "titan/modules/pm"
-canonicalSha256: "e9de458262c5cd00"
+canonicalSha256: "21aeb1dcb9b24edf"
 ---
 
 # titan-pm {#titan-pm}
 
 <span class="module-badge">official · @omnitron-dev/titan-pm</span>
 
-ワーカープール、IPC（Unix / TCP / WebSocket）、スーパーバイザーパターン、指数バックオフ付き再起動ポリシー、設定可能なスポーンリソース、メトリクスおよびヘルス API、すべてのプロセスをローカルの Netron サービスのように動作させる透過的なサービスプロキシ、そしてプロセス内ワークフローおよびレジリエンス向けのデコレーターを備えたプロセス監視モジュールです。
+ワーカープール、IPC（Unix / TCP / WebSocket）、スーパーバイザパターン、エクスポネンシャルバックオフ付き再起動ポリシー、設定可能なスポーンリソース、メトリクスおよびヘルス API、すべてのプロセスをローカルの Netron サービスのように振る舞わせる透過的なサービスプロキシ、そしてプロセス内ワークフローとレジリエンスのためのデコレータを備えたプロセス監視機能です。
 
 ```bash
 pnpm add @omnitron-dev/titan-pm
@@ -20,10 +20,10 @@ pnpm add @omnitron-dev/titan-pm
 
 ## どのような場面で必要になるか {#when-you-need-it}
 
-- **CPU バウンドな処理。** 画像処理、ML 推論、パース処理などをメインのイベントループから分離します。
-- **クラッシュの分離。** ワーカーのクラッシュによってアプリケーション全体が停止しないようにします。スーパーバイザーがバックオフとポリシーに従って再起動します。
-- **ワーカープール。** ロードバランシングを用いて複数の CPU にわたる多数の並列ワーカーを運用します。
-- **マルチステップ処理。** 明示的な補償処理を伴う依存順序付きステージを実行します。ワークフローの状態はメモリ上に保持されるため、プロセスやホストが失われた場合に備えて外部の永続的な操作・復旧コントラクトが必要です。
+- **CPU バウンドな処理:** 画像処理、ML 推論、パース処理などをメインイベントループから分離します。
+- **クラッシュの分離:** ワーカーがクラッシュしてもアプリケーション全体が停止しないようにします。スーパーバイザがバックオフとポリシーに従って再起動します。
+- **ワーカープール:** 複数の CPU にまたがる多数の並列ワーカーを負荷分散しながら運用します。
+- **マルチステップ処理:** 明示的な補償処理を伴う依存関係順のステージを実行します。ワークフローの状態はメモリ上に保持されるため、プロセスやホストが失われた場合に備えるには、外部の永続的な操作・復旧コントラクトが必要です。
 
 ## クイックスタート {#quickstart}
 
@@ -58,25 +58,25 @@ import { ProcessManagerModule } from '@omnitron-dev/titan-pm';
 class AppModule {}
 ```
 
-`forRootAsync({ useFactory, inject?, useExisting? })` による非同期設定も可能です。
+`forRootAsync({ useFactory, inject?, useExisting? })` による非同期設定にも対応しています。
 
 ## `IProcessManagerConfig` {#iprocessmanagerconfig}
 
 | オプション | 型 |
 | ----------------- | --------------------------------------------------------------------------------------------------- |
-| `isolation` | `'none' \| 'worker' \| 'child'` — デフォルト `'worker'` |
-| `transport` | `'unix' \| 'tcp' \| 'ws'` — デフォルト `'unix'` |
-| `restartPolicy` | `{ enabled, maxRestarts, window, delay, backoff?: { type, initial, max, factor? } }` |
-| `resources` | `{ maxMemory, maxCpu, timeout }` |
-| `monitoring` | `{ healthCheck: { interval, timeout }, metrics, tracing }` |
-| `testing` | `{ useMockSpawner }` |
-| `livenessSweepIntervalMs` | `number` (ms) — トップレベルの生存確認スイープ間隔 |
-| `handleSignals` | `boolean` — トップレベルのオプトイン OS シグナルハンドラー（デフォルト `false`） |
-| `advanced` | `{ tempDir?, gracefulShutdownTimeout? }` |
+| `isolation`       | `'none' \| 'worker' \| 'child'` — デフォルト `'worker'`                                                |
+| `transport`       | `'unix' \| 'tcp' \| 'ws'` — デフォルト `'unix'`                                                        |
+| `restartPolicy`   | `{ enabled, maxRestarts, window, delay, backoff?: { type, initial, max, factor? } }`               |
+| `resources`       | `{ maxMemory, maxCpu, timeout }`                                                                    |
+| `monitoring`      | `{ healthCheck: { interval, timeout }, metrics, tracing }`                                          |
+| `testing`         | `{ useMockSpawner }`                                                                                |
+| `livenessSweepIntervalMs` | `number`（ms）— トップレベルの生存確認スイープ間隔                                           |
+| `handleSignals`   | `boolean` — トップレベルのオプトイン OS シグナルハンドラ（デフォルト `false`）                                    |
+| `advanced`        | `{ tempDir?, gracefulShutdownTimeout? }`                                                            |
 
-デフォルト値は `DEFAULT_PM_CONFIG` から取得されます。`resources.maxCpu` は宣言およびデフォルト設定されていますが、ランタイムでの利用箇所はなく、CPU クォータを強制しません。選択したスポーナーおよびホストに対して有効なリソース制御が機能するか検証してください。
+デフォルト値は `DEFAULT_PM_CONFIG` から取得されます。`resources.maxCpu` は宣言されておりデフォルト値も設定されていますが、ランタイムでの利用側が存在しないため CPU クォータは強制されません。選択したスポーナーとホストに対して有効なリソース制御を検証してください。
 
-このマネージャーには Titan のシャットダウンフックがありません。所有者のクリーンアップ処理中にアプリケーションのプロデューサーを停止し、明示的に `ProcessManager.shutdown()` を await してください。`handleSignals` はデフォルトで false であり、モジュールをインポートしただけではシグナルハンドラーは登録されません。
+マネージャには Titan シャットダウンフックがありません。所有側のクリーンアップ時に、アプリケーションのプロデューサーを停止して明示的に `ProcessManager.shutdown()` を `await` してください。`handleSignals` はデフォルトで `false` であり、モジュールをインポートするだけではシグナルハンドラはインストールされません。
 
 ## `ProcessManager` — API {#processmanager--the-api}
 
@@ -112,28 +112,30 @@ class MediaService {
 }
 ```
 
-`spawn()` はプロセス**クラス**または**モジュールパス文字列**（ワーカーを別モジュールで実行する fork / プロセス分離向け）のいずれかを受け取ります。
+`spawn()` は、プロセス**クラス**または**モジュールパスの文字列**（ワーカーを別モジュールで実行する fork／プロセス分離向け）のいずれかを受け取ります。
 
-プロセスオプションはマネージャーからネイティブスポーナーを経てワーカーまで単一のコントラクトを使用します。`cwd`、環境変数、ロギング、起動およびシャットダウンのタイムアウト予算、RPC の `requestTimeout`、および明示的なメソッド可視性が保持されます。`allMethodsPublic: true` を指定しない限り、デコレーターが付与されていないメソッドは RPC 経由では利用できません。
+プロセスオプションは、マネージャからネイティブスポーナーを経てワーカーまで単一のコントラクトを使用します。`cwd`、環境変数、ロギング、起動およびシャットダウンの時間制限、RPC の `requestTimeout`、および明示的なメソッドの可視性が維持されます。`allMethodsPublic: true` を指定しない限り、デコレータが付いていないメソッドは RPC 経由では引き続き利用できません。
 
-アプリケーション固有の作業ディレクトリを指定する場合は、子プロセス分離とともに `cwd` を使用してください。ワーカースレッドは親のディレクトリを共有するため異なる `cwd` を拒否し、親のディレクトリを変更することは決してありません。プールは共通の `spawnOptions` を継承し、`spawnOptionsFactory(index)` はワーカーごとの上書き設定を提供します。変更可能なアプリケーションの状態は、封印されたランタイムディレクトリの外に保持してください。
+アプリケーション固有の作業ディレクトリを使用する場合は、子プロセス分離（`child`）とあわせて `cwd` を指定してください。ワーカースレッドは親プロセスのディレクトリを共有し、異なる `cwd` を拒否します。親のディレクトリを変更することはありません。プールは共通の `spawnOptions` を継承し、`spawnOptionsFactory(index)` でワーカーごとの上書き設定を提供できます。変更可能なアプリケーションの状態は、シールドされたランタイムディレクトリの外に保持してください。
 
-起動前のインストール済み実行ファイルの検証など、親プロセス側での非同期アドミッション制御には `beforeSpawn` を使用します。マネージャーはスーパーバイザーによる再起動やプールの置換を含め、プロセスを登録またはスポーンする前にこのフックを待機します。拒否（rejection）された場合そのスポーンは中止され、この関数自体がワーカーへシリアライズされることはありません。プールはアドミッション後にもシャットダウン意図を再確認するため、保留中のチェックがドレイン開始後にワーカーを作成してしまうことはありません。なお、このフックはアプリケーションのレディネス確認を代替するものではなく、プロセスがその後も健全であり続けることを保証するものでもありません。
+起動前にインストール済みの実行可能ファイルを検証するなど、親側での非同期アドミッションチェックには `beforeSpawn` を使用します。マネージャはスーパーバイザによる再起動やプールでの置き換えを含め、プロセスの登録やスポーンを行う前にこのフックを待機します。拒否された場合はそのスポーンが中止され、この関数自体はワーカーにシリアライズされることはありません。プールはアドミッション後にもシャットダウン意図を再確認するため、ドレイン開始後に保留中のチェックがワーカーを作成してしまうのを防ぎます。なお、このフックはアプリケーションのレディネス確認に代わるものではなく、その後もプロセスが健全であり続けることを保証するものでもありません。
 
-| メソッド | 戻り値 |
+レディネス完了前に親専用の非同期リーダー `(child: { processId, pid, signal }) => Promise<unknown>` を単一の子プロセスフォークにバインドするには、`IProcessOptions` / `ISpawnOptions` の `observeInternalServices` を使用します。このコールバックは `TITAN_WORKER_CONTEXT` およびレガシーの `config` から取り除かれ（子プロセスへシリアライズされることはありません）、スーパーバイザの再起動をまたいでも保持されます。また、`child` 分離が必要であり、`worker_threads` と組み合わせると `Error('Internal service observation requires child isolation')` がスローされます。予約済みの IPC フレーム（`'omnitron:observe-internal-services'` および `'omnitron:internal-services'`）は汎用の子 `onMessage` ハンドラから除外され、`WorkerHandle.send()` で送信しようとすると `Error('Reserved internal observation frame')` で拒否されます。各フォークでは `10_000` ms の `AbortSignal` 期限付きで同時に 1 件のインフライト監視のみが許可され、ビジー・タイムアウト・リーダー未設定・エラー時には不透過な `{ ok: false }` を返し、終了・切断・クローズ・起動失敗時に永続的にデタッチされます。
+
+| メソッド                                                                  | 戻り値                                       |
 | ----------------------------------------------------------------------- | --------------------------------------------- |
-| `spawn<T>(processClassOrPath, options?)` | `Promise<ServiceProxy<T>>` |
-| `pool<T>(processClassOrPath, options?)` | `Promise<IProcessPool<T>>` |
-| `createSupervisor(classOrConfig, options?)` | `ProcessSupervisor` |
-| `discover<T>(serviceName)` | `Promise<ServiceProxy<T> \| null>` |
-| `getProcess(id)` | `IProcessInfo \| undefined` |
-| `listProcesses()` | `IProcessInfo[]` |
-| `kill(id, signal?, { shutdownTimeout? })` | `Promise<boolean>` |
-| `shutdown({ timeout?, force? })` | `Promise<void>` |
-| `getMetrics(processId)` | `Promise<IProcessMetrics \| null>` |
-| `getHealth(processId)` | `Promise<IHealthStatus \| null>` |
+| `spawn<T>(processClassOrPath, options?)`                                | `Promise<ServiceProxy<T>>`                    |
+| `pool<T>(processClassOrPath, options?)`                                 | `Promise<IProcessPool<T>>`                    |
+| `createSupervisor(classOrConfig, options?)`                             | `ProcessSupervisor`                           |
+| `discover<T>(serviceName)`                                              | `Promise<ServiceProxy<T> \| null>`            |
+| `getProcess(id)`                                                        | `IProcessInfo \| undefined`                   |
+| `listProcesses()`                                                       | `IProcessInfo[]`                              |
+| `kill(id, signal?, { shutdownTimeout? })`                                                     | `Promise<boolean>`                            |
+| `shutdown({ timeout?, force? })`                                        | `Promise<void>`                               |
+| `getMetrics(processId)`                                                 | `Promise<IProcessMetrics \| null>`            |
+| `getHealth(processId)`                                                  | `Promise<IHealthStatus \| null>`              |
 
-`spawn()` によって返される `ServiceProxy` は、プロセスクラスのすべての `@Public` メソッドを型付きリモート呼び出しとして公開し、トランスポートの詳細は隠蔽されます。
+`spawn()` が返す `ServiceProxy` は、プロセスクラスのすべての `@Public` メソッドを型付きのリモート呼び出しとして公開し、トランスポートの詳細は隠蔽されます。
 
 ### ワーカープール {#worker-pools}
 
@@ -145,23 +147,23 @@ const pool = await this.pm.pool(ImageWorker, {
 const result = await pool.resize(input, width);
 ```
 
-`IProcessPool<T>` は型付きの `ServiceProxy<T>` であり（`pool.execute(...)` メソッドは存在しません）、`@Public` ワーカーメソッドをプールプロキシ上で直接呼び出します。プールは各呼び出しを空いているワーカーへルーティングし、すべてのワーカーがビジー状態の場合はキューに格納し、プールのロードバランシングポリシーに従います。
+`IProcessPool<T>` は型付きの `ServiceProxy<T>` であり（`pool.execute(...)` メソッドはありません）、`@Public` ワーカーメソッドをプールプロキシ上で直接呼び出します。プールは各呼び出しを空いているワーカーにルーティングし、すべてのワーカーがビジーの場合はキューに積み、プールのロードバランシングポリシーに従います。
 
-`membershipChanging` は、プールがワーカーのスポーン、置換、リタイア、またはドレインを実行中かどうかを報告します。`pool:membership-settled` は、リサイズや置換の試行（失敗した試行を含む）がライフサイクルキューから抜けた後にオブザーバーへ通知します。このイベントを処理する際は、現在のフラグとワーカー ID を確認してください。キューに入っていた後続ワーカーがすでに稼働している可能性があります。このイベントは、要求されたサイズに到達したことや、すべてのワーカーが健全であることを意味するものではありません。
+`membershipChanging` は、プールがワーカーのスポーン、置き換え、リタイア、またはドレインを実行中かどうかを報告します。`pool:membership-settled` は、リサイズや置き換えの試行が（失敗した試行も含め）ライフサイクルキューを離れた後にオブザーバへ通知します。このイベントを処理する際は、現在のフラグとワーカー ID を読み取ってください。キューに入っていた後続ワーカーがすでに実行されている場合があるためです。また、このイベントは要求されたサイズに到達したことや、すべてのワーカーが健全であることを意味するものではありません。
 
-ワーカーのリタイア処理では、終了処理を開始する前に古いプロキシを直接呼び出しおよびキューからのリクエスト対象の両方から除外します。まず代替ワーカーが準備完了状態になり、すでに受け入れ済みの呼び出しは `requestTimeout`（無効化されている場合は 30 秒）以内に完了します。計画されたドレインが完了できない場合は拒否され、再試行のためにワーカーの所有権を保持します。明示的なプール破棄では、時間制限付きのシャットダウンポリシーが維持されます。終了処理が失敗しても古いプロキシが再び有効化されることはありません。結果が不明な処理によってすでにアプリケーション状態が変更されている可能性があるため、リクエストの自動再実行は行われません。
+ワーカーのリタイア処理では、終了処理が始まる前に古いプロキシを直接リクエストおよびキュー済みリクエストの両方から除外します。まず代替ワーカーがレディ状態になり、すでに受け付けられた呼び出しは `requestTimeout`（無効化されている場合は 30 秒）以内に完了します。計画されたドレインが完了できない場合は拒否され、再試行のためにそのワーカーの所有権が維持されます。明示的なプール破棄では、上限付きのシャットダウンポリシーが引き続き適用されます。終了に失敗しても古いプロキシが再有効化されることはなく、結果が不明なままアプリケーションの状態がすでに変更されている可能性があるため、リクエストの自動リプレイも行われません。
 
-健全かつアイドル状態のワーカーのみが新しい呼び出しを受け付けます。すべてのワーカーがビジー、異常（unhealthy）、またはリタイア中の間、リクエストは上限付きキューで待機し、キャパシティまたは健全性が回復すると再開されます。通常のリサイクル処理では、アプリケーションを再起動したりトポロジーエンドポイントを置き換えたりすることなくワーカーの PID を変更できます。
+健全かつアイドル状態のワーカーのみが新しい呼び出しを受け付けます。すべてのワーカーがビジー、不健全、またはリタイア中の間はリクエストが上限付きキューで待機し、キャパシティまたは健全性が回復した時点で再開されます。通常のリサイクルでは、アプリケーションを再起動したりトポロジエンドポイントを置き換えたりすることなく、ワーカーの PID が切り替わることがあります。
 
-プールのハートビート（`IProcessPoolOptions.heartbeat`：`enabled`、`interval` デフォルト `10_000` ms、`timeout` デフォルト `5_000` ms、`maxMissed` デフォルト `3`）は、`healthCheck.unhealthyThreshold` およびヘルスバックオフとは独立して欠損ハートビートを追跡します。ヘルス RPC から何らかの応答（`'unhealthy'` を含む）が返されると連続欠損回数はリセットされ、RPC が到達不能またはハートビートがタイムアウトすると増加します。同時に実行された `ServiceProxy.__getHealth()` 呼び出しは、確定済み結果をキャッシュすることなく 1 つの実行中 RPC を共有します。バックオフ計算（`computeBackoff`、`BackoffConfig`、`BackoffType`）は `@omnitron-dev/titan/utils` と直接共有されています。
+プールのハートビート（`IProcessPoolOptions.heartbeat`：`enabled`、`interval` デフォルト `10_000` ms、`timeout` デフォルト `5_000` ms、`maxMissed` デフォルト `3`）は、`healthCheck.unhealthyThreshold` やヘルスバックオフとは独立してハートビートの欠落を追跡します。ヘルス RPC からの応答があれば（たとえ `'unhealthy'` であっても）連続欠落カウントはリセットされ、RPC 到達不能またはハートビートタイムアウト時にのみカウントが増加します。同時に実行された `ServiceProxy.__getHealth()` 呼び出しは 1 つのインフライト RPC を共有しますが、確定した結果はキャッシュしません。バックオフ計算（`computeBackoff`、`BackoffConfig`、`BackoffType`）は `@omnitron-dev/titan/utils` と直接共有されています。
 
-### スーパーバイザー {#supervisors}
+### スーパーバイザ {#supervisors}
 
 ```typescript
 const supervisor = this.pm.createSupervisor(ParentProcess);
 ```
 
-スーパーバイザーを作成し、オブザーバーをアタッチしてから `await supervisor.start()` を呼び出します。
+スーパーバイザを作成し、オブザーバをアタッチしてから、`await supervisor.start()` を呼び出します：
 
 ```typescript
 const supervisor = pm.createSupervisor({
@@ -176,61 +178,61 @@ supervisor.on('child:recovery-stopped', (name, error) => logger.error({ name, er
 await supervisor.start();
 ```
 
-`@omnitron-dev/titan-pm` から `SupervisionStrategy` をインポートします。非クリティカルな初回起動の失敗とクラッシュ再起動時の失敗は、どちらも同じ設定済みリトライ予算およびバックオフを消費します。`maxRestarts: 0` は自動リトライを無効にします。必須のクリティカルな子プロセスが初回起動に失敗した場合は引き続き即座にスーパーバイザーの起動が失敗しますが、スーパーバイザーの稼働開始後はその復旧もポリシーに従います。
+`SupervisionStrategy` は `@omnitron-dev/titan-pm` からインポートしてください。重要（critical）ではない子の初期起動失敗とクラッシュ再起動時の失敗は、どちらも同じ設定済みリトライ上限およびバックオフを消費します。`maxRestarts: 0` は自動リトライを無効にします。必須の critical な子は初期のスーパーバイザ起動時に引き続き即座に起動を失敗させますが、スーパーバイザが稼働した後の復旧はポリシーに従います。
 
-復旧処理はスーパーバイザー単位で直列化されます。`ONE_FOR_ONE` は影響を受けていない兄弟プロセスをそのまま維持し、`ONE_FOR_ALL` および `REST_FOR_ONE` は前回の起動に失敗した子プロセスを含めて宣言順序を保持します。`stop()` は待機中のリトライをキャンセルし、すでに進行中のスポーンが完了するのを合流（join）して待機してからその結果を停止します。遅延再起動によって停止済みのスーパーバイザーが復活することはありません。失敗した子プロセスまたはワーカースレッドが起動中に終了を確認できない場合、`ProcessManager` はディスカバリ対象外で再試行可能な `kill()` のためにそのハンドルを保持します（遅延して届く `'ready'` メッセージは無視します）。一方、`ProcessSupervisor` は終了未確認の起動失敗を追跡し、置換・エスカレーション・停止の際に健全な兄弟プロセスへ触れる前にそれらの終了を確認し、グループ置換を並行する `restartChild()` / `stop()` と調停し、停止中または部分起動中の `start()` 呼び出しを拒否します。
+復旧処理はスーパーバイザ単位で直列化されます。`ONE_FOR_ONE` は影響を受けていない兄弟プロセスをそのまま維持し、`ONE_FOR_ALL` と `REST_FOR_ONE` は前回の起動が失敗した子も含めて宣言順を保持します。`stop()` は待機中のリトライをキャンセルし、すでに進行中のスポーンがあれば合流してからその結果を停止します。遅延された再起動によって停止済みのスーパーバイザが蘇生することはありません。起動中に失敗した子プロセスまたはワーカースレッドが終了を確認できない場合、`ProcessManager` は（遅延した `'ready'` メッセージを無視しつつ）ディスカバリ対象外でリトライ可能な `kill()` のためにそのハンドルを保持します。一方 `ProcessSupervisor` は終了未確認の起動失敗を追跡し、置き換え・エスカレーション・停止の際に健全な兄弟プロセスへ触れる前にその終了を確認し、グループ単位の置き換えを並行する `restartChild()`/`stop()` と調整し、停止中または部分起動中の `start()` 呼び出しを拒否します。
 
-元の原因には `child:start-failed`、再起動の試行には `child:restart`、レディネス完了には `child:started` を使用します。`child:recovery-stopped` はポリシーがそれ以上の試行を拒否したか復旧自体が失敗したことを意味し、クリティカルな子プロセスでリトライ上限に達した場合は `escalate` が発行されます。明示的な `restartChild(name)` により、失敗した宣言を再試行できます。Omnitron はアプリケーション全体がオンラインになるまで最後の失敗情報を保持し、ポリシーによって復旧が停止された際に報告します。
+元の原因の把握には `child:start-failed`、再起動の試行には `child:restart`、レディネス完了には `child:started` を使用してください。`child:recovery-stopped` はポリシーがそれ以上の試行を却下したか、ポリシー自体が失敗したことを意味し、critical な子のリトライ枯渇時には `escalate` が発行されます。明示的な `restartChild(name)` で失敗した宣言を再試行できます。Omnitron はアプリケーション全体がオンラインになるまで最後の失敗情報を保持し、ポリシーによって復旧が停止されたときに報告します。
 
 ## デコレーター {#decorators}
 
-豊富なデコレーター群により、プロセスをローカルサービスのように扱うことができます。アノテーションを付与したプロセスでは、ライフサイクル、オブザーバビリティ、レジリエンス、およびワークフロー補償を宣言的に定義できます。
+豊富なデコレーターセットにより、プロセスをローカルサービスのように扱うことができます。アノテーションを付与したプロセスでは、ライフサイクル、可観測性、レジリエンス、およびワークフローの補償処理を宣言的に定義できます。
 
 ### クラスレベル {#class-level}
 
-| デコレーター         | 用途                                                          |
-| ----------------- | ---------------------------------------------------------------- |
-| `@Process(opts?)` | クラスを実行可能なプロセスとしてマークします                               |
-| `@Workflow()`| 依存関係順に実行されるプロセス内ワークフロー                              |
-| `@Actor()`        | 互換性用のメタデータのみ。アクターランタイムや直列メールボックスはありません                         |
-| `@Supervisor(opts?)`| 子プロセス用のスーパーバイザー                                 |
+| デコレーター | 目的 |
+| --- | --- |
+| `@Process(opts?)` | クラスを実行可能なプロセスとしてマークします |
+| `@Workflow()` | 依存関係順のインプロセスワークフロー |
+| `@Actor()` | 互換性メタデータのみ。アクターランタイムやシリアルメールボックスはありません |
+| `@Supervisor(opts?)` | 子プロセス用のスーパーバイザー |
 
 ### メソッドレベル — 公開とライフサイクル {#method-level--exposure-and-lifecycle}
 
-| デコレーター         | 用途                                                          |
-| ----------------- | ---------------------------------------------------------------- |
-| `@Public()`       | IPC 経由でメソッドを公開します                                           |
-| `@Stage()`        | ワークフローステージ                                                   |
-| `@Compensate(stage)` | 既知のワークフロー失敗後に完了済みステージを補償します          |
-| `@HealthCheck()`  | メソッドをヘルスチェックとしてマークします                                  |
-| `@OnShutdown()`   | プロセス終了前のクリーンアップフック                            |
+| デコレーター | 目的 |
+| --- | --- |
+| `@Public()` | IPC 経由でメソッドを公開します |
+| `@Stage()` | ワークフローステージ |
+| `@Compensate(stage)` | 既知のワークフロー失敗後に完了済みステージを補償します |
+| `@HealthCheck()` | メソッドをヘルスチェックとしてマークします |
+| `@OnShutdown()` | プロセス終了前のクリーンアップフック |
 
 ### プロパティレベル — スーパービジョン {#property-level--supervision}
 
-| デコレーター         | 用途                                                          |
-| ----------------- | ---------------------------------------------------------------- |
-| `@Child()`        | `@Supervisor` クラス上で監視対象の子を宣言するプロパティデコレーター |
+| デコレーター | 目的 |
+| --- | --- |
+| `@Child()` | `@Supervisor` クラス上で監視対象の子を宣言するプロパティデコレーター |
 
-### メソッドレベル — オブザーバビリティ（メタデータのみ） {#method-level--observability}
+### メソッドレベル — 可観測性（メタデータ専用） {#method-level--observability}
 
-:::warning{title="`v0.4.48` におけるメタデータのみのデコレーター"}
-`@omnitron-dev/titan-pm` の `@Trace()`、`@Metric()`、`@Validate()`、`@Cache()`、`@RateLimit()`、および `@Actor()` はメタデータのみを記録します（ワーカーランタイムでは `NOT IMPLEMENTED` であり、ワーカーが読み取るのは `@Public`、`@HealthCheck`、`@OnShutdown` のみで、`@Metric(name?)` は `name` を無視します）。強制適用を期待して `@omnitron-dev/titan-pm` から `@RateLimit` をインポートしないでください。代わりに `@omnitron-dev/titan-ratelimit` を使用してください。
+:::warning{title="`v0.4.49` におけるメタデータ専用デコレーター"}
+`@omnitron-dev/titan-pm` の `@Trace()`、`@Metric()`、`@Validate()`、`@Cache()`、`@RateLimit()`、および `@Actor()` はメタデータのみを記録します（ワーカーランタイムでは `NOT IMPLEMENTED` です。ワーカーが読み取るのは `@Public`、`@HealthCheck`、および `@OnShutdown` のみであり、`@Metric(name?)` は `name` を無視します）。強制適用を期待して `@omnitron-dev/titan-pm` から `@RateLimit` をインポートしないでください。代わりに `@omnitron-dev/titan-ratelimit` を使用してください。
 :::
 
-| デコレーター                | 用途                                                          |
-| ------------------------ | ---------------------------------------------------------------- |
-| `@Trace()`               | メタデータのみ（ワーカーランタイムでは `NOT IMPLEMENTED`）              |
-| `@Metric(name?)`         | メタデータのみ（`NOT IMPLEMENTED`、`name` は無視されます）                |
-| `@Validate(options)`     | メタデータのみ（ワーカーランタイムでは `NOT IMPLEMENTED`）              |
-| `@Cache(options?)`       | メタデータのみ（ワーカーランタイムでは `NOT IMPLEMENTED`）              |
+| デコレーター | 目的 |
+| --- | --- |
+| `@Trace()` | メタデータのみ（ワーカーランタイムでは `NOT IMPLEMENTED`） |
+| `@Metric(name?)` | メタデータのみ（`NOT IMPLEMENTED`、`name` は無視されます） |
+| `@Validate(options)` | メタデータのみ（ワーカーランタイムでは `NOT IMPLEMENTED`） |
+| `@Cache(options?)` | メタデータのみ（ワーカーランタイムでは `NOT IMPLEMENTED`） |
 
 ### メソッドレベル — レジリエンス {#method-level--resilience}
 
-| デコレーター                | 用途                                                      |
-| ------------------------ | ------------------------------------------------------------ |
-| `@CircuitBreaker(opts)`  | メソッドにサーキットブレーカーを適用します（`{ threshold?, timeout?, fallback? }`） |
-| `@RateLimit(opts)`       | メタデータのみ（ワーカーランタイムでは `NOT IMPLEMENTED` — 強制適用には `@omnitron-dev/titan-ratelimit` を使用してください） |
-| `@Idempotent(opts)`      | キーによってプロセス内で重複排除を行います（`{ key, ttl? }` — `key` はオブジェクト引数の `args[0][key]` を読み取ります。`ttl` は `s`/`m`/`h`/`d` のみを受け付け、`ms` は拒否します） |
+| デコレーター | 目的 |
+| --- | --- |
+| `@CircuitBreaker(opts)` | メソッドにサーキットブレーカーを適用します（`{ threshold?, timeout?, fallback? }`） |
+| `@RateLimit(opts)` | メタデータのみ（ワーカーランタイムでは `NOT IMPLEMENTED` — 強制適用には `@omnitron-dev/titan-ratelimit` を使用してください） |
+| `@Idempotent(opts)` | キーによってインプロセスで重複排除します（`{ key, ttl? }` — `key` はオブジェクト引数の `args[0][key]` を読み取り、`ttl` は `s`/`m`/`h`/`d` のみを受け付け、`ms` は拒否されます） |
 
 ### 組み合わせ例 — ワーカークラス {#combined-example--a-worker-class}
 
@@ -269,15 +271,15 @@ class ImageWorker {
 
 ## 運用およびスーパービジョンプリミティブ {#operational-and-supervision-primitives}
 
-`ProcessManager` と `ProcessSupervisor` に加え、`@omnitron-dev/titan-pm` は Omnitron が常駐実行オーナーシップに使用する低レベルプリミティブもエクスポートしています。
+`ProcessManager` と `ProcessSupervisor` に加えて、`@omnitron-dev/titan-pm` は Omnitron が常駐実行の所有権に使用する低レベルプリミティブをエクスポートしています。
 
 | エクスポート | 役割 |
 | --- | --- |
-| `ControllerHandoff` / `ControllerFencedError` / `HandoffBusyError` | コントローラー間での単調増加エポックによるフェンシング付き実行オーナーハンドオフ |
-| `ProcessLifecycleQueue` / `LifecyclePreempted` | 明示的なプリエンプションを備えたプロセス単位の直列化された開始/停止/再起動キュー |
-| `OutputCapture` / `RestartWindow` | 有界の stdout/stderr リングキャプチャおよびスライディングクラッシュウィンドウ集計 |
-| `discoverManagedProcesses` / `getLiveness` / `isAlive` / `verifyPidIdentity` / `killChildAndVerify` | PID の同一性を検証したプロセス検査および終了処理（PID 再利用を防御） |
-| `isChildToParent` / `isParentToChild` / `HEARTBEAT_INTERVAL_MS` / `HEARTBEAT_TIMEOUT_MS` | 型付きの親↔子 IPC メッセージガード（`ChildReadyMessage`、`ParentDrainMessage` など）およびハートビート定数 |
+| `ControllerHandoff` / `ControllerFencedError` / `HandoffBusyError` | コントローラー間での単調増加エポックによるフェンシング付きの実行所有権ハンドオフ |
+| `ProcessLifecycleQueue` / `LifecyclePreempted` | 明示的なプリエンプションを備えたプロセスごとの直列化された開始・停止・再起動キュー |
+| `OutputCapture` / `RestartWindow` | 上限付き stdout/stderr リングキャプチャとスライディングクラッシュウィンドウ集計 |
+| `discoverManagedProcesses` / `getLiveness` / `isAlive` / `verifyPidIdentity` / `killChildAndVerify` | PID アイデンティティ検証済みのプロセス検査および終了処理（PID 再利用から保護します） |
+| `isChildToParent` / `isParentToChild` / `HEARTBEAT_INTERVAL_MS` / `HEARTBEAT_TIMEOUT_MS` | 型付きの親子間 IPC メッセージガード（`ChildReadyMessage`、`ParentDrainMessage` など）およびハートビート定数 |
 
 ## アーキテクチャ {#architecture}
 
@@ -298,11 +300,11 @@ flowchart TB
   Sweep -- detect dead PID --> Sup
 ```
 
-**生存確認スイープ（liveness sweep）**は多層防御として機能します。プロセスが終了シグナルを発火せずに終了した場合でも、スイープが停止した PID を検出し（`livenessSweepIntervalMs` ごと、デフォルト 30 秒）、ポリシーに従って再起動するようスーパーバイザーに指示します。`ProcessHealthChecker` は各監視世代を独自の `AbortController` で分離し、初期プローブと定期インターバルのティックを直列化します。そのため、`stopMonitoring()` や `destroy()` を呼び出すと保留中のプローブとバックオフ遅延が即座に中止され、引退したチェックが停止済みまたは置き換え後のモニターに正常性や失敗を記録することはありません。
+**liveness sweep（生存スイープ）** は多層防御として機能します。プロセスが終了シグナルを発火せずに終了した場合でも、スイープ（`livenessSweepIntervalMs` 間隔、デフォルト 30 秒）が停止した PID を検出し、ポリシーに従って再起動するようスーパーバイザーに指示します。`ProcessHealthChecker` は各監視世代を独自の `AbortController` で分離し、初回プローブを定期的なインターバルティックと直列化します。そのため、`stopMonitoring()` や `destroy()` を呼び出すと保留中のプローブとバックオフ遅延が即座に中断され、退役済みのチェックが停止済みまたは後任のモニターに健全性や失敗を記録することはありません。
 
 ## トークン {#tokens}
 
-| トークン | `ProcessManagerModule` からエクスポートされるか |
+| トークン | `ProcessManagerModule` によりエクスポートされますか？ |
 | --- | :---: |
 | `PM_MANAGER_TOKEN` | ✓ |
 | `PM_REGISTRY_TOKEN` | ✓ |
@@ -313,57 +315,57 @@ flowchart TB
 
 ## ライフサイクル {#lifecycle}
 
-`ProcessManager` はシングルトンサービスとして登録されますが、Titan の `onStop`、`onDestroy`、または `dispose` ライフサイクルフックは**実装していません**。呼び出し元は、起動されたプロセスおよびプールを終了するために、アプリケーションのシャットダウンフック内で明示的に `pm.shutdown({ timeout?, force? })` を `await` する必要があります（`gracefulShutdownTimeout` に従います）。
+`ProcessManager` はシングルトンサービスとして登録されますが、Titan の `onStop`、`onDestroy`、または `dispose` ライフサイクルフックは実装して**いません**。起動されたプロセスとプールを終了するには、呼び出し側がアプリケーションのシャットダウンフック内で明示的に `pm.shutdown({ timeout?, force? })` を待機（`gracefulShutdownTimeout` を尊重）する必要があります。
 
-マネージャーのシャットダウンは終端操作（terminal）です。新しいプロセス/プールの受け入れを直ちに閉じ、すでに進行中の初期化を引き受けます。並行呼び出しおよび重複呼び出しは同じ Promise と結果を共有し、後から渡された `force` 引数によって最初の呼び出しのポリシーが置き換えられることはありません。タイムアウト時間内にすべてのプールおよびワーカーのクリーンアップが試行され、エラーは隠蔽されずに収集されます。期限超過やドレイン/終了の失敗が発生した場合は reject され、その後にワーカーが終了しても reject された状態のままとなります。リカバリを行う前に保持されているオーナーシップやネイティブプロセスの証跡を確認してください。再度 `shutdown()` を呼び出してもクリーンな終了の証明にはなりません。
+マネージャーのシャットダウンは終端操作です。新しいプロセスおよびプールの受け入れを直ちに閉じ、すでに進行中の初期化を引き受けます。並行呼び出しおよび重複呼び出しは同じ Promise と結果を共有し、後からの `force` 引数が最初の呼び出しのポリシーを上書きすることはありません。タイムアウト内ですべてのプールとワーカーのクリーンアップが試行され、エラーは隠蔽されずに収集されます。タイムアウトやドレイン・終了の失敗が発生した場合は reject され、後からワーカーが終了しても reject された状態のままになります。復旧を行う前に、保持された所有権とネイティブプロセスの証跡を検査してください。再度 `shutdown()` を呼び出すことはクリーンな終了の証明にはなりません。
 
-Omnitron のアプリケーション `stopAll` はこれとは別の可逆的な操作であり、後続の明示的な起動に向けてマネージャーを利用可能な状態に保ったまま、アプリケーションハンドルを停止して集約エラーを報告します。終端となるマネージャーのシャットダウンは、常駐実行オーナーまたは Titan のアプリケーションライフサイクルに属します。
+Omnitron のアプリケーション `stopAll` はこれとは別の可逆的な操作であり、アプリケーションハンドルを停止して集約された失敗を報告しつつ、後続の明示的な開始に向けてマネージャーを利用可能な状態に保ちます。終端となるマネージャーのシャットダウンは、常駐実行オーナーまたは Titan のアプリケーションライフサイクルに属します。
 
 ## 分離モード {#isolation-modes}
 
-| 分離モード | 基盤実装            | 最適な用途                                                     |
-| --------- | -------------------- | ------------------------------------------------------------ |
-| `worker`  | `worker_threads`     | CPU 負荷の高い処理、低レイテンシな IPC、共有メモリオプション（デフォルト） |
-| `child`   | `child_process.fork` | 強力な分離、他のワーカーを巻き込まずにクラッシュ可能   |
-| `none`    | 呼び出し元プロセス  | テスト用途。ワーカー用の Netron 管理クライアントは作成されません。  |
+| 分離モード | 基盤技術 | 最適な用途 |
+| --- | --- | --- |
+| `worker` | `worker_threads` | CPU バウンドな処理、低遅延 IPC、共有メモリオプション（デフォルト） |
+| `child` | `child_process.fork` | 強力な分離、ピアを巻き込まずにクラッシュ可能 |
+| `none` | 呼び出し元プロセス | テスト用。ワーカー用の Netron 管理クライアントは作成されません。 |
 
-`execArgv` を指定すると、`isolation` が `'worker'` であっても強制的に `child` が使用されます。ワーカースレッドは Node の CLI フラグを受け付けないためです。
+`isolation` が `'worker'` の場合でも、`execArgv` を指定すると強制的に `child` が使用されます。ワーカースレッドは Node CLI フラグを受け付けないためです。
 
-サンドボックス化は別のオプションであり、スポーン時の `security.isolation`（`'none' | 'vm' | 'container'`）で指定します。これはスポーン戦略を選択するものではありません。`'vm'` と `'container'` のいずれも実装されておらず、どちらも親のファイルシステムとネットワークを共有する通常の子プロセスを起動し、スポーン時にその旨の警告を出力します。セキュリティ境界としていずれにも依存しないでください。
+サンドボックス化は、spawn 時の別オプション `security.isolation`（`'none' | 'vm' | 'container'`）で設定します。これは spawn 戦略を選択するものではありません。`'vm'` も `'container'` も実装されておらず、どちらも親のファイルシステムとネットワークを共有する通常の子プロセスを起動し、起動時にその旨の警告を出力します。いずれについてもセキュリティ境界として依存しないでください。
 
 ## トランスポートの選択 {#transport-choice}
 
-| トランスポート   | 最適な用途                                            |
-| ----------- | --------------------------------------------------- |
-| `unix`      | ローカル IPC。同一ホスト上で最小のレイテンシ          |
-| `tcp`       | ホストをまたぐワーカー。必要に応じて TLS で暗号化     |
-| `ws`        | プロキシ配下の長時間稼働ワーカー                   |
+| トランスポート | 最適な用途 |
+| --- | --- |
+| `unix` | ローカル IPC。同一ホスト上で最小の遅延 |
+| `tcp` | クロスホストワーカー。必要に応じて TLS で暗号化 |
+| `ws` | プロキシ配下の長期稼働ワーカー |
 
 ## アンチパターン {#anti-patterns}
 
-- **`child` 分離での小さなタスクの実行。** プロセスのフォークには約 50 ms の起動コストがかかります。長時間稼働する処理や事前ウォームアップ済みのプールに限定して使用してください。
-- **再起動ポリシーの未設定。** `restartPolicy: { backoff }` を設定しないと、クラッシュしたワーカーが全速力で再起動を繰り返します。必ず上限付きの指数バックオフを設定してください。
-- **`@OnShutdown` の未実装。** タスクの途中で強制終了されたワーカーは実行中の作業を失います。シャットダウンフック内でキューをドレインしてください。
-- **IPC を介した可変状態の共有。** IPC はメッセージ送信用であり、可変状態の共有用ではありません。共有状態が必要な場合は、Redis またはデータベースに格納してください。
+- **`child` 分離での小さなタスク実行。** プロセスの fork には約 50 ms の起動コストがかかります。長期稼働する処理や事前ウォームアップ済みのプールに限定して使用してください。
+- **再起動ポリシーの未設定。** `restartPolicy: { backoff }` がないと、クラッシュしたワーカーが全力で再起動し続けます。常に上限付きの指数バックオフを設定してください。
+- **`@OnShutdown` の未実装。** タスク実行中に強制終了されたワーカーは処理中の作業を失います。シャットダウンフックでキューをドレインしてください。
+- **IPC 経由での可変状態の共有。** IPC はメッセージ用であり、可変状態の共有用ではありません。共有状態が必要な場合は、Redis またはデータベースに配置してください。
 
-## ワークフローの失敗とリカバリ {#workflow-failure-and-recovery}
+## ワークフローの失敗と復旧 {#workflow-failure-and-recovery}
 
-`@Workflow()`、`@Stage({ dependsOn, timeout, retries })`、および `@Compensate(stageName)` は Titan PM によって実行されます。依存関係の検証には、Omnitron アプリケーションの起動でも使われている Titan 共有の `dependencyBatches` ユーティリティが使用されます。前提条件の欠落、重複したステージ名、および循環依存は副作用が開始される前に拒否されます。補償の宣言順序は問われず、サブクラスのメタデータが親ワークフローを変更することはありません。
+`@Workflow()`、`@Stage({ dependsOn, timeout, retries })`、および `@Compensate(stageName)` は Titan PM によって実行されます。依存関係の検証には、Omnitron アプリケーションの起動でも使われている Titan 共有の `dependencyBatches` ユーティリティが使用されます。前提ステージの欠落、ステージ名の重複、および循環依存は、副作用が始まる前に拒否されます。補償処理の宣言順序は問われません。また、サブクラスのメタデータが親ワークフローを変更することはありません。
 
-1 つのインスタンスは同時に 1 回のみ実行されます。独立した並行実行には別のインスタンスを使用してください。後続の各実行では新しい実行 ID と新しいステージ結果が付与されます。並列ステージが失敗した場合は、完了済みステージを逆依存関係順で補償する前に、アクティブな兄弟ステージが確定（settle）するまで待機します。補償の結果は `getContext().stages` で確認できます。補償に失敗すると、元の失敗とリカバリの失敗の両方を含む `AggregateError` が返され、そのインスタンスの再利用はブロックされます。
+1 つのインスタンスは同時に 1 回のみ実行されます。独立した並行実行には別々のインスタンスを使用してください。後続の各実行には新しい実行 ID と新しいステージ結果が付与されます。並列ステージが失敗した場合、アクティブな兄弟ステージの完了を待ってから、完了済みステージを依存関係の逆順で補償します。補償結果は `getContext().stages` で確認でき、補償に失敗すると元の失敗と復旧の失敗の両方を含む `AggregateError` が返され、そのインスタンスの再利用がブロックされます。
 
-タイムアウトは任意の JavaScript ハンドラーをキャンセルするわけではありません。Titan は `WorkflowStageUncertainError`（`@omnitron-dev/titan-pm` からエクスポート）とステージステータス `unknown` を報告し、自動リトライ、補償、およびインスタンスの再利用をブロックします。ハンドラーは外部で完了し続ける可能性があります。新しいワークフローを開始する前に、実際の副作用を照合（reconcile）してください。通常の失敗後の明示的なリトライには、べき等またはリトライ安全なハンドラーが必要です。無効なタイムアウト/リトライ設定は実行前に拒否されます。
+タイムアウトによって任意の JavaScript ハンドラーがキャンセルされることはありません。Titan は `WorkflowStageUncertainError`（`@omnitron-dev/titan-pm` からエクスポート）とステージステータス `unknown` を報告し、その後の自動リトライ、補償、およびインスタンスの再利用をブロックします。ハンドラーは外部で引き続き完了する可能性があるため、新しいワークフローを開始する前に実際の副作用を照合してください。通常の失敗後に明示的なリトライを行うには、べき等またはリトライ安全なハンドラーが必要です。無効なタイムアウトやリトライ設定は実行前に拒否されます。
 
-これは永続的なワークフロー実行や外部副作用の厳密な 1 回限り（exactly-once）実行ではありません。インフラストラクチャ操作には、[レジリエントなコントロールプレーン設計](../../omnitron/resilient-control-plane.md)にあるジャーナル、エフェクトレシート、および照合コントラクトを使用してください。`@Actor()` 互換デコレーターはメタデータのみを記録し、アクターメールボックスの作成、メッセージの直列化、または分散アクタースーパービジョンは提供しません。
+これは永続的なワークフロー実行や外部副作用の厳密な 1 回実行（exactly-once）を提供するものではありません。インフラストラクチャ操作には、[レジリエントなコントロールプレーン設計](../../omnitron/resilient-control-plane.md)にあるジャーナル、エフェクトレシート、および照合コントラクトを使用してください。`@Actor()` 互換性デコレーターはメタデータのみを記録し、アクターメールボックスの作成、メッセージの直列化、または分散アクタースーパービジョンは提供しません。
 
-## プロセス終了の確認 {#confirmed-process-termination}
+## 確認済みプロセス終了 {#confirmed-process-termination}
 
-`kill()` は終了とクリーンアップが完了した後に `true` で resolve され、プロセスが登録されていない場合にのみ `false` を返します。終了が確認できない場合は reject され、リトライのためにワーカーハンドルが保持されます。シグナルの送信、閉じられた IPC チャネル、または期限の経過だけでは終了の証明になりません。`SIGKILL` は即時の強制シャットダウンを選択し、オプションの `shutdownTimeout` はスーパーバイザーの子プロセスに対して同じマネージャークリーンアップパスに到達します。
+`kill()` は終了とクリーンアップの完了後に `true` を resolve し、プロセスが未登録の場合にのみ `false` を返します。終了が確認できない場合は reject され、リトライのためにワーカーハンドルが保持されます。シグナルの送信、閉じられた IPC チャネル、または期限の経過は終了の証明にはなりません。`SIGKILL` は即時の強制シャットダウンを選択し、オプションの `shutdownTimeout` はスーパーバイザーの子プロセスに対する同一のマネージャークリーンアップパスに渡されます。
 
-スーパーバイザーの停止とプールの破棄は、所有するすべての子プロセスに対して実行が試行され、集約エラーを報告します。正常に停止された子プロセスはオーナーシップから削除され、残存プロセスはティアダウン中の自動リカバリが無効化された状態で登録されたままになります。プールの破棄はすでに受け入れられたスポーン処理も合流（join）して待機し、停止処理から後続ワーカーが逃れるのを防ぎます。報告された原因を解決してから操作をリトライしてください。タイムアウトを未確認プロセスの上に代替プロセスを起動してよい許可として解釈しないでください。
+スーパーバイザーの停止とプールの破棄は、所有するすべての子プロセスに対して終了を試行し、集約された失敗を報告します。正常に停止された子プロセスは所有権から削除され、生存しているプロセスは登録されたままとなり、ティアダウン中は自動復旧が無効化されます。プールの破棄ではすでに受け入れられた spawn も合流（join）するため、遅れて起動したワーカーが停止をすり抜けるのを防ぎます。報告された原因を解決したうえで操作をリトライしてください。タイムアウトを未確認プロセスの上に代替プロセスを起動する許可と解釈しないでください。
 
 ## 関連項目 {#see-also}
 
 - [レジリエンス / リトライ](../resilience/retry.md)、[サーキットブレーカー](../resilience/circuit-breaker.md)
 - [`titan-metrics`](./metrics.mdx) — `monitoring.metrics: true` のときにプロセスメトリクスを収集します
-- [`titan-events`](./events.mdx) — プロセス内イベント配信（プロセス間配信には [`titan-notifications`](./notifications.mdx) / Rotif を使用してください）
+- [`titan-events`](./events.mdx) — インプロセスイベント配信（クロスプロセス配信には [`titan-notifications`](./notifications.mdx) / Rotif を使用してください）

@@ -6,7 +6,7 @@ title: "cuid Kimlik Üreteci"
 description: "Dağıtık sistemler için çakışmaya dayanıklı, URL güvenli benzersiz kimlikler."
 locale: "tr"
 canonicalId: "utilities/cuid"
-canonicalSha256: "1c5d9eff80b031da"
+canonicalSha256: "5d5ac6c80178e777"
 ---
 
 # @omnitron-dev/cuid {#omnitron-dev-cuid}
@@ -156,7 +156,7 @@ tanımıdır. Kısa, URL güvenli dize tanımlayıcılar istediğinizde uygulama
 ## Yığında kullanıldığı yerler {#where-its-used-in-the-stack}
 
 - **`@omnitron-dev/netron-browser`** — istemci tarafı korelasyon ve istek
-  tanımlayıcıları (paketin `v0.4.48` sürümündeki dahili tüketicisi).
+  tanımlayıcıları (paketin `v0.4.49` sürümündeki dahili tüketicisi).
 - **Uygulama kodu** — URL güvenli, insanlar tarafından paylaşılabilir kimlikler
   (36 karakterlik UUID'den daha kısadır). Sunucu tarafındaki Titan/Omnitron
   paketleri, saklanan satırlar ve dahili kimlikler için `@omnitron-dev/cuid`

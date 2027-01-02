@@ -5,7 +5,7 @@ title: "Pruebas"
 description: "Prueba un servicio de Titan de forma aislada, reemplaza sus dependencias y ejercita el límite completo del módulo."
 locale: "es"
 canonicalId: "page:/docs/titan/testing"
-canonicalSha256: "370c16ec31743935"
+canonicalSha256: "f81b5c234c150c00"
 ---
 
 # Pruebas {#testing}

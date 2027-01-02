@@ -6,7 +6,7 @@ title: "Переопределения в DI"
 description: "Замена провайдеров для тестов — фейки, стабы, реализации в памяти."
 locale: "ru"
 canonicalId: "titan/testing/di-overrides"
-canonicalSha256: "f91425284d55d6e2"
+canonicalSha256: "8dbbb126dac65e87"
 ---
 
 # Переопределения в DI {#di-overrides}
@@ -203,7 +203,7 @@ const users = harness.get(USERS_SERVICE);  // resolves from the test container
 | `resetMocks()` / `clearMocks()` / `restore()` | Управление жизненным циклом моков. |
 | `cleanup()` | Очищает и восстанавливает тестовый контейнер. |
 
-> **Предупреждение (`v0.4.48`):** `TestModule.createApplication()` выбрасывает `TypeError`, так как пытается присвоить значение свойству `Application.container`, у которого есть только геттер. Используйте `harness.get(token)` для тестов уровня контейнера или создавайте `new Application({ processHandlers: false, disableGracefulShutdown: true })` + `app.registerModule(...)` + `app.container.register(..., { override: true })` + `await app.start()` (или тестовый модуль в `Application.create`) для тестов полного жизненного цикла (см. [Интеграция](./integration.md)).
+> **Предупреждение (`v0.4.49`):** `TestModule.createApplication()` выбрасывает `TypeError`, так как пытается присвоить значение свойству `Application.container`, у которого есть только геттер. Используйте `harness.get(token)` для тестов уровня контейнера или создавайте `new Application({ processHandlers: false, disableGracefulShutdown: true })` + `app.registerModule(...)` + `app.container.register(..., { override: true })` + `await app.start()` (или тестовый модуль в `Application.create`) для тестов полного жизненного цикла (см. [Интеграция](./integration.md)).
 
 ### `MockProvider` и `createMockProvider` {#mockprovider-and-createmockprovider}
 

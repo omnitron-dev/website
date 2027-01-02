@@ -6,7 +6,7 @@ title: "Décorateurs"
 description: "Tous les décorateurs fournis par Titan — leur rôle, quand les utiliser et quoi importer."
 locale: "fr"
 canonicalId: "titan/decorators/index"
-canonicalSha256: "82f9e70a74cf1979"
+canonicalSha256: "ad0474b2e1930c84"
 ---
 
 # Décorateurs {#decorators}
@@ -16,7 +16,7 @@ Les décorateurs de Titan proviennent de deux emplacements :
 | Chemin d'importation                   | Surface couverte                                            |
 | -------------------------------------- | ----------------------------------------------------------- |
 | `@omnitron-dev/titan`                  | Jeu principal : `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy` |
-| `@omnitron-dev/titan/decorators`       | Jeu complet : tout ce qui précède, plus `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor`, ainsi que les assistants pour décorateurs personnalisés (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` — notez que `CustomDecoratorConfig.hooks.onResolve` n'est pas implémenté à l'exécution dans la version `v0.4.48`) |
+| `@omnitron-dev/titan/decorators`       | Jeu complet : tout ce qui précède, plus `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor`, ainsi que les assistants pour décorateurs personnalisés (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` — notez que `CustomDecoratorConfig.hooks.onResolve` n'est pas implémenté à l'exécution dans la version `v0.4.49`) |
 
 Pour le code courant, importez le jeu principal depuis le point d'entrée principal. Utilisez le sous-chemin `/decorators` lorsque vous avez besoin des décorateurs supplémentaires.
 
@@ -249,7 +249,7 @@ class UsersService {
 }
 ```
 
-> **Distribution RPC automatique vs `ValidationMiddleware` :** Dans la version `v0.4.48`, la distribution RPC de Netron applique **uniquement** les schémas `input` de `@Contract(...)` au niveau de la classe (en levant une erreur `TitanError` `400 INVALID_ARGUMENT`). Placez `@Contract` **au-dessus** de `@Service` (ou passez `contract` dans `@Service({ name, version, contract })`) afin que les transports WebSocket / TCP / Unix reçoivent les métadonnées du contrat. Les décorateurs de méthode (`@Validate`, `@ValidateInput`, `@ValidateOutput`, `@NoValidation`, `@WithValidationOptions`) ainsi que les vérifications `output`/`stream` ne s'exécutent que lorsqu'ils sont enveloppés via `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`) depuis `@omnitron-dev/titan/validation`.
+> **Distribution RPC automatique vs `ValidationMiddleware` :** Dans la version `v0.4.49`, la distribution RPC de Netron applique **uniquement** les schémas `input` de `@Contract(...)` au niveau de la classe (en levant une erreur `TitanError` `400 INVALID_ARGUMENT`). Placez `@Contract` **au-dessus** de `@Service` (ou passez `contract` dans `@Service({ name, version, contract })`) afin que les transports WebSocket / TCP / Unix reçoivent les métadonnées du contrat. Les décorateurs de méthode (`@Validate`, `@ValidateInput`, `@ValidateOutput`, `@NoValidation`, `@WithValidationOptions`) ainsi que les vérifications `output`/`stream` ne s'exécutent que lorsqu'ils sont enveloppés via `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`) depuis `@omnitron-dev/titan/validation`.
 
 `@Validate` est un décorateur de **méthode** prenant un objet `MethodContract` (`{ input?, output?, errors?, stream?, options? }`) — ni un schéma nu, ni un décorateur de paramètre. Les autres exports de validation de `@omnitron-dev/titan/decorators` sont : `ValidateInput`, `ValidateOutput`, `NoValidation`, `WithValidationOptions`, `Contract`, `contract`, `contractBuilder` et `Contracts` (espace de noms de modèles tels que `Contracts.crud(...)`).
 

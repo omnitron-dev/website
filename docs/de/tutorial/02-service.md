@@ -6,7 +6,7 @@ title: "2. Service mit Datenbank"
 description: "Ersetzen Sie den Hello-Service durch einen echten Service mit Postgres-Backend."
 locale: "de"
 canonicalId: "tutorial/service"
-canonicalSha256: "5e3f36630d04eac2"
+canonicalSha256: "b711634b7c7d3ccc"
 ---
 
 # Schritt 2 — Ein echter Service {#step-2-a-real-service}
@@ -17,7 +17,7 @@ Am Ende dieses Schritts steht ein `UsersService` mit `findById` / `create` / `li
 
 ```bash
 cd apps/api
-pnpm add --save-exact @omnitron-dev/titan-database@0.4.48 @omnitron-dev/cuid@0.4.48 kysely@0.29.10 pg zod@4
+pnpm add --save-exact @omnitron-dev/titan-database@0.4.49 @omnitron-dev/cuid@0.4.49 kysely@0.29.10 pg zod@4
 cd ../..
 ```
 

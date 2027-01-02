@@ -6,7 +6,7 @@ title: "Middleware RPC"
 description: "Wrapping per singola chiamata per aspetti trasversali."
 locale: "it"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "e85bbfabd38ec128"
+canonicalSha256: "3a3abdba5158666a"
 ---
 
 # Middleware RPC {#rpc-middleware}
@@ -164,7 +164,7 @@ metadati `reflect-metadata` sul metodo (`METHOD_AUTH`, `METHOD_RATE_LIMIT`,
 - **`@Auth` (e `@Public({ auth })`)** VIENE applicato automaticamente dal
   middleware di autenticazione HTTP di Netron e dal percorso di dispatch inline su WebSocket / TCP / Unix.
 - **`@RateLimit` e `@Cache` di `@omnitron-dev/titan/decorators`** nella versione
-  `v0.4.48` allegano soltanto i metadati — il dispatcher di Netron **non**
+  `v0.4.49` allegano soltanto i metadati — il dispatcher di Netron **non**
   li applica automaticamente. Per il rate limiting per singolo metodo, usa `@RateLimit`
   da [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) oppure
   `BuiltInPolicies.rateLimit` all'interno di `@Auth({ policies })`; per i budget di richieste
@@ -205,7 +205,7 @@ fase (rispettato dalla pipeline tramite `ctx.skipRemaining` in `MiddlewarePipeli
 
 ## Modifica della richiesta {#modifying-the-request}
 
-Nella versione `v0.4.48`, `HttpServer.invokeMethod` valida `message.input` dopo
+Nella versione `v0.4.49`, `HttpServer.invokeMethod` valida `message.input` dopo
 `PRE_PROCESS` e `PRE_INVOKE`, sovrascrive `ctx.input` e passa il payload
 validato all'handler del servizio — quindi modificare `ctx.input` in un middleware **non**
 raggiunge il metodo del servizio. Per passare dati derivati per la singola richiesta lungo la
@@ -247,7 +247,7 @@ Poiché `PRE_INVOKE` termina prima del dispatch, un blocco `try { await next(); 
 in `PRE_INVOKE` non intercetta le eccezioni sollevate dall'handler. `HttpServer` assegna invece
 il `TitanError` catturato a `ctx.error` ed esegue `MiddlewareStage.ERROR` per
 logging, metriche e alerting (la risposta HTTP viene comunque formattata a partire dal
-`TitanError` originale catturato, quindi nella versione `v0.4.48` `MiddlewareStage.ERROR` osserva gli errori anziché
+`TitanError` originale catturato, quindi nella versione `v0.4.49` `MiddlewareStage.ERROR` osserva gli errori anziché
 rimappare il corpo della risposta):
 
 ```typescript

@@ -6,7 +6,7 @@ title: "Override DI"
 description: "Mengganti provider untuk pengujian — fake, stub, dan implementasi in-memory."
 locale: "id"
 canonicalId: "titan/testing/di-overrides"
-canonicalSha256: "f91425284d55d6e2"
+canonicalSha256: "8dbbb126dac65e87"
 ---
 
 # Override DI {#di-overrides}
@@ -239,7 +239,7 @@ Referensi metode (`TestModule`):
 | `resetMocks()` / `clearMocks()` / `restore()` | Kontrol siklus hidup mock. |
 | `cleanup()` | Membersihkan dan memulihkan kontainer pengujian. |
 
-> **Peringatan (`v0.4.48`):** `TestModule.createApplication()` melempar `TypeError`
+> **Peringatan (`v0.4.49`):** `TestModule.createApplication()` melempar `TypeError`
 > karena mencoba menetapkan nilai ke properti `Application.container` yang hanya memiliki getter.
 > Gunakan `harness.get(token)` untuk pengujian tingkat kontainer, atau buat
 > `new Application({ processHandlers: false, disableGracefulShutdown: true })`

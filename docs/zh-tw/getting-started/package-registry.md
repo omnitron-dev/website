@@ -6,7 +6,7 @@ title: "套件登錄庫"
 description: "無須權杖即可安裝已發布的套件、檢查套件來源，並排除路由或完整性錯誤。"
 locale: "zh-tw"
 canonicalId: "getting-started/package-registry"
-canonicalSha256: "348fcc887a9599d0"
+canonicalSha256: "77b2432e9a9dd112"
 ---
 
 # 連線至 Omnitron 登錄庫 {#connect-to-the-omnitron-registry}
@@ -25,10 +25,10 @@ canonicalSha256: "348fcc887a9599d0"
 在變更任何專案設定之前，請先檢查[快速入門](./quickstart.md)中所使用的確切 Titan 版本。
 
 ```bash
-npm view @omnitron-dev/titan@0.4.48 version --registry=https://registry.omnitron.dev/
+npm view @omnitron-dev/titan@0.4.49 version --registry=https://registry.omnitron.dev/
 ```
 
-預期輸出為 `0.4.48`。此指令會檢查特定套件的已發布中繼資料。僅檢查登錄庫根路徑或 ping 無法確認該版本是否可用。
+預期輸出為 `0.4.49`。此指令會檢查特定套件的已發布中繼資料。僅檢查登錄庫根路徑或 ping 無法確認該版本是否可用。
 
 ## 2. 設定專案登錄庫 {#project}
 

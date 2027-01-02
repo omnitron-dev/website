@@ -5,7 +5,7 @@ title: "Ласкаво просимо до Omnitron"
 description: "Травневий анонс 2026 року про запуск першого публічного сайту документації Omnitron."
 locale: "uk"
 canonicalId: "page:/blog/welcome"
-canonicalSha256: "b082d24ab05b0fa0"
+canonicalSha256: "0bfbf2afe0d4d426"
 ---
 
 # Ласкаво просимо до Omnitron {#welcome-to-omnitron}
@@ -16,8 +16,6 @@ canonicalSha256: "b082d24ab05b0fa0"
 документації Omnitron. Це публічний попередній випуск v0.1 єдиного
 стеку TypeScript — Titan, Netron, Prism та супервізора Omnitron —
 зібраного в одному місці.
-
-<!-- truncate -->
 
 ## Що входить до v0.1 {#whats-in-v01}
 

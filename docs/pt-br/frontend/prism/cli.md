@@ -5,7 +5,7 @@ title: "CLI de componentes"
 description: "Inicialize, inspecione, copie e mantenha componentes Prism com a CLI fornecida."
 locale: "pt-br"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "b0ce6c49d116a146"
+canonicalSha256: "ab50b3e029e64760"
 ---
 
 # CLI de componentes {#component-cli}
@@ -63,7 +63,7 @@ Faça commit ou preserve de outra forma as modificações locais antes de execut
   `.prism-backup/` primeiro; informar `--overwrite` ignora a criação desse backup.
 - **`remove`** exclui o diretório do item de destino incondicionalmente — mesmo sem
   `--force` ou `--yes`, ele **não** solicita confirmação nem verifica edições locais na
-  `v0.4.48`.
+  `v0.4.49`.
 
 ## Uso programático {#programmatic-use}
 

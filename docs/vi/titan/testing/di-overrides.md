@@ -6,7 +6,7 @@ title: "Ghi đè DI"
 description: "Thay thế provider phục vụ kiểm thử — fake, stub, triển khai in-memory."
 locale: "vi"
 canonicalId: "titan/testing/di-overrides"
-canonicalSha256: "f91425284d55d6e2"
+canonicalSha256: "8dbbb126dac65e87"
 ---
 
 # Ghi đè DI {#di-overrides}
@@ -239,7 +239,7 @@ Tham chiếu các phương thức (`TestModule`):
 | `resetMocks()` / `clearMocks()` / `restore()` | Điều khiển vòng đời của mock. |
 | `cleanup()` | Dọn dẹp và khôi phục test container. |
 
-> **Cảnh báo (`v0.4.48`):** `TestModule.createApplication()` ném ra lỗi `TypeError`
+> **Cảnh báo (`v0.4.49`):** `TestModule.createApplication()` ném ra lỗi `TypeError`
 > vì nó gán vào thuộc tính chỉ có getter là `Application.container`.
 > Hãy dùng `harness.get(token)` cho các bài test ở cấp độ container, hoặc khởi tạo
 > `new Application({ processHandlers: false, disableGracefulShutdown: true })`

@@ -4,6 +4,7 @@ import { Box, Chip, Slider, Stack, Typography } from '@omnitron-dev/prism/ui';
 import samples from '../data/flow-disk-trace.json';
 import { resolveLocale, type SiteLocale } from './i18n.ts';
 import { ISLAND_STRINGS } from './island-locales.ts';
+import { localizeDiskEffect } from './island-ui-labels.ts';
 
 export function DiskFlowTrace({ locale: rawLocale = 'en' }: { locale?: SiteLocale }) {
   const locale = resolveLocale(rawLocale);
@@ -21,7 +22,7 @@ export function DiskFlowTrace({ locale: rawLocale = 'en' }: { locale?: SiteLocal
         getAriaValueText={value => t.observationValue(value + 1, samples[value]!.gib)}
         onChange={(_, value) => setIndex(Number(value))} />
     </Box>
-    <Typography variant="body2" aria-live="polite">{t.gibFree(sample.gib)} · {sample.effect || t.noNotification}</Typography>
+    <Typography variant="body2" aria-live="polite">{t.gibFree(sample.gib)} · {localizeDiskEffect(locale, sample.effect, t.noNotification)}</Typography>
     <Typography variant="caption" color="text.secondary">{t.observationOf(index + 1, samples.length)} · {sample.path.join(' → ')}</Typography>
   </Box>;
 }

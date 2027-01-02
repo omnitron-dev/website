@@ -5,7 +5,7 @@ title: "Omnitron'a Hoş Geldiniz"
 description: "İlk herkese açık Omnitron dokümantasyon sitesinin Mayıs 2026 duyurusu."
 locale: "tr"
 canonicalId: "page:/blog/welcome"
-canonicalSha256: "b082d24ab05b0fa0"
+canonicalSha256: "0bfbf2afe0d4d426"
 ---
 
 # Omnitron'a Hoş Geldiniz {#welcome-to-omnitron}
@@ -15,8 +15,6 @@ canonicalSha256: "b082d24ab05b0fa0"
 Omnitron dokümantasyon sitesi bugün
 [omnitron.dev](https://omnitron.dev) adresinde yayına giriyor. Bu, birleşik TypeScript yığınının — Titan, Netron, Prism ve Omnitron
 supervisor'ının — tek bir yerde toplandığı v0.1 herkese açık önizlemesidir.
-
-<!-- truncate -->
 
 ## v0.1'de Neler Var {#whats-in-v01}
 

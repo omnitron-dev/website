@@ -6,7 +6,7 @@ title: "Modèles d'intégration"
 description: "Application réelle, frontières simulées — les recettes qui passent à l'échelle."
 locale: "fr"
 canonicalId: "testing/integration"
-canonicalSha256: "b2a564f1cbd886b0"
+canonicalSha256: "9ff23f65c284854f"
 ---
 
 # Modèles d'intégration {#integration-patterns}
@@ -167,7 +167,7 @@ hooks de test pour nettoyer et éventuellement réamorcer les tables entre les t
 tronquer toute la base de données, enveloppez le corps de votre test avec
 `dbTesting.runInTransaction(async (trx) => ...)` ou
 `dbTesting.runWithSavepoints(async (trx) => ...)` (notez que `createSavepoint`
-et `rollbackToSavepoint` lèvent toujours une erreur dans `v0.4.48` car `currentTransaction`
+et `rollbackToSavepoint` lèvent toujours une erreur dans `v0.4.49` car `currentTransaction`
 n'est pas défini). `assertDatabaseHas`, `assertDatabaseMissing`
 et `assertDatabaseCount` renvoient `Promise<boolean>` et ne lèvent jamais d'exception par
 eux-mêmes — enveloppez-les toujours dans `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)`.

@@ -6,7 +6,7 @@ title: "Tata Letak"
 description: "DashboardLayout + tiga tata letak autentikasi + primitif tata letak inti."
 locale: "id"
 canonicalId: "frontend/prism/layouts"
-canonicalSha256: "9fbc833a814d1296"
+canonicalSha256: "6ba4e211322b19dc"
 ---
 
 # Tata Letak {#layouts}
@@ -222,12 +222,12 @@ Navigasi bilah samping dan navigasi atas menyorot bagian untuk pathname saat ini
 - **`current`** (`'page' | 'location' | false`) memungkinkan pemilihan yang diselesaikan router menimpa pencocokan jalur bawaan (dan mengatur `aria-current`) secara konsisten di seluruh `Sidenav`, `MobileSidenav`, dan `Topnav`.
 - **`LayoutNavSection.collapsible: true`** melipat bagian multi-item tidak aktif yang mendeklarasikan `subheader` di `Sidenav` dan `MobileSidenav` (berbagi status terbuka di `LayoutContext`); bagian aktif, bagian satu-item, dan rel ringkas khusus ikon tetap terbuka.
 
-`children`, `allowedRoles`, `allowedPermissions`, `badge`, dan `external` adalah field metadata tingkat tipe pada `LayoutNavItem` di `v0.4.48`: perender item bawaan `Sidenav`, `MobileSidenav`, dan `Topnav` merender item datar dan **tidak** memperluas `children`, mengevaluasi `allowedRoles`/`allowedPermissions`, atau merender atribut `badge`/`external` secara otomatis. Lakukan pra-penyaringan `navData` berdasarkan peran/izin pengguna sebelum meneruskannya ke `DashboardLayout`, atau bangun `Sidenav` kustom dengan `renderNavItem` dan `useNavActive(pathname).isNestedActive` saat Anda memerlukan grup bersarang yang dapat diperluas.
+`children`, `allowedRoles`, `allowedPermissions`, `badge`, dan `external` adalah field metadata tingkat tipe pada `LayoutNavItem` di `v0.4.49`: perender item bawaan `Sidenav`, `MobileSidenav`, dan `Topnav` merender item datar dan **tidak** memperluas `children`, mengevaluasi `allowedRoles`/`allowedPermissions`, atau merender atribut `badge`/`external` secara otomatis. Lakukan pra-penyaringan `navData` berdasarkan peran/izin pengguna sebelum meneruskannya ke `DashboardLayout`, atau bangun `Sidenav` kustom dengan `renderNavItem` dan `useNavActive(pathname).isNestedActive` saat Anda memerlukan grup bersarang yang dapat diperluas.
 
 ### Perilaku {#behaviour}
 
 - **Tipe navigasi** — `initialConfig.navigationMenuType` memilih `'sidenav'` (default), `'topnav'`, atau `'combo'` (keduanya). Sidenav dan combo merender `Sidenav` + `MobileSidenav`; topnav dan combo merender bilah `Topnav`.
-- **Varian sidenav** — `initialConfig.sidenavVariant` bernilai `'default'`, `'mini'`, atau `'stacked'`; lebar berasal dari `DRAWER_WIDTHS` (`full: 280`, `mini: 73`, `stackedExpanded: 300`, `stackedCollapsed: 72`). Pada `v0.4.48`, `'stacked'` hanya menyesuaikan lebar drawer (tidak merender rel sekunder dua kolom).
+- **Varian sidenav** — `initialConfig.sidenavVariant` bernilai `'default'`, `'mini'`, atau `'stacked'`; lebar berasal dari `DRAWER_WIDTHS` (`full: 280`, `mini: 73`, `stackedExpanded: 300`, `stackedCollapsed: 72`). Pada `v0.4.49`, `'stacked'` hanya menyesuaikan lebar drawer (tidak merender rel sekunder dua kolom).
 - **Responsif** — pada/di atas `layoutQuery`, `Sidenav` desktop ditampilkan dan konten utama digeser sesuai lebar drawer; di bawahnya, bilah samping menjadi drawer `MobileSidenav` yang dibuka/ditutup oleh tombol menu header yang disisipkan. `MobileSidenav` menyelesaikan breakpoint melalui `useTheme()` (bekerja dengan tema kustom maupun tema MUI default), menutup dengan `transitionDuration: 0` (segera melepaskan perangkap fokus modal dan penguncian gulir body) saat viewport melebar ke `layoutQuery` atau `prefers-reduced-motion` aktif, dan menutup secara normal saat perubahan rute seluler.
 - **Persistensi status ciut** — pengalihan status ciut disimpan ke store pengaturan di bawah `persistKey` (dan dipulihkan saat mount). Tanpa `persistKey`, status ciut hanya tersimpan di memori.
 - **Aksesibilitas** — merender `SkipLink` ke `#main-content`, landmark `role="main"`, dan label ARIA untuk header / navigasi.

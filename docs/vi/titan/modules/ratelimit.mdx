@@ -5,7 +5,7 @@ title: "titan-ratelimit — Giới hạn tần suất (Rate Limiting)"
 description: "Chọn chính sách và bộ lưu trữ giới hạn tần suất, kiểm tra các quyết định xử lý và ứng phó khi chạm ngưỡng giới hạn."
 locale: "vi"
 canonicalId: "titan/modules/ratelimit"
-canonicalSha256: "0fc35114d8f8a387"
+canonicalSha256: "b926543624c48f70"
 ---
 
 # Giới hạn tần suất (titan-ratelimit) {#titan-ratelimit}
@@ -279,7 +279,7 @@ const algo = createAlgorithm('sliding-window');
 ```
 
 `createRateLimitMiddleware` hỗ trợ `globalLimit`, `whitelist` (CIDR/glob),
-`onRateLimited`, và `getTier`. Lưu ý rằng trong `v0.4.48`,
+`onRateLimited`, và `getTier`. Lưu ý rằng trong `v0.4.49`,
 `skipSuccessfulRequests` và `skipFailedRequests` trên `RateLimitMiddlewareOptions`
 (cũng như `globalMaxRequests` trên interface `IRateLimitHttpOptions` tách biệt —
 `RateLimitMiddlewareOptions` dùng `globalLimit`) đã được khai báo nhưng

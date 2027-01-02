@@ -6,7 +6,7 @@ title: "Déploiement Kubernetes"
 description: "Modèles de déploiement Kubernetes prêts pour la production."
 locale: "fr"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "fa9aae4b9f3dd4b7"
+canonicalSha256: "e0d6d218c1c5372d"
 ---
 
 # Kubernetes {#kubernetes}
@@ -381,7 +381,7 @@ Cela reproduit ce que fait `omnitron webapp` sur un hôte unique : un conteneur 
 ## Observabilité {#observability}
 
 - **Journaux** → stdout → agrégateur de journaux du cluster (Loki / Datadog / ELK).
-- **Métriques** → le point de terminaison Prometheus du **démon** sur le port `9803` (`/metrics`) agrège les jauges par application, mais en `v0.4.48`, il est codé en dur sur la boucle locale (`127.0.0.1`) sans option d'adresse d'écoute ni de jeton bearer. Pour le collecter depuis le Prometheus du cluster, exécutez un sidecar de collecte/proxy dans le même pod (ou interrogez `OmnitronMetrics` via RPC Netron authentifié). Le port de transport HTTP de chaque application (par ex. `3001`) possède également une route `/metrics`, mais elle renvoie des **statistiques de transport JSON et est protégée par jeton bearer** — ce n'est pas du texte d'exposition Prometheus, n'y pointez donc pas votre configuration de collecte.
+- **Métriques** → le point de terminaison Prometheus du **démon** sur le port `9803` (`/metrics`) agrège les jauges par application, mais en `v0.4.49`, il est codé en dur sur la boucle locale (`127.0.0.1`) sans option d'adresse d'écoute ni de jeton bearer. Pour le collecter depuis le Prometheus du cluster, exécutez un sidecar de collecte/proxy dans le même pod (ou interrogez `OmnitronMetrics` via RPC Netron authentifié). Le port de transport HTTP de chaque application (par ex. `3001`) possède également une route `/metrics`, mais elle renvoie des **statistiques de transport JSON et est protégée par jeton bearer** — ce n'est pas du texte d'exposition Prometheus, n'y pointez donc pas votre configuration de collecte.
 - **Traces** → collecteur OTel en DaemonSet ; les applications exportent des spans via un SDK/exportateur OpenTelemetry (pour les journaux, métriques, événements, l'état de santé et les alertes, utilisez `titan-telemetry-relay`).
 - **Alertes** → `OmnitronAlerts` + PrometheusRules.
 

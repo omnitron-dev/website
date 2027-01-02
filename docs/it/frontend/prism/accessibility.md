@@ -5,18 +5,18 @@ title: "Accessibilità"
 description: "Simulazione della visione, interazione da tastiera e composizione accessibile con Prism."
 locale: "it"
 canonicalId: "frontend/prism/accessibility"
-canonicalSha256: "1bebba442f335ccb"
+canonicalSha256: "caa8a2526259d517"
 ---
 
 # Accessibilità {#accessibility}
 
-Il subpath di accessibilità di Prism esporta gli strumenti di **simulazione della visione**:
+Il subpath dedicato all'accessibilità di Prism esporta gli strumenti di **simulazione della visione**:
 `VisionModeProvider`, `useVisionMode`, `getVisionModeStyles` e
 `VISION_MODE_OPTIONS`. Gli helper generali per ARIA, skip-link, focus e tastiera
 risiedono in `@omnitron-dev/prism/core` (`SkipLink`, `srOnly`, `focusVisibleStyles`,
 `announceToScreenReader`, `ARIA_LABELS`, `generateAriaId`,
 `combineAriaDescribedBy`, `getAriaExpanded`, `handleListKeyDown` e
-`useOverlayFocusReturn`). L'accessibilità dei componenti dipende anche dalle etichette,
+`useOverlayFocusReturn`). L'accessibilità dei componenti dipende inoltre dalle etichette,
 dalla semantica e dal comportamento del focus forniti dall'applicazione.
 
 ## Simulare la percezione dei colori {#simulate-colour-perception}
@@ -54,63 +54,64 @@ export function Preview() {
 Le modalità sono `normal`, `protanopia`, `deuteranopia`, `tritanopia` e
 `achromatopsia`. L'hook espone inoltre `toggle`, `reset` e `isFiltered`.
 Il provider installa i filtri SVG e applica globalmente la modalità selezionata.
-Utilizzalo in un ambiente di sviluppo o di anteprima con un controllo di ripristino visibile.
+Usalo in un ambiente di sviluppo o di anteprima con un controllo di ripristino visibile.
 
 | Opzione del provider | Significato |
 | --- | --- |
-| `defaultMode` | Modalità iniziale quando nessuna preferenza persistita ha la precedenza |
-| `storageKey` | Chiave di persistenza; valore predefinito `prism-vision-mode` |
+| `defaultMode` | Modalità iniziale quando nessuna preferenza salvata ha la precedenza |
+| `storageKey` | Chiave di persistenza; il valore predefinito è `prism-vision-mode` |
 | `disablePersistence` | Avvia senza leggere né scrivere la preferenza memorizzata |
-| `attributeName` | Attributo utilizzato per il filtro; valore predefinito `data-vision` |
+| `attributeName` | Attributo usato per il filtro; il valore predefinito è `data-vision` |
 
-La simulazione aiuta a individuare le distinzioni dipendenti dal colore. Non misura
-il contrasto, non stabilisce la conformità né sostituisce i test con tastiera
-e tecnologie assistive.
+La simulazione aiuta a individuare le distinzioni basate esclusivamente sul colore. Non misura
+il contrasto, non certifica la conformità e non sostituisce i test con tastiera e
+tecnologie assistive.
 
 ## Comporre schermate accessibili {#compose-accessible-screens}
 
 | Superficie | Responsabilità dell'applicazione |
 | --- | --- |
-| Azioni solo icona | Fornire un nome accessibile chiaro come `aria-label`; usare [`iconFocusRingProps`](./theme.md#mixins) per anelli di focus circolari compatti sulle icone |
-| Input | Associare etichette e descrizioni; collegare gli errori di validazione al campo |
-| Dialoghi e drawer | Verificare il focus iniziale, il comportamento di Escape e il ripristino del focus |
-| Tabelle e confronti | Preservare le intestazioni; esporre lo stato di ordinamento, localizzare le caselle di controllo di `AdminDataTable` con `selectionLabels`, fornire chiavi di riga stabili (`rowKey` o `row.id`) affinché `AdminDataTable` possa parcheggiare e ripristinare il focus da tastiera durante gli aggiornamenti in background (`refreshing`, incluso all'interno di righe di dettaglio espanse con chiave) e tra le transizioni di paginazione da tastiera (incluse le pagine che diventano vuote), e usare [`ComparisonScale`](./components.md#table) per confronti numerici su intervalli condivisi |
-| Target interattivi e controlli disabilitati | I link dei breadcrumb applicano target di `24 × 24` px; i `Tabs` scorrevoli utilizzano contorni di focus interni (`outlineOffset: -4`) affinché gli anelli di focus restino visibili senza ritagli su entrambi i bordi dello scroller; `ConfirmDialog` sposta il focus su `[role="dialog"]` quando lo stato busy disabilita un pulsante di azione in modo che `Escape` rimanga all'interno del dialogo; le azioni della barra degli strumenti di `Editor` non disponibili sono effettivamente disabilitate e saltate nell'ordine di tabulazione; impostare `interactive={false}` sulle etichette decorative di [`MapMarker`](./maps.md#mapmarker) per applicare `inert` |
+| Azioni con sola icona | Fornire un nome accessibile chiaro come `aria-label`; usare [`iconFocusRingProps`](./theme.md#mixins) per anelli di focus circolari compatti attorno alle icone |
+| Campi di input | Associare etichette e descrizioni; collegare gli errori di validazione al campo |
+| Finestre di dialogo e drawer | Verificare il focus iniziale, il comportamento di Escape e il ripristino del focus; i `Drawer` temporanei collegano automaticamente `aria-labelledby` dal `title` visibile, supportano `closeLabel` localizzato, impongono un pulsante di chiusura di `44 × 44` px e accettano un array ordinato `fallbackFocusRef` tramite `useOverlayFocusReturn` (verificando `visualViewport`, i contenitori scorrevoli con ritaglio e le sovrapposizioni sticky) |
+| Tabelle e confronti | Preservare le intestazioni; esporre lo stato di ordinamento, localizzare le caselle di controllo di `AdminDataTable` con `selectionLabels`, passare `viewportRef` quando un drawer di dettaglio riga necessita di un fallback di focus persistente tra aggiornamenti e stati vuoti, fornire chiavi di riga stabili (`rowKey` o `row.id`) affinché `AdminDataTable` mantenga il focus da tastiera durante gli aggiornamenti `refreshing` in background (anche all'interno di righe di dettaglio espandibili con chiave) e le transizioni di paginazione (incluse le pagine che diventano vuote), fare affidamento sullo scorrimento orizzontale automatico dei controlli `:focus-visible` ritagliati e sul ritorno a capo delle azioni massive con dimensione del testo al 200%, e usare [`ComparisonScale`](./components.md#table) per confronti numerici su intervalli condivisi |
+| Target interattivi e controlli disabilitati | I link dei breadcrumb impongono target di `24 × 24` px; i `Tabs` scorrevoli utilizzano contorni di focus interni (`outlineOffset: -4`) e annullano il ripristino differito del focus alla chiusura se il focus si sposta altrove; `ConfirmDialog` sposta il focus su `[role="dialog"]` quando `busy` o `disabled` disabilita il pulsante di azione attivo, in modo che `Escape` resti all'interno del dialogo; `FilterToolbar` espone `aria-pressed` sui chip booleani e i limiti `<fieldset>`/`<legend>` sugli intervalli numerici; `DurationPicker` segnala le bozze non valide tramite `onValidityChange` e `role="alert"`; le azioni non disponibili della barra degli strumenti di `Editor` sono realmente disabilitate e saltate nell'ordine di Tab; impostare `interactive={false}` sulle etichette decorative di [`MapMarker`](./maps.md#mapmarker) per applicare `inert` |
 | Risultati asincroni | Fornire stati di caricamento, vuoto ed errore; annunciare i cambiamenti significativi |
 | Colori di stato | Includere testo o la forma di un'icona oltre al colore |
-| Movimento | Rispettare le preferenze di riduzione del movimento |
+| Movimento | Rispettare le preferenze di movimento ridotto (`autoScroll` di `FormAlert` passa a `'instant'` e il `Drawer` temporaneo usa `transitionDuration={0}` con `prefers-reduced-motion: reduce`) |
 
 Parti dalla semantica del controllo sottostante. Evita di sostituire un
 pulsante con un `div` cliccabile. Renderer personalizzati e slot possono rimuovere
-la semantica fornita da un componente predefinito, quindi testa la composizione finale.
+la semantica fornita da un componente predefinito, quindi testa sempre la composizione finale.
 
 ## Menu e popover {#menus-and-popovers}
 
-Con `createPrismTheme` o `PrismProvider`, i menu, i menu a discesa Select e
-i popover rilasciano l'input del puntatore quando `open` diventa `false`. La loro
+Con `createPrismTheme` o `PrismProvider`, menu, menu a tendina Select e
+popover rilasciano l'input del puntatore quando `open` diventa `false`. La loro
 animazione di uscita può completarsi nel DOM, ma il clic successivo su un controllo
 adiacente funziona immediatamente. Gli overlay aperti mantengono il comportamento
-click-away di MUI, la navigazione da tastiera e il ripristino del focus. La chiusura di
-un menu all'interno di un dialogo mantiene modale il dialogo padre.
+click-away, la navigazione da tastiera e il ripristino del focus di MUI. La chiusura di
+un menu all'interno di un dialogo mantiene modale il dialogo genitore.
 
-Mantieni montato il trigger e assegnagli un nome accessibile. Usa il comportamento
+Mantieni il trigger montato e assegnagli un nome accessibile. Usa il comportamento
 nativo di Escape e di ripristino del focus; disabilitarlo per compensare
-un'animazione può lasciare bloccati gli utenti che usano la tastiera. `Select`, `TextField` (con
-`select`), `Field.Select` e i menu di paginazione delle tabelle di Prism reimpostano inoltre il focus
-roving del menu sull'opzione selezionata in caso di Escape rapido seguito da riapertura senza rimontare
-il campo. In `AdminDataTable`, qualsiasi menu delle righe per pagina aperto in un portale viene chiuso
-immediatamente se un'operazione di lettura lo interrompe. Laddove un'interazione richieda una rimozione
+un'animazione può bloccare gli utenti che navigano da tastiera. `Select`, `TextField` (con
+`select`), `Field.Select`, il selettore dell'unità di `DurationPicker` e i menu di paginazione
+delle tabelle di Prism reimpostano inoltre il focus mobile del menu sull'opzione selezionata in caso
+di Escape + riapertura rapida senza smontare il campo. In `AdminDataTable`, qualsiasi menu
+righe-per-pagina aperto in un portal viene chiuso
+immediatamente se una lettura lo interrompe. Laddove un'interazione richieda la rimozione
 visiva immediata, il `Menu` di MUI esportato da `@omnitron-dev/prism/ui` accetta
 `transitionDuration={{ exit: 0 }}` tramite la sua normale API pubblica.
 
 Testa il primo clic dopo la selezione, la riapertura immediata, Escape seguito
-da Tab e i menu all'interno dei dialoghi. Un test che ritenta un clic bloccato finché
+da Tab e i menu all'interno dei dialoghi. Un test che ripete un clic bloccato finché
 un'animazione non termina può nascondere un primo clic perso.
 
 ## Ciclo di verifica {#verification-loop}
 
 Naviga una schermata rappresentativa usando solo Tab, Shift+Tab, Enter, Space
-ed Escape. Controlla il focus visibile in entrambi i temi, quindi testa lo zoom e una
-viewport stretta. Esegui la suite del repository `pnpm -F @omnitron-dev/prism test:a11y`
-per la sua applicazione di test e aggiungi verifiche per le tue schermate.
+ed Escape. Verifica il focus visibile in entrambi i temi, poi testa lo zoom e una viewport
+stretta. Esegui la suite `pnpm -F @omnitron-dev/prism test:a11y` del repository
+per la sua applicazione di test e aggiungi controlli per le tue schermate.
 Leggi [Test in React](../../testing/react.md) per esempi a livello di componente.

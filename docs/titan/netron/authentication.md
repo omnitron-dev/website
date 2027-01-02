@@ -119,8 +119,8 @@ interface AuthConfig {
   scopes?:       string[];     // ALL OAuth2 scopes required
   policies?:     string[] | { all: string[] } | { any: string[] } | PolicyExpression;
   allowAnonymous?: boolean;
-  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.48
-  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.48
+  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.49
+  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.49
 }
 ```
 
@@ -171,7 +171,7 @@ const policies = [
   BuiltInPolicies.requireAnyRole(['admin', 'support']),
   BuiltInPolicies.requireAllRoles(['user', 'verified']),
   BuiltInPolicies.requirePermission('users:read'),
-  // 21 built-in helpers in v0.4.48: requireAuth, requireAnyPermission,
+  // 21 built-in helpers in v0.4.49: requireAuth, requireAnyPermission,
   // requirePermissionPattern, requireScope, requireAnyScope,
   // requireResourceOwner, requireTenantIsolation, requireAttribute,
   // requireEnvironment, requireFeatureFlag, requireIP, requireIPRange,
@@ -251,7 +251,7 @@ building blocks:
 
 ## Service-level ACLs vs method-level `@Auth` {#class-level-vs-method-level}
 
-:::warning{title="`@Auth` is method-level only in `v0.4.48`"}
+:::warning{title="`@Auth` is method-level only in `v0.4.49`"}
 Do **not** place `@Auth(...)` on a `@Service` class declaration: `@Auth` is
 typed as a method decorator, and Netron's authorizer only inspects method-level
 `METHOD_AUTH` metadata (it never reads class-level `@Auth` or

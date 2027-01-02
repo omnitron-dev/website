@@ -5,7 +5,7 @@ title: "Compatibilité et statut"
 description: "Prérequis d'exécution, périmètres des paquets, gestion des versions et distinction entre API implémentées et propositions de conception."
 locale: "fr"
 canonicalId: "reference/compatibility"
-canonicalSha256: "5618657cde939645"
+canonicalSha256: "197194b997575c7c"
 ---
 
 # Compatibilité et statut {#compatibility-and-status}
@@ -29,7 +29,7 @@ L'[index des API](./api-index.mdx) consigne un instantané Git des exports publi
 
 ## API implémentée et propositions de conception {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) et les [flux d'événements](../omnitron/flows.md) incluent des workflows disponibles depuis la version 0.4.15 (version actuelle : `0.4.48`). Les pages marquées **Proposition de conception** ou **RFC de conception** décrivent des garanties supplémentaires ou des comportements au niveau applicatif. La [section d'autorisation](../auth/index.md) inclut de telles propositions ; il ne s'agit pas d'un interrupteur installant un système de permissions complet.
+[Agent Studio](../omnitron/studio.md#team-room) et les [flux d'événements](../omnitron/flows.md) incluent des workflows disponibles depuis la version 0.4.15 (version actuelle : `0.4.49`). Les pages marquées **Proposition de conception** ou **RFC de conception** décrivent des garanties supplémentaires ou des comportements au niveau applicatif. La [section d'autorisation](../auth/index.md) inclut de telles propositions ; il ne s'agit pas d'un interrupteur installant un système de permissions complet.
 
 Le démon définit les rôles d'opérateur `admin`, `operator` et `viewer`. L'accès est vérifié par rapport à la liste explicite des rôles de chaque méthode. Les identifiants du plan de contrôle utilisent une identité de service distincte. Consultez [Authentification et RBAC](../omnitron/auth-rbac.md) pour connaître ces périmètres ; les applications définissent leurs propres rôles pour les utilisateurs finaux.
 

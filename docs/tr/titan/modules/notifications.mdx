@@ -5,7 +5,7 @@ title: "Titan Bildirimleri (titan-notifications)"
 description: "Bildirim kanallarını seçin, mesajları gönderin ve teslimat sonucunu inceleyin."
 locale: "tr"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "143551fdb705afc4"
+canonicalSha256: "15a3b24a58ecbba4"
 ---
 
 # titan-notifications {#titan-notifications}
@@ -260,7 +260,7 @@ export async function attach(transport: MessagingTransport) {
 }
 ```
 
-Dekoratör yalnızca meta veri saklar; işleyicileri kaydetmek ve kayıtlarını silmek host'un sorumluluğundadır. Desenleri taşıma kanallarıdır. `NOTIFICATIONS_EVENTS` adları `titan-events` üzerindeki yaşam döngüsü konularıdır ve otomatik olarak Rotif'e yeniden yayımlanmazlar. Yaşam döngüsü gözlemleri için bu olay veri yoluna abone olun. `exactlyOnce` gibi seçenekler, harici yan etkilerin tam olarak bir kez yürütülmesini değil, taşıma katmanındaki tekilleştirme (deduplication) politikasını ifade eder. `SubscribeOptions.autoAck` ve `prefetchCount` seçeneklerinin `NOT IMPLEMENTED` olduğunu (`RotifTransport.subscribe` tarafından yoksayıldığını) ve `DigestConfig` / `digest` kullanıcı tercihlerinin `v0.4.48` sürümünde yalnızca depolama amaçlı olduğunu (yerleşik bir özet zamanlayıcısı olmadan `RedisPreferenceStore` tarafından kalıcı hâle getirildiğini) unutmayın.
+Dekoratör yalnızca meta veri saklar; işleyicileri kaydetmek ve kayıtlarını silmek host'un sorumluluğundadır. Desenleri taşıma kanallarıdır. `NOTIFICATIONS_EVENTS` adları `titan-events` üzerindeki yaşam döngüsü konularıdır ve otomatik olarak Rotif'e yeniden yayımlanmazlar. Yaşam döngüsü gözlemleri için bu olay veri yoluna abone olun. `exactlyOnce` gibi seçenekler, harici yan etkilerin tam olarak bir kez yürütülmesini değil, taşıma katmanındaki tekilleştirme (deduplication) politikasını ifade eder. `SubscribeOptions.autoAck` ve `prefetchCount` seçeneklerinin `NOT IMPLEMENTED` olduğunu (`RotifTransport.subscribe` tarafından yoksayıldığını) ve `DigestConfig` / `digest` kullanıcı tercihlerinin `v0.4.49` sürümünde yalnızca depolama amaçlı olduğunu (yerleşik bir özet zamanlayıcısı olmadan `RedisPreferenceStore` tarafından kalıcı hâle getirildiğini) unutmayın.
 
 ## Sağlık göstergesi {#health-indicator}
 

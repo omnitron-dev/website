@@ -7,6 +7,6 @@ export default function MenuExample() {
   const [sort, setSort] = useState('Name');
   return <>
     <Button onClick={menu.handleOpen} aria-haspopup="menu" aria-expanded={menu.open}>Sort by {sort}</Button>
-    <Menu {...menu.menuProps} items={['Name', 'Latency'].map(label => ({ key: label, label, onClick: () => setSort(label) }))} />
+    <Menu {...menu.menuProps} aria-label="Sort order" items={['Name', 'Latency'].map(label => ({ key: label, label, onClick: () => setSort(label) }))} />
   </>;
 }

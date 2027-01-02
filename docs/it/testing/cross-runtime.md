@@ -6,7 +6,7 @@ title: "Test cross-runtime"
 description: "Un unico sorgente di test eseguibile senza modifiche su Node, Bun e Deno."
 locale: "it"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "4e18ae13042bf415"
+canonicalSha256: "71cdd4f276796b97"
 ---
 
 # Test cross-runtime {#cross-runtime-testing}
@@ -274,7 +274,7 @@ Node vince per maturità dell'ecosistema; Deno vince nel tempo di avvio.
 
 ## Dove la piattaforma stessa lo utilizza {#where-the-platform-itself-uses-this}
 
-Nella `v0.4.48`, i runner di test cross-runtime si trovano in `common`
+Nella `v0.4.49`, i runner di test cross-runtime si trovano in `common`
 (`test/runtime/{bun,deno}-all.test.ts`), `eventemitter`
 (`test/runtime/bun-all.test.ts` e `test/runtime/deno.test.ts`), `titan`
 (`test/runtime/{bun,deno}-all.test.ts`) e `msgpack` (Vitest + `bun test`, nessuna

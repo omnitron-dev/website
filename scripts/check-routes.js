@@ -203,6 +203,15 @@ for (const example of registeredExamples) {
   if (!documentedExamples.has(example)) fail(`Unreferenced Prism example: ${example}`);
 }
 
+for (const asset of ['robots.txt', 'sitemap.xml', 'favicon.ico', 'manifest.webmanifest', 'img/og-default.png', 'img/apple-touch-icon.png']) {
+  if (!existsSync(join(output, asset))) fail(`Missing required SEO/public asset: /${asset}`);
+}
+if (existsSync(join(output, 'sitemap.xml'))) {
+  const sitemap = readFileSync(join(output, 'sitemap.xml'), 'utf8');
+  if (!sitemap.includes('<urlset ') || !sitemap.includes(`<loc>${origin}/</loc>`)) fail('sitemap.xml is malformed or missing root URL');
+  if (/<loc>[^<]*\/(?:404|search)<\/loc>/.test(sitemap)) fail('sitemap.xml must exclude /404 and /search routes');
+}
+
 function checkTitles(locale, files) {
   const [tag] = Intl.getCanonicalLocales(locale);
   const names = files.filter(name => name.toLowerCase().startsWith('lumen-titles.' + locale + '.'));

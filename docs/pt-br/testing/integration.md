@@ -6,7 +6,7 @@ title: "Padrões de integração"
 description: "Application real, limites simulados — as receitas que escalam."
 locale: "pt-br"
 canonicalId: "testing/integration"
-canonicalSha256: "b2a564f1cbd886b0"
+canonicalSha256: "9ff23f65c284854f"
 ---
 
 # Padrões de integração {#integration-patterns}
@@ -169,7 +169,7 @@ hooks de teste para limpar e opcionalmente refazer o seed das tabelas entre test
 truncar todo o banco de dados, envolva o corpo do seu teste com
 `dbTesting.runInTransaction(async (trx) => ...)` ou
 `dbTesting.runWithSavepoints(async (trx) => ...)` (observe que `createSavepoint`
-e `rollbackToSavepoint` sempre lançam erro na `v0.4.48` porque `currentTransaction`
+e `rollbackToSavepoint` sempre lançam erro na `v0.4.49` porque `currentTransaction`
 não está definido). `assertDatabaseHas`, `assertDatabaseMissing`
 e `assertDatabaseCount` retornam `Promise<boolean>` e nunca lançam erro por conta
 própria — sempre envolva-os em `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)`.

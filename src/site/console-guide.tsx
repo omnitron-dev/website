@@ -20,12 +20,31 @@ function Screenshot({ view, openFullSize }: { view: ConsoleViewCopy; openFullSiz
   </figure>;
 }
 
+function ThemeSwitchedPreview({ view, openFullSize }: { view: ConsoleViewCopy; openFullSize: (title: string) => string }) {
+  const path = '/img/console/' + view.id;
+  return <figure className="console-screen console-screen-themed">
+    <a className="console-preview-dark" href={path + '-dark.png'} target="_blank" rel="noopener noreferrer" aria-label={openFullSize(view.title)}>
+      <picture>
+        <source media="(max-width: 540px)" srcSet={path + '-mobile.png'} width={320} height={850} />
+        <img src={path + '-dark.png'} alt={view.alt} width={1440} height={900} loading="lazy" decoding="async" />
+      </picture>
+    </a>
+    <a className="console-preview-light" href={path + '-light.png'} target="_blank" rel="noopener noreferrer" aria-label={openFullSize(view.title)}>
+      <picture>
+        <source media="(max-width: 540px)" srcSet={path + '-mobile.png'} width={320} height={850} />
+        <img src={path + '-light.png'} alt={view.alt} width={1440} height={900} loading="lazy" decoding="async" />
+      </picture>
+    </a>
+    <figcaption>{view.caption}</figcaption>
+  </figure>;
+}
+
 export function ConsoleGuide({ preview = false, locale: rawLocale = 'en' }: { preview?: boolean; locale?: SiteLocale }) {
   const locale = resolveLocale(rawLocale);
   const t = ISLAND_STRINGS[locale].console;
   const interactive = useIsClient();
   const [selected, setSelected] = useState<string>(t.views[0].id);
-  if (preview) return <Screenshot view={t.views[0]} openFullSize={t.openFullSize} />;
+  if (preview) return <ThemeSwitchedPreview view={t.views[0]} openFullSize={t.openFullSize} />;
   return <section aria-label={t.walkthroughAria} className="console-guide">
     <Tabs value={selected} onChange={setSelected} aria-label={t.viewAria} variant="scrollable" scrollButtons="auto"
       tabs={t.views.map(view => ({

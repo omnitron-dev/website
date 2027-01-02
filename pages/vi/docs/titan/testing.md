@@ -5,7 +5,7 @@ title: "Kiểm thử"
 description: "Kiểm thử độc lập một service Titan, thay thế các dependency của nó và kiểm tra toàn bộ ranh giới module."
 locale: "vi"
 canonicalId: "page:/docs/titan/testing"
-canonicalSha256: "370c16ec31743935"
+canonicalSha256: "f81b5c234c150c00"
 ---
 
 # Kiểm thử {#testing}

@@ -6,7 +6,7 @@ title: "RPC 미들웨어"
 description: "공통 관심사를 위한 호출 단위 래핑입니다."
 locale: "ko"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "e85bbfabd38ec128"
+canonicalSha256: "3a3abdba5158666a"
 ---
 
 # RPC 미들웨어 {#rpc-middleware}
@@ -122,7 +122,7 @@ Titan은 또한 `NetronBuiltinMiddleware`와 `HttpBuiltinMiddleware`(`@omnitron-
 `@omnitron-dev/titan/decorators`의 메서드 데코레이터(`@Auth`, `@RateLimit`, `@Cache`)는 미들웨어 클래스가 **아닙니다**. 이들은 메서드에 `reflect-metadata` 메타데이터(`METHOD_AUTH`, `METHOD_RATE_LIMIT`, `METHOD_CACHE`)를 기록합니다.
 
 - **`@Auth`(및 `@Public({ auth })`)**는 Netron의 HTTP 인증 미들웨어와 WebSocket / TCP / Unix의 인라인 디스패치 경로에서 자동으로 적용됩니다.
-- **`@omnitron-dev/titan/decorators`의 `@RateLimit`과 `@Cache`**는 `v0.4.48` 기준으로 메타데이터만 첨부하며, Netron 디스패처가 이를 자동으로 강제하지 **않습니다**. 메서드별 속도 제한을 적용하려면 [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx)의 `@RateLimit`을 사용하거나 `@Auth({ policies })` 내부에서 `BuiltInPolicies.rateLimit`을 사용하십시오. 리스너 전역 요청 한도를 설정하려면 전송 서버에서 `TransportRequestLimiter` / `options.rateLimit`을 구성하십시오.
+- **`@omnitron-dev/titan/decorators`의 `@RateLimit`과 `@Cache`**는 `v0.4.49` 기준으로 메타데이터만 첨부하며, Netron 디스패처가 이를 자동으로 강제하지 **않습니다**. 메서드별 속도 제한을 적용하려면 [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx)의 `@RateLimit`을 사용하거나 `@Auth({ policies })` 내부에서 `BuiltInPolicies.rateLimit`을 사용하십시오. 리스너 전역 요청 한도를 설정하려면 전송 서버에서 `TransportRequestLimiter` / `options.rateLimit`을 구성하십시오.
 
 ```typescript
 import { Public, Auth } from '@omnitron-dev/titan/decorators';
@@ -151,7 +151,7 @@ pipeline.use(authMiddleware, {
 
 ## 요청 수정 {#modifying-the-request}
 
-`v0.4.48`에서는 `HttpServer.invokeMethod`가 `PRE_PROCESS`와 `PRE_INVOKE` 이후에 `message.input`을 검증하고 `ctx.input`을 덮어쓴 뒤 검증된 페이로드를 서비스 핸들러로 전달합니다. 따라서 미들웨어에서 `ctx.input`을 변경해도 서비스 메서드에 도달하지 **않습니다**. 요청별로 파생된 데이터를 파이프라인 아래로 전달하려면 `ctx.metadata`에 첨부하고, RPC 인자를 정규화하거나 공백을 제거하려면 컨트랙트에 Zod `.transform(...)` 스키마를 적용하거나 핸들러 내부에서 정규화하십시오.
+`v0.4.49`에서는 `HttpServer.invokeMethod`가 `PRE_PROCESS`와 `PRE_INVOKE` 이후에 `message.input`을 검증하고 `ctx.input`을 덮어쓴 뒤 검증된 페이로드를 서비스 핸들러로 전달합니다. 따라서 미들웨어에서 `ctx.input`을 변경해도 서비스 메서드에 도달하지 **않습니다**. 요청별로 파생된 데이터를 파이프라인 아래로 전달하려면 `ctx.metadata`에 첨부하고, RPC 인자를 정규화하거나 공백을 제거하려면 컨트랙트에 Zod `.transform(...)` 스키마를 적용하거나 핸들러 내부에서 정규화하십시오.
 
 ```typescript
 const attachRequestMeta: MiddlewareFunction = async (ctx, next) => {
@@ -182,7 +182,7 @@ pipeline.use(stamp, { name: 'stamp' }, MiddlewareStage.POST_INVOKE);
 
 ## 오류 가로채기 {#error-interception}
 
-`PRE_INVOKE`는 디스패치 전에 완료되므로 `PRE_INVOKE` 내부의 `try { await next(); } catch` 구문은 핸들러에서 발생한 예외를 포착하지 못합니다. 대신 `HttpServer`는 포착된 `TitanError`를 `ctx.error`에 할당하고 로깅, 메트릭 수집, 알림 전송을 위해 `MiddlewareStage.ERROR`를 실행합니다(`v0.4.48`에서는 HTTP 응답이 여전히 원래 포착된 `TitanError`를 기준으로 포맷되므로 `MiddlewareStage.ERROR`는 응답 본문을 재매핑하지 않고 오류를 관찰하는 역할을 합니다).
+`PRE_INVOKE`는 디스패치 전에 완료되므로 `PRE_INVOKE` 내부의 `try { await next(); } catch` 구문은 핸들러에서 발생한 예외를 포착하지 못합니다. 대신 `HttpServer`는 포착된 `TitanError`를 `ctx.error`에 할당하고 로깅, 메트릭 수집, 알림 전송을 위해 `MiddlewareStage.ERROR`를 실행합니다(`v0.4.49`에서는 HTTP 응답이 여전히 원래 포착된 `TitanError`를 기준으로 포맷되므로 `MiddlewareStage.ERROR`는 응답 본문을 재매핑하지 않고 오류를 관찰하는 역할을 합니다).
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';

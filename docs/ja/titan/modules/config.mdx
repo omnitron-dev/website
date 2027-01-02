@@ -5,7 +5,7 @@ title: "ConfigModule（設定モジュール）"
 description: "組み込みの ConfigModule を使用して、設定ソースの読み込み、値の検証、変更の管理を行います。"
 locale: "ja"
 canonicalId: "titan/modules/config"
-canonicalSha256: "b166fad2ba5b3061"
+canonicalSha256: "9db0b59f3432a8d7"
 ---
 
 # ConfigModule {#configmodule}
@@ -129,8 +129,8 @@ class UsersService {
 
 ## デコレーター {#decorators}
 
-:::warning{title="`v0.4.48` におけるメタデータ専用デコレーター"}
-ライブでの読み取りやホットリロードの購読には、`@Inject(CONFIG_SERVICE_TOKEN)` または `@InjectConfig()`（`ConfigService` のパラメーター／プロパティインジェクション）と `config.onChange(...)` を使用してください。`@Configuration`、`@ConfigWatch`、`@ConfigDefaults`、および `@ConfigProvider`（**メソッド**デコレーター）は Reflect メタデータを記録するだけであり、`v0.4.48` では実行時の DI／ウォッチャーコンシューマーが存在しません。同様に、`@Config(path)` は `ConfigModule.forRoot` によって自動配線されない `this.__configService` / `Config:<path>` トークンを読み取ります（[設定 / 概要](../configuration/overview.md) を参照してください）。
+:::warning{title="`v0.4.49` におけるメタデータ専用デコレーター"}
+ライブでの読み取りやホットリロードの購読には、`@Inject(CONFIG_SERVICE_TOKEN)` または `@InjectConfig()`（`ConfigService` のパラメーター／プロパティインジェクション）と `config.onChange(...)` を使用してください。`@Configuration`、`@ConfigWatch`、`@ConfigDefaults`、および `@ConfigProvider`（**メソッド**デコレーター）は Reflect メタデータを記録するだけであり、`v0.4.49` では実行時の DI／ウォッチャーコンシューマーが存在しません。同様に、`@Config(path)` は `ConfigModule.forRoot` によって自動配線されない `this.__configService` / `Config:<path>` トークンを読み取ります（[設定 / 概要](../configuration/overview.md) を参照してください）。
 :::
 
 ```typescript
@@ -140,7 +140,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| デコレーター               | 対象                    | `v0.4.48` での効果                                                                 |
+| デコレーター               | 対象                    | `v0.4.49` での効果                                                                 |
 | -------------------------- | ----------------------- | ---------------------------------------------------------------------------------- |
 | `@InjectConfig()`          | パラメーター / プロパティ | `ConfigService`（`CONFIG_SERVICE_TOKEN`）を注入する                              |
 | `@Config(path, default?)`  | プロパティ / パラメーター | `this.__configService` を読み取るメタデータ / ゲッター（自動配線されない）         |
@@ -308,7 +308,7 @@ interface ConfigValidationError {
 }
 ```
 
-運用者にとって分かりやすいファストフェイルな起動時診断を実現するには、`Application.create(AppModule)` の後に明示的に検証を行ってください（`v0.4.48` では、`initializeCoreModules()` は起動を中止するのではなくコアの `ConfigService.onInit()` エラーを捕捉して警告を出力し、`eagerlyInitialize()` 中の非同期プロバイダー初期化エラーは `ErrorCode.INTERNAL_ERROR` としてラップされます。`config.validate()` を呼び出すか、`config.reload()` から `Errors.badRequest` を捕捉することで、構造化されたエラー一覧を取得できます）。
+運用者にとって分かりやすいファストフェイルな起動時診断を実現するには、`Application.create(AppModule)` の後に明示的に検証を行ってください（`v0.4.49` では、`initializeCoreModules()` は起動を中止するのではなくコアの `ConfigService.onInit()` エラーを捕捉して警告を出力し、`eagerlyInitialize()` 中の非同期プロバイダー初期化エラーは `ErrorCode.INTERNAL_ERROR` としてラップされます。`config.validate()` を呼び出すか、`config.reload()` から `Errors.badRequest` を捕捉することで、構造化されたエラー一覧を取得できます）。
 
 ```typescript
 import { Application } from '@omnitron-dev/titan';
@@ -355,7 +355,7 @@ ConfigModule.forRoot({
 
 ## strict モード {#strict-mode}
 
-`strict?: boolean` は `IConfigModuleOptions` に宣言されていますが、`v0.4.48` では**未実装（`NOT IMPLEMENTED`）**です。`strict` の値にかかわらず、存在しないパスに対して `get(path)` は常に `undefined`（または `defaultValue`）を返します。必須キーを明示的に強制するには、`schema` + `config.validate()`（または `config.getTyped(schema)`）を使用してください。
+`strict?: boolean` は `IConfigModuleOptions` に宣言されていますが、`v0.4.49` では**未実装（`NOT IMPLEMENTED`）**です。`strict` の値にかかわらず、存在しないパスに対して `get(path)` は常に `undefined`（または `defaultValue`）を返します。必須キーを明示的に強制するには、`schema` + `config.validate()`（または `config.getTyped(schema)`）を使用してください。
 
 ## 標準的なレイアウト {#conventional-layout}
 
@@ -407,7 +407,7 @@ sequenceDiagram
 | `onStop` | `watcher.unwatch()` を呼び出します |
 | `onDestroy` | 再度 `watcher.unwatch()` を呼び出します（べき等） |
 
-`v0.4.48` では、コアの `ConfigService.onInit()` が例外をスローした場合、`initializeCoreModules()` は（起動を中断せずに）警告をキャッチしてログに記録します。無効な設定で起動時に即座に失敗（fail fast）させる必要がある場合は、`Application.create()` の後に明示的に `config.validate()` を呼び出してください。
+`v0.4.49` では、コアの `ConfigService.onInit()` が例外をスローした場合、`initializeCoreModules()` は（起動を中断せずに）警告をキャッチしてログに記録します。無効な設定で起動時に即座に失敗（fail fast）させる必要がある場合は、`Application.create()` の後に明示的に `config.validate()` を呼び出してください。
 
 ## アンチパターン {#anti-patterns}
 

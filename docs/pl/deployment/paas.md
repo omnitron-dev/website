@@ -6,7 +6,7 @@ title: "Wdrożenia PaaS (Fly.io / Railway / Render)"
 description: "Wzorcowe wdrożenia PaaS zapewniające szybkie wejście na produkcję."
 locale: "pl"
 canonicalId: "deployment/paas"
-canonicalSha256: "b33c6d03c1609d54"
+canonicalSha256: "b039aadc4d42e8af"
 ---
 
 # Platformy PaaS {#paas}
@@ -46,7 +46,7 @@ primary_region = "fra"
   min_machines_running = 1
   # The app transport serves /health (JSON {status:"online"}); use that for the
   # HTTP check below. There is no /healthz on this port — the daemon's /healthz
-  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.48.
+  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.49.
   [[http_service.checks]]
     method   = "GET"
     path     = "/health"
@@ -200,7 +200,7 @@ zapobiega zakończeniu pierwszego uruchomienia w trybie bez TTY na świeżym wol
 W przypadku testów kierowanych na **opublikowany port aplikacji** używaj `/health` —
 transport HTTP w Titan zwraca tam kod `200` oraz `{"status":"online"}`.
 Endpoint `/healthz` w stylu Prometheusa (zwykłe `200 ok`) działa
-wyłącznie na **porcie metryk demona** (`9803`), który w wersji `v0.4.48` jest na stałe
+wyłącznie na **porcie metryk demona** (`9803`), który w wersji `v0.4.49` jest na stałe
 powiązany z interfejsem loopback (`127.0.0.1`), a przez to nieosiągalny dla
 zewnętrznych testów portów PaaS — zawsze kieruj testy na trasę `/health` aplikacji.
 Domyślnie nie istnieje ani `/readyz`, ani żadna inna trasa gotowości HTTP — zobacz

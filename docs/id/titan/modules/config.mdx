@@ -5,7 +5,7 @@ title: "Modul Konfigurasi (ConfigModule)"
 description: "Muat sumber konfigurasi, validasi nilainya, dan kelola perubahan dengan ConfigModule bawaan."
 locale: "id"
 canonicalId: "titan/modules/config"
-canonicalSha256: "b166fad2ba5b3061"
+canonicalSha256: "9db0b59f3432a8d7"
 ---
 
 # ConfigModule {#configmodule}
@@ -142,12 +142,12 @@ class UsersService {
 
 ## Dekorator {#decorators}
 
-:::warning{title="Dekorator khusus metadata di `v0.4.48`"}
+:::warning{title="Dekorator khusus metadata di `v0.4.49`"}
 Gunakan `@Inject(CONFIG_SERVICE_TOKEN)` atau `@InjectConfig()` (injeksi parameter/properti
 untuk `ConfigService`) ditambah `config.onChange(...)` untuk pembacaan langsung dan
 langganan hot-reload. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults`,
 dan `@ConfigProvider` (sebuah dekorator **metode**) hanya mencatat metadata Reflect dan
-tidak memiliki konsumen DI/pemantau saat runtime di `v0.4.48`; demikian pula `@Config(path)`
+tidak memiliki konsumen DI/pemantau saat runtime di `v0.4.49`; demikian pula `@Config(path)`
 membaca `this.__configService` / token `Config:<path>` yang tidak dihubungkan secara otomatis
 oleh `ConfigModule.forRoot` (lihat
 [Konfigurasi / Ringkasan](../configuration/overview.md)).
@@ -160,7 +160,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| Dekorator                  | Target   | Efek di `v0.4.48`                                       |
+| Dekorator                  | Target   | Efek di `v0.4.49`                                       |
 | -------------------------- | -------- | ------------------------------------------------------- |
 | `@InjectConfig()`          | param / prop | Menginjeksi `ConfigService` (`CONFIG_SERVICE_TOKEN`) |
 | `@Config(path, default?)`  | prop / param | Metadata / getter yang membaca `this.__configService` (tidak dihubungkan otomatis) |
@@ -344,7 +344,7 @@ interface ConfigValidationError {
 ```
 
 Untuk diagnostik boot gagal-cepat yang ramah operator, lakukan validasi secara eksplisit setelah
-`Application.create(AppModule)` (di `v0.4.48`, `initializeCoreModules()`
+`Application.create(AppModule)` (di `v0.4.49`, `initializeCoreModules()`
 menangkap dan memberi peringatan atas error inti `ConfigService.onInit()` alih-alih membatalkan
 boot, dan error inisialisasi penyedia asinkron selama `eagerlyInitialize()` dibungkus
 sebagai `ErrorCode.INTERNAL_ERROR`; memanggil `config.validate()` atau menangkap
@@ -403,7 +403,7 @@ kedaluwarsa atau terjadi `reload()`).
 ## Mode ketat {#strict-mode}
 
 `strict?: boolean` dideklarasikan pada `IConfigModuleOptions` tetapi **`BELUM DIIMPLEMENTASIKAN`**
-di `v0.4.48` — `get(path)` selalu mengembalikan `undefined` (atau `defaultValue`) pada
+di `v0.4.49` — `get(path)` selalu mengembalikan `undefined` (atau `defaultValue`) pada
 path yang tidak ada terlepas dari `strict`. Gunakan `schema` + `config.validate()` (atau
 `config.getTyped(schema)`) untuk memberlakukan kunci wajib secara eksplisit.
 
@@ -460,7 +460,7 @@ memicu beberapa kali reload).
 | `onStop`    | `watcher.unwatch()`                                                                                |
 | `onDestroy` | `watcher.unwatch()` lagi (idempoten)                                                               |
 
-Pada `v0.4.48`, `initializeCoreModules()` menangkap dan mencatat peringatan jika
+Pada `v0.4.49`, `initializeCoreModules()` menangkap dan mencatat peringatan jika
 `ConfigService.onInit()` inti melempar error (tanpa membatalkan boot); panggil `config.validate()`
 secara eksplisit setelah `Application.create()` jika startup harus langsung gagal
 saat konfigurasi tidak valid.

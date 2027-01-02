@@ -6,7 +6,7 @@ title: "Інструменти розробника (DevTools)"
 description: "Інспектування контейнера під час виконання — граф залежностей, продуктивність, знімки стану."
 locale: "uk"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "b1704f496d94d44f"
+canonicalSha256: "3496c1d349a115e6"
 ---
 
 # Інтроспекція контейнера {#container-introspection}
@@ -96,7 +96,7 @@ container.off(LifecycleEvent.BeforeResolve, onBeforeResolve);
 
 > **`LifecycleManager` є автономним:** Кожен `Container` володіє приватним
 > `LifecycleManager` і не надає `getLifecycleManager()` або
-> `addObserver()` у `v0.4.48`. Створення автономного
+> `addObserver()` у `v0.4.49`. Створення автономного
 > `new LifecycleManager()` із `AuditObserver` / `MemoryObserver` /
 > `PerformanceObserver` **не** отримуватиме автоматично події від
 > наявного `Container`, якщо ви не перенаправите події з `container.on(...)` до

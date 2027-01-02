@@ -6,7 +6,7 @@ title: "Plataformas PaaS (Fly.io / Railway / Render)"
 description: "Implantações opinativas em PaaS para chegar rápido à produção."
 locale: "pt-br"
 canonicalId: "deployment/paas"
-canonicalSha256: "b33c6d03c1609d54"
+canonicalSha256: "b039aadc4d42e8af"
 ---
 
 # PaaS {#paas}
@@ -46,7 +46,7 @@ primary_region = "fra"
   min_machines_running = 1
   # The app transport serves /health (JSON {status:"online"}); use that for the
   # HTTP check below. There is no /healthz on this port — the daemon's /healthz
-  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.48.
+  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.49.
   [[http_service.checks]]
     method   = "GET"
     path     = "/health"
@@ -178,7 +178,7 @@ pnpm omnitron up --foreground --master --no-infra
 
 ### Caminho de verificação de saúde {#health-check-path}
 
-Para uma verificação na **porta publicada da aplicação**, use `/health` — o transporte HTTP do Titan retorna `200` `{"status":"online"}` nela. A rota `/healthz` no estilo Prometheus (`200 ok` em texto simples) existe apenas na **porta de métricas do daemon** (`9803`), que está fixada para loopback (`127.0.0.1`) na versão `v0.4.48` e, portanto, é inacessível por verificações externas de porta da PaaS — sempre aponte para a rota `/health` da aplicação. Nem `/readyz` nem uma rota HTTP de prontidão existem por padrão — veja a [nota sobre k8s](./kubernetes.md#per-app-deployment) para adicionar uma via `customRoutes`.
+Para uma verificação na **porta publicada da aplicação**, use `/health` — o transporte HTTP do Titan retorna `200` `{"status":"online"}` nela. A rota `/healthz` no estilo Prometheus (`200 ok` em texto simples) existe apenas na **porta de métricas do daemon** (`9803`), que está fixada para loopback (`127.0.0.1`) na versão `v0.4.49` e, portanto, é inacessível por verificações externas de porta da PaaS — sempre aponte para a rota `/health` da aplicação. Nem `/readyz` nem uma rota HTTP de prontidão existem por padrão — veja a [nota sobre k8s](./kubernetes.md#per-app-deployment) para adicionar uma via `customRoutes`.
 
 ### Volume persistente {#persistent-volume}
 

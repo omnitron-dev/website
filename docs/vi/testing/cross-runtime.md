@@ -6,7 +6,7 @@ title: "Kiểm thử đa runtime"
 description: "Một mã nguồn kiểm thử duy nhất chạy nguyên vẹn trên Node, Bun và Deno."
 locale: "vi"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "4e18ae13042bf415"
+canonicalSha256: "71cdd4f276796b97"
 ---
 
 # Kiểm thử đa runtime {#cross-runtime-testing}
@@ -273,7 +273,7 @@ JS thuần túy; Node vượt trội về độ chín muồi của hệ sinh th�
 
 ## Nơi nền tảng tự áp dụng cơ chế này {#where-the-platform-itself-uses-this}
 
-Từ phiên bản `v0.4.48`, các trình chạy kiểm thử đa runtime nằm trong `common`
+Từ phiên bản `v0.4.49`, các trình chạy kiểm thử đa runtime nằm trong `common`
 (`test/runtime/{bun,deno}-all.test.ts`), `eventemitter`
 (`test/runtime/bun-all.test.ts` và `test/runtime/deno.test.ts`), `titan`
 (`test/runtime/{bun,deno}-all.test.ts`), và `msgpack` (Vitest + `bun test`, không có

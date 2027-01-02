@@ -5,7 +5,7 @@ title: "Moduł titan-ratelimit"
 description: "Wybierz politykę ograniczania przepustowości i magazyn danych, sprawdzaj decyzje oraz obsługuj wyczerpane limity."
 locale: "pl"
 canonicalId: "titan/modules/ratelimit"
-canonicalSha256: "0fc35114d8f8a387"
+canonicalSha256: "b926543624c48f70"
 ---
 
 # Moduł titan-ratelimit {#titan-ratelimit}
@@ -279,7 +279,7 @@ const algo = createAlgorithm('sliding-window');
 ```
 
 `createRateLimitMiddleware` obsługuje `globalLimit`, `whitelist` (CIDR/glob),
-`onRateLimited` oraz `getTier`. Pamiętaj, że w wersji `v0.4.48` opcje
+`onRateLimited` oraz `getTier`. Pamiętaj, że w wersji `v0.4.49` opcje
 `skipSuccessfulRequests` i `skipFailedRequests` w `RateLimitMiddlewareOptions`
 (podobnie jak `globalMaxRequests` w osobnym interfejsie `IRateLimitHttpOptions`
 — `RateLimitMiddlewareOptions` używa `globalLimit`) są zadeklarowane, lecz

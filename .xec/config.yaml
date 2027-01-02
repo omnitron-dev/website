@@ -7,6 +7,8 @@ tasks:
     steps:
       - name: Verify captured Lumen example
         task: check-lumen-example
+      - name: Generate sitemap
+        command: node scripts/generate-sitemap.mjs
       - name: Compile with Lumen
         command: pnpm exec lumen build
       - name: Verify generated routes

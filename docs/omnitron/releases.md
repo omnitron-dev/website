@@ -132,7 +132,7 @@ strict in-memory verification of exact LF text replacements across up to 16
 appears under `plan.before.rollbackPatch` (covered by the review digest), while
 the candidate release must move to a different `@omnitron-dev/prism` version and
 framework commit with **no** `@omnitron-dev/*` patches. See
-[SDK-REATTEST.md](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/SDK-REATTEST.md).
+[SDK-REATTEST.md](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/SDK-REATTEST.md).
 After stopping the applications that use the dev SDK, choose the command that matches the distribution in the project lockfile.
 
 | Project distribution | Return from development | Verification |
@@ -164,7 +164,14 @@ inside the installed application graph. A Titan dependency provided only by a
 parent workspace fails this check before an archive is written.
 
 Build from clean project and framework commits with the checked-in lockfiles and
-their pinned package manager. The build timestamp in a clean framework package is
+their pinned package manager. Project commits across builds, workspace
+resolution, test previews (`previewTests`), artifact inspection, recovery
+qualification (`probeCommit`), remote placement and Console dialogs accept full
+lowercase Git OIDs in either **SHA-1 (40 hex)** or **SHA-256 (64 hex)**
+(`isGitOid` exported from `@omnitron-dev/omnitron/release-reading`), enforced
+with `--no-replace-objects`, exact commit equality (so a 40-hex SHA-1 cannot
+prefix-match a 64-hex SHA-256 commit), and matching object formats between
+`projectCommit` and `testBase`; framework commits remain 40-character SHA-1. The build timestamp in a clean framework package is
 the commit time; the release record records when the build actually ran. A source
 export without Git metadata can supply `SOURCE_DATE_EPOCH` in whole Unix seconds
 for the build stamp. CI compares the SHA-256 of two independently compiled and
@@ -1119,9 +1126,11 @@ Conflicting records or invalid timestamps remain explicit uncertainty; no extra
 project registration is needed.
 
 The browser-safe `@omnitron-dev/omnitron/release-reading` entry point exports
-`readReleaseDeploymentState`, `stackDeploymentHistory` and
+`isGitOid`, `readReleaseDeploymentState`, `stackDeploymentHistory` and
 `readSourcePublication` for other clients. It composes the existing stack and
-audit APIs without provisioning, starting, stopping or deploying anything.
+audit APIs without provisioning, starting, stopping or deploying anything;
+`preparationFromRun` and `deploymentConfirmed` reject issuer or deployment runs
+whose steps report `remoteOutcome === 'unconfirmed'`.
 
 ## Dependency identity {#dependency-identity}
 
@@ -1161,7 +1170,7 @@ printf 'sha512-%s\n' "$(openssl dgst -sha512 -binary "$scratch"/*.tgz | openssl 
 ```
 
 Compare the SHA-512 of the downloaded bytes with both the registry integrity
-and the preparation receipt (Omnitron 0.4.48 pins Xec `0.13.11` and Kysera
+and the preparation receipt (Omnitron 0.4.49 pins Xec `0.13.11` and Kysera
 `0.10.8`). Once the whole batch matches, update the
 manifests and lockfile together. Keep any minimum-release-age exception
 scoped to an exact, verified package version. Run two builds from separate
@@ -1331,14 +1340,22 @@ handoff automatically retires unreferenced obsolete application archives:
   after walking an unbroken confirmed deployment chain back at least two
   confirmed replacements (`depth >= 2`, preserving rollback) and verifying the
   single completed transfer job against the physical release directory inode.
-- **Atomic detachment:** under the SQLite writer lock, rechecks ownership,
-  atomically renames `<release>/artifacts` to `<release>/.retired-artifacts`,
-  and unlinks only verified `.tar.gz` archives. The release directory,
-  `statics/` gateway paths, `manifest.json` and preparation logs stay intact,
-  installed worker trees are untouched, retired releases drop from deployable
-  listings (`loadRelease` rejects with `'The release archives have been
-  retired'`), and the outcome is audited as `release.retention.archived` or
-  `release.retention.deferred`.
+- **Atomic detachment and recipient reclamation:** under the SQLite writer lock,
+  rechecks ownership, atomically renames `<release>/artifacts` to
+  `<release>/.retired-artifacts`, and unlinks only verified `.tar.gz` archives
+  (isolating damaged or incomplete archives rather than erasing unverified
+  bytes). The release directory, `statics/` gateway paths, `manifest.json` and
+  preparation logs stay intact, installed worker trees are untouched, retired
+  releases drop from deployable listings (`loadRelease` rejects with `'The
+  release archives have been retired'`), and the outcome is audited as
+  `release.retention.archived` or `release.retention.deferred`. After confirmed
+  controller promotion retires an obsolete archive locally, the controller also
+  notifies idle receiving slaves via `OmnitronFileNode.confirmArchiveRetirement`
+  (when `OMNITRON_RELEASES_DIR` is unset) to safely detach and remove verified
+  obsolete release archives and proven stopped installation trees via
+  `O_NOFOLLOW` descriptor walks (auditing `release.retention.recipient-archived`
+  or `release.retention.recipient-deferred`), revisiting up to 4 oldest deferred
+  recipient cleanups on subsequent confirmed launches.
 
 ## Project tool integration {#project-tool-integration}
 
@@ -1458,7 +1475,10 @@ branch. For a backend handoff, separately verify any
   enforce `release.requiredProducerGates` in `StackReleaseRequirements`.
 - **Issuer builds and offline registry bundles:** delegate release building to
   an enrolled issuer node with `omnitron release build ... --issuer <node-id> --run-id <uuid>`
-  (or inspect the build plan with `omnitron release plan-build ... --capture-for --workflow --issuer ...`).
+  (validating `--run-id` before resolving test baselines, draining the full
+  stdout stream before validating issuer build receipts, and withholding
+  `releaseBuild` whenever a remote step ends with `remoteOutcome === 'unconfirmed'`;
+  or inspect the build plan with `omnitron release plan-build ... --capture-for --workflow --issuer ...`).
   For Linux x64 issuer builds without live registry access, supply a verified
   offline mirror via `--registry-bundle <absolute-dir> --registry-bundle-sha256 <digest>`.
 - **Offline web subtree and native `sourceStamp` verification:**
@@ -1584,7 +1604,7 @@ the archive over stdin, `omnitron fleet review-static` inspects refusal evidence
 read-only, `omnitron fleet select-static` checks or switches the direct selector,
 and `omnitron fleet gateway-operation` handles an approved publication. Run the
 reviewed deployment workflow instead of calling these workers manually. See the
-[host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/HOST-UPGRADES.md).
+[host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/HOST-UPGRADES.md).
 
 For additive PostgreSQL migrations that require staging a compatible same-SDK
 return release (`xec recovery-handlers`), verifying historical registry

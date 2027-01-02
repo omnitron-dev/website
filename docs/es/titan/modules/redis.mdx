@@ -5,7 +5,7 @@ title: "Módulo titan-redis"
 description: "Configura conexiones Redis y gestiona su ciclo de vida dentro de una aplicación Titan."
 locale: "es"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "3f1c09fa04f8c512"
+canonicalSha256: "72004c1cb056acdf"
 ---
 
 # titan-redis {#titan-redis}
@@ -134,7 +134,7 @@ exponer tokens de clientes con nombre seleccionados mediante
 | `onClientDestroyed` | `(namespace) => void`                                           |
 | `healthCheck`     | `{ enabled?, timeout?, interval? }`                               |
 | `scripts`         | `Array<{ name, path?, content? }>` — scripts de Lua para precargar |
-| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (declarado/reservado; sin uso en `v0.4.48`) |
+| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (declarado/reservado; sin uso en `v0.4.49`) |
 | `isGlobal`        | `boolean`                                                         |
 
 ## `IRedisClientOptions` {#iredisclientoptions}
@@ -165,7 +165,7 @@ exponer tokens de clientes con nombre seleccionados mediante
 | `sentinelName`          | `string`                                                          | —             |
 | `tls`                   | `IRedisTlsOptions`                                                | —             |
 
-(`protocol?: 2 | 3` está declarado en `IRedisClientOptions`, pero figura como `NOT IMPLEMENTED` en `v0.4.48`.)
+(`protocol?: 2 | 3` está declarado en `IRedisClientOptions`, pero figura como `NOT IMPLEMENTED` en `v0.4.49`.)
 
 El reenvío de opciones omite los campos ausentes (compatible con `exactOptionalPropertyTypes`),
 de modo que las opciones omitidas nunca sobrescriben `commonOptions` ni los valores

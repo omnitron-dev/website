@@ -6,7 +6,7 @@ title: "설정"
 description: "Titan 앱을 위한 계층형, 스키마 검증 및 핫 리로드 지원 설정 시스템입니다."
 locale: "ko"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "73f144a1243cbda8"
+canonicalSha256: "3d681d94217b6f27"
 ---
 
 # 설정 {#configuration}
@@ -44,7 +44,7 @@ class AppModule {}
 
 `ConfigModule.forRoot`는 `defaults`(인라인 기본값 축약 옵션), `cache: { enabled, ttl }`, `global`, `environment` 옵션도 받을 수 있습니다. 비동기 설정에는 `ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })`를 사용하고, 타입이 지정된 기능별 하위 트리에는 `ConfigModule.forFeature(name, schema)`를 사용하세요.
 
-> **`v0.4.48`에서 `ConfigModule` 사용 시 세 가지 주의사항:**
+> **`v0.4.49`에서 `ConfigModule` 사용 시 세 가지 주의사항:**
 > - **`sources`가 함께 전달되면 `defaults`는 무시됩니다.** `sources`를 전달하는 경우, 대신 `sources`의 첫 번째 항목으로 `{ type: 'object', data: defaults }`를 배치하세요.
 > - `ConfigModule.forRootAsync({ imports })`는 반환되는 `DynamicModule`에 `imports`를 연결하지 **않습니다**. `inject`에 필요한 모듈은 루트 모듈이나 기능 모듈에서 직접 임포트하세요.
 > - `ConfigModule.forFeature(name, schema)`는 검증된 비동기 팩토리 프로바이더를 (`@omnitron-dev/titan/nexus`의) `createToken(\`Config:${name}\`)` 아래에 등록하므로, 타입이 지정된 슬라이스를 받으려면 해당 토큰을 주입하세요.
@@ -87,8 +87,8 @@ class UsersService {
 
 `@omnitron-dev/titan/module/config`의 `@InjectConfig()`는 `@Inject(CONFIG_SERVICE_TOKEN)`의 매개변수 데코레이터 축약형으로, 원시 설정 객체가 아니라 **`ConfigService` 인스턴스**를 주입합니다. (참고: `@omnitron-dev/titan/decorators`는 Nexus 내부 설정 스토어를 기반으로 하는 별도의 `@InjectConfig(path)` 데코레이터를 내보냅니다.)
 
-:::warning{title="`v0.4.48`의 메타데이터 전용 설정 데코레이터"}
-`@omnitron-dev/titan/module/config`에서 제공하는 `@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`, `@ConfigDefaults`, `@ConfigProvider`(메서드 데코레이터)는 `v0.4.48`에서 메타데이터 전용 스텁이며 `ConfigModule`, `ConfigService` 또는 Nexus DI에 연결되어 있지 **않습니다**(`@Config`는 아무것도 설정하지 않는 `this.__configService`를 읽으므로 항상 `undefined`로 평가됩니다). 항상 `@Inject(CONFIG_SERVICE_TOKEN)`(또는 `@InjectConfig()`)을 통해 `ConfigService`를 주입하고, 변경 사항은 `config.onChange(...)`로 구독하세요.
+:::warning{title="`v0.4.49`의 메타데이터 전용 설정 데코레이터"}
+`@omnitron-dev/titan/module/config`에서 제공하는 `@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`, `@ConfigDefaults`, `@ConfigProvider`(메서드 데코레이터)는 `v0.4.49`에서 메타데이터 전용 스텁이며 `ConfigModule`, `ConfigService` 또는 Nexus DI에 연결되어 있지 **않습니다**(`@Config`는 아무것도 설정하지 않는 `this.__configService`를 읽으므로 항상 `undefined`로 평가됩니다). 항상 `@Inject(CONFIG_SERVICE_TOKEN)`(또는 `@InjectConfig()`)을 통해 `ConfigService`를 주입하고, 변경 사항은 `config.onChange(...)`로 구독하세요.
 :::
 
 ## 부팅 시 검증하는 이유 {#why-validate-at-boot}

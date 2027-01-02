@@ -17,7 +17,7 @@ Console is running, open the URL in that report and sign in. The shortcut
 `omnitron webapp open` can also start a temporary Console if it is stopped.
 Use the status command for a read-only check.
 
-This guide follows the [0.4.48 Console](https://github.com/omnitron-dev/omni/tree/v0.4.48/apps/omnitron/webapp).
+This guide follows the [0.4.49 Console](https://github.com/omnitron-dev/omni/tree/v0.4.49/apps/omnitron/webapp).
 It uses the same Netron RPC services as the CLI. The selected workspace
 and your permissions determine which data and actions are available.
 
@@ -339,7 +339,10 @@ timer (`role="timer"` with `aria-live="off"`, announcing uncertain stages via
 dialog records a `DeploymentObservation` bound to the 64-hex `review.digest`,
 `nodeId`, `releaseId`, `rollbackRelease`, `recoveryRunId` and `manifestSha256`,
 polls stack status every 5 seconds, and offers **Check launch status** to verify
-the running stack without re-sending start. **Use working tree…**
+the running stack without re-sending start. Post-write recovery probe commits
+accept full lowercase Git OIDs (40-character SHA-1 or 64-character SHA-256), and
+both the header **Stack filter** and recovery inputs use `rem`-scaled heights
+and spacing so labels stay unclipped at 200% browser text size. **Use working tree…**
 appears on stopped local stacks that permit source launches. It starts the stack
 from its registered directory and changes the choice for future restarts.
 
@@ -585,7 +588,9 @@ remain in view while scrolling long inventories.
 
 ### Pipelines {#pipelines}
 
-Open **Pipelines** to edit definitions and **Runs** to inspect the steps of a recorded run. The selected workspace filters definitions by their current targets and runs by the targets saved at admission; you can search runs directly and inspect each run's original automation name alongside its target scope. A definition with targets in several stacks appears in each matching workspace. A legacy receipt with only a project appears under **All stacks** for that project. Failed reads on later pages preserve the current `page` in `AdminDataTable` so **Previous page** stays reachable. From an interrupted run, use **Inspect remote receipts** to check the target or **Continue remaining steps** to resume the reviewed work.
+Open **Pipelines** to edit definitions and **Runs** to inspect the steps of a recorded run. The selected workspace filters definitions by their current targets and runs by the targets saved at admission; you can search runs directly and inspect each run's original automation name alongside its target scope. A definition with targets in several stacks appears in each matching workspace. A legacy receipt with only a project appears under **All stacks** for that project. Failed reads on later pages preserve the current `page` in `AdminDataTable` so **Previous page** stays reachable.
+
+**Cancel run** displays a pre-cancel advisory reminding operators that a remote process can continue after cancellation and that cancellation does not undo remote changes. If the cancellation RPC reply is lost or fails, Console refreshes the original run ID and pipeline (never retrying cancellation automatically) and displays the observed status or unavailability alongside a warning to check remote work on the node. Both run history rows (even without detail access) and run details surface a remote-work check warning for `cancelling`, `cancelled` and `interrupted` runs. Runs with any step reporting `remoteOutcome === 'unconfirmed'` downgrade to warning state, withhold build and deployment confirmation receipts (showing **Unconfirmed** in deployment activity), exclude unconfirmed build steps from the last completed build step, and label step outcomes (`· Script exited`, `· Remote command exited`, or `· Remote command unconfirmed`). From an interrupted run, use **Inspect remote receipts** to check the target or **Continue remaining steps** to resume the reviewed work. Closing the run-detail drawer restores keyboard focus to the run-history table viewport (or search field) when background polling removes the run from an active filter, and skips slide animation under `prefers-reduced-motion: reduce`.
 
 ### Traces {#traces}
 
@@ -1088,7 +1093,7 @@ dependency identity.
 
 ## Shared API contracts {#shared-api-contracts}
 
-Console and CLI share the wire contracts exported by `@omnitron-dev/omnitron/dto/services`. Backup coverage, audit queries, node health, rollout progress and release build progress are declared in the common DTO layer; the daemon implementations consume the same definitions. Existing service type exports remain available for compatibility. Console typechecking does not load daemon, database or service implementations, and a compiler-graph regression test enforces that boundary.
+Console and CLI share the wire contracts exported by `@omnitron-dev/omnitron/dto/services`, alongside isolated internal service launch contracts (`InternalServicePlan`, `InternalGroupPin`, `InternalProcessPin` in `shared/dto/internal-service.ts`). Backup coverage, audit queries, node health, rollout progress and release build progress are declared in the common DTO layer; the daemon implementations consume the same definitions. Existing service type exports remain available for compatibility. Console typechecking does not load daemon, database, command, service or runtime-implementation modules, and a compiler-graph regression test verifies Console's full resolved file graph using the same `@typescript/native` compiler invoked by `build-console`.
 
 ## Publishing Console updates {#publishing-console-updates}
 
@@ -1191,7 +1196,12 @@ deployment is dated and linked separately. The controller's stored artifact coun
 uses the selected project filter. Building an artifact does not start a stack.
 Administrators can open **Releases → Prune** to preview project-scoped or
 system-wide pruning (protecting active stack selections) and confirm deletion
-with the preview's reviewed SHA-256 `review` digest.
+with the preview's reviewed SHA-256 `review` digest. **Releases → Build**
+(`Project commit` and `Compare with`) and issuer release preparation validate
+full lowercase Git OIDs (40-character SHA-1 or 64-character SHA-256), require
+matching Git object formats between project commit and comparison base, and
+withhold build or deployment receipts whose steps report
+`remoteOutcome === 'unconfirmed'`.
 
 **History: test** is a neutral historical label. **Git: no remote branch** describes
 a build-time source-control observation, not a local deployment. Processes that

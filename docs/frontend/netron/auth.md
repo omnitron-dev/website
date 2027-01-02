@@ -140,7 +140,7 @@ const auth = new AuthenticationClient({
 ```
 
 :::warning{title="Cookie-mode refresh and logout caveat"}
-In `v0.4.48`, `AuthenticationClient`'s built-in `refreshConfig` and `logoutConfig`
+In `v0.4.49`, `AuthenticationClient`'s built-in `refreshConfig` and `logoutConfig`
 `fetch()` calls do **not** forward `transport`'s `credentials: 'include'`, and
 `refreshToken()` immediately returns `{ success: false, error: 'No refresh token available' }`
 when no client-held `refreshToken` is present (which is always true with

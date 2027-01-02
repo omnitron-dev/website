@@ -5,7 +5,7 @@ title: "titan-ratelimit — Hız Sınırlama"
 description: "Bir hız sınırlama politikası ve deposu seçin, kararları inceleyin ve tükenen limitleri yönetin."
 locale: "tr"
 canonicalId: "titan/modules/ratelimit"
-canonicalSha256: "0fc35114d8f8a387"
+canonicalSha256: "b926543624c48f70"
 ---
 
 # titan-ratelimit {#titan-ratelimit}
@@ -280,7 +280,7 @@ const algo = createAlgorithm('sliding-window');
 ```
 
 `createRateLimitMiddleware`; `globalLimit`, `whitelist` (CIDR/glob),
-`onRateLimited` ve `getTier` özelliklerini destekler. `v0.4.48` sürümünde,
+`onRateLimited` ve `getTier` özelliklerini destekler. `v0.4.49` sürümünde,
 `RateLimitMiddlewareOptions` üzerindeki `skipSuccessfulRequests` ve
 `skipFailedRequests` alanlarının (ayrıca ayrı `IRateLimitHttpOptions` arayüzündeki
 `globalMaxRequests` alanının — `RateLimitMiddlewareOptions` `globalLimit`

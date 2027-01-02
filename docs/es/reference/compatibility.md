@@ -5,7 +5,7 @@ title: "Compatibilidad y estado"
 description: "Requisitos de tiempo de ejecución, límites de los paquetes, control de versiones y la distinción entre las API implementadas y las propuestas de diseño."
 locale: "es"
 canonicalId: "reference/compatibility"
-canonicalSha256: "5618657cde939645"
+canonicalSha256: "197194b997575c7c"
 ---
 
 # Compatibilidad y estado {#compatibility-and-status}
@@ -29,7 +29,7 @@ El [índice de la API](./api-index.mdx) registra una instantánea de Git de las 
 
 ## API implementada frente a diseño {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) y [Flujos de eventos](../omnitron/flows.md) incluyen flujos de trabajo disponibles desde la versión 0.4.15 (versión actual: `0.4.48`). Las páginas marcadas como **Propuesta de diseño** o **RFC de diseño** describen garantías adicionales o comportamiento a nivel de aplicación. La
+[Agent Studio](../omnitron/studio.md#team-room) y [Flujos de eventos](../omnitron/flows.md) incluyen flujos de trabajo disponibles desde la versión 0.4.15 (versión actual: `0.4.49`). Las páginas marcadas como **Propuesta de diseño** o **RFC de diseño** describen garantías adicionales o comportamiento a nivel de aplicación. La
 [sección de autorización](../auth/index.md) incluye este tipo de diseños; no es
 un interruptor que instale un sistema completo de permisos.
 

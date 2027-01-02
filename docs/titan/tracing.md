@@ -132,7 +132,7 @@ const trace = parseTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba9
 const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
-In `v0.4.48`, `@omnitron-dev/titan/tracing` is a standalone propagation
+In `v0.4.49`, `@omnitron-dev/titan/tracing` is a standalone propagation
 primitive — Netron does **not** automatically extract or inject `traceparent`
 headers across RPC calls. Wire `extractTraceparent(req.headers)` + `withTrace`
 in your HTTP middleware and attach `formatTraceparent(currentTrace())` on

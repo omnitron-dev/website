@@ -6,7 +6,7 @@ title: "FAQ + Pemecahan Masalah"
 description: "Pertanyaan umum dan kendala yang sering ditemui di seluruh stack."
 locale: "id"
 canonicalId: "troubleshooting"
-canonicalSha256: "98c6f2d1c2c82be0"
+canonicalSha256: "40d98bd36f424760"
 ---
 
 # FAQ + Pemecahan Masalah {#faq-troubleshooting}
@@ -53,7 +53,7 @@ Daemon Omnitron berjalan di Node.js. Beberapa paket pustaka juga menguji API ter
 
 ### Bagaimana cara kerja harga / lisensi? {#how-does-pricing--licensing-work}
 
-Repositori publik Omnitron berlisensi MIT. Lisensinya memberikan ketentuan untuk menggunakan dan mendistribusikan kode tersebut. Hosting, domain, serta layanan eksternal apa pun yang Anda aktifkan merupakan biaya terpisah. [Lisensi](https://github.com/omnitron-dev/omni/blob/v0.4.48/LICENSE)
+Repositori publik Omnitron berlisensi MIT. Lisensinya memberikan ketentuan untuk menggunakan dan mendistribusikan kode tersebut. Hosting, domain, serta layanan eksternal apa pun yang Anda aktifkan merupakan biaya terpisah. [Lisensi](https://github.com/omnitron-dev/omni/blob/v0.4.49/LICENSE)
 
 ### Kapan saya TIDAK boleh menggunakan stack ini? {#when-should-i-not-use-this-stack}
 

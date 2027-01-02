@@ -6,7 +6,7 @@ title: "Client xác thực"
 description: "AuthenticationClient — lưu trữ token, tự động làm mới, đồng bộ giữa các tab, hết thời gian không hoạt động."
 locale: "vi"
 canonicalId: "frontend/netron/auth"
-canonicalSha256: "fe1837192dab7ab0"
+canonicalSha256: "0444dc99cf668f0d"
 ---
 
 # Client xác thực {#auth-client}
@@ -143,7 +143,7 @@ const auth = new AuthenticationClient({
 ```
 
 :::warning{title="Lưu ý về làm mới và đăng xuất ở chế độ cookie"}
-Trong `v0.4.48`, các lời gọi `fetch()` tích hợp sẵn của `refreshConfig` và `logoutConfig`
+Trong `v0.4.49`, các lời gọi `fetch()` tích hợp sẵn của `refreshConfig` và `logoutConfig`
 trong `AuthenticationClient` **không** chuyển tiếp `credentials: 'include'` của `transport`, và
 `refreshToken()` trả về ngay `{ success: false, error: 'No refresh token available' }`
 khi không có `refreshToken` nào được giữ ở phía client (điều này luôn xảy ra với

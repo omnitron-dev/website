@@ -6,7 +6,7 @@ title: "Dekoratör kataloğu"
 description: "Her modül tarafından dışa aktarılan tüm dekoratörler — ne işe yaradıkları ve nereden geldikleri."
 locale: "tr"
 canonicalId: "titan/modules/decorators-catalog"
-canonicalSha256: "039441369846982a"
+canonicalSha256: "6d043308d5cf373c"
 ---
 
 # Dekoratör kataloğu {#decorators-catalog}
@@ -53,7 +53,7 @@ farklı hale gelirse sıfır olmayan bir çıkış koduyla sonlanır.
 | Bir metodu RPC sayaçları ve gecikme ölçümleriyle izlemek | `@Metrics(metricName?)` *(titan-metrics)*    |
 | Bir çalışan (worker) süreç sınıfı tanımlamak  | `@Process()` *(titan-pm)*                                |
 | Denetimli (supervised) bir hiyerarşi tanımlamak | `@Supervisor()` + `@Child()` *(titan-pm)*              |
-| Yapılandırma değerlerini okumak için `ConfigService` enjekte etmek | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(yerleşik yapılandırma; `@Configuration`/`@Config` yalnızca üstveri amaçlıdır / `v0.4.48` sürümünde otomatik bağlanmaz)* |
+| Yapılandırma değerlerini okumak için `ConfigService` enjekte etmek | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(yerleşik yapılandırma; `@Configuration`/`@Config` yalnızca üstveri amaçlıdır / `v0.4.49` sürümünde otomatik bağlanmaz)* |
 | Bir depoya (repository) RLS uygulamak         | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *(titan-database)* |
 | Bir deponun satırlarını geçici olarak silmek (soft-delete) | `@SoftDelete()` *(titan-database)*          |
 | Otomatik olarak `created_at`/`updated_at` eklemek | `@Timestamps()` *(titan-database)*                   |
@@ -151,14 +151,14 @@ birleştirilebilen metot kesicileridir (interceptor).
 
 <span class="module-badge">yerleşik · @omnitron-dev/titan/module/config</span>
 
-`v0.4.48` sürümünde `@InjectConfig()`, `ConfigService` bileşenini enjekte ederken
+`v0.4.49` sürümünde `@InjectConfig()`, `ConfigService` bileşenini enjekte ederken
 `@Configuration`, `@ConfigSchema`, `@ConfigWatch`, `@ConfigDefaults` ve
 `@ConfigProvider` yalnızca üstveri (metadata) kaydeder (ve `@Config`,
 `ConfigModule.forRoot` tarafından otomatik bağlanmaz); bunun yerine
 `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()` ve `config.onChange(...)`
 kullanmayı tercih edin.
 
-| Dekoratör                  | Hedefler             | `v0.4.48` Etkisi                                             |
+| Dekoratör                  | Hedefler             | `v0.4.49` Etkisi                                             |
 | -------------------------- | -------------------- | ------------------------------------------------------------ |
 | `@InjectConfig()`          | parametre / özellik  | Tüm `ConfigService` örneğini enjekte eder                    |
 | `@Config(path, default?)`  | özellik / parametre  | `this.__configService` okuyan üstveri / getter (otomatik bağlanmaz) |

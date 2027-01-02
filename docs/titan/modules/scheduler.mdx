@@ -119,12 +119,12 @@ see [Distributed coordination](#distributed-coordination) below.
 | `queueTimeout`      | `number` (ms)                                                                 | `60_000`      |
 | `observerTimeout`   | `number` (ms) — shared per-phase deadline for job listeners and `onSuccess`/`onError` (`1..2_147_483_647`, throws `BadRequest` otherwise) | `5_000` |
 | `maxPendingObservers` | `number` — max unresolved async observer callbacks per executor (positive safe integer, throws `BadRequest` otherwise; internal `SchedulerExecutor` tracks count via instance method `getPendingObserverCount()`) | `100` |
-| `debug`             | `boolean` (`NOT IMPLEMENTED` — nothing reads this in `v0.4.48`)               | `false`       |
+| `debug`             | `boolean` (`NOT IMPLEMENTED` — nothing reads this in `v0.4.49`)               | `false`       |
 | `shutdownTimeout`   | `number` (ms) — grace window                                                  | `30_000`      |
-| `healthCheck`       | `{ enabled, path? }` (`NOT IMPLEMENTED` — declared/unused in `v0.4.48`; register `SchedulerHealthIndicator` explicitly) | `{ enabled: true, path: '/health/scheduler' }` |
+| `healthCheck`       | `{ enabled, path? }` (`NOT IMPLEMENTED` — declared/unused in `v0.4.49`; register `SchedulerHealthIndicator` explicitly) | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — global listeners                                           | —             |
 | `lockProvider`      | `ISchedulerLockProvider` — required when `distributed.enabled` (SC-1)         | —             |
-| `persistenceProvider` / `metricsProvider` (`executor` is `NOT IMPLEMENTED` in `v0.4.48`) | `InjectionToken` — override the built-in persistence or metrics providers | —             |
+| `persistenceProvider` / `metricsProvider` (`executor` is `NOT IMPLEMENTED` in `v0.4.49`) | `InjectionToken` — override the built-in persistence or metrics providers | —             |
 
 During shutdown the scheduler stops issuing ticks and signals in-flight jobs.
 Queued jobs and pending retries settle without starting a new handler.
@@ -390,7 +390,7 @@ Observer execution is isolated from job outcomes and bounded per lifecycle phase
 - Unresolved async observer callbacks (including timed-out or cancelled ones)
   count against `maxPendingObservers` (default `100`; tracked internally by
   `SchedulerExecutor#getPendingObserverCount()`, though `SchedulerExecutor` and
-  `SCHEDULER_EXECUTOR_TOKEN` are internal and unexported in `v0.4.48`). Reaching the
+  `SCHEDULER_EXECUTOR_TOKEN` are internal and unexported in `v0.4.49`). Reaching the
   timeout or capacity skips remaining callbacks in that phase and emits
   `scheduler:error` with `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }`
   (`onError` callback throws continue to emit `{ scope: 'onError-handler', ... }`).

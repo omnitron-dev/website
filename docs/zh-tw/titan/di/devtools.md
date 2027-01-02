@@ -6,7 +6,7 @@ title: "開發者工具"
 description: "在執行時期檢視容器 — 依賴關係圖、效能與狀態快照。"
 locale: "zh-tw"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "b1704f496d94d44f"
+canonicalSha256: "3496c1d349a115e6"
 ---
 
 # 容器內省 {#container-introspection}
@@ -90,7 +90,7 @@ container.off(LifecycleEvent.BeforeResolve, onBeforeResolve);
 ```
 
 > **`LifecycleManager` 為獨立運作：** 每個 `Container` 皆擁有私有的
-> `LifecycleManager`，且在 `v0.4.48` 中並未公開 `getLifecycleManager()` 或
+> `LifecycleManager`，且在 `v0.4.49` 中並未公開 `getLifecycleManager()` 或
 > `addObserver()`。單獨建立搭配 `AuditObserver` / `MemoryObserver` /
 > `PerformanceObserver` 的 `new LifecycleManager()`，並**不會**自動接收來自現有
 > `Container` 的事件，除非您自行透過 `container.on(...)` 將事件轉送給它。

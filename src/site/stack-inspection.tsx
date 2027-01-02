@@ -4,6 +4,7 @@ import { useIsClient } from '@omnitron-dev/prism/core';
 import { Box, Button, FormControlLabel, Radio, RadioGroup, Switch, TextField, Typography } from '@omnitron-dev/prism/ui';
 import { resolveLocale, type SiteLocale } from './i18n.ts';
 import { ISLAND_STRINGS } from './island-locales.ts';
+import { COMPONENT_EXAMPLE_LABELS } from './island-ui-labels.ts';
 
 const inspectionMeta = [
   { verb: 'status' },
@@ -56,7 +57,7 @@ export function StackInspection({ locale: rawLocale = 'en' }: { locale?: SiteLoc
         setSelected(0); setProject('reports'); setStack('dev'); setJson(false);
       }}>{t.reset}</Button>
     </Box>
-    {command ? <CodeBlock className="stack-command" code={command} language="bash" labels={{ copy: t.copyCommand }} />
+    {command ? <CodeBlock className="stack-command" code={command} language="bash" locale={locale} labels={{ copy: t.copyCommand, copied: COMPONENT_EXAMPLE_LABELS[locale].copied, copyFailed: COMPONENT_EXAMPLE_LABELS[locale].copyFailed }} />
       : <Typography role="alert" color="error">{t.checkBothNames}</Typography>}
     <Typography component="p" role="status" variant="body2" sx={{ mt: 2, lineHeight: 1.65 }}>{detail}</Typography>
   </Box>;

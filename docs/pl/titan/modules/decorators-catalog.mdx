@@ -6,7 +6,7 @@ title: "Katalog dekoratorów"
 description: "Każdy dekorator eksportowany przez każdy moduł — co robi i skąd pochodzi."
 locale: "pl"
 canonicalId: "titan/modules/decorators-catalog"
-canonicalSha256: "039441369846982a"
+canonicalSha256: "6d043308d5cf373c"
 ---
 
 # Katalog dekoratorów {#decorators-catalog}
@@ -51,7 +51,7 @@ powyżej.
 | Oinstrumentować metodę licznikami RPC + opóźnieniem | `@Metrics(metricName?)` *(titan-metrics)*          |
 | Zdefiniować klasę procesu roboczego           | `@Process()` *(titan-pm)*                                |
 | Zdefiniować nadzorowaną hierarchię            | `@Supervisor()` + `@Child()` *(titan-pm)*                |
-| Wstrzyknąć `ConfigService`, aby odczytać wartości konfiguracji | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(wbudowany moduł config; `@Configuration`/`@Config` przechowują tylko metadane / nie są automatycznie łączone w `v0.4.48`)* |
+| Wstrzyknąć `ConfigService`, aby odczytać wartości konfiguracji | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(wbudowany moduł config; `@Configuration`/`@Config` przechowują tylko metadane / nie są automatycznie łączone w `v0.4.49`)* |
 | Zastosować RLS do repozytorium                | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *(titan-database)* |
 | Miękko usuwać wiersze repozytorium            | `@SoftDelete()` *(titan-database)*                       |
 | Automatycznie dodawać `created_at`/`updated_at` | `@Timestamps()` *(titan-database)*                     |
@@ -146,13 +146,13 @@ swobodnie łączyć z innymi dekoratorami.
 
 <span class="module-badge">wbudowany · @omnitron-dev/titan/module/config</span>
 
-W wersji `v0.4.48` dekorator `@InjectConfig()` wstrzykuje `ConfigService`, podczas gdy
+W wersji `v0.4.49` dekorator `@InjectConfig()` wstrzykuje `ConfigService`, podczas gdy
 `@Configuration`, `@ConfigSchema`, `@ConfigWatch`, `@ConfigDefaults` i
 `@ConfigProvider` zapisują wyłącznie metadane (a `@Config` nie jest automatycznie podpinany przez
 `ConfigModule.forRoot`); zalecamy używanie `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()`
 oraz `config.onChange(...)`.
 
-| Dekorator                  | Cele                 | Działanie w `v0.4.48`                                        |
+| Dekorator                  | Cele                 | Działanie w `v0.4.49`                                        |
 | -------------------------- | -------------------- | ------------------------------------------------------------ |
 | `@InjectConfig()`          | parametr / właściwość | Wstrzykuje cały serwis `ConfigService`                      |
 | `@Config(path, default?)`  | właściwość / parametr | Metadane / getter odczytujący `this.__configService` (brak automatycznego podpinania) |

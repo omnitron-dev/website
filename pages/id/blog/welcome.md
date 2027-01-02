@@ -5,7 +5,7 @@ title: "Selamat datang di Omnitron"
 description: "Pengumuman Mei 2026 mengenai situs dokumentasi publik pertama Omnitron."
 locale: "id"
 canonicalId: "page:/blog/welcome"
-canonicalSha256: "b082d24ab05b0fa0"
+canonicalSha256: "0bfbf2afe0d4d426"
 ---
 
 # Selamat datang di Omnitron {#welcome-to-omnitron}
@@ -16,8 +16,6 @@ Situs dokumentasi Omnitron resmi diluncurkan hari ini di
 [omnitron.dev](https://omnitron.dev). Ini adalah pratinjau publik v0.1 dari
 stack TypeScript terpadu — Titan, Netron, Prism, dan supervisor
 Omnitron — yang dihimpun di satu tempat.
-
-<!-- truncate -->
 
 ## Apa saja di v0.1 {#whats-in-v01}
 

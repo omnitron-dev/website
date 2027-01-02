@@ -6,7 +6,7 @@ title: "Макети"
 description: "DashboardLayout + три макети автентифікації + базові примітиви макетів."
 locale: "uk"
 canonicalId: "frontend/prism/layouts"
-canonicalSha256: "9fbc833a814d1296"
+canonicalSha256: "6ba4e211322b19dc"
 ---
 
 # Макети {#layouts}
@@ -223,12 +223,12 @@ interface LayoutNavItem {
 - **`current`** (`'page' | 'location' | false`) дозволяє вибору, визначеному маршрутизатором, перевизначати вбудоване зіставлення шляхів (і встановлювати `aria-current`) узгоджено в `Sidenav`, `MobileSidenav` і `Topnav`.
 - **`LayoutNavSection.collapsible: true`** згортає неактивні багатоелементні розділи, які оголошують `subheader` у `Sidenav` та `MobileSidenav` (спільно використовуючи стан відкриття в `LayoutContext`); активний розділ, одноелементні розділи та компактна панель лише з іконками залишаються розгорнутими.
 
-`children`, `allowedRoles`, `allowedPermissions`, `badge` та `external` є полями метаданих на рівні типів у `LayoutNavItem` у `v0.4.48`: вбудовані рендерери елементів `Sidenav`, `MobileSidenav` і `Topnav` рендерять плоскі елементи і **не** розгортають `children`, не обчислюють `allowedRoles`/`allowedPermissions` і не відображають атрибути `badge`/`external` автоматично. Попередньо фільтруйте `navData` за ролями/дозволами користувача перед передачею до `DashboardLayout` або створіть власний `Sidenav` за допомогою `renderNavItem` і `useNavActive(pathname).isNestedActive`, коли вам потрібні вкладені розгортувані групи.
+`children`, `allowedRoles`, `allowedPermissions`, `badge` та `external` є полями метаданих на рівні типів у `LayoutNavItem` у `v0.4.49`: вбудовані рендерери елементів `Sidenav`, `MobileSidenav` і `Topnav` рендерять плоскі елементи і **не** розгортають `children`, не обчислюють `allowedRoles`/`allowedPermissions` і не відображають атрибути `badge`/`external` автоматично. Попередньо фільтруйте `navData` за ролями/дозволами користувача перед передачею до `DashboardLayout` або створіть власний `Sidenav` за допомогою `renderNavItem` і `useNavActive(pathname).isNestedActive`, коли вам потрібні вкладені розгортувані групи.
 
 ### Поведінка {#behaviour}
 
 - **Тип навігації** — `initialConfig.navigationMenuType` вибирає `'sidenav'` (за замовчуванням), `'topnav'` або `'combo'` (обидва). `Sidenav` і `combo` рендерять `Sidenav` + `MobileSidenav`; `topnav` і `combo` рендерять панель `Topnav`.
-- **Варіанти бічної навігації** — `initialConfig.sidenavVariant` може бути `'default'`, `'mini'` або `'stacked'`; ширина береться з `DRAWER_WIDTHS` (`full: 280`, `mini: 73`, `stackedExpanded: 300`, `stackedCollapsed: 72`). У `v0.4.48` значення `'stacked'` змінює лише ширину панелі (воно не рендерить двоколонкову вторинну панель).
+- **Варіанти бічної навігації** — `initialConfig.sidenavVariant` може бути `'default'`, `'mini'` або `'stacked'`; ширина береться з `DRAWER_WIDTHS` (`full: 280`, `mini: 73`, `stackedExpanded: 300`, `stackedCollapsed: 72`). У `v0.4.49` значення `'stacked'` змінює лише ширину панелі (воно не рендерить двоколонкову вторинну панель).
 - **Адаптивність** — на рівні або вище `layoutQuery` відображається настільна `Sidenav`, а основний вміст зміщується на ширину панелі; нижче цієї точки бічна панель стає висувним меню `MobileSidenav`, яке перемикається доданою кнопкою меню в заголовку. `MobileSidenav` визначає контрольні точки через `useTheme()` (працює як із власною темою, так і зі стандартною темою MUI), закривається з `transitionDuration: 0` (негайно знімаючи модальне перехоплення фокуса та блокування прокручування `body`), коли область перегляду розширюється до `layoutQuery` або активний `prefers-reduced-motion`, і зачиняється у звичайному режимі при зміні маршруту на мобільних пристроях.
 - **Збереження стану згортання** — перемикання стану згортання зберігається у сховищі налаштувань за ключем `persistKey` (і відновлюється при монтуванні). Без `persistKey` стан згортання зберігається лише в пам'яті.
 - **Доступність** — рендерить `SkipLink` до `#main-content`, орієнтир `role="main"` та ARIA-мітки для заголовка й навігації.

@@ -90,7 +90,7 @@ when piped into another process. Check both the JSON result and the exit status.
 | **Daemon lifecycle** | `up`, `down`, `ping`, `kill` |
 | **Backend installation and replacement** | `backend status`, `backend install`, `backend installation`, `backend launcher`, `backend select`, `backend upgrade`, `backend abort`, `backend recover`, `backend schema`, `backend guardian`, `backend owner-reconcile prepare`, `backend owner-reconcile acknowledge` |
 | **Local runtime updates** | `runtime verify`, `runtime update prepare`, `runtime update apply`, `runtime update status`, `runtime update reconcile`, `runtime update recover`, `runtime update resume-apps`, `runtime update reserve`, `runtime update discard` |
-| **OS supervision** | `service install`, `service uninstall`, `service status`, `service publish-system-plan`, `service system-pair`, `service system-delivery`, `service system-preview`, `service system-transition`, `service receiver-completion`, `service receiver-retention`, `service user-enrollment`, `service user-operator`, `service user-pair-prepare`, `service user-pair-import`, `service user-pair`, `service inspect-stage-fence`, `service recover-stage-fence`, `service recover-installation` |
+| **OS supervision** | `service install`, `service uninstall`, `service status`, `service initialize-system-slave`, `service publish-initial-system-plan`, `service system-pair-initial`, `service publish-system-plan`, `service system-pair`, `service system-delivery`, `service system-preview`, `service system-transition`, `service system-revalidate`, `service receiver-completion`, `service receiver-retention`, `service user-enrollment`, `service user-operator`, `service user-pair-prepare`, `service user-pair-import`, `service user-pair`, `service user-pair-retention`, `service inspect-stage-fence`, `service recover-stage-fence`, `service recover-installation` |
 | **Controller builds & releases** | `release build`, `release plan-build`, `release builds [project]`, `release job <id> --follow`, `release stop-build <id>`, `release list`, `release status`, `release show`, `release attest`, `release push`, `release pull`, `release prune`, `release capture-source`, `release preflight` |
 | **Release admission** | `stack check-release <project> <stack> <id>` |
 | **Development SDK** | `sdk init`, `sdk dev`, `sdk status`, `sdk reattest`, `sdk prepare`, `sdk reconcile`, `sdk adopt`, `sdk registry`, `sdk vendored`, `sdk recover` |
@@ -104,7 +104,7 @@ when piped into another process. Check both the JSON result and the exit status.
 | **Diagnostics & storage** | `doctor`, `storage roots`, `inspect`, `exec`, `env` |
 | **Database schema** | `migrate status`, `migrate verify`, `migrate up`, `migrate down` |
 | **Remote** | `remote add`, `remote remove`, `remote list`, `remote status`, `remote restart` |
-| **Fleet** | `fleet status`, `fleet health`, `fleet metrics`, `fleet list`, `fleet drain`, `fleet resume`, `fleet release-offline`, `fleet publish-assets`, `fleet verify-assets`, `fleet recover`, `fleet upgrade`, `fleet rollout`, `fleet rollout system-preview`, `fleet rollout system-seal`, `fleet rollout receiver-completion`, `fleet rollout user-enrollment`, [Linux system delivery](./cluster.md#linux-system-delivery), [gateway staging](./releases.md#prepare-gateway) |
+| **Fleet** | `fleet status`, `fleet health`, `fleet metrics`, `fleet list`, `fleet drain`, `fleet resume`, `fleet release-offline`, `fleet publish-assets`, `fleet verify-assets`, `fleet recover`, `fleet upgrade`, `fleet rollout`, `fleet rollout system-preview`, `fleet rollout system-seal`, `fleet rollout system-revalidate`, `fleet rollout receiver-completion`, `fleet rollout user-enrollment`, [Linux system delivery](./cluster.md#linux-system-delivery), [gateway staging](./releases.md#prepare-gateway) |
 | **Cluster** | `cluster status`, `cluster step-down` |
 | **Secrets** | `secret set`, `secret get`, `secret list`, `secret delete`, `secret generate`, `secret copy`, `secret rotate-rpcauth`, `secret sync-probe-netrc` |
 | **Deployment** | `deploy [project]`, `deploy build` |
@@ -287,10 +287,12 @@ Set `OMNITRON_UPDATE_PROGRESS=1` to emit newline-delimited progress events on
 stderr during `omnitron --json runtime update`. For an unchanged development
 scope in a clean Omnitron checkout, `pnpm exec xec update local-auto --status`
 inspects the current receipt and `pnpm exec xec update local-auto --commit <SHA> [--dry-run]`
-previews or applies the next qualified commit through `local-sync` (reusing the
-verified installed runtime and matching prepared plan from a preceding
-`--dry-run` when nothing changed). Set `OMNITRON_DEV_BUILD_ENV` to allowlist
-additional compiler environment variables in reusable local builds.
+previews or applies the next qualified commit through `local-sync` (waiting for
+dirty registered consumer worktrees to become clean before preparing a pinned
+local launch and reusing the verified installed runtime and matching prepared
+plan from a preceding `--dry-run` when nothing changed). Set
+`OMNITRON_DEV_BUILD_ENV` to allowlist additional compiler environment variables
+in reusable local builds.
 
 For progress during a local update, run `omnitron runtime update status`.
 Agents can use `omnitron --json runtime update status --journal`
@@ -349,29 +351,41 @@ handoffs), or
 `pnpm exec xec update local-cleanup --installed --status` / `--review <sha256>`
 to inspect and retire unreferenced installed runtimes under
 `$OMNITRON_HOME/runtime/releases/` (protecting the 5 newest versions, recently
-touched trees, and active/rollback/Docker references). After an interruption, run
+touched trees, and active/rollback/Docker references, reporting structured
+retention reasons under `policy` / `reasons`, and retiring superseded Console
+references after verification). After an interruption, run
 `pnpm exec xec update local-cleanup` to resume. Clean local commits reuse a
 verified frozen `node_modules` tree under `.runtime-build.lock` (working across
-independent `pnpm exec` checkouts, reusing sealed workspace links for a single
-additive subpath export under strict nested `verifyDepsBeforeRun=error`, failing
-fast before payload reads on missing links or external hard links, and reading
-APFS clones in store write order on macOS), and build-space
-checks detect macOS disk-image backing volumes automatically (raise the 1/64
-capacity floor, clamped to 1–8 GiB, with `OMNITRON_DEV_CACHE_RESERVE_MIB`).
-Supporting Xec update subcommands also include `xec update revalidate`,
-`xec update reattest`, `xec update deploy` (supporting both Linux systemd and
-user-manager `kind: 'user'` policies), `xec update host-auto`,
+independent `pnpm exec` checkouts, refreshing patch versions on verified
+workspace dependencies without a full reinstall, reporting install elapsed time
+and changed cache input groups separately from verification, reusing sealed
+workspace links for a single additive subpath export under strict nested
+`verifyDepsBeforeRun=error`, failing fast before payload reads on missing links
+or external hard links, and reading APFS clones in store write order on macOS),
+and build-space checks detect macOS disk-image backing volumes automatically
+(raise the 1/64 capacity floor, clamped to 1–8 GiB, with
+`OMNITRON_DEV_CACHE_RESERVE_MIB`). Supporting Xec update subcommands also
+include `xec update revalidate`, `xec update reattest`, `xec update deploy`
+(supporting both Linux systemd and user-manager `kind: 'user'` policies),
+`xec update host-auto`,
 `xec update seal-deploy <node-id> <request-id> --pins <file> [--dry-run] [--review <digest>] [--observe]`
 (seals an unconfirmed direct preparation via an independent verified operator),
+`xec update revalidate-deploy <node-id> <request-id> --pins <file> --renewal <file> [--dry-run] [--review <digest>] [--observe]`
+(renews a sealed preserved-stack launch selection once via an independent renewal
+operator),
 `xec update supersede-deploy <node-id> <request-id> --accepted <file> [--relocation-evidence <file>] [--dry-run] [--review <digest>]`
 (retires a stale `pending: 'prepare'` journal entry after an accepted direct
 install or verified historical relocation; never an uncertain apply),
-`xec update fetch <commit> ... --baseline-catalog <file>`
-(separates archive downloads from reader locks),
-`xec host-usage --node-id <uuid> --fingerprint <SHA256:...> [--tree root|outside-service|outside-workers|producer|service-data|runtime]`
-(generates a read-only Pipeline measuring allocated Linux disk usage),
-`xec host-operator <commit> ... --user-pair`
-(registers a verified user-manager archive under `$OMNITRON_HOME/user-pair-operators/<review>`),
+`xec update fetch <commit> ... [--baseline-catalog <file>] [--native-archive <file>]`
+(separates archive downloads from reader locks and reuses a private verified
+GitHub Actions ZIP after a failed transfer),
+`xec host-usage --node-id <uuid> --fingerprint <SHA256:...> [--tree root|outside-service|outside-workers|producer|service-data|runtime|capacity]`
+(generates a read-only Pipeline measuring allocated Linux disk usage; `capacity`
+emits a read-only `df` capacity and inode report for `/` and `/home` without
+scanning file trees),
+`xec host-operator <commit> ... [--user-pair] [--native-archive <file>]`
+(registers a verified user-manager archive under `$OMNITRON_HOME/user-pair-operators/<review>`
+with optional local ZIP reuse),
 and `xec release <version> --receive <run-id> --workspace <abs-dir> --prepared-commit <sha>`
 (resumes an interrupted GitHub release preparation with bounded range downloads).
 The worker checks the directory's
@@ -607,17 +621,20 @@ separate responsibilities.
 | `omnitron service install` | Register OS supervision; resident mode requires a stopped backend and owner |
 | `omnitron service install --prepare` | Prepare independent owner/backend service definitions without stopping processes |
 | `omnitron service install --prepare --owner-runtime <sha256>` | Prepare an installed owner version separately from the selected guardian/backend |
+| `omnitron service initialize-system-slave [review] [--check]` | Check (`--check`) or initialize only the resident slave policy (`config.json` with `executionHost.enabled: true`) of an empty Linux installation when both system and user systemd managers report both roles absent |
+| `omnitron service publish-initial-system-plan [review] [--check]` | Check (`--check`) or publish the first private resident supervision record (`supervision.json` and `execution/`) on an empty Linux installation after `service install --scope system --prepare` |
+| `omnitron service system-pair-initial <review\|install\|observe> --publication <base64url> [--review <digest>]` | Root operator command (in a clean environment without `OMNITRON_HOME`, `NODE_OPTIONS` or `NODE_PATH`) to review, install or observe the first stopped `/etc/systemd/system` unit pair; exits `1` on `partial` |
 | `omnitron service publish-system-plan <previous-record> <target-record>` | The dedicated Linux service account publishes its checked supervision record and retains the predecessor. |
 | `omnitron service system-pair <action>` | The host administrator reviews, installs or starts the dedicated systemd pair. Install and start require the exact review. |
 | `omnitron service system-preview --account <name> --instance <path> --state <path> --baseline <digest> --target <digest> --project <name> --stack <name>` | Reads both retained runtime previews under the dedicated Linux service identity. |
-| `omnitron service system-transition <operation>` | Supervises a reviewed systemd pair transition (`prepare`, `apply`, `recover`, `observe-prepare`, `observe`, `reconcile`, `review-forward`, `resume-forward`, `verify-forward`); `--recovery-review` also accepts the SHA-256 of a preceding `prepared.json` when replacing an incompatible refused direct operator (hidden `omnitron service system-seal` seals an unconfirmed direct preparation). |
+| `omnitron service system-transition <operation>` | Supervises a reviewed systemd pair transition (`prepare`, `apply`, `recover`, `observe-prepare`, `observe`, `reconcile`, `review-forward`, `resume-forward`, `verify-forward`, `retire`); `--recovery-review` accepts the SHA-256 of a preceding `prepared.json` when replacing an incompatible refused direct operator, and `--retention <hex>` drives `retire` to remove a superseded runtime after a confirmed cold update (hidden `omnitron service system-seal` seals an unconfirmed direct preparation; hidden `omnitron service system-revalidate` renews or observes a sealed preserved-stack launch selection once). |
 | `omnitron service receiver-completion --request <base64url>` | Completes an unresolved passive receiver installation from its retained verified source via an independent inspector without replaying upload. |
 | `omnitron service receiver-retention --request <base64url>` | Retires only the verified duplicate `source/` and `runtime.tgz` from a prior passive receiver stage after an ordinary successor install. |
 | `omnitron service user-enrollment --request <input>` | Read-only Linux user-manager enrollment inspection (`--json` required; issues no lease challenge or mutation). |
 | `omnitron service user-operator <operation> --review <digest>` | Receives or inspects a qualified, inactive Linux user-manager operator (`inbox`, `place`, `inspect`) under the active Fleet lease. |
 | `omnitron service user-pair-prepare --review <digest> --nonce <uuid> [--inbox]` | Prepares a Linux user-manager proposal under the active Fleet lease without issuing any mutation. |
 | `omnitron service user-pair-import --command-id <digest> --review <digest> [--inbox] [--inspect]` | Binds a verified operator and Fleet user plan on the enrolled host (or inspects the retained approval). |
-| `omnitron service user-pair <operation> --command-id <digest> --nonce <uuid>` | Executes once (`execute`) or observes (`observe`) the exact approved user-manager command under the active Fleet lease (the hidden `omnitron service user-pair-maintenance --selector <hex>` worker handles reviewed gateway holds). |
+| `omnitron service user-pair <operation> --command-id <digest> --nonce <uuid>` | Executes once (`execute`) or observes (`observe`) the exact approved user-manager command under the active Fleet lease (hidden `omnitron service user-pair-maintenance --selector <hex>` handles reviewed gateway holds; hidden `omnitron service user-pair-retention --request <hex>` retires a superseded Linux user-scope runtime after a confirmed cold update). |
 | `omnitron service inspect-stage-fence` / `recover-stage-fence` | Inspect or recover a legacy passive staging fence during a Linux system delivery transition |
 | `omnitron service recover-installation` | Inspect or recover an interrupted OS service installation |
 | `omnitron service uninstall` | Stop the supervised daemon and remove the service |
@@ -1227,6 +1244,7 @@ Aggregate across all remotes (and the local daemon).
 | `omnitron fleet rollout system-preview <inboxId> --manifest <digest> --review <digest> --project <name> --stack <name>` | Observe a direct Linux system transition and saved rollback boot preview without stopping workloads |
 | `omnitron fleet rollout system-transition <operation> <inboxId>` | Drive or inspect a Linux system transition (`prepare`, `apply`, `recover`, `observe-prepare`, `observe`, `observe-external`, `status`); `observe-external` requires `--review <sha256>` from the host's accepted `runtime update status --journal` receipt digest to reconcile an independently completed direct install on an unattempted schema-5 plan |
 | `omnitron fleet rollout system-seal <review\|seal\|observe> <inboxId> --manifest <sha256> --recipient-review <sha256> --revision <n> --host-review <sha256> --operator-inbox <uuid> --operator-manifest <sha256> --operator-recipient <sha256> [--seal-review <sha256>]` | Seal an unconfirmed direct Linux preparation via an independent verified operator without starting a replacement |
+| `omnitron fleet rollout system-revalidate <review\|apply\|observe> <inboxId> --manifest <sha256> --recipient-review <sha256> --revision <n> --host-review <sha256> --operator-inbox <uuid> --operator-manifest <sha256> --operator-recipient <sha256> --seal-review <sha256> --renewal-inbox <uuid> --renewal-manifest <sha256> --renewal-recipient <sha256> [--revalidation-review <sha256>]` | Review, apply once or observe a single-use renewal of a sealed preserved-stack launch selection via an independent renewal operator |
 | `omnitron fleet rollout receiver-completion <review\|complete\|inspect> <inboxId> --manifest <sha256> --review <sha256> --inspector <uuid> --inspector-manifest <sha256> --inspector-review <sha256> [--completion <sha256>]` | Complete or inspect an unresolved passive receiver installation using an independent installed inspector |
 | `omnitron fleet rollout user-enrollment <file>` | Inspect an enrolled Linux user manager read-only before constructing a `userDeploymentPolicy` |
 | `omnitron fleet rollout user-operator <file> [--review <digest>] [--inspect]` | Place or inspect a reviewed Linux user-manager operator archive without activation |
@@ -1379,8 +1397,8 @@ Direct infrastructure mutations require a standalone installation. For projects 
 | `omnitron pipeline resume <runId> --expected-digest <sha256>` | Continue a reviewed checkpoint without replaying completed work |
 | `omnitron pipeline reconcile <runId>` | Inspect remote launch receipts without dispatching new work |
 | `omnitron pipeline run <id> [--run-id <uuid>] [--expected-revision <sha256>] [--params-file <file>]` | Read the current revision and submit it for execution |
-| `omnitron pipeline status <runId> [--json] [--output] [--shell-receipt [sha256]]` | Inspect steps, attempts, status, retained output and optional shell receipt verification |
-| `omnitron pipeline cancel <runId>` | Request cancellation and await the owned execution |
+| `omnitron pipeline status <runId> [--json] [--output] [--shell-receipt [sha256]]` | Inspect steps, attempts, status, per-step `· remote command <unconfirmed\|completed>` outcome, remote-work warnings on `cancelling`/`cancelled`/`interrupted` runs, retained output and optional shell receipt verification |
+| `omnitron pipeline cancel <runId>` | Request cancellation and await the owned execution (warns to verify remote work before retrying; prints `status` and warns about `unconfirmed` steps; on a lost or failed RPC reply, reads `getRunStatus` and emits `{ runId, outcome: 'unconfirmed', observedStatus }` with exit code `1`) |
 
 All pipeline RPC methods require `admin`. Parameters are data, not source substitutions. Failed, cancelled and interrupted runs produce a nonzero status-command exit code. See [Xec automation](./automation.md) for definitions, limits and recovery behavior.
 
@@ -1689,7 +1707,7 @@ outcome is not a rollback. Inspect `omnitron --json webapp status` before retryi
 | Command | Effect |
 | ------- | ------ |
 | `omnitron kb mcp` | Start MCP stdio server for AI assistants |
-| `omnitron kb index [--full]` | Reindex the knowledge base (`--watch` is accepted by the parser in `v0.4.48` but performs a one-shot reindex and exits) |
+| `omnitron kb index [--full]` | Reindex the knowledge base (`--watch` is accepted by the parser in `v0.4.49` but performs a one-shot reindex and exits) |
 | `omnitron kb status` | KB index health and statistics |
 | `omnitron kb query <question>` | Test a query against the KB |
 
@@ -1721,7 +1739,10 @@ agent pipeline.
 ## Releases {#releases}
 
 `omnitron release` builds and verifies artifacts from project and runtime
-commits. See [Releases and verification](./releases.md) for build, attestation,
+commits. When invoking `omnitron release build <project> --issuer <node> --run-id <id>`,
+`--run-id` is validated before resolving test baselines (invalid or empty IDs
+fail immediately with `outcome: 'not-started'` and exit code `1`). See
+[Releases and verification](./releases.md) for build, attestation,
 artifact-store transfer and retention commands.
 
 Use `omnitron release status <project>` to see current stack states, node
@@ -1753,7 +1774,7 @@ The operation is available to viewers and bounded by node, archive and time limi
 | `omnitron fleet rollout apply <id>` | Starts the reviewed managed backend update in the planned order. |
 | `omnitron fleet rollout status [id]` | Reads the saved plan (including `Selection revision at preflight <N>` / `preflightSelectionRevision`) and each server's result. Use `--wait` to follow it. |
 | `omnitron fleet rollout reconcile <id> [--superseded-by <commit>]` | Checks an uncertain result against current node evidence (use `--superseded-by` when reconciling against a newer sealed commit). |
-| `omnitron fleet rollout import-receiver-catalog\|import-receiver\|receiver\|receiver-completion\|delivery-import\|delivery\|delivery-recipient\|system-seal\|inspect-stage-fence\|recover-stage-fence` | Enrolled Linux system delivery, receiver admission/completion, preparation sealing and passive stage-fence recovery commands. See [Linux system delivery](./cluster.md#linux-system-delivery). |
+| `omnitron fleet rollout import-receiver-catalog\|import-receiver\|receiver\|receiver-completion\|delivery-import\|delivery\|delivery-recipient\|system-seal\|system-revalidate\|inspect-stage-fence\|recover-stage-fence` | Enrolled Linux system delivery, receiver admission/completion, preparation sealing, single-use launch-selection revalidation and passive stage-fence recovery commands. See [Linux system delivery](./cluster.md#linux-system-delivery). |
 | `omnitron fleet rollout user-enrollment\|user-operator\|user-pair-prepare\|user-pair-import\|user-pair` | Linux user-manager read-only enrollment, pair delivery, plan binding and single-use resident handoff commands. See [Linux system delivery](./cluster.md#linux-system-delivery). |
 | `omnitron fleet publish-assets [node-id] [--local] --request <file>` | Retains immutable static asset pools across releases on a remote node or locally (`--local`). See [Immutable static asset pools](./releases.md#immutable-static-asset-pools). |
 | `omnitron retained-bindings identity\|approve\|apply\|revoke` | Local Unix-socket custodian workflow for bilateral Ed25519 + X25519 approval of legacy infrastructure bindings. See [Retained infrastructure bindings](./infrastructure.md#retained-infrastructure-bindings). |

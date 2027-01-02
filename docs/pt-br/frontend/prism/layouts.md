@@ -6,7 +6,7 @@ title: "Layouts de página"
 description: "DashboardLayout + os três layouts de autenticação + as primitivas principais de layout."
 locale: "pt-br"
 canonicalId: "frontend/prism/layouts"
-canonicalSha256: "9fbc833a814d1296"
+canonicalSha256: "6ba4e211322b19dc"
 ---
 
 # Layouts de página {#layouts}
@@ -268,7 +268,7 @@ A barra lateral e a navegação superior destacam a seção correspondente ao pa
 - **`LayoutNavSection.collapsible: true`** recolhe seções inativas com vários itens que declaram um `subheader` em `Sidenav` e `MobileSidenav` (compartilhando o estado aberto em `LayoutContext`); a seção ativa, seções com item único e o trilho compacto apenas com ícones permanecem expandidos.
 
 `children`, `allowedRoles`, `allowedPermissions`, `badge` e `external` são
-campos de metadados em nível de tipo em `LayoutNavItem` na `v0.4.48`: os
+campos de metadados em nível de tipo em `LayoutNavItem` na `v0.4.49`: os
 renderizadores internos de itens de `Sidenav`, `MobileSidenav` e `Topnav`
 renderizam itens planos e **não** expandem `children`, não avaliam
 `allowedRoles`/`allowedPermissions` nem renderizam atributos `badge`/`external`
@@ -286,7 +286,7 @@ grupos aninhados expansíveis.
 - **Variantes da sidenav** — `initialConfig.sidenavVariant` pode ser `'default'`,
   `'mini'` ou `'stacked'`; as larguras vêm de `DRAWER_WIDTHS`
   (`full: 280`, `mini: 73`, `stackedExpanded: 300`,
-  `stackedCollapsed: 72`). Na `v0.4.48`, `'stacked'` ajusta apenas a largura
+  `stackedCollapsed: 72`). Na `v0.4.49`, `'stacked'` ajusta apenas a largura
   do drawer (ele não renderiza um trilho secundário de duas colunas).
 - **Responsivo** — em `layoutQuery` ou acima dele, a `Sidenav` desktop é
   exibida e o conteúdo principal é deslocado pela largura do drawer; abaixo

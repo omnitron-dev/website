@@ -6,7 +6,7 @@ title: "Middleware для RPC"
 description: "Обёртка для каждого вызова, решающая сквозные задачи."
 locale: "ru"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "e85bbfabd38ec128"
+canonicalSha256: "3a3abdba5158666a"
 ---
 
 # Middleware для RPC {#rpc-middleware}
@@ -122,7 +122,7 @@ Titan также поставляет готовые фабрики middleware �
 Декораторы методов (`@Auth`, `@RateLimit`, `@Cache`) из `@omnitron-dev/titan/decorators` **не** являются классами middleware — они записывают метаданные `reflect-metadata` в метод (`METHOD_AUTH`, `METHOD_RATE_LIMIT`, `METHOD_CACHE`).
 
 - **`@Auth` (и `@Public({ auth })`)** применяются автоматически HTTP-middleware аутентификации Netron и встроенным путём диспетчеризации в WebSocket / TCP / Unix.
-- **`@RateLimit` и `@Cache` из `@omnitron-dev/titan/decorators`** в версии `v0.4.48` только прикрепляют метаданные — диспетчер Netron **не** применяет их автоматически. Для ограничения частоты запросов на уровне метода используйте `@RateLimit` из [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) или `BuiltInPolicies.rateLimit` внутри `@Auth({ policies })`; для общих бюджетов запросов на уровне слушателя настройте `TransportRequestLimiter` / `options.rateLimit` на транспортном сервере.
+- **`@RateLimit` и `@Cache` из `@omnitron-dev/titan/decorators`** в версии `v0.4.49` только прикрепляют метаданные — диспетчер Netron **не** применяет их автоматически. Для ограничения частоты запросов на уровне метода используйте `@RateLimit` из [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) или `BuiltInPolicies.rateLimit` внутри `@Auth({ policies })`; для общих бюджетов запросов на уровне слушателя настройте `TransportRequestLimiter` / `options.rateLimit` на транспортном сервере.
 
 ```typescript
 import { Public, Auth } from '@omnitron-dev/titan/decorators';
@@ -151,7 +151,7 @@ pipeline.use(authMiddleware, {
 
 ## Модификация запроса {#modifying-the-request}
 
-В `v0.4.48` метод `HttpServer.invokeMethod` валидирует `message.input` после этапов `PRE_PROCESS` и `PRE_INVOKE`, перезаписывает `ctx.input` и передаёт провалидированные данные обработчику сервиса — поэтому изменение `ctx.input` в middleware **не** доходит до метода сервиса. Чтобы передать вычисленные данные запроса дальше по конвейеру, прикрепите их к `ctx.metadata`; чтобы нормализовать или обрезать пробелы в аргументах RPC, примените схему Zod `.transform(...)` в контракте или выполните нормализацию внутри обработчика:
+В `v0.4.49` метод `HttpServer.invokeMethod` валидирует `message.input` после этапов `PRE_PROCESS` и `PRE_INVOKE`, перезаписывает `ctx.input` и передаёт провалидированные данные обработчику сервиса — поэтому изменение `ctx.input` в middleware **не** доходит до метода сервиса. Чтобы передать вычисленные данные запроса дальше по конвейеру, прикрепите их к `ctx.metadata`; чтобы нормализовать или обрезать пробелы в аргументах RPC, примените схему Zod `.transform(...)` в контракте или выполните нормализацию внутри обработчика:
 
 ```typescript
 const attachRequestMeta: MiddlewareFunction = async (ctx, next) => {
@@ -182,7 +182,7 @@ pipeline.use(stamp, { name: 'stamp' }, MiddlewareStage.POST_INVOKE);
 
 ## Перехват ошибок {#error-interception}
 
-Поскольку этап `PRE_INVOKE` завершается до диспетчеризации, конструкция `try { await next(); } catch` в `PRE_INVOKE` не перехватывает исключения, выброшенные обработчиком. Вместо этого `HttpServer` записывает перехваченную ошибку `TitanError` в `ctx.error` и запускает этап `MiddlewareStage.ERROR` для логирования, сбора метрик и оповещений (HTTP-ответ по-прежнему формируется из исходной перехваченной ошибки `TitanError`, поэтому в `v0.4.48` этап `MiddlewareStage.ERROR` лишь наблюдает за ошибками, а не подменяет тело ответа):
+Поскольку этап `PRE_INVOKE` завершается до диспетчеризации, конструкция `try { await next(); } catch` в `PRE_INVOKE` не перехватывает исключения, выброшенные обработчиком. Вместо этого `HttpServer` записывает перехваченную ошибку `TitanError` в `ctx.error` и запускает этап `MiddlewareStage.ERROR` для логирования, сбора метрик и оповещений (HTTP-ответ по-прежнему формируется из исходной перехваченной ошибки `TitanError`, поэтому в `v0.4.49` этап `MiddlewareStage.ERROR` лишь наблюдает за ошибками, а не подменяет тело ответа):
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';

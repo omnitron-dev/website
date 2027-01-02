@@ -5,7 +5,7 @@ title: "Limitation de débit — titan-ratelimit"
 description: "Choisissez une politique et un stockage de limitation de débit, inspectez les décisions et gérez les limites atteintes."
 locale: "fr"
 canonicalId: "titan/modules/ratelimit"
-canonicalSha256: "0fc35114d8f8a387"
+canonicalSha256: "b926543624c48f70"
 ---
 
 # Module titan-ratelimit {#titan-ratelimit}
@@ -283,7 +283,7 @@ const algo = createAlgorithm('sliding-window');
 ```
 
 `createRateLimitMiddleware` prend en charge `globalLimit`, `whitelist`
-(CIDR/glob), `onRateLimited` et `getTier`. Notez qu'en `v0.4.48`,
+(CIDR/glob), `onRateLimited` et `getTier`. Notez qu'en `v0.4.49`,
 `skipSuccessfulRequests` et `skipFailedRequests` sur `RateLimitMiddlewareOptions`
 (ainsi que `globalMaxRequests` sur l'interface distincte `IRateLimitHttpOptions`
 — `RateLimitMiddlewareOptions` utilise `globalLimit`) sont déclarés mais non

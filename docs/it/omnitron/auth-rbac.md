@@ -6,7 +6,7 @@ title: "Autenticazione e RBAC"
 description: "Autenticazione, sessioni, JWT, ruoli RBAC e propagazione del contesto RLS."
 locale: "it"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "aa713a3b1988f117"
+canonicalSha256: "78ae48de9c20d3e5"
 ---
 
 # Autenticazione e RBAC {#auth-rbac}
@@ -462,7 +462,7 @@ Attualmente Console non dispone di un flusso di registrazione o verifica MFA. I 
 4. **Claim e applicazione:** il proprietario inserisce la nuova password sull'origin dell'applicazione; l'applicazione chiama `claim` per ottenere un grant separato per dominio ed esegue `ApplicationOwnerRecovery@1.replaceOwnPassword`, aggiornando il verificatore della password, avanzando l'epoca di revoca della sessione e scrivendo una ricevuta firmata in un'unica transazione.
 5. **Acknowledge / riconciliazione:** l'applicazione consegna la ricevuta firmata a `OmnitronOwnerRecovery.acknowledge`. Se una risposta va persa dopo `claim`, `OmnitronOwnerRecovery.status` e `cancel` restituiscono autorizzazioni firmate `receipt-query` / `fence` che l'applicazione esegue sul proprio servizio `ApplicationOwnerRecovery@1` (`cancel` chiude solo le operazioni non ancora reclamate; un nuovo tentativo non può riemettere l'autorità a partire dal solo ID operazione).
 
-[Integrazione nell'applicazione](../titan/modules/auth.mdx#owner-recovery-protocol) · [Protocollo di commissioning e recupero](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+[Integrazione nell'applicazione](../titan/modules/auth.mdx#owner-recovery-protocol) · [Protocollo di commissioning e recupero](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Autenticazione nei WebSocket {#auth-in-websockets}
 

@@ -6,7 +6,7 @@ title: "Distribuzione su Kubernetes"
 description: "Pattern di distribuzione su Kubernetes per ambienti di produzione."
 locale: "it"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "fa9aae4b9f3dd4b7"
+canonicalSha256: "e0d6d218c1c5372d"
 ---
 
 # Kubernetes {#kubernetes}
@@ -381,7 +381,7 @@ Questo riproduce ciò che `omnitron webapp` fa su un singolo host: un container 
 ## Osservabilità {#observability}
 
 - **Log** → stdout → aggregatore di log del cluster (Loki / Datadog / ELK).
-- **Metriche** → l'endpoint Prometheus del **demone** sulla porta `9803` (`/metrics`) aggrega le metriche gauge per singola app, ma nella versione `v0.4.48` è cablato sull'indirizzo di loopback (`127.0.0.1`) senza alcuna opzione per configurare l'host di bind o il bearer token. Per eseguirne lo scraping dal Prometheus del cluster, avvia un container sidecar di scrape/proxy nello stesso pod (oppure interroga `OmnitronMetrics` tramite Netron RPC autenticato). Anche la porta HTTP di trasporto della singola app (ad es. `3001`) espone una route `/metrics`, ma restituisce **statistiche di trasporto in formato JSON ed è protetta da bearer token**: non si tratta di testo nel formato Prometheus exposition, quindi non puntarvi una configurazione di scrape.
+- **Metriche** → l'endpoint Prometheus del **demone** sulla porta `9803` (`/metrics`) aggrega le metriche gauge per singola app, ma nella versione `v0.4.49` è cablato sull'indirizzo di loopback (`127.0.0.1`) senza alcuna opzione per configurare l'host di bind o il bearer token. Per eseguirne lo scraping dal Prometheus del cluster, avvia un container sidecar di scrape/proxy nello stesso pod (oppure interroga `OmnitronMetrics` tramite Netron RPC autenticato). Anche la porta HTTP di trasporto della singola app (ad es. `3001`) espone una route `/metrics`, ma restituisce **statistiche di trasporto in formato JSON ed è protetta da bearer token**: non si tratta di testo nel formato Prometheus exposition, quindi non puntarvi una configurazione di scrape.
 - **Tracce** → collector OTel distribuito come DaemonSet; le app esportano gli span tramite un SDK/exporter OpenTelemetry (per log, metriche, eventi, stato di salute e avvisi, usa `titan-telemetry-relay`).
 - **Avvisi** → `OmnitronAlerts` + PrometheusRules.
 

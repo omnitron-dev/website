@@ -2,25 +2,25 @@
 id: "pl/omnitron/automation"
 slug: "/pl/docs/omnitron/automation"
 title: "Automatyzacja Xec"
-description: "Twórz, przeglądaj, uruchamiaj i analizuj ograniczone potoki Xec za pomocą Console oraz CLI."
+description: "Twórz, weryfikuj, uruchamiaj i inspekcjonuj ograniczone potoki Xec z poziomu Console oraz CLI."
 locale: "pl"
 canonicalId: "omnitron/automation"
-canonicalSha256: "78ded28e7c82ea8e"
+canonicalSha256: "680332c5fa682141"
 ---
 
 # Automatyzacja Xec {#xec-automation}
 
-Użyj **Pipelines** w Console, aby utworzyć automatyzację, przejrzeć jej źródło i cele, uruchomić ją z parametrami oraz zbadać każdy krok. Definicje należą do demona. Od wersji 0.4.13 wybranie projektu lub stosu wyświetla definicje, których kroki wydania lub wdrożenia są skierowane do tego projektu lub stosu. Uruchomienia korzystają z celów zapisanych w momencie przyjęcia żądania. Przestrzeń robocza Omnitron zawiera definicje wyłącznie powłokowe oraz starsze uruchomienia bez zapisanych celów. Backend weryfikuje autoryzację operatora przy każdej operacji. CLI wywołuje tę samą usługę `OmnitronPipelines`. Omnitron odpowiada za uprawnienia, trwały stan uruchomienia i prezentację; `@xec-sh/ops` odpowiada za graf wykonania, ponowienia i anulowanie; `@xec-sh/core` odpowiada za lokalne i zdalne (SSH) wykonywanie procesów.
+Użyj sekcji **Pipelines** w Console, aby utworzyć automatyzację, przejrzeć jej kod źródłowy oraz cele, uruchomić ją z parametrami i sprawdzić każdy krok. Definicje należą do demona. Od wersji 0.4.13 wybranie projektu lub stosu wyświetla definicje, których kroki wydania lub wdrożenia są w niego wycelowane. Uruchomienia korzystają z celów zapisanych w momencie przyjęcia żądania. Przestrzeń robocza Omnitron zawiera definicje wyłącznie powłokowe oraz starsze uruchomienia bez zapisanych celów. Backend weryfikuje uprawnienia operatora przy każdej operacji. CLI wywołuje tę samą usługę `OmnitronPipelines`. Omnitron odpowiada za autoryzację, trwały stan uruchomień oraz prezentację; `@xec-sh/ops` odpowiada za graf wykonania, ponowienia i anulowanie; `@xec-sh/core` odpowiada za lokalne i zdalne (SSH) wykonywanie procesów.
 
 Ten mechanizm wykonawczy jest przeznaczony dla zaufanych administratorów. Osobny proces potomny zapobiega blokowaniu pętli zdarzeń JavaScript demona przez skrypt, ale **nie** izoluje go w piaskownicy pod względem systemu plików, sieci ani uprawnień systemu operacyjnego. Nie udostępniaj niezaufanemu agentowi lokalnego gniazda demona ani tego mechanizmu wykonawczego. Zobacz [projekt integracji agentów](./agents.md).
 
-W Omnitron 0.4.15 edytor zależności w Console pozwala łączyć kroki potoku i przeglądać ich poprzedniki za pomocą klawiatury. Zapisuje on te same krawędzie `dependsOn`, które odczytuje CLI, a serwer weryfikuje graf przed zapisaniem. Kryteria akceptacji dla dodatkowych operacji przepływu pracy oraz trwałych oczekiwań znajdują się w [kontrakcie środowiska uruchomieniowego przepływów pracy](./workflow-runtime.md).
+W Omnitron 0.4.15 edytor zależności w Console pozwala łączyć kroki potoku oraz przeglądać ich poprzedników za pomocą klawiatury. Zapisuje on te same krawędzie `dependsOn`, które odczytuje CLI, a serwer weryfikuje graf przed zapisem. Kryteria akceptacji dla dodatkowych operacji przepływów pracy i trwałych oczekiwań znajdują się w dokumencie [kontrakt środowiska uruchomieniowego workflow](./workflow-runtime.md).
 
-Aby skonfigurować zdarzenia dotyczące miejsca na dysku, progi, powiadomienia lokalne oraz przekazywanie zadań członkowi Studio, otwórz **Flows**. Przepływ może zażądać przeglądu lub uruchomić już zatwierdzony potok zawierający wyłącznie kroki wydania. [Przepływy zdarzeń](./flows.md)
+Aby obsługiwać zdarzenia miejsca na dysku, progi, lokalne powiadomienia oraz przekazywanie zadań członkowi Studio, otwórz **Flows**. Przepływ może zażądać przeglądu lub uruchomić już zatwierdzony potok typu release-only. [Przepływy zdarzeń](./flows.md)
 
 ## Pierwsza automatyzacja {#first-automation}
 
-Zapisz poniższą zawartość jako `inspect.json`, zastępując katalog roboczy istniejącym katalogiem projektu:
+Zapisz ten plik jako `inspect.json`, zastępując katalog roboczy istniejącym katalogiem projektu:
 
 ```json
 {
@@ -51,12 +51,12 @@ omnitron pipeline cancel <run-id>
 
 Dodatkowe wyspecjalizowane polecenia potoków obejmują
 `omnitron pipeline physical-restore <verifyRunId> <project> <stack>` oraz
-`omnitron pipeline qualify-recovery <verifier> <input>`, służące do weryfikacji kopii zapasowych
-i kwalifikacji odtwarzania po migracji.
+`omnitron pipeline qualify-recovery <verifier> <input>` do weryfikacji kopii zapasowych
+i kwalifikacji odzyskiwania po migracji.
 
-Plik `parameters.json` zawiera obiekt JSON, na przykład `{"label":"candidate"}`. Przechowuj prywatne pliki parametrów poza kontrolą wersji. Wartości parametrów są przesyłane jako dane, a w historii uruchomień są reprezentowane jako `[provided]`. Nie czyni to jednak celowego wypisywania ani kopiowania sekretu bezpiecznym.
+Plik `parameters.json` zawiera obiekt JSON, na przykład `{"label":"candidate"}`. Prywatne pliki parametrów należy trzymać poza kontrolą wersji. Wartości parametrów są przesyłane jako dane i w historii uruchomień są reprezentowane jako `[provided]`. Nie czyni to jednak celowego wypisywania ani kopiowania sekretu bezpiecznym.
 
-Każde polecenie potoku obsługuje globalną flagę `--json` lub zmienną `OMNITRON_OUTPUT=json`. Pomyślne żądania wypisują jeden obiekt `{ok: true, data: ...}` na stdout; błędy żądań wypisują `{ok: false, error: ...}` na stderr. Zapytanie o status nieudanego, anulowanego lub przerwanego uruchomienia nadal zwraca jego rekord, z kodem wyjścia 1.
+Każde polecenie potoku obsługuje globalną flagę `--json` lub zmienną `OMNITRON_OUTPUT=json`. Pomyślne żądania wypisują jeden obiekt `{ok: true, data: ...}` na stdout; błędy żądań wypisują `{ok: false, error: ...}` na stderr. Żądanie statusu dla uruchomienia zakończonego błędem, anulowanego lub przerwanego nadal zwraca jego rekord z kodem wyjścia 1.
 
 Aby zaktualizować istniejącą automatyzację bez zastępowania jej tożsamości ani historii uruchomień, najpierw sprawdź jej definicję oraz pole `revision` w `omnitron --json pipeline list`, a następnie uruchom:
 
@@ -64,14 +64,14 @@ Aby zaktualizować istniejącą automatyzację bez zastępowania jej tożsamośc
 omnitron pipeline save inspect.json --id <pipeline-id> --expected-revision <reviewed-sha256>
 ```
 
-Aktualizacja porównuje tę wersję (`revision`) wewnątrz transakcji bazodanowej. Jeśli inny edytor zmienił definicję, zapis kończy się niepowodzeniem bez nadpisania cudzej pracy. Console wysyła wersję wczytaną w momencie otwarcia edytora i zachowuje wersję roboczą w razie konfliktu. Otwórz ponownie bieżącą definicję i uzgodnij obie zmiany przed ponownym zapisem. Gdy nazwy są niejednoznaczne, preferuj identyfikatory.
+Aktualizacja porównuje tę rewizję wewnątrz transakcji bazodanowej. Jeśli inny edytor zmienił definicję, zapis zakończy się niepowodzeniem bez nadpisania cudzej pracy. Console wysyła rewizję wczytaną w momencie otwarcia edytora i w razie konfliktu zachowuje Twój szkic. Otwórz ponownie bieżącą definicję i uzgodnij obie edycje przed ponownym zapisaniem. Gdy nazwy są niejednoznaczne, używaj identyfikatorów.
 
 ## Trwałe żądania {#durable-requests}
 
 **Dostępne od wersji Omnitron 0.4.13.**
-Przed użyciem tych poleceń zaktualizuj jednocześnie kontroler oraz jego klientów.
-Nowi klienci wymagają `prepareRun` oraz `startRun`; nie przełączają się po cichu
-na nieidempotentny punkt końcowy wykonania ze starszego demona.
+Przed użyciem tych poleceń zaktualizuj jednocześnie kontroler i jego klientów.
+Nowi klienci wymagają metod `prepareRun` i `startRun`; nie przełączają się po cichu
+na nieidempotentny punkt końcowy wykonania starszego demona.
 
 ```bash
 omnitron pipeline run <pipeline-id> --prepare --run-id <uuid-v4> --params-file parameters.json --json
@@ -80,36 +80,41 @@ omnitron pipeline status <run-id> --json
 ```
 
 Użyj `omnitron pipeline start`, aby przyjąć zapisane żądanie. Wygeneruj i zachowaj
-identyfikator UUID przed wysłaniem. Przygotowanie zapisuje jedno żądanie w stanie
-`awaiting-review`, powiązane z rewizją definicji oraz prywatnym zobowiązaniem z kluczem
-wobec jej parametrów. Nie wykonuje ono żadnych poleceń i nie zajmuje żadnego workera. Odczytaj
-`review.digest` z tego rekordu, zweryfikuj definicję, a następnie uruchom ten sam identyfikator
-z tym skrótem i tymi samymi parametrami. Wartości parametrów przekazuje się ponownie;
-nie są one kopiowane do rekordu przyjęcia. Żądanie może zatwierdzić inny administrator;
-potwierdzenie rozróżnia `triggeredBy` od `startedBy`.
+UUID przed wysłaniem. Przygotowanie zapisuje jedno żądanie w stanie
+`awaiting-review`, powiązane z rewizją definicji oraz prywatnym zobowiązaniem
+z kluczem wobec jego parametrów. Nie wykonuje ono żadnych poleceń i nie zajmuje
+żadnego workera. Odczytaj `review.digest` z tego rekordu, zweryfikuj definicję,
+a następnie uruchom to samo ID z tym samym skrótem (digest) i tymi samymi
+parametrami. Wartości parametrów należy podać ponownie; nie są one kopiowane do
+rekordu przyjęcia. Zatwierdzenia może dokonać inny administrator; potwierdzenie
+odróżnia `triggeredBy` od `startedBy`.
 
-Console stosuje tę samą sekwencję: **Run → Prepare request → Run automation**.
-Zamknięcie okna dialogowego zachowuje oczekujące żądanie w historii. Otwórz je ponownie za pomocą
-**Review request** albo anuluj bez rozpoczynania pracy. MCP udostępnia te same operacje
-`pipeline.prepare`, `pipeline.start` i `pipeline.status`. Pozostają one
-narzędziami administracyjnymi, a nie piaskownicą dla niezaufanych agentów.
+Console używa tej samej sekwencji: **Run → Prepare request → Run automation**.
+Zamknięcie okna dialogowego zachowuje oczekujące żądanie w historii. Otwórz je
+ponownie przez **Review request** lub anuluj bez rozpoczynania pracy. MCP
+udostępnia te same operacje: `pipeline.prepare`, `pipeline.start` oraz
+`pipeline.status`. Pozostają one narzędziami administracyjnymi, a nie piaskownicą
+dla niezaufanych agentów.
 
-Warunkowa aktualizacja w bazie danych przejmuje żądanie jednokrotnie. Jeśli odpowiedź zostanie utracona, odpytaj
-jego identyfikator lub powtórz `start` z tym samym skrótem i parametrami. Ukończone
-potwierdzenie pozostaje odzyskiwalne po restarcie demona. Powtórzenie żądania z
-innym potokiem, rewizją lub zestawem parametrów jest odrzucane. Edycja definicji
-unieważnia nierozpoczęty przegląd; przygotuj nowe żądanie dla nowej definicji.
+Warunkowa aktualizacja bazy danych przejmuje żądanie dokładnie raz. Jeśli odpowiedź
+zostanie utracona, odpytaj jej ID lub powtórz `start` z tym samym skrótem i
+parametrami. Zakończone potwierdzenie pozostaje możliwe do odzyskania po restarcie
+demona. Powtórzenie żądania z innym potokiem, rewizją lub zestawem parametrów
+zostanie odrzucone. Edycja definicji unieważnia nierozpoczęty przegląd; należy
+przygotować nowe żądanie dla nowej definicji.
 
-Zarejestrowane projekty wydań mają limit dwóch uruchomień w ramach limitu ośmiu uruchomień
-demona. Nieskopowane potoki powłokowe i TypeScript współdzielą osobny budżet dwóch uruchomień.
-Oczekujący przegląd nie zajmuje żadnego slotu, więc inny projekt może zakończyć działanie niezależnie.
-Odrzucenie z powodu braku wolnych zasobów pozostawia pierwotne żądanie w stanie oczekiwania na przegląd; nie
-tworzy polecenia zastępczego ani nie kolejkuje po cichu nieograniczonego zadania.
+Zarejestrowane projekty wydań mają limit dwóch uruchomień w ramach limitu ośmiu
+uruchomień demona. Potoki powłokowe i TypeScript bez przypisanego zakresu dzielą
+osobny budżet dwóch uruchomień. Oczekujący przegląd nie zajmuje żadnego slotu,
+dzięki czemu inny projekt może zakończyć się niezależnie. Odrzucenie z powodu
+braku pojemności pozostawia pierwotne żądanie w stanie oczekiwania na przegląd;
+nie tworzy zastępczego polecenia ani nie kolejkuje po cichu nieograniczonego
+zadania.
 
 ## Wznawianie przerwanego grafu {#continue-an-interrupted-graph}
 
-Omnitron przechowuje prywatnie dokładną przyjętą definicję. Zmiana
-edytowalnej automatyzacji nie wpływa na istniejące uruchomienie. Po przerwaniu działania:
+Omnitron prywatnie przechowuje dokładną przyjętą definicję. Zmiana edytowalnej
+automatyzacji nie zmienia istniejącego uruchomienia. Po przerwaniu:
 
 ```bash
 omnitron pipeline status <run-id> --json
@@ -118,27 +123,31 @@ omnitron pipeline resume <run-id> --expected-digest <recovery-digest> --params-f
 ```
 
 `omnitron pipeline reconcile` sprawdza dowody po stronie odbiorcy; `omnitron pipeline resume` wznawia zweryfikowany punkt kontrolny.
-Pole `recovery` wymienia kroki `completed`, `pending` oraz `blocked`. Odczytaj jego bieżący
-`digest` przed wznowieniem. Potwierdzone kroki nigdy nie są uruchamiane ponownie. Kroki bez
-utrwalonego rekordu wysłania są kontynuowane w istniejącym grafie Xec. Rozpoczęte operacje powłokowe,
-TypeScript oraz skompilowanych punktów wejścia o nieznanych efektach blokują kontynuację;
-nie istnieje niebezpieczna operacja „wymuś sukces”. Uzgadnianie jest operacją tylko do odczytu po stronie
-odbiorcy i aktualizuje wyłącznie lokalne dowody. Przekaż oryginalne parametry;
-zapisane prywatne zobowiązanie odrzuca inne wartości. Powtórzenie tego samego wznowienia
-zwraca jego istniejące potwierdzenie. Nieaktualny punkt kontrolny jest odrzucany.
+Sekcja `recovery` zawiera listy kroków `completed`, `pending` oraz `blocked`.
+Przed wznowieniem odczytaj jej bieżący `digest`. Potwierdzone kroki nigdy nie
+zostaną uruchomione ponownie. Kroki bez utrwalonego rekordu wysłania są
+kontynuowane w istniejącym grafie Xec. Rozpoczęte operacje powłoki, TypeScript
+oraz skompilowanych punktów wejścia o nieznanych skutkach blokują kontynuację;
+nie istnieje niebezpieczna operacja „wymuś sukces”. Uzgadnianie jest po stronie
+odbiorcy operacją tylko do odczytu i aktualizuje wyłącznie lokalne dowody. Podaj
+oryginalne parametry; zapisane prywatne zobowiązanie odrzuci inne wartości.
+Powtórzenie tego samego wznowienia zwraca istniejące potwierdzenie. Nieaktualny
+punkt kontrolny jest odrzucany.
 
-Console udostępnia akcje **Inspect remote receipts** oraz **Continue remaining steps** w
-szczegółach uruchomienia. MCP używa `pipeline.reconcile` oraz `pipeline.resume` z tymi samymi
-kontrolami przeglądu i uprawnień. Jest to odtwarzanie na granicach kroków, a nie wznawianie
-stosów JavaScript czy dowolnych skryptów w połowie wykonania. Historia definicji nie zamraża
-dowolnego katalogu roboczego. Zabezpieczone kroki wydania zachowują swoją odrębną weryfikację
-ładunku. Deduplikacja kończy się z chwilą usunięcia historii zakończonych uruchomień.
+Console udostępnia w szczegółach uruchomienia akcje **Inspect remote receipts**
+oraz **Continue remaining steps**. MCP używa `pipeline.reconcile` oraz
+`pipeline.resume` z tymi samymi kontrolami przeglądu i uprawnień. Jest to
+odzyskiwanie na granicy kroków, a nie wznawianie stosów JavaScript ani dowolnych
+skryptów w połowie wykonania. Historia definicji nie zamraża dowolnego katalogu
+roboczego. Zapieczętowane kroki wydań zachowują oddzielną weryfikację ładunku.
+Deduplikacja kończy się po usunięciu końcowej historii uruchomień.
 
 ## Uzgadnianie zdalnego wdrożenia {#reconcile-a-remote-deployment}
 
-Krok wdrożenia wywołuje standardowy cykl życia stosu ProjectService, w tym
-jego kontrole wydań, blokady i transport do węzłów. Przed zapisaniem tego kroku uzyskaj skrót manifestu wydania
-oraz przegląd zachowania stanu ze standardowego przepływu pracy stosu:
+Krok wdrożenia wywołuje standardowy cykl życia stosu ProjectService, w tym jego
+weryfikacje wydania, blokady oraz transport do węzłów. Przed zapisaniem tego kroku
+uzyskaj skrót manifestu wydania oraz przegląd zachowania danych (preservation
+review) ze zwykłego przepływu pracy stosu:
 
 ```json
 {
@@ -154,54 +163,61 @@ oraz przegląd zachowania stanu ze standardowego przepływu pracy stosu:
 }
 ```
 
-Zastąp oba symbole zastępcze skrótów zweryfikowanymi wartościami. Celem musi być stos zdalny
-lub klastrowy. Nadpisywanie powłoki, środowiska, katalogu roboczego oraz ponowień jest
-zabronione: natywne wdrożenie zarządza tymi mechanizmami. Użyj edytora Advanced JSON
-lub `pipeline save`; edytor wizualny zachowuje cel.
+Zastąp oba symbole zastępcze skrótów zweryfikowanymi wartościami. Celem musi być
+stos zdalny lub klastrowy. Nadpisania powłoki, środowiska, katalogu roboczego
+oraz ponowień są zabronione: natywne wdrożenie zarządza tą mechaniką. Użyj
+zaawansowanego edytora JSON lub `pipeline save`; edytor wizualny zachowuje cel.
 
 Przed wysłaniem uruchomienie utrwala oczekiwany zestaw węzeł/aplikacja/artefakt.
-Po utraconej odpowiedzi uzgadnianie odczytuje świeże potwierdzenia **verified-launch**
-z każdej oczekiwanej repliki. Sprawdza wydania producenta i konsumenta, manifest,
-artefakt, dowody zainstalowanego drzewa oraz bieżący stan aplikacji. Brakujące repliki,
-zmienione rozmieszczenia, zmodyfikowane ładunki i nieosiągalne węzły pozostają niepotwierdzone.
-Samo wybrane wydanie i pliki na dysku nie wystarczą do potwierdzenia działającego wdrożenia.
+Po utracie odpowiedzi uzgadnianie odczytuje świeże potwierdzenia
+**verified-launch** z każdej oczekiwanej repliki. Weryfikuje wydania producenta
+i konsumenta, manifest, artefakt, dowody zainstalowanego drzewa plików oraz
+bieżący stan aplikacji. Brakujące repliki, zmienione rozmieszczenia, zmodyfikowane
+ładunki oraz nieosiągalne węzły pozostają niepotwierdzone. Samo wybrane wydanie
+i pliki na dysku nie mogą potwierdzić działającego wdrożenia.
 
 Pasująca obserwacja ma podstawę `observed-target`: pożądane wydanie jest teraz
-uruchomione, ale nie dowodzi to, które żądanie spowodowało jego start ani że dowolne
-efekty biznesowe zakończyły się powodzeniem. Uzgadnianie nigdy nie wdraża ponownie. Gdy wszystkie potwierdzenia
-się zgadzają, przejrzyj nowy skrót odzyskiwania i kontynuuj kroki zależne. Anulowanie
-zatrzymuje późniejsze kroki i czeka na zakończenie już wysłanej operacji natywnej;
-nie cofa jednak wdrożenia. Wysyłka outbox między kontrolerami, uzgadnianie dowolnych
-konektorów oraz efekty biznesowe typu „dokładnie raz” pozostają poza zakresem.
+uruchomione, ale nie dowodzi to, które żądanie spowodowało jego start ani że
+dowolne efekty biznesowe zakończyły się powodzeniem. Uzgadnianie nigdy nie
+przeprowadza ponownego wdrożenia. Gdy wszystkie potwierdzenia będą się zgadzać,
+przejrzyj nowy skrót odzyskiwania i kontynuuj zależne kroki. Anulowanie
+zatrzymuje kolejne kroki i czeka na zakończenie już wysłanej operacji
+natywnej; nie cofa wdrożenia. Wysyłka outbox między kontrolerami, uzgadnianie
+dowolnych konektorów oraz efekty biznesowe dokładnie-raz pozostają poza zakresem.
 
 ## Kroki i cele {#steps-and-targets}
 
 | Pole | Znaczenie |
 | --- | --- |
-| `name` | Unikalny klucz grafu, 1–80 liter, cyfr, `_`, `.` lub `-` |
+| `name` | Unikalny klucz w grafie, 1–80 liter, cyfr, `_`, `.` lub `-` |
 | `kind` | Domyślnie `shell`; `xec` dla TypeScript; `release` dla przypiętego skompilowanego punktu wejścia; `deploy` dla zweryfikowanego zdalnego stosu; `build-issuer` jako krok 0 przypiętego przepływu budowania (po którym następują zależne lokalne kroki `xec` bez ponowień) |
-| `run` | Kod źródłowy powłoki lub skrypt TypeScript; nieobecne dla kroków release/deploy |
-| `target` | Release: projekt, stos, aplikacja, artefakt i punkt wejścia; deploy: projekt, stos, identyfikator wydania, manifest i przegląd zachowania stanu |
-| `args` | Tylko dla kroku release: dosłowne łańcuchy argumentów |
+| `run` | Kod źródłowy powłoki lub skrypt TypeScript; brak dla kroków release/deploy |
+| `target` | Release: projekt, stos, aplikacja, artefakt i punkt wejścia; deploy: projekt, stos, ID wydania, manifest oraz przegląd zachowania danych |
+| `args` | Tylko dla kroku release: dosłowne ciągi argumentów |
 | `cwd` | Istniejący katalog roboczy; importy modułów są rozwiązywane względem niego |
-| `nodeId` | Identyfikator zarejestrowanego węzła; pominięcie lub `local` wybiera maszynę lokalną |
-| `dependsOn` | Nazwy kroków, które muszą zakończyć się jako pierwsze |
+| `nodeId` | ID zarejestrowanego węzła; pominięcie lub `local` wybiera maszynę lokalną |
+| `dependsOn` | Nazwy kroków, które muszą zakończyć się wcześniej |
 | `timeout` | Limit czasu kroku w milisekundach; domyślnie pięć minut, maksymalnie 24 godziny |
-| `retries` | Dodatkowe próby, 0–5; używaj wyłącznie dla operacji powtarzalnych |
-| `env` | Jawne wpisy zmiennych środowiskowych |
-| `condition` | Niewielkie wyrażenie oparte na parametrach, takie jak `params.enabled` lub `params.stage == 'test'` |
+| `retries` | Dodatkowe próby, 0–5; używaj wyłącznie z powtarzalnymi operacjami |
+| `env` | Jawne wpisy środowiska |
+| `condition` | Proste wyrażenie na parametrach, takie jak `params.enabled` lub `params.stage == 'test'` |
 
-Skrypt Xec otrzymuje `params`, `$` dla poleceń lokalnych oraz `$target` dla wybranego celu. TypeScript działa w lokalnym procesie potomnym; wybranie zdalnego węzła nie przenosi tego interpretera na węzeł. Do zdalnych poleceń używaj `$target`. Serwer pobiera poświadczenia SSH z rejestru węzłów i sejfu oraz wymaga zaufanego klucza hosta. Przeglądarka nigdy nie otrzymuje poświadczeń.
+Skrypt Xec otrzymuje `params`, `$` dla poleceń lokalnych oraz `$target` dla wybranego celu. TypeScript działa w lokalnym procesie potomnym; wybranie zdalnego węzła nie przenosi tego interpretera na węzeł. Do zdalnych poleceń użyj `$target`. Serwer pobiera poświadczenia SSH z rejestru węzłów oraz sejfu i wymaga zaufanego klucza hosta. Przeglądarka nigdy nie otrzymuje poświadczeń.
 
-Kroki powłokowe otrzymują parametry jako JSON w zmiennej `OMNITRON_PARAMS`. Podstawianie `{{parameter}}` w kodzie źródłowym jest odrzucane. Nieobsługiwane warunki oraz wyzwalacze cron/webhook są odrzucane, a nie po cichu ignorowane; to wydanie obsługuje wyzwalacze ręczne. Xec waliduje cały graf zależności przed wykonaniem któregokolwiek kroku.
+Kroki powłoki otrzymują parametry jako JSON w zmiennej `OMNITRON_PARAMS`. Podstawianie `{{parameter}}` w kodzie źródłowym jest odrzucane. Nieobsługiwane warunki oraz wyzwalacze cron/webhook są odrzucane zamiast być po cichu ignorowane; to wydanie obsługuje wyzwalacze ręczne. Xec weryfikuje cały graf zależności przed wykonaniem jakiegokolwiek kroku.
 
-Od wersji Omnitron 0.3.5 z Xec Ops 0.11.4 kroki powłokowe SSH otrzymują zadeklarowane środowisko oraz `OMNITRON_PARAMS`. Lokalne wywołania zwrotne nadal mogą odczytywać środowisko kontrolera. Konfiguruj poświadczenia i ścieżki na węźle, który jest ich właścicielem.
+Od Omnitron 0.3.5 z Xec Ops 0.11.4 kroki powłoki SSH otrzymują zadeklarowane środowisko oraz `OMNITRON_PARAMS`. Lokalne wywołania zwrotne nadal mogą odczytywać środowisko kontrolera. Poświadczenia i ścieżki należy konfigurować na węźle, który jest ich właścicielem.
 
-## Uruchamianie przypiętego wydania {#execute-a-pinned-release}
+## Wykonywanie przypiętego wydania {#execute-a-pinned-release}
 
-Użyj `kind: 'release'`, gdy operacja musi uruchomić skompilowany element zainstalowanego wydania aplikacji. Definicja przypina artefakt producenta oraz punkt wejścia określony względem pakietu. Omnitron weryfikuje wybraną instalację i używa środowiska Node rezydującego właściciela wykonania za pośrednictwem istniejącego egzekutora Xec. Definicja nie zawiera fizycznej ścieżki instalacji ani ścieżki interpretera.
+Użyj `kind: 'release'`, gdy operacja musi uruchomić skompilowany element zainstalowanego
+wydania aplikacji. Definicja przypina artefakt producenta oraz punkt wejścia względem
+pakietu. Omnitron weryfikuje wybraną instalację i korzysta z środowiska Node rezydującego
+właściciela wykonania za pośrednictwem istniejącego egzekutora Xec. Definicja nie zawiera
+żadnej fizycznej ścieżki instalacji ani ścieżki interpretera.
 
-Wywołujący uruchomiony w swoim zarejestrowanym skompilowanym punkcie startowym może uzyskać tożsamość producenta przez publiczne API środowiska uruchomieniowego:
+Wywołujący uruchomiony w swoim zarejestrowanym skompilowanym punkcie wejścia może uzyskać
+tożsamość producenta poprzez publiczne API środowiska uruchomieniowego:
 
 ```ts
 import { verifyInstalledRuntime } from '@omnitron-dev/omnitron/runtime';
@@ -227,56 +243,100 @@ const definition: PipelineDef = {
 };
 ```
 
-Pole `artifact` rejestruje `releaseId`, `manifestSha256`, `artifactSha256`, `producerApp`, `projectCommit` oraz `frameworkCommit`. Zaimportowany artefakt zachowuje swojego producenta; uruchomienie rejestruje wybrane wydanie konsumenta osobno. Punkt wejścia musi być fizycznym, skompilowanym elementem JavaScript należącym do tego samego zweryfikowanego domknięcia. Argumenty są literałowymi elementami tablicy; parametry pozostają w formacie JSON w zmiennej `OMNITRON_PARAMS`.
+`artifact` rejestruje `releaseId`, `manifestSha256`, `artifactSha256`, `producerApp`,
+`projectCommit` oraz `frameworkCommit`. Zaimportowany artefakt zachowuje swojego producenta;
+uruchomienie osobno rejestruje wybrane wydanie konsumenta. Punkt wejścia musi być
+fizycznym, skompilowanym elementem JavaScript należącym do tego samego zweryfikowanego domknięcia.
+Argumenty są literałowymi elementami tablicy; parametry pozostają w formacie JSON w zmiennej `OMNITRON_PARAMS`.
 
-Przygotuj i wybierz wydanie w ramach standardowego cyklu życia stosu przed dopuszczeniem potoku do wykonania. Procedura dopuszczenia ponownie sprawdza instalację, tożsamość źródła, wybrane wydanie, deklarację, środowisko oraz powiązanie z natywnym właścicielem przed każdą próbą. Nie instaluje ani nie przygotowuje brakującego artefaktu, nie aprowizuje infrastruktury, nie zmienia wyboru wydania ani nie uruchamia aplikacji. Ten kontrakt obsługuje lokalne stosy o niezależnych właścicielach; zdalne cele typu release są odrzucane. Dopuszczenie utrzymuje przypisanego właściciela przez cały czas trwania uruchomienia. Powtarzana pełna weryfikacja może być kosztowna w przypadku dużych domknięć.
+Przygotuj i wybierz wydanie poprzez standardowy cykl życia stosu przed dopuszczeniem
+potoku. Dopuszczenie ponownie sprawdza instalację, tożsamość źródła, wybrane wydanie,
+deklarację, środowisko oraz powiązanie z natywnym właścicielem przed każdą próbą.
+Nie instaluje ono ani nie przygotowuje brakującego artefaktu, nie udostępnia infrastruktury,
+nie zmienia wyboru wydania ani nie uruchamia aplikacji. Ten kontrakt obsługuje lokalne
+stosy o niezależnej własności; zdalne cele wydań są odrzucane. Zachowuje on dopuszczonego
+właściciela na czas trwania uruchomienia. Powtarzana pełna weryfikacja może być kosztowna
+w przypadku dużych domknięć.
 
-Korzystaj ze standardowych poleceń zapisu i uruchamiania potoku lub z edytora Advanced JSON w Console. Zapis zachowuje cel oraz argumenty. Zmiana właściciela może zmienić zweryfikowaną instalację fizyczną bez zmiany definicji logicznej, identyfikatora ani historii; wybór innego producenta wymaga jawnej, poddanej przeglądowi aktualizacji. Szczegóły uruchomienia prezentują dla każdej próby artefakt, zainstalowane drzewo plików, plik wykonywalny, cel, czas życia natywnego właściciela, identyfikator procesu oraz odcisk środowiska. Wartości zmiennych środowiskowych nie są kopiowane do tych dowodów wykonania.
+Użyj standardowych poleceń zapisu/uruchamiania potoków lub zaawansowanego edytora JSON
+w Console. Zapisanie zachowuje cel oraz argumenty. Zmiana właściciela może zmienić
+zweryfikowaną fizyczną instalację bez zmiany logicznej definicji, identyfikatora ani
+historii; wybór innego producenta wymaga jawnej, zweryfikowanej aktualizacji.
+Szczegóły uruchomienia pokazują dla każdej próby artefakt, drzewo instalacji, plik
+wykonywalny, cel, czas życia natywnego właściciela, identyfikator procesu oraz odcisk
+środowiska. Wartości zmiennych środowiskowych nie są kopiowane do tego dowodu.
 
-Krok typu release nie może ustawiać `PATH`, `NODE_OPTIONS` ani `NODE_PATH`. Zweryfikowana aplikacja dostarcza własne opcje Node dotyczące wyłącznie zasobów. Dziedziczone lub zadeklarowane kontrolki ładowania `LD_*` i `DYLD_*` są odrzucane; linuksowe ścieżki bibliotek są wyprowadzane wyłącznie ze zweryfikowanego domknięcia. `cwd` musi być bezwzględnym katalogiem fizycznym, a dane wyjściowe aplikacji powinny trafiać poza niezmienną instalację.
+Krok wydania nie może ustawiać `PATH`, `NODE_OPTIONS` ani `NODE_PATH`. Zweryfikowana
+aplikacja dostarcza swoje opcje Node dotyczące wyłącznie zasobów. Dziedziczone lub
+zadeklarowane zmienne sterujące loadera `LD_*` oraz `DYLD_*` są odrzucane; ścieżki
+bibliotek systemu Linux są wyprowadzane wyłącznie ze zweryfikowanego domknięcia. `cwd`
+musi być bezwzględnym katalogiem fizycznym, a dane wyjściowe aplikacji powinny trafiać
+poza niezmienną instalację.
 
 ## Przegląd i uprawnienia {#review-and-authority}
 
-Każda publiczna metoda potoku wymaga roli `admin`. Wywołanie ponownie waliduje sesję człowieka, w tym aktualną rolę jego konta. Wrażliwe mutacje muszą zapisać intencję audytową przed wejściem w życie; nieudany zapis audytu powoduje odmowę wykonania operacji. Gniazdo Unix dostępne wyłącznie dla właściciela pozostaje interfejsem administracyjnym autoryzowanym na poziomie systemu operacyjnego.
+Każda publiczna metoda potoku wymaga uprawnień `admin`. Wywołanie ponownie weryfikuje sesję użytkownika, w tym aktualną rolę jego konta. Wrażliwe mutacje muszą zapisać intencję audytu przed wejściem w życie; nieudany zapis audytu blokuje operację. Gniazdo Unix dostępne wyłącznie dla właściciela pozostaje interfejsem administracyjnym autoryzowanym przez system operacyjny.
 
-Widok przeglądu uruchomienia prezentuje źródło, nazwę i identyfikator celu, katalog roboczy, zależności, ponowienia, warunek oraz środowisko. Rozwiń każdy krok przed dopuszczeniem uruchomienia.
+Przegląd uruchomienia pokazuje źródło, nazwę i identyfikator celu, katalog roboczy, zależności, ponowienia, warunek oraz środowisko. Rozwiń każdy krok przed jego dopuszczeniem.
 
-Definicja zawiera skrót SHA-256 w polu `revision`. Console wysyła wersję `revision` wyświetloną do przeglądu; CLI pobiera wybraną definicję bezpośrednio przed dopuszczeniem. Bezpośredni wywołujący RPC oraz MCP muszą przekazać `expectedRevision` zarówno przy wykonywaniu, jak i przy aktualizacjach. Jeśli źródło, cele, środowisko lub inne zapisane pola definicji uległy zmianie, dopuszczenie kończy się niepowodzeniem przed wstawieniem rekordu uruchomienia. Jest to optymistyczna kontrola współbieżności, a nie odrębny wieloosobowy proces zatwierdzania.
+Definicja zawiera pole `revision` będące skrótem SHA-256. Console przesyła rewizję wyświetlaną do przeglądu; CLI pobiera wybraną definicję bezpośrednio przed dopuszczeniem. Bezpośredni wywołujący RPC oraz MCP muszą podać `expectedRevision` zarówno przy wykonywaniu, jak i przy aktualizacjach. Jeśli źródło, cele, środowisko lub inne zapisane pola definicji uległy zmianie, dopuszczenie kończy się niepowodzeniem przed wstawieniem uruchomienia. Jest to optymistyczna kontrola współbieżności, a nie odrębny wieloosobowy przepływ zatwierdzania.
 
-Historia poszczególnych kroków rejestruje skrót dopuszczonej definicji, identyfikator celu, aktora, próby, czasy wykonania, wynik oraz ograniczone strumienie stdout/stderr. Nowe dopuszczenia prywatnie przechowują zserializowaną definicję na potrzeby odzyskiwania na granicy kroków. Nie archiwizują dowolnych katalogów roboczych ani nie rozstrzygają nieznanych efektów zewnętrznych.
+Historia dla każdego kroku rejestruje skrót dopuszczonej definicji, identyfikator celu, aktora, próby, czasy, wynik oraz ograniczone strumienie stdout/stderr. Nowe dopuszczenia prywatnie zachowują zserializowaną definicję na potrzeby odzyskiwania na granicach kroków. Nie archiwizują one dowolnych katalogów roboczych ani nie rozwiązują nieznanych efektów zewnętrznych.
 
 ## Aktualizacja istniejących integracji {#upgrading-existing-integrations}
 
-Podczas aktualizacji kontraktu potoku dokonaj przeglądu zapisanych definicji oraz ich wywołujących:
+Podczas aktualizacji kontraktu potoków dokonaj przeglądu zapisanych definicji oraz ich wywołujących:
 
-- Nazwy kroków są stabilnymi identyfikatorami składającymi się z 1–80 liter, cyfr, znaków podkreślenia, kropek lub łączników. Przy zmianie nazwy kroku zaktualizuj odwołania w zależnościach.
-- Bezpośredni wywołujący RPC pobierają definicję i przekazują jej pole `revision` jako `expectedRevision`. Przed wykonaniem aktualizacji wymagaj w tej odpowiedzi `conditionalUpdates: true`; starsze demony ignorują dodatkowe pola żądania i nie są w stanie wymusić warunku wstępnego aktualizacji. Cykliczny operator powinien przypiąć zweryfikowaną wersję `revision` i wstrzymać zlecanie po wystąpieniu konfliktu do czasu przeglądu zmiany przez operatora; nie może automatycznie akceptować nowszej definicji.
-- Zastąp interpolację kodu źródłowego parametrami danych i usuń nieobsługiwane deskryptory wyzwalaczy. Istniejące zewnętrzne harmonogramy mogą nadal zlecać uruchomienia ręczne.
-- Nowe integracje powiązane z wydaniem używają `kind: 'release'` oraz tożsamości artefaktu producenta. Właściciel rozwiązuje fizyczny plik wykonywalny. Istniejące definicje powłoki porównujące ścieżki bezwzględne lub wygenerowane wartości `PATH` wymagają osobno zweryfikowanego wywołującego oraz jawnej warunkowej aktualizacji definicji; ten kontrakt szkieletu nie przepisuje ich automatycznie.
+- Nazwy kroków są stabilnymi identyfikatorami składającymi się z 1–80 liter, cyfr, podkreśleń, kropek lub łączników. Zaktualizuj odniesienia do zależności podczas zmiany nazwy kroku.
+- Bezpośredni wywołujący RPC pobierają definicję i przekazują jej pole `revision` jako `expectedRevision`. Przed aktualizacją wymagaj `conditionalUpdates: true` w tej odpowiedzi; starsze demony ignorują dodatkowe pola żądania i nie potrafią wymusić warunku wstępnego aktualizacji. Cykliczny operator powinien przypiąć przejrzaną rewizję i przerwać zlecanie po wystąpieniu konfliktu do czasu przejrzenia zmiany przez operatora; nie wolno mu automatycznie akceptować nowszej definicji.
+- Zastąp interpolację źródła parametrami danych i usuń nieobsługiwane deskryptory wyzwalaczy. Istniejące zewnętrzne harmonogramy mogą nadal zlecać uruchomienia ręczne.
+- Nowe integracje powiązane z wydaniami używają `kind: 'release'` oraz tożsamości artefaktu producenta. Właściciel rozwiązuje fizyczny plik wykonywalny. Istniejące definicje powłoki porównujące ścieżki bezwzględne lub wygenerowane wartości `PATH` wymagają osobno przejrzanego wywołującego oraz jawnej, warunkowej aktualizacji definicji; ten kontrakt szkieletu nie przepisuje ich automatycznie.
 
-Zwaliduj zaktualizowane definicje przed włączeniem cyklicznego zlecania. Ponowna rejestracja definicji jest operacją odrębną od wykonania jej kroków wdrożeniowych lub publikacyjnych.
+Zwaliduj zaktualizowane definicje przed włączeniem cyklicznego zlecania. Ponowna rejestracja definicji jest oddzielona od wykonywania jej kroków wdrożenia lub publikacji.
 
-Przypięta aplikacja cykliczna nie przypina automatycznie programów uruchamianych przez kroki powłoki. Spakuj jednorazowe punkty wejścia razem z aplikacją i użyj celu typu release dla tych skompilowanych elementów. Przechowuj mutowalne katalogi danych osobno. Mechanizm zlecający musi wymagać zweryfikowanego celu, argumentów, środowiska i wersji `revision`. Przejście na innego producenta wymaga jawnej warunkowej aktualizacji definicji; nie wolno po cichu akceptować zmienionego potoku ani kompilować narzędzia pomocniczego z kopii roboczej środowiska deweloperskiego podczas uruchomienia produkcyjnego.
+Przypięta aplikacja cykliczna nie przypina automatycznie programów uruchamianych przez kroki powłoki. Spakuj jednorazowe punkty wejścia razem z aplikacją i użyj celu wydania dla tych skompilowanych elementów. Utrzymuj katalogi z danymi mutowalnymi oddzielnie. Dyspozytor musi wymagać przejrzanego celu, argumentów, środowiska oraz rewizji. Przejście na innego producenta wymaga jawnej, warunkowej aktualizacji definicji; nie wolno mu po cichu akceptować zmienionego potoku ani kompilować narzędzia pomocniczego z roboczej kopii deweloperskiej podczas uruchomienia produkcyjnego.
 
-## Postęp i błędy {#progress-and-failure}
+## Postęp i niepowodzenia {#progress-and-failure}
 
-Console prezentuje stany poszczególnych kroków, czas trwania, liczbę prób, kody wyjścia oraz dane wyjściowe. Otwórz uruchomienie, aby zobaczyć szczegóły; tabela historii pobiera podsumowania bez ściągania danych wyjściowych każdego uruchomienia. Nieudane odświeżenie jest wyświetlane jako dane nieaktualne. Na wąskich oknach szczegóły zajmują cały obszar roboczy, a długi kod i dane wyjściowe pozostają w obrębie własnego obszaru przewijania.
+Console pokazuje stany poszczególnych kroków, czas trwania, liczbę prób, kody wyjścia oraz dane wyjściowe. Otwórz uruchomienie, aby zobaczyć szczegóły; tabela historii pobiera podsumowania bez pobierania danych wyjściowych każdego uruchomienia. Nieudane odświeżenie jest wyświetlane jako nieaktualne dane. W wąskich oknach szczegóły wykorzystują cały obszar widoku, a długi kod lub dane wyjściowe pozostają w swoim obszarze przewijania.
 
-Polecenie `omnitron pipeline cancel <run-id>` najpierw rejestruje stan `cancelling`, wysyła sygnał do aktywnej pracy i oczekuje na zakończenie egzekutora przed zwróceniem stanu końcowego. Kroki zależne nie są uruchamiane po anulowaniu. Restart demona oznacza niedokończone uruchomienia jako `interrupted`; nigdy nie ponawia operacji automatycznie. Sprawdź efekty zewnętrzne przed ponownym uruchomieniem przerwanej operacji.
+`omnitron pipeline cancel <run-id>` najpierw zapisuje stan `cancelling`, wysyła sygnał do aktywnych zadań i oczekuje na zakończenie egzekutora przed zwróceniem `{ success, status?, unconfirmed? }`. Anulowanie nie cofa zdalnych zapisów ani nie dowodzi, że odłączony proces zdalny został zatrzymany; kroki zależne nie są uruchamiane po anulowaniu. Jeśli odpowiedź RPC anulowania zostanie utracona lub zakończy się niepowodzeniem, CLI oraz Console uzgadniają stan, odczytując oryginalne uruchomienie przez `getRunStatus` bez automatycznego ponawiania (`pipeline cancel` zwraca `{ runId, outcome: 'unconfirmed', observedStatus }` i kończy pracę z kodem `1`). `pipeline status` oraz historia i szczegóły uruchomień w Console ostrzegają operatorów o konieczności weryfikacji zdalnej pracy przy uruchomieniach o statusach `cancelling`, `cancelled` oraz `interrupted`. Restart demona oznacza niedokończone uruchomienia jako `interrupted`; nigdy nie odtwarza operacji automatycznie. Zbadaj efekty zewnętrzne przed ponownym uruchomieniem przerwanego zadania.
 
-Próby typu release zachowują dowody wykonania o statusie `prepared`, `started`, `completed` lub `unconfirmed`. Jeśli wykonanie się rozpoczęło, ale nie można potwierdzić jego powiązania ani trwałego zakończenia, próba otrzymuje status `unconfirmed`, a automatyczne ponowienia są odrzucane. Odzyskiwanie oznacza niedokończone próby o statusie prepared/started jako unconfirmed, zachowując próby ukończone. Brak potwierdzenia uruchomienia procesu nie dowodzi, że nie wystąpił żaden efekt uboczny. Sprawdź efekty przed jawnym ponownym uruchomieniem. Dowód właściciela jest obserwacją, a nie dzierżawą procesu na poziomie systemu operacyjnego ani gwarancją wykonania dokładnie raz.
+Każdy zdalny krok trwale zapisuje `remoteOutcome: 'unconfirmed'` przed wysłaniem, przerywa ponowienia w przypadku niepewności lub awarii i przechodzi do `remoteOutcome: 'completed'` dopiero po potwierdzonym zakończeniu (`exitCode >= 0`, `exitCode === 0` dla `xec`, bez przerwania i bez sygnału). `pipeline status` wypisuje `· remote command <unconfirmed|completed>` dla każdego kroku. Uruchomienia zawierające dowolny krok z `remoteOutcome === 'unconfirmed'` wymuszają status `interrupted` w kompilacjach wystawcy, blokują kontynuację i odzyskiwanie kroków (`completedStep`/`recoverableStep`) oraz wstrzymują `releaseBuild` i potwierdzenia odbioru wdrożenia w CLI, Console (`Unconfirmed` w aktywności wdrożeń), `preparationFromRun` i `deploymentConfirmed`.
 
-Lokalne grupy procesów oraz kanały SSH w Xec uczestniczą w anulowaniu. Polecenie, które celowo odłącza zdalny proces, może przeżyć swój kanał SSH; zamknięcie kanału nie jest dowodem na to, że wszystkie zdalne efekty uboczne ustały. W przypadku długotrwałych usług używaj zarządzanych zadań Omnitron lub jawnie odwracalnych playbooków.
+Próby wydań przechowują dowody wykonania o wartości `prepared`, `started`, `completed`
+lub `unconfirmed`. Jeśli wykonanie się rozpoczęło, ale jego powiązanie lub trwałe
+zakończenie nie mogą zostać potwierdzone, próba otrzymuje status `unconfirmed`, a
+automatyczne ponowienia są odrzucane. Odzyskiwanie oznacza niedokończone próby
+prepared/started jako niepotwierdzone, zachowując próby ukończone. Brak potwierdzenia
+uruchomienia procesu nie dowodzi, że żaden efekt nie wystąpił. Sprawdź efekty przed
+jawnym ponownym uruchomieniem. Dowód właściciela jest obserwacją, a nie dzierżawą procesu
+systemu operacyjnego ani gwarancją wykonania dokładnie raz.
+
+Lokalne grupy procesów oraz kanały SSH Xec uczestniczą w anulowaniu. Polecenie, które celowo odłącza proces zdalny, może przetrwać swój kanał SSH; zamknięcie kanału nie stanowi dowodu, że wszystkie zdalne efekty uboczne ustały. W przypadku długotrwałych usług korzystaj z zarządzanych zadań Omnitron lub jawnie odwracalnego playbooka.
 
 ## Własność SSH i niepewne efekty {#ssh-ownership-and-uncertain-effects}
 
-Omnitron odpowiada za autoryzację, zaufane tożsamości węzłów, trwały stan operacji, audyt oraz prezentację. Xec odpowiada za uwierzytelnianie SSH, weryfikację hostów, ponowne użycie połączeń, kanały, SFTP, przekierowywanie oraz anulowanie. Aplikacje muszą korzystać z API i typów publicznych Xec zamiast bezpośredniego importowania biblioteki transportowej czy dodawania równoległej puli połączeń.
+Omnitron odpowiada za autoryzację, zaufane tożsamości węzłów, trwały stan operacji,
+audyt oraz prezentację. Xec odpowiada za uwierzytelnianie SSH, weryfikację hostów,
+ponowne użycie połączeń, kanały, SFTP, przekierowywanie oraz anulowanie. Aplikacje
+muszą korzystać z API Xec oraz jego publicznych typów, zamiast importować jego
+bibliotekę transportową lub dodawać równoległą pulę połączeń.
 
-Xec 0.12 rozróżnia status `outcome-unknown` od znanego niepowodzenia polecenia: utrata odpowiedzi po wysłaniu zlecenia nie dowodzi, czy operacja została wykonana. Granica wykonania odmawia automatycznego ponowienia i wystawia `recoverable: false`. Sprawdź zdalny efekt lub uzgodnij potwierdzenie operacji przed jawnym ponowieniem. Przerwanie SFTP może pozostawić częściowy plik docelowy; funkcje pomocnicze wysyłania i pobierania nie są atomowymi transakcjami wdrożeniowymi. Trwały model operacji w Omnitron musi zachowywać to rozróżnienie zarówno w CLI, jak i w Console.
+Xec 0.12 odróżnia `outcome-unknown` od znanego niepowodzenia polecenia: utrata
+odpowiedzi po wysłaniu nie dowodzi, czy operacja się wykonała. Granica wykonania
+odrzuca automatyczne ponowne odtworzenie i udostępnia `recoverable: false`. Przed jawnym
+ponowieniem zbadaj efekt zdalny lub uzgodnij potwierdzenie operacji. Przerwanie SFTP
+może pozostawić niekompletny plik docelowy; funkcje pomocnicze wysyłania i pobierania
+nie są atomowymi transakcjami wdrożeniowymi. Trwały model operacji Omnitron musi
+zachowywać to rozróżnienie zarówno w CLI, jak i w Console.
 
-[Lista kontrolna wydania](./release-readiness.md) odróżnia tego zweryfikowanego kandydata źródłowego od zachowania zainstalowanej floty. Publikacja zależności oraz skoordynowana aktywacja pozostają odrębnymi krokami. Istniejące aplikacje nie potrzebują bezpośredniej zależności od transportu SSH.
+[Lista kontrolna wydania](./release-readiness.md) odróżnia tego zweryfikowanego
+kandydata źródłowego od zachowania zainstalowanej floty. Publikacja zależności oraz
+skoordynowana aktywacja pozostają odrębnymi krokami. Istniejące aplikacje nie
+potrzebują bezpośredniej zależności od transportu SSH.
 
-## Ograniczenia zasobów {#resource-bounds}
+## Limity zasobów {#resource-bounds}
 
 | Zasób | Limit |
 | --- | --- |
@@ -285,9 +345,9 @@ Xec 0.12 rozróżnia status `outcome-unknown` od znanego niepowodzenia polecenia
 | Równoległe kroki na uruchomienie | 4 |
 | Kod źródłowy na krok | 128 KiB |
 | Parametry | 64 skalarne wartości JSON, łącznie 16 KiB |
-| Zachowywane stdout/stderr | 32 KiB na strumień i krok |
+| Zachowane stdout/stderr | 32 KiB na strumień i krok |
 | Żądanie historii | Maksymalnie 200 podsumowań |
 
-Trwały zapis danych wyjściowych jest dławiony i oczekiwany, stosując przeciwciśnienie zamiast uruchamiania nieograniczonych zapisów do bazy danych. Strumień SSH w Xec respektuje przeciwciśnienie zapisu i unika drugiego nieograniczonego buforowania. Historia jawnie raportuje obcięcie danych. Znane wartości parametrów i poświadczeń oraz bloki kluczy prywatnych są maskowane; maskowanie działa na zasadzie best effort i nie zastępuje izolacji sekretów.
+Zapisywanie danych wyjściowych jest dławione i oczekiwane, stosując mechanizm backpressure zamiast uruchamiania nieograniczonych zapisów do bazy danych. Strumień SSH w Xec respektuje mechanizm backpressure dla zapisu i unika drugiego nieograniczonego przechwytywania. Historia jawnie zgłasza obcięcie danych. Znane wartości parametrów i poświadczeń oraz bloki kluczy prywatnych są maskowane; maskowanie działa w trybie best effort i nie zastępuje izolacji sekretów.
 
-Demon udostępnia liczniki uruchomień o ograniczonym zestawie etykiet oraz histogramy czasu trwania za pośrednictwem istniejącej ścieżki metryk Titan. Kod, parametry użytkownika i identyfikatory uruchomień nie są etykietami metryk. Zobacz [Obserwowalność](./observability.md), aby dowiedzieć się, jak odpytywać sygnały, oraz [Dostęp do Console](./access.md) w sprawie efektywnych uprawnień.
+Demon udostępnia liczniki uruchomień oraz histogramy czasu trwania o ograniczonych etykietach poprzez istniejącą ścieżkę metryk Titan. Kod, parametry użytkownika oraz identyfikatory uruchomień nie są etykietami metryk. Zobacz [Obserwowalność](./observability.md), aby dowiedzieć się, jak odpytywać sygnały, oraz [Dostęp do Console](./access.md), aby sprawdzić efektywne uprawnienia.

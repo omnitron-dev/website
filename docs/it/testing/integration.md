@@ -6,7 +6,7 @@ title: "Pattern di integrazione"
 description: "Application reale, confini simulati — le ricette che scalano."
 locale: "it"
 canonicalId: "testing/integration"
-canonicalSha256: "b2a564f1cbd886b0"
+canonicalSha256: "9ff23f65c284854f"
 ---
 
 # Pattern di integrazione {#integration-patterns}
@@ -172,7 +172,7 @@ hook di test per pulire e, opzionalmente, eseguire nuovamente il seed delle tabe
 troncare l'intero database, racchiudi il corpo del test con
 `dbTesting.runInTransaction(async (trx) => ...)` oppure
 `dbTesting.runWithSavepoints(async (trx) => ...)` (nota che `createSavepoint`
-e `rollbackToSavepoint` lanciano sempre un'eccezione nella `v0.4.48` perché `currentTransaction`
+e `rollbackToSavepoint` lanciano sempre un'eccezione nella `v0.4.49` perché `currentTransaction`
 non è impostato). `assertDatabaseHas`, `assertDatabaseMissing`
 e `assertDatabaseCount` restituiscono `Promise<boolean>` e non lanciano mai eccezioni da
 sole — racchiudile sempre in `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)`.

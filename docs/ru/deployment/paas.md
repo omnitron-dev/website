@@ -6,7 +6,7 @@ title: "PaaS-платформы (Fly.io / Railway / Render)"
 description: "Готовые конфигурации развёртывания на PaaS для быстрого выхода в продакшен."
 locale: "ru"
 canonicalId: "deployment/paas"
-canonicalSha256: "b33c6d03c1609d54"
+canonicalSha256: "b039aadc4d42e8af"
 ---
 
 # PaaS-платформы {#paas}
@@ -46,7 +46,7 @@ primary_region = "fra"
   min_machines_running = 1
   # The app transport serves /health (JSON {status:"online"}); use that for the
   # HTTP check below. There is no /healthz on this port — the daemon's /healthz
-  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.48.
+  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.49.
   [[http_service.checks]]
     method   = "GET"
     path     = "/health"
@@ -200,7 +200,7 @@ pnpm omnitron up --foreground --master --no-infra
 Для проверки **опубликованного порта приложения** используйте `/health` —
 HTTP-транспорт Titan возвращает там `200` `{"status":"online"}`.
 Маршрут `/healthz` в стиле Prometheus (обычный текст `200 ok`) работает
-только на **порте метрик демона** (`9803`), который в `v0.4.48` жёстко привязан
+только на **порте метрик демона** (`9803`), который в `v0.4.49` жёстко привязан
 к loopback (`127.0.0.1`) и поэтому недоступен для
 внешних проверок портов PaaS — всегда указывайте маршрут `/health` приложения.
 Ни `/readyz`, ни отдельного HTTP-маршрута готовности из коробки

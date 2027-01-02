@@ -6,7 +6,7 @@ title: "服務"
 description: "@Service、@Public、服務描述子與對等節點（Peer）。"
 locale: "zh-tw"
 canonicalId: "titan/netron/services"
-canonicalSha256: "2b81a2e652698acb"
+canonicalSha256: "75099e8b96e03074"
 ---
 
 # 服務 {#services}
@@ -173,7 +173,7 @@ class OrdersService {
 
 `@Service` 會從原型中繼資料（`netron:public-fields`）探索 `@Public()` 執行個體欄位，無須在匯入時將類別具現化，且子類別可繼承並覆寫欄位中繼資料而不會更動父類別。核心 Netron 傳輸任務（`CORE_TASK_*`）皆使用明確的傳輸名稱（`TaskManager.addTask(fn, wireName)`）進行註冊，因此程式碼壓縮（minification）絕不會破壞路由運作。
 
-在 `v0.4.48` 中，`@Auth(...)` **僅限作為方法層級裝飾器使用**——它無法在類別宣告上通過編譯，且 Netron 的方法授權器也不會讀取類別層級的 `@Auth` 中繼資料（或 `AuthConfig.inherit` / `override`）。請在每個對外公開的 `@Public()` 方法上宣告 `@Auth(...)`（或 `@Public({ auth: ... })`）：
+在 `v0.4.49` 中，`@Auth(...)` **僅限作為方法層級裝飾器使用**——它無法在類別宣告上通過編譯，且 Netron 的方法授權器也不會讀取類別層級的 `@Auth` 中繼資料（或 `AuthConfig.inherit` / `override`）。請在每個對外公開的 `@Public()` 方法上宣告 `@Auth(...)`（或 `@Public({ auth: ... })`）：
 
 ```typescript
 import { Service, Public, Auth } from '@omnitron-dev/titan/decorators';

@@ -183,9 +183,9 @@ The full namespace (`packages/prism/src/components/field/index.ts`):
 | `Field.MultiCheckbox` | checkbox group | |
 | `Field.MultiSwitch` | switch group | |
 | `Field.Code` | OTP / PIN input | `length`, `type` |
-| `Field.Upload` | dropzone upload | `multiple`, `thumbnail`; value is `File`/`File[]`/URL; manages one object URL per live `File` (revoking on replacement/removal/unmount) and discards obsolete async drops after form/field/value/disabled changes. Import `FieldUpload`, `FieldUploadBox` and `FieldUploadAvatar` from `@omnitron-dev/prism/components/field/upload` to omit date/time pickers and editor bundles. |
-| `Field.UploadBox` | compact upload box | Shares the same object-URL lifecycle and obsolete-drop protection |
-| `Field.UploadAvatar` | circular avatar upload | Shares the same object-URL lifecycle and obsolete-drop protection |
+| `Field.Upload` | dropzone upload | `multiple`, `thumbnail`; value is `File`/`File[]`/URL; manages one object URL per live `File` (revoking on replacement/removal/unmount), discards obsolete/pending async drops on `form.reset()` or state changes, clears stale native `<input type="file">` selections on `reset()`, file removal, or matching rejected drops (so the same file path can be re-selected by keyboard or pointer without disturbing retained files), and renders **Remove all** with `type="button"` so it never submits an enclosing `<form>`. Import `FieldUpload`, `FieldUploadBox` and `FieldUploadAvatar` from `@omnitron-dev/prism/components/field/upload` to omit date/time pickers and editor bundles. |
+| `Field.UploadBox` | compact upload box | Shares the same object-URL lifecycle, obsolete-drop protection, and `reset()`/removal/rejection native-input cleanup |
+| `Field.UploadAvatar` | circular avatar upload | Shares the same object-URL lifecycle, obsolete-drop protection, and `reset()`/removal/rejection native-input cleanup |
 | `Field.Phone` | international phone | `defaultCountry`, `preferredCountries` |
 | `Field.CountrySelect` | country selector | |
 | `Field.Editor` | rich text editor | textarea fallback or custom |
@@ -306,7 +306,7 @@ return (
 | `severity` | `'error' \| 'warning' \| 'info' \| 'success'` | `'error'` | |
 | `title` | `ReactNode` | — | Optional heading above the message |
 | `onClose` | `() => void` | — | Renders a close (×) button; should clear the error |
-| `autoScroll` | `boolean` | `true` | Scrolls the alert into view on mount |
+| `autoScroll` | `boolean` | `true` | Scrolls the alert into view on mount (respects `prefers-reduced-motion: reduce`, using `'instant'` instead of `'smooth'`) |
 | `sx` | `SxProps` | — | Style overrides |
 
 It sets `role="alert"` + `aria-live="assertive"` so screen readers

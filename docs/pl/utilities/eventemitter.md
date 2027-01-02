@@ -6,7 +6,7 @@ title: "Emiter zdarzeń"
 description: "Asynchroniczny emiter zdarzeń ze wzorcami równoległym, sekwencyjnym i redukującym."
 locale: "pl"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "5ff4f0de66354d58"
+canonicalSha256: "eed3481b70e18c44"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -215,7 +215,7 @@ nieodwracalne po włączeniu i pomija ładunki zdarzeń w zapisanych wpisach
 Zauważ też, że `EmitOptions.propagate`, `WildcardOptions.maxListeners`,
 `ListenerOptions.priority`, `ListenerOptions.circuit` oraz
 `ErrorHandlingOptions` są oznaczone w typach jako `NOT IMPLEMENTED`
-w wersji `v0.4.48`.
+w wersji `v0.4.49`.
 
 ## Metryki {#metrics}
 

@@ -6,7 +6,7 @@ title: "Cơ sở tri thức (kb)"
 description: "Framework cơ sở tri thức — phân tích mã nguồn thông minh và tìm kiếm ngữ nghĩa."
 locale: "vi"
 canonicalId: "utilities/kb"
-canonicalSha256: "7d5d37fce2df8cbd"
+canonicalSha256: "6285db4021eb5376"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -84,7 +84,7 @@ export default defineKnowledge({
 });
 ```
 
-`defineKnowledge` điền sẵn các giá trị mặc định hợp lý (`symbols: true`, một tập decorator chuẩn, `entryPoints: ['src/index.ts']`, `specs: './specs'`). (`relationships` có mặt trong kiểu cấu hình nhưng chưa được đọc bởi quá trình khám phá hoặc lập chỉ mục trong `v0.4.48`.) Bộ khám phá sẽ duyệt toàn bộ workspace để tìm mọi tệp `kb/kb.config.ts` và bộ lập chỉ mục sẽ hợp nhất kết quả vào kho lưu trữ trung tâm.
+`defineKnowledge` điền sẵn các giá trị mặc định hợp lý (`symbols: true`, một tập decorator chuẩn, `entryPoints: ['src/index.ts']`, `specs: './specs'`). (`relationships` có mặt trong kiểu cấu hình nhưng chưa được đọc bởi quá trình khám phá hoặc lập chỉ mục trong `v0.4.49`.) Bộ khám phá sẽ duyệt toàn bộ workspace để tìm mọi tệp `kb/kb.config.ts` và bộ lập chỉ mục sẽ hợp nhất kết quả vào kho lưu trữ trung tâm.
 
 ## CLI {#cli}
 
@@ -103,7 +103,7 @@ omnitron kb query "how do I expose a service over Netron with auth"
 omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
-*(Lưu ý: `--watch` được trình phân tích tùy chọn CLI chấp nhận và `IKbModuleConfig.watchMode` có tồn tại trên kiểu dữ liệu, nhưng chế độ watch chưa được triển khai trong `v0.4.48` — `omnitron kb index` chạy lập chỉ mục lại một lần rồi thoát.)*
+*(Lưu ý: `--watch` được trình phân tích tùy chọn CLI chấp nhận và `IKbModuleConfig.watchMode` có tồn tại trên kiểu dữ liệu, nhưng chế độ watch chưa được triển khai trong `v0.4.49` — `omnitron kb index` chạy lập chỉ mục lại một lần rồi thoát.)*
 
 → [Trang Omnitron MCP](../omnitron/mcp.md) trình bày đầy đủ về phần tích hợp agent.
 
@@ -139,7 +139,7 @@ const stats      = await kb.status();
 await kb.close();
 ```
 
-`KnowledgeBaseConfig` cũng chấp nhận `builtinSpecs` và `usePrebuilt`. Lưu ý rằng `IQueryOptions.includeScores`, `IQueryResult.scores`, `IKbModuleConfig.watchMode` và `IKbModuleConfig.additionalSpecs` đã được khai báo trên các kiểu dữ liệu nhưng được đánh dấu là `NOT IMPLEMENTED` trong `v0.4.48`. Các export ở root cũng bao gồm `SpecsManager` và `SpecsParser`.
+`KnowledgeBaseConfig` cũng chấp nhận `builtinSpecs` và `usePrebuilt`. Lưu ý rằng `IQueryOptions.includeScores`, `IQueryResult.scores`, `IKbModuleConfig.watchMode` và `IKbModuleConfig.additionalSpecs` đã được khai báo trên các kiểu dữ liệu nhưng được đánh dấu là `NOT IMPLEMENTED` trong `v0.4.49`. Các export ở root cũng bao gồm `SpecsManager` và `SpecsParser`.
 
 Cấu trúc dữ liệu trả về tương ứng với các phản hồi của công cụ MCP — xem [Omnitron MCP](../omnitron/mcp.md#kb-tools).
 
@@ -203,7 +203,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="Khả năng tương thích của `KnowledgeBaseModule.forRoot` trong `v0.4.48`"}
+:::note{title="Khả năng tương thích của `KnowledgeBaseModule.forRoot` trong `v0.4.49`"}
 `@omnitron-dev/kb/titan` cũng export `KnowledgeBaseModule.forRoot(...)`, phương thức này đặt `module: 'KnowledgeBaseModule'` (một chuỗi) thay vì một class constructor. `ModuleRegistry` của Titan yêu cầu một class constructor cho `DynamicModule.module` (mặc dù Nexus hỗ trợ các đối tượng provider `{ provide, useValue }`), vì vậy hãy đăng ký trực tiếp `KnowledgeBase` / `SurrealKbStore` bằng `[TOKEN, { useValue }]` như minh họa ở trên.
 :::
 
@@ -229,7 +229,7 @@ Hai luồng tìm kiếm trong `SurrealKbStore.query()`:
 | **Lọc chuỗi con** | `string::contains` trên `spec`, `symbol`, `gotcha`, `pattern` | Từ khóa không phân biệt hoa thường và khớp symbol chính xác/một phần |
 | **Embedding ngữ nghĩa** | HNSW cosine KNN tùy chọn trên `spec` (yêu cầu `embeddingDimension` trên `SurrealKbStore`) | Câu hỏi mở, diễn đạt tương đồng |
 
-Mặc định, `query()` thực hiện so khớp chuỗi con không phân biệt hoa thường trên `spec`, `symbol`, `gotcha` và `pattern` (không gồm `chunk`), sau đó có thể nối thêm các kết quả tương đồng cosine HNSW đã loại bỏ trùng lặp từ `spec` mà không xếp hạng lại theo điểm tổng hợp (chưa có chỉ mục toàn văn BM25 trong `v0.4.48`). Các truy vấn thuần từ khóa hoạt động mà không cần embedding; kết quả ngữ nghĩa cần cả embedding provider và giá trị `embeddingDimension` khớp nhau trên `SurrealKbStore`.
+Mặc định, `query()` thực hiện so khớp chuỗi con không phân biệt hoa thường trên `spec`, `symbol`, `gotcha` và `pattern` (không gồm `chunk`), sau đó có thể nối thêm các kết quả tương đồng cosine HNSW đã loại bỏ trùng lặp từ `spec` mà không xếp hạng lại theo điểm tổng hợp (chưa có chỉ mục toàn văn BM25 trong `v0.4.49`). Các truy vấn thuần từ khóa hoạt động mà không cần embedding; kết quả ngữ nghĩa cần cả embedding provider và giá trị `embeddingDimension` khớp nhau trên `SurrealKbStore`.
 
 ### Thiết lập mô hình embedding {#embedding-model-setup}
 

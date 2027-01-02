@@ -6,7 +6,7 @@ title: "База знань (kb)"
 description: "Фреймворк бази знань — аналіз коду та семантичний пошук."
 locale: "uk"
 canonicalId: "utilities/kb"
-canonicalSha256: "7d5d37fce2df8cbd"
+canonicalSha256: "6285db4021eb5376"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -96,7 +96,7 @@ export default defineKnowledge({
 `defineKnowledge` заповнює розумні типові значення (`symbols: true`,
 стандартний набір декораторів, `entryPoints: ['src/index.ts']`,
 `specs: './specs'`). (`relationships` присутнє в типі конфігурації,
-але не зчитується під час виявлення чи індексування у `v0.4.48`.)
+але не зчитується під час виявлення чи індексування у `v0.4.49`.)
 Виявлення обходить робочий простір у пошуках кожного `kb/kb.config.ts`,
 а індексатор об'єднує результати в центральному сховищі.
 
@@ -118,7 +118,7 @@ omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
 *(Примітка: `--watch` приймається парсером опцій CLI, а `IKbModuleConfig.watchMode`
-існує в типі, проте режим спостереження не реалізовано у `v0.4.48` — `omnitron kb index`
+існує в типі, проте режим спостереження не реалізовано у `v0.4.49` — `omnitron kb index`
 виконує одне переіндексування та завершує роботу.)*
 
 → [Сторінка Omnitron MCP](../omnitron/mcp.md) детально описує
@@ -159,7 +159,7 @@ await kb.close();
 `KnowledgeBaseConfig` також приймає `builtinSpecs` та `usePrebuilt`. Зверніть увагу,
 що `IQueryOptions.includeScores`, `IQueryResult.scores`,
 `IKbModuleConfig.watchMode` та `IKbModuleConfig.additionalSpecs` оголошені
-в типах, але позначені як `NOT IMPLEMENTED` у `v0.4.48`. Кореневі експорти
+в типах, але позначені як `NOT IMPLEMENTED` у `v0.4.49`. Кореневі експорти
 також включають `SpecsManager` і `SpecsParser`.
 
 Формати відповідей збігаються з відповідями інструментів MCP — див.
@@ -233,7 +233,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="Сумісність `KnowledgeBaseModule.forRoot` у `v0.4.48`"}
+:::note{title="Сумісність `KnowledgeBaseModule.forRoot` у `v0.4.49`"}
 `@omnitron-dev/kb/titan` також експортує `KnowledgeBaseModule.forRoot(...)`,
 який встановлює `module: 'KnowledgeBaseModule'` (рядок) замість конструктора класу.
 `ModuleRegistry` у Titan вимагає конструктор класу в `DynamicModule.module`
@@ -270,7 +270,7 @@ export class KbAppModule {}
 Типово `query()` виконує нечутливий до регістру пошук підрядків у `spec`,
 `symbol`, `gotcha` та `pattern` (не в `chunk`), а потім опційно додає
 дедупліковані збіги за косинусною подібністю HNSW зі `spec` без
-комбінованого переранжування оцінок (у `v0.4.48` немає повнотекстового
+комбінованого переранжування оцінок (у `v0.4.49` немає повнотекстового
 індексу BM25). Чисто ключові запити працюють без ембедингів; для
 семантичних збігів потрібні як провайдер ембедингів, так і відповідне
 значення `embeddingDimension` у `SurrealKbStore`.

@@ -6,7 +6,7 @@ title: "Đóng góp"
 description: "Thiết lập kho lưu trữ mã nguồn hoặc tài liệu và xác minh các thay đổi trọng tâm."
 locale: "vi"
 canonicalId: "community/contributing"
-canonicalSha256: "9704c3f4b9207475"
+canonicalSha256: "382c21a6b36fbe49"
 ---
 
 # Đóng góp {#contributing}
@@ -283,7 +283,7 @@ pnpm exec xec release <version> --prepare
 
 Lệnh này commit các phiên bản công khai đã đồng bộ, dựng và kiểm tra các gói lưu trữ trong một bản xuất mã nguồn cô lập, và tạo một thẻ chú thích (annotated tag) cục bộ sau khi bước kiểm định phía người dùng đạt yêu cầu. Quá trình xuất bản sử dụng các gói lưu trữ đã được chấp nhận đó. Việc so sánh bản dựng độc lập, CI và chuyển đổi/hoàn tác native thuộc về bước đánh giá năng lực runtime riêng biệt bên dưới; việc xuất bản lên npm không yêu cầu đánh giá đó hay kích hoạt một bản cài đặt.
 
-Bên tạo bản dựng (producer) dựng và đóng băng runtime của mình một lần. Xec đóng gói mỗi gói công khai một lần, bổ sung thông tin xuất xứ mã nguồn chính xác, xác thực nó (bao gồm các source map tự chứa bên trong gói lưu trữ đã đóng gói) và giữ lại lô bất biến kết quả trước khi thực hiện kiểm định phía người dùng. Các bước kiểm tra phía người dùng đọc trực tiếp cùng các byte lưu trữ đó; chúng không bao giờ đóng gói lại bản thay thế. Hợp đồng này yêu cầu Xec Ops đã xuất bản. Đối với Omnitron 0.4.48, workspace và CLI ghim các gói Xec tương thích trong `^0.13.11`. Hãy giữ nguyên lockfile đã commit.
+Bên tạo bản dựng (producer) dựng và đóng băng runtime của mình một lần. Xec đóng gói mỗi gói công khai một lần, bổ sung thông tin xuất xứ mã nguồn chính xác, xác thực nó (bao gồm các source map tự chứa bên trong gói lưu trữ đã đóng gói) và giữ lại lô bất biến kết quả trước khi thực hiện kiểm định phía người dùng. Các bước kiểm tra phía người dùng đọc trực tiếp cùng các byte lưu trữ đó; chúng không bao giờ đóng gói lại bản thay thế. Hợp đồng này yêu cầu Xec Ops đã xuất bản. Đối với Omnitron 0.4.49, workspace và CLI ghim các gói Xec tương thích trong `^0.13.11`. Hãy giữ nguyên lockfile đã commit.
 
 Nếu bước kiểm định không đạt, hãy lặp lại `--prepare` từ cùng một commit sạch và cùng các đầu vào. Xec xác minh `producer.json` và mọi gói lưu trữ, sau đó chạy bước kiểm định trong một bản chụp chỉ chứa mã nguồn mới. Nó cài đặt các công cụ xác minh nhưng không dựng lại bên tạo bản dựng. Tệp `release.json` cuối cùng chỉ được ghi sau khi bước kiểm định và dọn dẹp thành công. Đầu vào bị thay đổi hoặc gói lưu trữ bị hỏng sẽ bị từ chối rõ ràng, chứ không phải là một lần trượt cache âm thầm kích hoạt một bản dựng khác.
 

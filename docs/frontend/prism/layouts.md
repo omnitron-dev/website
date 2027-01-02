@@ -268,7 +268,7 @@ The sidebar and top navigation highlight the section for the current pathname. F
 - **`LayoutNavSection.collapsible: true`** folds inactive multi-item sections that declare a `subheader` in `Sidenav` and `MobileSidenav` (sharing open state in `LayoutContext`); the active section, single-item sections and the compact icon-only rail stay expanded.
 
 `children`, `allowedRoles`, `allowedPermissions`, `badge`, and `external` are
-type-level metadata fields on `LayoutNavItem` in `v0.4.48`: the built-in
+type-level metadata fields on `LayoutNavItem` in `v0.4.49`: the built-in
 `Sidenav`, `MobileSidenav`, and `Topnav` item renderers render flat items and
 do **not** expand `children`, evaluate `allowedRoles`/`allowedPermissions`, or
 render `badge`/`external` attributes automatically. Pre-filter `navData` by
@@ -285,7 +285,7 @@ when you need nested expandable groups.
 - **Sidenav variants** — `initialConfig.sidenavVariant` is `'default'`,
   `'mini'`, or `'stacked'`; widths come from `DRAWER_WIDTHS`
   (`full: 280`, `mini: 73`, `stackedExpanded: 300`,
-  `stackedCollapsed: 72`). In `v0.4.48`, `'stacked'` adjusts drawer width only
+  `stackedCollapsed: 72`). In `v0.4.49`, `'stacked'` adjusts drawer width only
   (it does not render a two-column secondary rail).
 - **Responsive** — at/above `layoutQuery` the desktop `Sidenav` shows
   and the main content is offset by the drawer width; below it, the

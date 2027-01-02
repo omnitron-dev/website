@@ -5,7 +5,7 @@ title: "titan-scheduler 调度器"
 description: "调度 cron、固定间隔与一次性任务，并检查它们的运行与停止状态。"
 locale: "zh"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "e33ea8b2c441a229"
+canonicalSha256: "5143ed763d1fcde6"
 ---
 
 # titan-scheduler 调度器 {#titan-scheduler}
@@ -109,12 +109,12 @@ SchedulerModule.forRootAsync({
 | `queueTimeout` | `number`（毫秒） | `60_000` |
 | `observerTimeout` | `number`（毫秒）—— 任务监听器与 `onSuccess`/`onError` 的分阶段共享截止时间（范围 `1..2_147_483_647`，否则抛出 `BadRequest`） | `5_000` |
 | `maxPendingObservers` | `number` —— 每个执行器中未决异步观察者回调的最大数量（正安全整数，否则抛出 `BadRequest`；内部 `SchedulerExecutor` 通过实例方法 `getPendingObserverCount()` 跟踪计数） | `100` |
-| `debug` | `boolean`（`NOT IMPLEMENTED` —— 在 `v0.4.48` 中无任何代码读取该字段） | `false` |
+| `debug` | `boolean`（`NOT IMPLEMENTED` —— 在 `v0.4.49` 中无任何代码读取该字段） | `false` |
 | `shutdownTimeout` | `number`（毫秒）—— 优雅关闭宽限窗口 | `30_000` |
-| `healthCheck` | `{ enabled, path? }`（`NOT IMPLEMENTED` —— 在 `v0.4.48` 中已声明但未使用；请显式注册 `SchedulerHealthIndicator`） | `{ enabled: true, path: '/health/scheduler' }` |
+| `healthCheck` | `{ enabled, path? }`（`NOT IMPLEMENTED` —— 在 `v0.4.49` 中已声明但未使用；请显式注册 `SchedulerHealthIndicator`） | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners` | `IJobListener[]` —— 全局监听器 | — |
 | `lockProvider` | `ISchedulerLockProvider` —— 当启用 `distributed.enabled` 时必填（SC-1） | — |
-| `persistenceProvider` / `metricsProvider`（`executor` 在 `v0.4.48` 中为 `NOT IMPLEMENTED`） | `InjectionToken` —— 覆盖内置的持久化或指标提供者 | — |
+| `persistenceProvider` / `metricsProvider`（`executor` 在 `v0.4.49` 中为 `NOT IMPLEMENTED`） | `InjectionToken` —— 覆盖内置的持久化或指标提供者 | — |
 
 在关闭期间，调度器会停止触发新的调度时钟，并向正在执行的任务发送取消信号。排队中的任务和待处理的重试会在不启动新处理函数的情况下完成收尾。需要清理现场的处理函数会获得 `shutdownTimeout` 的剩余时间；若设为零则立即返回。忽略取消信号的处理函数在截止时间到期时可能仍在运行。`maxConcurrent` 和 `queueSize` 共同限制准入容量；队列满时会拒绝新任务。当处理函数超时或被取消时，其 `signal` 会触发中止（超时时会在 `signal.reason` 中携带超时错误），由于副作用可能已经提交，系统会跳过自动重试，且该处理函数会继续占用其 `maxConcurrent`（以及 `preventOverlap`）槽位，直到其真正完成结算。常规的处理函数错误仍会遵循 `retry` 策略。
 
@@ -319,7 +319,7 @@ SchedulerModule.forRoot({ listeners: [auditListener] });
 观察者（observer）的执行与任务执行结果相隔离，且在每个生命周期阶段均受限于有界策略：
 
 - 每个阶段（`onJobStart`、`onJobComplete` + `onSuccess`、`onJobError` + `onError`、`onJobRetry`、`onJobCancelled`）在所有已配置的 `IJobListener` 与任务回调之间共享同一个 `observerTimeout` 截止时间（默认为 `5_000` 毫秒）；处理函数自身的 `timeout` 计时在 `onJobStart` **之后**开始。
-- 未完成的异步观察者回调（包括已超时或已取消的回调）会计入 `maxPendingObservers`（默认为 `100`；由 `SchedulerExecutor#getPendingObserverCount()` 在内部跟踪，不过 `SchedulerExecutor` 与 `SCHEDULER_EXECUTOR_TOKEN` 在 `v0.4.48` 中均为内部未导出成员）。达到超时时间或容量上限时，将跳过该阶段剩余的回调，并触发携带 `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` 的 `scheduler:error` 事件（`onError` 回调抛出的异常仍会继续触发 `{ scope: 'onError-handler', ... }`）。
+- 未完成的异步观察者回调（包括已超时或已取消的回调）会计入 `maxPendingObservers`（默认为 `100`；由 `SchedulerExecutor#getPendingObserverCount()` 在内部跟踪，不过 `SchedulerExecutor` 与 `SCHEDULER_EXECUTOR_TOKEN` 在 `v0.4.49` 中均为内部未导出成员）。达到超时时间或容量上限时，将跳过该阶段剩余的回调，并触发携带 `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` 的 `scheduler:error` 事件（`onError` 回调抛出的异常仍会继续触发 `{ scope: 'onError-handler', ... }`）。
 - 内部执行器事件订阅器以同步方式运行；被拒绝的 Promise 会被捕获并在 `scheduler:error`（`scope: 'job-observer'`）上上报，而不会影响任务状态或重试机制（且在 `scheduler:error` 监听器自身出错时不会发生递归触发）。
 
 ## 状态与优先级枚举 {#status--priority-enums}

@@ -6,7 +6,7 @@ title: "デコレーターカタログ"
 description: "各モジュールがエクスポートするすべてのデコレーター — その役割とインポート元を一覧で確認できます。"
 locale: "ja"
 canonicalId: "titan/modules/decorators-catalog"
-canonicalSha256: "039441369846982a"
+canonicalSha256: "6d043308d5cf373c"
 ---
 
 # デコレーターカタログ {#decorators-catalog}
@@ -43,7 +43,7 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 | メソッドに RPC カウンターとレイテンシ計測を組み込む | `@Metrics(metricName?)` *(titan-metrics)* |
 | ワーカープロセスクラスを定義する | `@Process()` *(titan-pm)* |
 | 監視対象の階層構造を定義する | `@Supervisor()` + `@Child()` *(titan-pm)* |
-| 設定値を読み取るために `ConfigService` を注入する | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(組み込み config; `@Configuration`/`@Config` は `v0.4.48` ではメタデータのみで自動ワイヤリングされません)* |
+| 設定値を読み取るために `ConfigService` を注入する | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(組み込み config; `@Configuration`/`@Config` は `v0.4.49` ではメタデータのみで自動ワイヤリングされません)* |
 | リポジトリに RLS を適用する | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *(titan-database)* |
 | リポジトリの行を論理削除（ソフトデリート）する | `@SoftDelete()` *(titan-database)* |
 | `created_at`/`updated_at` を自動追加する | `@Timestamps()` *(titan-database)* |
@@ -120,9 +120,9 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 
 <span class="module-badge">組み込み · @omnitron-dev/titan/module/config</span>
 
-`v0.4.48` では、`@InjectConfig()` は `ConfigService` を注入しますが、`@Configuration`、`@ConfigSchema`、`@ConfigWatch`、`@ConfigDefaults`、および `@ConfigProvider` はメタデータのみを記録します（また、`@Config` は `ConfigModule.forRoot` によって自動配線されません）。`@Inject(CONFIG_SERVICE_TOKEN)` と `config.get()` および `config.onChange(...)` の併用を推奨します。
+`v0.4.49` では、`@InjectConfig()` は `ConfigService` を注入しますが、`@Configuration`、`@ConfigSchema`、`@ConfigWatch`、`@ConfigDefaults`、および `@ConfigProvider` はメタデータのみを記録します（また、`@Config` は `ConfigModule.forRoot` によって自動配線されません）。`@Inject(CONFIG_SERVICE_TOKEN)` と `config.get()` および `config.onChange(...)` の併用を推奨します。
 
-| デコレーター               | 対象                       | `v0.4.48` での効果                                           |
+| デコレーター               | 対象                       | `v0.4.49` での効果                                           |
 | -------------------------- | -------------------------- | ------------------------------------------------------------ |
 | `@InjectConfig()`          | パラメーター / プロパティ  | `ConfigService` 全体を注入します                             |
 | `@Config(path, default?)`  | プロパティ / パラメーター  | `this.__configService` を読み取るメタデータ / ゲッター（自動配線されません） |

@@ -5,7 +5,7 @@ title: "titan-discovery — Servis Keşfi"
 description: "Redis tabanlı bir kayıt defteri üzerinden servis örneklerini kaydedin ve kullanılabilir uç noktaları keşfedin."
 locale: "tr"
 canonicalId: "titan/modules/discovery"
-canonicalSha256: "f8cab4865e6fe8ed"
+canonicalSha256: "cd58db392edd8641"
 ---
 
 # titan-discovery {#titan-discovery}
@@ -313,7 +313,7 @@ await app.netron?.peer.exposeService(usersService);
 // → other peers' findNodesByService('users','1.0.0') sees this node
 ```
 
-Entegrasyon ayrıca kendisi başlatıldığında mevcut servisleri yeniden kaydeder (`registerExisting: true`, varsayılan) ve `setEnabled()`, `isEnabled()`, `isActive()` ile `resyncServices()` metotlarını dışa açar. (`NetronDiscoveryIntegrationOptions.includeMetadata` tanımlıdır ancak `v0.4.48` sürümünde `NOT IMPLEMENTED` olarak işaretlenmiştir.)
+Entegrasyon ayrıca kendisi başlatıldığında mevcut servisleri yeniden kaydeder (`registerExisting: true`, varsayılan) ve `setEnabled()`, `isEnabled()`, `isActive()` ile `resyncServices()` metotlarını dışa açar. (`NetronDiscoveryIntegrationOptions.includeMetadata` tanımlıdır ancak `v0.4.49` sürümünde `NOT IMPLEMENTED` olarak işaretlenmiştir.)
 
 ## İstemci modu {#client-mode}
 

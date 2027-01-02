@@ -6,7 +6,7 @@ title: "cuid ユーティリティ"
 description: "分散システム向けの衝突耐性と URL セーフ性を備えた一意の ID を生成します。"
 locale: "ja"
 canonicalId: "utilities/cuid"
-canonicalSha256: "1c5d9eff80b031da"
+canonicalSha256: "5d5ac6c80178e777"
 ---
 
 # @omnitron-dev/cuid {#omnitron-dev-cuid}
@@ -131,7 +131,7 @@ await db.insertInto('share_links').values({
 
 ## スタック内での利用箇所 {#where-its-used-in-the-stack}
 
-- **`@omnitron-dev/netron-browser`** — クライアント側の相関 ID およびリクエスト識別子（`v0.4.48` 時点でのこのパッケージの内部コンシューマー）。
+- **`@omnitron-dev/netron-browser`** — クライアント側の相関 ID およびリクエスト識別子（`v0.4.49` 時点でのこのパッケージの内部コンシューマー）。
 - **アプリケーションコード** — URL セーフで人が共有しやすい ID（36 文字の UUID より短い形式）として利用されます。サーバー側の Titan / Omnitron パッケージでは、保存される行や内部 ID に対して `@omnitron-dev/cuid` に依存するのではなく、`@omnitron-dev/titan/utils` の `generateUuidV7()` または `node:crypto` の UUID を使用しています。
 
 ## 関連項目 {#see-also}

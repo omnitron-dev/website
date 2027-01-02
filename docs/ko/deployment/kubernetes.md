@@ -6,7 +6,7 @@ title: "쿠버네티스"
 description: "프로덕션 수준의 쿠버네티스 배포 패턴입니다."
 locale: "ko"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "fa9aae4b9f3dd4b7"
+canonicalSha256: "e0d6d218c1c5372d"
 ---
 
 # 쿠버네티스 {#kubernetes}
@@ -381,7 +381,7 @@ spec:
 ## 관측 가능성 {#observability}
 
 - **로그** → stdout → 클러스터 로그 수집기 (Loki / Datadog / ELK).
-- **메트릭** → 포트 `9803`(`/metrics`)에 있는 **데몬의** Prometheus 엔드포인트가 앱별 게이지를 집계하지만, `v0.4.48`에서는 바인드 호스트나 베어러 토큰 옵션 없이 루프백(`127.0.0.1`)에 하드코딩되어 있습니다. 클러스터 Prometheus에서 이를 스크래핑하려면 동일 파드 내 스크래프/프록시 사이드카를 실행하세요(또는 인증된 Netron RPC를 통해 `OmnitronMetrics`를 조회하세요). 앱별 HTTP 전송 포트(예: `3001`)에도 `/metrics` 라우트가 있지만, 이는 **JSON 전송 통계를 반환하며 베어러 토큰으로 보호됩니다** — Prometheus exposition 텍스트가 아니므로 스크래프 설정이 이 포트를 가리키지 않도록 하세요.
+- **메트릭** → 포트 `9803`(`/metrics`)에 있는 **데몬의** Prometheus 엔드포인트가 앱별 게이지를 집계하지만, `v0.4.49`에서는 바인드 호스트나 베어러 토큰 옵션 없이 루프백(`127.0.0.1`)에 하드코딩되어 있습니다. 클러스터 Prometheus에서 이를 스크래핑하려면 동일 파드 내 스크래프/프록시 사이드카를 실행하세요(또는 인증된 Netron RPC를 통해 `OmnitronMetrics`를 조회하세요). 앱별 HTTP 전송 포트(예: `3001`)에도 `/metrics` 라우트가 있지만, 이는 **JSON 전송 통계를 반환하며 베어러 토큰으로 보호됩니다** — Prometheus exposition 텍스트가 아니므로 스크래프 설정이 이 포트를 가리키지 않도록 하세요.
 - **트레이스** → DaemonSet으로 배포된 OTel 수집기; 앱은 OpenTelemetry SDK/exporter를 통해 스팬을 내보냅니다(로그, 메트릭, 이벤트, 상태 및 알림에는 `titan-telemetry-relay`를 사용하세요).
 - **알림** → `OmnitronAlerts` + PrometheusRules.
 

@@ -1,0 +1,26 @@
+{
+  "name": "Omnitron Documentation",
+  "short_name": "Omnitron",
+  "description": "A privacy-first, self-hosted full-stack platform. Build and operate systems on infrastructure you control.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#0B0F12",
+  "theme_color": "#0B0F12",
+  "icons": [
+    {
+      "src": "/img/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/img/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/img/logo-mark.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -6,7 +6,7 @@ title: "Gestion de la configuration"
 description: "Configuration en couches, validée et rechargeable à chaud pour les applications Titan."
 locale: "fr"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "73f144a1243cbda8"
+canonicalSha256: "3d681d94217b6f27"
 ---
 
 # Gestion de la configuration {#configuration}
@@ -51,7 +51,7 @@ class AppModule {}
 `ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })`, et
 pour des sous-arbres fonctionnels typés, utilisez `ConfigModule.forFeature(name, schema)`.
 
-> **Trois points d'attention concernant `ConfigModule` dans la version `v0.4.48` :**
+> **Trois points d'attention concernant `ConfigModule` dans la version `v0.4.49` :**
 > - `defaults` est **ignoré dès lors que `sources` est également fourni** — si vous passez
 >   `sources`, placez plutôt `{ type: 'object', data: defaults }` en premier dans `sources`.
 > - `ConfigModule.forRootAsync({ imports })` n'attache **pas** `imports` au
@@ -107,10 +107,10 @@ paramètre raccourci pour `@Inject(CONFIG_SERVICE_TOKEN)` — il injecte
 `@omnitron-dev/titan/decorators` exporte un décorateur `@InjectConfig(path)` distinct
 reposant sur le magasin de configuration interne de Nexus.)
 
-:::warning{title="Décorateurs de configuration à métadonnées uniquement dans `v0.4.48`"}
+:::warning{title="Décorateurs de configuration à métadonnées uniquement dans `v0.4.49`"}
 `@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`,
 `@ConfigDefaults` et `@ConfigProvider` (un décorateur de méthode) issus de
-`@omnitron-dev/titan/module/config` sont des ébauches à métadonnées uniquement dans la version `v0.4.48` et
+`@omnitron-dev/titan/module/config` sont des ébauches à métadonnées uniquement dans la version `v0.4.49` et
 ne sont **pas** reliés à `ConfigModule`, `ConfigService` ni à l'injection de dépendances Nexus (`@Config`
 lit `this.__configService`, que rien ne définit, si bien qu'il s'évalue toujours à
 `undefined`). Injectez toujours `ConfigService` via `@Inject(CONFIG_SERVICE_TOKEN)`

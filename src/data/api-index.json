@@ -1,5 +1,5 @@
 {
-  "revision": "f7de4c6a4b4fe6b06e6ad51e0548393abdcd8a15",
+  "revision": "bf7c625a535b310377aa13171a6739e5e6cf481f",
   "packages": [
     "@omnitron-dev/access",
     "@omnitron-dev/common",
@@ -17042,7 +17042,7 @@
       "name": "AggregatedHealthDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L1155",
+      "source": "apps/omnitron/src/config/types.ts#L1159",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron",
@@ -17062,7 +17062,7 @@
       "name": "AggregatedMetricsDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L1118",
+      "source": "apps/omnitron/src/config/types.ts#L1122",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron",
@@ -17338,7 +17338,7 @@
       "name": "AppDiagnosticsDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L1280",
+      "source": "apps/omnitron/src/config/types.ts#L1284",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron",
@@ -17478,7 +17478,7 @@
       "name": "AppStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/config/types.ts#L1019",
+      "source": "apps/omnitron/src/config/types.ts#L1023",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron",
@@ -17534,7 +17534,7 @@
       "name": "ArtifactIdentity",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/runtime/identity.ts#L1",
+      "source": "apps/omnitron/src/runtime/identity.ts#L2",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/runtime",
@@ -17574,7 +17574,7 @@
       "name": "assertArtifactIdentity",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/runtime/identity.ts#L16",
+      "source": "apps/omnitron/src/runtime/identity.ts#L17",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/runtime",
@@ -17602,7 +17602,7 @@
       "name": "assertPreparationReceipt",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L96",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L98",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -17626,7 +17626,7 @@
       "name": "AttestStored",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1124",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1126",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -17674,7 +17674,7 @@
       "name": "bindStorageJob",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L162",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L166",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -17762,7 +17762,7 @@
       "name": "CheckoutGatewayReport",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L262",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L263",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -17774,7 +17774,7 @@
       "name": "CheckoutGatewayRequest",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L231",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L232",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -17786,7 +17786,7 @@
       "name": "ChildDiagnosticsDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L1230",
+      "source": "apps/omnitron/src/config/types.ts#L1234",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/config",
@@ -17838,7 +17838,7 @@
       "name": "ConfigurationImport",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L10",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L11",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -18162,7 +18162,7 @@
       "name": "DaemonRole",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/config/types.ts#L384",
+      "source": "apps/omnitron/src/config/types.ts#L386",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/config",
@@ -18174,7 +18174,7 @@
       "name": "DaemonStatusDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L1097",
+      "source": "apps/omnitron/src/config/types.ts#L1101",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron",
@@ -18246,7 +18246,7 @@
       "name": "defaultProjectStarterNeeds",
       "package": "@omnitron-dev/omnitron",
       "kind": "value",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L48",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L49",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -18258,7 +18258,7 @@
       "name": "defineEcosystem",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/config/define-ecosystem.ts#L18",
+      "source": "apps/omnitron/src/config/define-ecosystem.ts#L19",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron",
@@ -18350,7 +18350,7 @@
       "name": "deploymentProgressKey",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L182",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L184",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -18374,7 +18374,7 @@
       "name": "DeploymentRecoveryInput",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L617",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L618",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -18386,7 +18386,7 @@
       "name": "deploymentsAnswer",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L351",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L353",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -18398,7 +18398,7 @@
       "name": "DeploymentsAnswer",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L339",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L341",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -19526,7 +19526,7 @@
       "name": "frameworkSourceLabel",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L265",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L267",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -19550,7 +19550,7 @@
       "name": "GatesReading",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L291",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L293",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -19778,7 +19778,7 @@
       "name": "IAlertSink",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L922",
+      "source": "apps/omnitron/src/config/types.ts#L926",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/config",
@@ -19818,7 +19818,7 @@
       "name": "IDaemonConfig",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L756",
+      "source": "apps/omnitron/src/config/types.ts#L760",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/config",
@@ -19842,7 +19842,7 @@
       "name": "IEcosystemAppEntry",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L659",
+      "source": "apps/omnitron/src/config/types.ts#L661",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron",
@@ -19858,7 +19858,7 @@
       "name": "IEcosystemConfig",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L936",
+      "source": "apps/omnitron/src/config/types.ts#L940",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron",
@@ -19898,7 +19898,7 @@
       "name": "IHttpTransportConfig",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L631",
+      "source": "apps/omnitron/src/config/types.ts#L633",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron",
@@ -20010,7 +20010,7 @@
       "name": "InfrastructureState",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/infrastructure/types.ts#L332",
+      "source": "apps/omnitron/src/infrastructure/types.ts#L334",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20158,7 +20158,7 @@
       "name": "InspectedReleaseFile",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/release/artifact-inspection.ts#L25",
+      "source": "apps/omnitron/src/release/artifact-inspection.ts#L26",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-archive",
@@ -20194,7 +20194,7 @@
       "name": "inspectReleaseArtifact",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/release/artifact-inspection.ts#L214",
+      "source": "apps/omnitron/src/release/artifact-inspection.ts#L215",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-archive",
@@ -20206,7 +20206,7 @@
       "name": "InspectReleaseArtifactOptions",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/release/artifact-inspection.ts#L66",
+      "source": "apps/omnitron/src/release/artifact-inspection.ts#L67",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-archive",
@@ -20218,7 +20218,7 @@
       "name": "InspectReleaseFileRequest",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/release/artifact-inspection.ts#L60",
+      "source": "apps/omnitron/src/release/artifact-inspection.ts#L61",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-archive",
@@ -20230,7 +20230,7 @@
       "name": "inspectRuntimeArtifact",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/runtime-artifact.ts#L217",
+      "source": "apps/omnitron/src/shared/runtime-artifact.ts#L298",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/runtime-artifact",
@@ -20302,7 +20302,7 @@
       "name": "InstalledRuntimeContext",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/runtime/context.ts#L26",
+      "source": "apps/omnitron/src/runtime/context.ts#L42",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/runtime",
@@ -20314,7 +20314,7 @@
       "name": "InstalledStackResumeResult",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L416",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L417",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20362,7 +20362,7 @@
       "name": "IOmnitronAuditService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L835",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L836",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20398,7 +20398,7 @@
       "name": "IOmnitronBackupsService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L780",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L781",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20422,7 +20422,7 @@
       "name": "IOmnitronDiscoveryService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L823",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L824",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20458,7 +20458,7 @@
       "name": "IOmnitronFleetService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L719",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L720",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20482,7 +20482,7 @@
       "name": "IOmnitronHealthService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L815",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L816",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20506,7 +20506,7 @@
       "name": "IOmnitronKubernetesService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L802",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L803",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20530,7 +20530,7 @@
       "name": "IOmnitronMetricsService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1030",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1032",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20542,7 +20542,7 @@
       "name": "IOmnitronNodesService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L866",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L867",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20570,7 +20570,7 @@
       "name": "IOmnitronPipelinesService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L737",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L738",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20586,7 +20586,7 @@
       "name": "IOmnitronReleaseService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1131",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1133",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20598,7 +20598,7 @@
       "name": "IOmnitronSecretsService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L842",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L843",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20626,7 +20626,7 @@
       "name": "IOmnitronSystemInfoService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L765",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L766",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20638,7 +20638,7 @@
       "name": "IOmnitronTerminalService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1164",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1166",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20650,7 +20650,7 @@
       "name": "IOmnitronTracesService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L756",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L757",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20662,7 +20662,7 @@
       "name": "IProcessEntry",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L452",
+      "source": "apps/omnitron/src/config/types.ts#L454",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron",
@@ -20678,7 +20678,7 @@
       "name": "IProcessTopologyEntry",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L586",
+      "source": "apps/omnitron/src/config/types.ts#L588",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron",
@@ -20694,7 +20694,7 @@
       "name": "IProjectAppStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L1015",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L1016",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20706,7 +20706,7 @@
       "name": "IProjectInfo",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L80",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L81",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20718,7 +20718,7 @@
       "name": "IProjectRegistry",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L431",
+      "source": "apps/omnitron/src/config/types.ts#L433",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/config",
@@ -20730,7 +20730,7 @@
       "name": "IProjectRequirements",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L1113",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L1114",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20790,7 +20790,7 @@
       "name": "isDeploymentInFlight",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L178",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L180",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -20802,7 +20802,7 @@
       "name": "ISeedProject",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L414",
+      "source": "apps/omnitron/src/config/types.ts#L416",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/config",
@@ -20842,6 +20842,18 @@
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-source",
+          "guide": "/docs/omnitron/releases"
+        }
+      ]
+    },
+    {
+      "name": "isGitOid",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "function",
+      "source": "apps/omnitron/src/shared/git-oid.ts#L3",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/release-reading",
           "guide": "/docs/omnitron/releases"
         }
       ]
@@ -20890,7 +20902,7 @@
       "name": "isProjectStarterNeeds",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L52",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L53",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20902,7 +20914,7 @@
       "name": "isReleaseId",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L125",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L127",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -20938,7 +20950,7 @@
       "name": "ISSHConfig",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L316",
+      "source": "apps/omnitron/src/config/types.ts#L318",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/config",
@@ -20962,7 +20974,7 @@
       "name": "IStackAppStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L982",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L983",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20986,7 +20998,7 @@
       "name": "IStackInfo",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L806",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L807",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20998,7 +21010,7 @@
       "name": "IStackInfraStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L1022",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L1023",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -21010,7 +21022,7 @@
       "name": "IStackNode",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L299",
+      "source": "apps/omnitron/src/config/types.ts#L301",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/config",
@@ -21022,7 +21034,7 @@
       "name": "IStackNodeStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L866",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L867",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -21034,7 +21046,7 @@
       "name": "IStackSettings",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L329",
+      "source": "apps/omnitron/src/config/types.ts#L331",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/config",
@@ -21094,7 +21106,7 @@
       "name": "ISyncConfig",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L395",
+      "source": "apps/omnitron/src/config/types.ts#L397",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/config",
@@ -21106,7 +21118,7 @@
       "name": "ISyncStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L950",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L951",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -21130,7 +21142,7 @@
       "name": "IWatchConfig",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L732",
+      "source": "apps/omnitron/src/config/types.ts#L736",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron",
@@ -21146,7 +21158,7 @@
       "name": "IWebSocketTransportConfig",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L648",
+      "source": "apps/omnitron/src/config/types.ts#L650",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron",
@@ -21246,7 +21258,7 @@
       "name": "LastExitDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L1202",
+      "source": "apps/omnitron/src/config/types.ts#L1206",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/config",
@@ -21378,7 +21390,7 @@
       "name": "LogEntryDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L1188",
+      "source": "apps/omnitron/src/config/types.ts#L1192",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron",
@@ -21422,7 +21434,7 @@
       "name": "LogPathsDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L1273",
+      "source": "apps/omnitron/src/config/types.ts#L1277",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/config",
@@ -21522,7 +21534,7 @@
       "name": "matchesReviewedLaunch",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L157",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L159",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -21838,7 +21850,7 @@
       "name": "migrationHistoryAdvice",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L110",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L112",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -22210,7 +22222,7 @@
       "name": "NO_AUDIT_TRAIL",
       "package": "@omnitron-dev/omnitron",
       "kind": "value",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L344",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L346",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -22330,7 +22342,7 @@
       "name": "noGateRan",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L297",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L299",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -22390,7 +22402,7 @@
       "name": "observeStackStart",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L187",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L189",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -22510,7 +22522,7 @@
       "name": "openStorageJournal",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/storage-journal.ts#L178",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L196",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -22618,7 +22630,7 @@
       "name": "parseArtifactIdentity",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/runtime/identity.ts#L33",
+      "source": "apps/omnitron/src/runtime/identity.ts#L34",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/runtime",
@@ -22778,7 +22790,7 @@
       "name": "PipelineRun",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/pipelines.ts#L244",
+      "source": "apps/omnitron/src/shared/dto/pipelines.ts#L246",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -22814,7 +22826,7 @@
       "name": "PipelineRunSummary",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/dto/pipelines.ts#L262",
+      "source": "apps/omnitron/src/shared/dto/pipelines.ts#L264",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -22922,7 +22934,7 @@
       "name": "PoolDiagnosticsDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L1254",
+      "source": "apps/omnitron/src/config/types.ts#L1258",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/config",
@@ -23138,7 +23150,7 @@
       "name": "preparationFromRun",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L73",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L75",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -23150,7 +23162,7 @@
       "name": "PreparedArtifactVolume",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L456",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L457",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23258,7 +23270,7 @@
       "name": "ProcessInfoDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L1037",
+      "source": "apps/omnitron/src/config/types.ts#L1041",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron",
@@ -23278,7 +23290,7 @@
       "name": "ProcessRateLimit",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/config/types.ts#L440",
+      "source": "apps/omnitron/src/config/types.ts#L442",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron",
@@ -23330,7 +23342,7 @@
       "name": "ProjectConfigurationInfo",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L21",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L22",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23342,7 +23354,7 @@
       "name": "ProjectCreationReview",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L71",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L72",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23354,7 +23366,7 @@
       "name": "ProjectDependency",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L1178",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L1179",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23390,7 +23402,7 @@
       "name": "ProjectStarterManifest",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L61",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L62",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23402,7 +23414,7 @@
       "name": "ProjectStarterNeeds",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L42",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L43",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23414,7 +23426,7 @@
       "name": "projectStarterOptions",
       "package": "@omnitron-dev/omnitron",
       "kind": "value",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L37",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L38",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23426,7 +23438,7 @@
       "name": "ProjectTopology",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L1190",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L1191",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23450,7 +23462,7 @@
       "name": "pruneBlindness",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L378",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L380",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -23462,7 +23474,7 @@
       "name": "PruneResult",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/release/store.ts#L410",
+      "source": "apps/omnitron/src/release/store.ts#L413",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23474,7 +23486,7 @@
       "name": "publicDeploymentStack",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L238",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L240",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -23522,7 +23534,7 @@
       "name": "readBuildChecks",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L316",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L318",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -23534,7 +23546,7 @@
       "name": "readDeploymentProgress",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L247",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L249",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -23558,7 +23570,7 @@
       "name": "readGates",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L302",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L304",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -23606,7 +23618,7 @@
       "name": "readPreservationReview",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L25",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L27",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -23630,7 +23642,7 @@
       "name": "readReleaseDeploymentState",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L547",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L549",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -23654,7 +23666,7 @@
       "name": "readReleaseId",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L130",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L132",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -23666,7 +23678,7 @@
       "name": "readRuntimeManifest",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/runtime-artifact.ts#L165",
+      "source": "apps/omnitron/src/shared/runtime-artifact.ts#L246",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/runtime-artifact",
@@ -23678,7 +23690,7 @@
       "name": "readSourcePublication",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L385",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L387",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -23690,7 +23702,7 @@
       "name": "readStackRelease",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L459",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L461",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -23702,11 +23714,23 @@
       "name": "readStackStart",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L144",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L146",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
           "guide": "/docs/omnitron/releases"
+        }
+      ]
+    },
+    {
+      "name": "readStorageHeadroom",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "function",
+      "source": "apps/omnitron/src/shared/storage-headroom.ts#L162",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
         }
       ]
     },
@@ -23726,7 +23750,7 @@
       "name": "RecoveryQualificationExpected",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/services/recovery-qualification.ts#L29",
+      "source": "apps/omnitron/src/services/recovery-qualification.ts#L30",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/recovery-review",
@@ -23834,7 +23858,7 @@
       "name": "RegistryCliPin",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/project/recovery-registry-cli.ts#L14",
+      "source": "apps/omnitron/src/project/recovery-registry-cli.ts#L15",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/recovery-review",
@@ -23846,7 +23870,7 @@
       "name": "RegistryCliPins",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/project/recovery-registry-cli.ts#L19",
+      "source": "apps/omnitron/src/project/recovery-registry-cli.ts#L20",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/recovery-review",
@@ -23882,7 +23906,7 @@
       "name": "RegistryIssuance",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/project/recovery-registry-issuance.ts#L29",
+      "source": "apps/omnitron/src/project/recovery-registry-issuance.ts#L30",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/recovery-review",
@@ -23894,7 +23918,7 @@
       "name": "RegistryIssuerPin",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/project/recovery-registry-issuance.ts#L14",
+      "source": "apps/omnitron/src/project/recovery-registry-issuance.ts#L15",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/recovery-review",
@@ -23918,7 +23942,7 @@
       "name": "RegistrySingleIssuance",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/project/recovery-registry-issuance.ts#L30",
+      "source": "apps/omnitron/src/project/recovery-registry-issuance.ts#L31",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/recovery-review",
@@ -23954,7 +23978,7 @@
       "name": "ReleaseAdmission",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L570",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L571",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23966,7 +23990,7 @@
       "name": "ReleaseApplicationObservation",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L450",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L452",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -23990,7 +24014,7 @@
       "name": "ReleaseArtifactInspection",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/release/artifact-inspection.ts#L34",
+      "source": "apps/omnitron/src/release/artifact-inspection.ts#L35",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-archive",
@@ -24002,7 +24026,7 @@
       "name": "ReleaseDeploymentDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1074",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1076",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -24014,7 +24038,7 @@
       "name": "ReleaseDeploymentState",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L538",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L540",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -24026,7 +24050,7 @@
       "name": "ReleaseDetail",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/release/store.ts#L93",
+      "source": "apps/omnitron/src/release/store.ts#L94",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -24050,7 +24074,7 @@
       "name": "ReleaseGates",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L279",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L281",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -24062,7 +24086,7 @@
       "name": "releaseInScope",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L136",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L138",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -24098,7 +24122,7 @@
       "name": "ReleasePreflightDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1051",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1053",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -24110,7 +24134,7 @@
       "name": "ReleasePruneAnswer",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1100",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1102",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -24122,7 +24146,7 @@
       "name": "ReleaseStackObservation",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L418",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L420",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -24134,7 +24158,7 @@
       "name": "ReleaseSummary",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/release/store.ts#L34",
+      "source": "apps/omnitron/src/release/store.ts#L35",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -24146,7 +24170,7 @@
       "name": "releaseTargetLabel",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L261",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L263",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -24254,7 +24278,7 @@
       "name": "reviewedDeploymentRecovery",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L113",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L115",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -24374,7 +24398,7 @@
       "name": "runningReleaseLabel",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L528",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L530",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -24386,7 +24410,7 @@
       "name": "runStorageBatch",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L51",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L55",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -24398,7 +24422,7 @@
       "name": "RUNTIME_CONTEXT",
       "package": "@omnitron-dev/omnitron",
       "kind": "value",
-      "source": "apps/omnitron/src/runtime/context.ts#L54",
+      "source": "apps/omnitron/src/runtime/context.ts#L72",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/runtime",
@@ -24422,7 +24446,7 @@
       "name": "runtimeArtifactDigest",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/runtime-artifact.ts#L160",
+      "source": "apps/omnitron/src/shared/runtime-artifact.ts#L241",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/runtime-artifact",
@@ -24446,7 +24470,7 @@
       "name": "runtimeDigestRecord",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/runtime-artifact.ts#L42",
+      "source": "apps/omnitron/src/shared/runtime-artifact.ts#L111",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/runtime-artifact",
@@ -24455,10 +24479,22 @@
       ]
     },
     {
+      "name": "RuntimeInternalGroupObservation",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/runtime/context.ts#L30",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/runtime",
+          "guide": "/docs/omnitron/releases"
+        }
+      ]
+    },
+    {
       "name": "RuntimeOriginVerificationError",
       "package": "@omnitron-dev/omnitron",
       "kind": "class",
-      "source": "apps/omnitron/src/runtime/identity.ts#L9",
+      "source": "apps/omnitron/src/runtime/identity.ts#L10",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/runtime",
@@ -24474,7 +24510,7 @@
       "name": "RuntimeReleaseEvidence",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/config/types.ts#L1022",
+      "source": "apps/omnitron/src/config/types.ts#L1026",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/config",
@@ -24510,7 +24546,7 @@
       "name": "RuntimeRollback",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/runtime/context.ts#L22",
+      "source": "apps/omnitron/src/runtime/context.ts#L23",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/runtime",
@@ -24522,7 +24558,7 @@
       "name": "RuntimeStackScope",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L28",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L29",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -24534,7 +24570,7 @@
       "name": "RuntimeStandby",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/runtime/context.ts#L15",
+      "source": "apps/omnitron/src/runtime/context.ts#L16",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/runtime",
@@ -24630,7 +24666,7 @@
       "name": "sealRuntimeArtifact",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/runtime-artifact.ts#L178",
+      "source": "apps/omnitron/src/shared/runtime-artifact.ts#L259",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/runtime-artifact",
@@ -24858,7 +24894,7 @@
       "name": "stackDeploymentHistory",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L403",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L405",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -24870,7 +24906,7 @@
       "name": "StackDeploymentHistory",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L398",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L400",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -24918,7 +24954,7 @@
       "name": "StackEnvValue",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/config/types.ts#L327",
+      "source": "apps/omnitron/src/config/types.ts#L329",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/config",
@@ -25014,7 +25050,7 @@
       "name": "StackReleaseEvidence",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L431",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L433",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -25038,7 +25074,7 @@
       "name": "StackRuntime",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L1076",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L1077",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25050,7 +25086,7 @@
       "name": "stacksByRelease",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L356",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L358",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -25086,7 +25122,7 @@
       "name": "StackStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L172",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L173",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25110,7 +25146,7 @@
       "name": "StackStopReview",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L397",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L398",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25230,7 +25266,7 @@
       "name": "StorageActivity",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L103",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L110",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25266,7 +25302,7 @@
       "name": "StorageBatchResult",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L15",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L19",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25290,7 +25326,7 @@
       "name": "StorageDecision",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L98",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L105",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25299,10 +25335,46 @@
       ]
     },
     {
+      "name": "StorageDeclineGuard",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L119",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
+      "name": "StorageDeclineGuardRequest",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "type",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L139",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
       "name": "StorageDeclineOptions",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-journal.ts#L71",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L79",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
+      "name": "StorageDeclineRelease",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L135",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25323,10 +25395,22 @@
       ]
     },
     {
+      "name": "StorageHeadroom",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "type",
+      "source": "apps/omnitron/src/shared/storage-headroom.ts#L37",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
       "name": "StorageJobEntry",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L119",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L123",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25338,7 +25422,7 @@
       "name": "StorageJobJournal",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L130",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L134",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25350,7 +25434,7 @@
       "name": "StorageJobKey",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L64",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L70",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25362,7 +25446,7 @@
       "name": "StorageJobPolicy",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L113",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L117",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25374,7 +25458,7 @@
       "name": "StorageJobReceipt",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L126",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L130",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25386,7 +25470,7 @@
       "name": "StorageJournalCapacity",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-journal.ts#L63",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L71",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25398,7 +25482,7 @@
       "name": "StorageJournalFullError",
       "package": "@omnitron-dev/omnitron",
       "kind": "class",
-      "source": "apps/omnitron/src/shared/storage-journal.ts#L54",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L62",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25410,7 +25494,7 @@
       "name": "StorageJournalOptions",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-journal.ts#L42",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L50",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25434,7 +25518,31 @@
       "name": "StorageObligation",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-journal.ts#L34",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L42",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
+      "name": "StoragePeak",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/storage-headroom.ts#L39",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
+      "name": "StoragePeakHeadroom",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "type",
+      "source": "apps/omnitron/src/shared/storage-headroom.ts#L44",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25446,7 +25554,7 @@
       "name": "StoragePressure",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L91",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L98",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25458,7 +25566,7 @@
       "name": "StorageRecovery",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L72",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L78",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25470,7 +25578,7 @@
       "name": "StorageRecoveryOptions",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-journal.ts#L78",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L88",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25482,7 +25590,7 @@
       "name": "StorageReservation",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L57",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L63",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25506,7 +25614,7 @@
       "name": "StorageSnapshot",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L124",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L164",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25518,7 +25626,7 @@
       "name": "StorageStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L111",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L143",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25527,14 +25635,50 @@
       ]
     },
     {
+      "name": "storageSuccessor",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "function",
+      "source": "apps/omnitron/src/shared/storage-job-policy.ts#L35",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
       "name": "StorageTicket",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L53",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L59",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
           "guide": "/docs/omnitron/services-reference"
+        }
+      ]
+    },
+    {
+      "name": "storageTopology",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "function",
+      "source": "apps/omnitron/src/shared/storage-job-policy.ts#L6",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
+      "name": "StorageUnapprovedDecline",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L35",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
         }
       ]
     },
@@ -26142,7 +26286,7 @@
       "name": "SubProcessInfoDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/config/types.ts#L1063",
+      "source": "apps/omnitron/src/config/types.ts#L1067",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron",
@@ -26414,7 +26558,7 @@
       "name": "TopologyMetadataRefresh",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L1203",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L1204",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -26510,7 +26654,7 @@
       "name": "TrustedJournal",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-journal.ts#L82",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L92",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -26522,7 +26666,7 @@
       "name": "unnamedStacks",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L370",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L372",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -26630,7 +26774,7 @@
       "name": "validProducerGates",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/release-reading.ts#L17",
+      "source": "apps/omnitron/src/shared/release-reading.ts#L19",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-reading",
@@ -26666,7 +26810,7 @@
       "name": "verifyInstalledRuntime",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/runtime/context.ts#L60",
+      "source": "apps/omnitron/src/runtime/context.ts#L78",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/runtime",
@@ -26702,7 +26846,7 @@
       "name": "verifyRuntimeArtifact",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/runtime-artifact.ts#L253",
+      "source": "apps/omnitron/src/shared/runtime-artifact.ts#L334",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/runtime-artifact",
@@ -26942,7 +27086,7 @@
       "name": "AdminDataTable",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L299",
+      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L322",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -26966,7 +27110,7 @@
       "name": "AdminDataTableProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L57",
+      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L58",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -30094,7 +30238,7 @@
       "name": "ColumnDef",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L40",
+      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L41",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -31022,7 +31166,7 @@
       "name": "createButtonBaseOverrides",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/theme/components/Button.ts#L280",
+      "source": "packages/prism/src/theme/components/Button.ts#L281",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -31038,7 +31182,7 @@
       "name": "createButtonGroupOverrides",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/theme/components/Button.ts#L299",
+      "source": "packages/prism/src/theme/components/Button.ts#L300",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -31054,7 +31198,7 @@
       "name": "createButtonOverrides",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/theme/components/Button.ts#L197",
+      "source": "packages/prism/src/theme/components/Button.ts#L198",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -32994,7 +33138,7 @@
       "name": "DeleteDialog",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/confirm-dialog/confirm-dialog.tsx#L210",
+      "source": "packages/prism/src/components/confirm-dialog/confirm-dialog.tsx#L212",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -33014,7 +33158,7 @@
       "name": "DeleteDialogProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/confirm-dialog/confirm-dialog.tsx#L192",
+      "source": "packages/prism/src/components/confirm-dialog/confirm-dialog.tsx#L194",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -33374,7 +33518,7 @@
       "name": "Drawer",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/drawer/drawer.tsx#L91",
+      "source": "packages/prism/src/components/drawer/drawer.tsx#L94",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -33418,7 +33562,7 @@
       "name": "DrawerAnchor",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/components/drawer/drawer.tsx#L24",
+      "source": "packages/prism/src/components/drawer/drawer.tsx#L25",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -33434,7 +33578,7 @@
       "name": "DrawerProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/drawer/drawer.tsx#L29",
+      "source": "packages/prism/src/components/drawer/drawer.tsx#L30",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -33462,7 +33606,7 @@
       "name": "DurationPicker",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/duration-picker/duration-picker.tsx#L105",
+      "source": "packages/prism/src/components/duration-picker/duration-picker.tsx#L124",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -33478,7 +33622,7 @@
       "name": "DurationPickerLabels",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/duration-picker/duration-picker.tsx#L60",
+      "source": "packages/prism/src/components/duration-picker/duration-picker.tsx#L58",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -33494,7 +33638,7 @@
       "name": "DurationPickerProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/duration-picker/duration-picker.tsx#L71",
+      "source": "packages/prism/src/components/duration-picker/duration-picker.tsx#L76",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -35066,7 +35210,7 @@
       "name": "FieldUpload",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/field/field-upload.tsx#L544",
+      "source": "packages/prism/src/components/field/field-upload.tsx#L598",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -35086,7 +35230,7 @@
       "name": "FieldUploadAvatar",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/field/field-upload.tsx#L860",
+      "source": "packages/prism/src/components/field/field-upload.tsx#L914",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -35126,7 +35270,7 @@
       "name": "FieldUploadBox",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/field/field-upload.tsx#L699",
+      "source": "packages/prism/src/components/field/field-upload.tsx#L753",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -35218,7 +35362,7 @@
       "name": "FilterConfig",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/admin-filters/filter-toolbar.tsx#L44",
+      "source": "packages/prism/src/components/admin-filters/filter-toolbar.tsx#L45",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -35250,7 +35394,7 @@
       "name": "FilterOption",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/admin-filters/filter-toolbar.tsx#L38",
+      "source": "packages/prism/src/components/admin-filters/filter-toolbar.tsx#L39",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -35286,7 +35430,7 @@
       "name": "FilterToolbar",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/admin-filters/filter-toolbar.tsx#L166",
+      "source": "packages/prism/src/components/admin-filters/filter-toolbar.tsx#L167",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -35306,7 +35450,7 @@
       "name": "FilterToolbarProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/admin-filters/filter-toolbar.tsx#L68",
+      "source": "packages/prism/src/components/admin-filters/filter-toolbar.tsx#L69",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -35326,7 +35470,7 @@
       "name": "FilterType",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/components/admin-filters/filter-toolbar.tsx#L36",
+      "source": "packages/prism/src/components/admin-filters/filter-toolbar.tsx#L37",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -35346,7 +35490,7 @@
       "name": "FilterValues",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/admin-filters/filter-toolbar.tsx#L61",
+      "source": "packages/prism/src/components/admin-filters/filter-toolbar.tsx#L62",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -40926,7 +41070,7 @@
       "name": "multilineChipSx",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/theme/components/Chip.ts#L54",
+      "source": "packages/prism/src/theme/components/Chip.ts#L55",
       "imports": [
         {
           "path": "@omnitron-dev/prism/ui",
@@ -42298,7 +42442,7 @@
       "name": "OverlayFocusReturnOptions",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/core/hooks/use-overlay-focus-return.ts#L6",
+      "source": "packages/prism/src/core/hooks/use-overlay-focus-return.ts#L8",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -48550,7 +48694,7 @@
       "name": "TabPanel",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/tabs/tabs.tsx#L466",
+      "source": "packages/prism/src/components/tabs/tabs.tsx#L481",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -48570,7 +48714,7 @@
       "name": "TabPanelProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/tabs/tabs.tsx#L433",
+      "source": "packages/prism/src/components/tabs/tabs.tsx#L448",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -51918,7 +52062,7 @@
       "name": "useOverlayFocusReturn",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/core/hooks/use-overlay-focus-return.ts#L31",
+      "source": "packages/prism/src/core/hooks/use-overlay-focus-return.ts#L76",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -52646,7 +52790,7 @@
       "name": "useTabs",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/tabs/tabs.tsx#L511",
+      "source": "packages/prism/src/components/tabs/tabs.tsx#L526",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -52666,7 +52810,7 @@
       "name": "UseTabsOptions",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/tabs/tabs.tsx#L475",
+      "source": "packages/prism/src/components/tabs/tabs.tsx#L490",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -52686,7 +52830,7 @@
       "name": "UseTabsReturn",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/tabs/tabs.tsx#L482",
+      "source": "packages/prism/src/components/tabs/tabs.tsx#L497",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -69978,7 +70122,7 @@
       "name": "allow",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L298",
+      "source": "packages/titan-database/src/index.ts#L300",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70030,7 +70174,7 @@
       "name": "applyDateRange",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L212",
+      "source": "packages/titan-database/src/index.ts#L214",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70054,7 +70198,7 @@
       "name": "applyOffset",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L211",
+      "source": "packages/titan-database/src/index.ts#L213",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70078,7 +70222,7 @@
       "name": "applyPlugins",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L267",
+      "source": "packages/titan-database/src/index.ts#L269",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70138,7 +70282,7 @@
       "name": "atomicStatusTransition",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L247",
+      "source": "packages/titan-database/src/index.ts#L249",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70210,7 +70354,7 @@
       "name": "AuditOptions",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L292",
+      "source": "packages/titan-database/src/index.ts#L294",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70246,7 +70390,7 @@
       "name": "auditPlugin",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L291",
+      "source": "packages/titan-database/src/index.ts#L293",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70322,7 +70466,7 @@
       "name": "BaseRepository",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L249",
+      "source": "packages/titan-database/src/index.ts#L251",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70334,7 +70478,7 @@
       "name": "BaseRepositoryLike",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L278",
+      "source": "packages/titan-database/src/index.ts#L280",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70370,7 +70514,7 @@
       "name": "buildConnectionUrl",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L323",
+      "source": "packages/titan-database/src/index.ts#L325",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70422,7 +70566,7 @@
       "name": "checkDatabaseHealth",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L227",
+      "source": "packages/titan-database/src/index.ts#L229",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70434,7 +70578,7 @@
       "name": "CircuitBreaker",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L223",
+      "source": "packages/titan-database/src/index.ts#L225",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70458,7 +70602,7 @@
       "name": "CircuitBreakerOptions",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L230",
+      "source": "packages/titan-database/src/index.ts#L232",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70470,7 +70614,7 @@
       "name": "CircuitBreakerState",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L231",
+      "source": "packages/titan-database/src/index.ts#L233",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70482,7 +70626,7 @@
       "name": "CircuitState",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L232",
+      "source": "packages/titan-database/src/index.ts#L234",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70554,7 +70698,7 @@
       "name": "ConnectionHealthStatus",
       "package": "@omnitron-dev/titan-database",
       "kind": "interface",
-      "source": "packages/titan-database/src/database.types.ts#L342",
+      "source": "packages/titan-database/src/database.types.ts#L344",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70566,7 +70710,7 @@
       "name": "ContextAwareRepository",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L248",
+      "source": "packages/titan-database/src/index.ts#L250",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70578,7 +70722,7 @@
       "name": "createDialectAdapter",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L315",
+      "source": "packages/titan-database/src/index.ts#L317",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70602,7 +70746,7 @@
       "name": "createExecutor",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L258",
+      "source": "packages/titan-database/src/index.ts#L260",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70638,7 +70782,7 @@
       "name": "createExecutorSync",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L259",
+      "source": "packages/titan-database/src/index.ts#L261",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70870,7 +71014,7 @@
       "name": "CursorPaginationOptions",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L175",
+      "source": "packages/titan-database/src/index.ts#L177",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -70994,7 +71138,7 @@
       "name": "DatabaseEvent",
       "package": "@omnitron-dev/titan-database",
       "kind": "interface",
-      "source": "packages/titan-database/src/database.types.ts#L410",
+      "source": "packages/titan-database/src/database.types.ts#L431",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71006,7 +71150,7 @@
       "name": "DatabaseEvents",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/database.types.ts#L394",
+      "source": "packages/titan-database/src/database.types.ts#L415",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71018,7 +71162,7 @@
       "name": "DatabaseEventType",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/database.types.ts#L394",
+      "source": "packages/titan-database/src/database.types.ts#L415",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71030,7 +71174,7 @@
       "name": "DatabaseHealthCheckResult",
       "package": "@omnitron-dev/titan-database",
       "kind": "interface",
-      "source": "packages/titan-database/src/database.types.ts#L334",
+      "source": "packages/titan-database/src/database.types.ts#L336",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71042,7 +71186,7 @@
       "name": "DatabaseHealthIndicator",
       "package": "@omnitron-dev/titan-database",
       "kind": "class",
-      "source": "packages/titan-database/src/database.health.ts#L19",
+      "source": "packages/titan-database/src/database.health.ts#L22",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71054,7 +71198,7 @@
       "name": "DatabaseManager",
       "package": "@omnitron-dev/titan-database",
       "kind": "class",
-      "source": "packages/titan-database/src/database.manager.ts#L400",
+      "source": "packages/titan-database/src/database.manager.ts#L398",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71066,7 +71210,7 @@
       "name": "DatabaseMetrics",
       "package": "@omnitron-dev/titan-database",
       "kind": "interface",
-      "source": "packages/titan-database/src/database.types.ts#L373",
+      "source": "packages/titan-database/src/database.types.ts#L394",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71090,7 +71234,7 @@
       "name": "DatabaseModuleAsyncOptions",
       "package": "@omnitron-dev/titan-database",
       "kind": "interface",
-      "source": "packages/titan-database/src/database.types.ts#L251",
+      "source": "packages/titan-database/src/database.types.ts#L253",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71114,7 +71258,31 @@
       "name": "DatabaseOptionsFactory",
       "package": "@omnitron-dev/titan-database",
       "kind": "interface",
-      "source": "packages/titan-database/src/database.types.ts#L263",
+      "source": "packages/titan-database/src/database.types.ts#L265",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-database",
+          "guide": "/docs/titan/modules/database"
+        }
+      ]
+    },
+    {
+      "name": "DatabaseQueryCounters",
+      "package": "@omnitron-dev/titan-database",
+      "kind": "type",
+      "source": "packages/titan-database/src/database.types.ts#L375",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-database",
+          "guide": "/docs/titan/modules/database"
+        }
+      ]
+    },
+    {
+      "name": "DatabaseQueryMetrics",
+      "package": "@omnitron-dev/titan-database",
+      "kind": "type",
+      "source": "packages/titan-database/src/database.types.ts#L383",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71166,7 +71334,7 @@
       "name": "defineRLSSchema",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L298",
+      "source": "packages/titan-database/src/index.ts#L300",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71206,7 +71374,7 @@
       "name": "deny",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L298",
+      "source": "packages/titan-database/src/index.ts#L300",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71270,7 +71438,7 @@
       "name": "DialectAdapter",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L332",
+      "source": "packages/titan-database/src/index.ts#L334",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71306,7 +71474,7 @@
       "name": "ErrorCodes",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L208",
+      "source": "packages/titan-database/src/index.ts#L210",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71330,7 +71498,7 @@
       "name": "escapeIdentifier",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L328",
+      "source": "packages/titan-database/src/index.ts#L330",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71354,7 +71522,7 @@
       "name": "executeCount",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L213",
+      "source": "packages/titan-database/src/index.ts#L215",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71402,7 +71570,7 @@
       "name": "ExecutorConfig",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L277",
+      "source": "packages/titan-database/src/index.ts#L279",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71438,7 +71606,7 @@
       "name": "ExecutorPlugin",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L274",
+      "source": "packages/titan-database/src/index.ts#L276",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71510,7 +71678,7 @@
       "name": "filter",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L298",
+      "source": "packages/titan-database/src/index.ts#L300",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71578,7 +71746,7 @@
       "name": "ForeignKeyError",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L204",
+      "source": "packages/titan-database/src/index.ts#L206",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71602,7 +71770,7 @@
       "name": "formatDate",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L329",
+      "source": "packages/titan-database/src/index.ts#L331",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71638,7 +71806,7 @@
       "name": "getAdapter",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L314",
+      "source": "packages/titan-database/src/index.ts#L316",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71750,7 +71918,7 @@
       "name": "getDefaultPort",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L324",
+      "source": "packages/titan-database/src/index.ts#L326",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71790,7 +71958,7 @@
       "name": "getExecutorPlugins",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L261",
+      "source": "packages/titan-database/src/index.ts#L263",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -71854,7 +72022,7 @@
       "name": "getRawDb",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L262",
+      "source": "packages/titan-database/src/index.ts#L264",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72018,7 +72186,7 @@
       "name": "getTableColumns",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L326",
+      "source": "packages/titan-database/src/index.ts#L328",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72042,7 +72210,7 @@
       "name": "getTables",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L327",
+      "source": "packages/titan-database/src/index.ts#L329",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72242,7 +72410,7 @@
       "name": "HealthCheckCallback",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L237",
+      "source": "packages/titan-database/src/index.ts#L239",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72254,7 +72422,7 @@
       "name": "HealthCheckOptions",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L234",
+      "source": "packages/titan-database/src/index.ts#L236",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72266,7 +72434,7 @@
       "name": "HealthCheckResult",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L235",
+      "source": "packages/titan-database/src/index.ts#L237",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72278,7 +72446,7 @@
       "name": "HealthMonitor",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L227",
+      "source": "packages/titan-database/src/index.ts#L229",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72290,7 +72458,7 @@
       "name": "HealthMonitorOptions",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L233",
+      "source": "packages/titan-database/src/index.ts#L235",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72302,7 +72470,7 @@
       "name": "HealthStatus",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L236",
+      "source": "packages/titan-database/src/index.ts#L238",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72314,7 +72482,7 @@
       "name": "IDatabaseEventEmitter",
       "package": "@omnitron-dev/titan-database",
       "kind": "interface",
-      "source": "packages/titan-database/src/database.types.ts#L418",
+      "source": "packages/titan-database/src/database.types.ts#L439",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72326,7 +72494,7 @@
       "name": "IDatabaseManager",
       "package": "@omnitron-dev/titan-database",
       "kind": "interface",
-      "source": "packages/titan-database/src/database.types.ts#L472",
+      "source": "packages/titan-database/src/database.types.ts#L493",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72390,7 +72558,7 @@
       "name": "Insertable",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L193",
+      "source": "packages/titan-database/src/index.ts#L195",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72442,7 +72610,7 @@
       "name": "isKyseraExecutor",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L260",
+      "source": "packages/titan-database/src/index.ts#L262",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72542,7 +72710,7 @@
       "name": "isSerializationError",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L225",
+      "source": "packages/titan-database/src/index.ts#L227",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72554,7 +72722,7 @@
       "name": "isTransientError",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L224",
+      "source": "packages/titan-database/src/index.ts#L226",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72590,7 +72758,7 @@
       "name": "Kysely",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L193",
+      "source": "packages/titan-database/src/index.ts#L195",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72602,7 +72770,7 @@
       "name": "KyseraBadRequestError",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L206",
+      "source": "packages/titan-database/src/index.ts#L208",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72650,7 +72818,7 @@
       "name": "KyseraDatabaseError",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L202",
+      "source": "packages/titan-database/src/index.ts#L204",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72674,7 +72842,7 @@
       "name": "KyseraExecutor",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L275",
+      "source": "packages/titan-database/src/index.ts#L277",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72710,7 +72878,7 @@
       "name": "KyseraNotFoundError",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L205",
+      "source": "packages/titan-database/src/index.ts#L207",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72758,7 +72926,7 @@
       "name": "KyseraPlugin",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L251",
+      "source": "packages/titan-database/src/index.ts#L253",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72806,7 +72974,7 @@
       "name": "KyseraTransaction",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L276",
+      "source": "packages/titan-database/src/index.ts#L278",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -73126,7 +73294,7 @@
       "name": "MigrationHealthStatus",
       "package": "@omnitron-dev/titan-database",
       "kind": "interface",
-      "source": "packages/titan-database/src/database.types.ts#L350",
+      "source": "packages/titan-database/src/database.types.ts#L352",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -73250,7 +73418,7 @@
       "name": "MigrationOptions",
       "package": "@omnitron-dev/titan-database",
       "kind": "interface",
-      "source": "packages/titan-database/src/database.types.ts#L326",
+      "source": "packages/titan-database/src/database.types.ts#L328",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -73406,7 +73574,7 @@
       "name": "MigrationStatus",
       "package": "@omnitron-dev/titan-database",
       "kind": "interface",
-      "source": "packages/titan-database/src/database.types.ts#L313",
+      "source": "packages/titan-database/src/database.types.ts#L315",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -73446,7 +73614,7 @@
       "name": "mysqlAdapter",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L320",
+      "source": "packages/titan-database/src/index.ts#L322",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -73470,7 +73638,7 @@
       "name": "MySQLAdapter",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L317",
+      "source": "packages/titan-database/src/index.ts#L319",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -73494,7 +73662,7 @@
       "name": "NotNullError",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L207",
+      "source": "packages/titan-database/src/index.ts#L209",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -73578,7 +73746,7 @@
       "name": "paginate",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L209",
+      "source": "packages/titan-database/src/index.ts#L211",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -73602,7 +73770,7 @@
       "name": "paginateCursor",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L210",
+      "source": "packages/titan-database/src/index.ts#L212",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -73638,7 +73806,7 @@
       "name": "PaginatedResult",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/database.types.ts#L391",
+      "source": "packages/titan-database/src/database.types.ts#L412",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -73650,7 +73818,7 @@
       "name": "PaginationOptions",
       "package": "@omnitron-dev/titan-database",
       "kind": "interface",
-      "source": "packages/titan-database/src/database.types.ts#L386",
+      "source": "packages/titan-database/src/database.types.ts#L407",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -73662,7 +73830,7 @@
       "name": "parseConnectionUrl",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L322",
+      "source": "packages/titan-database/src/index.ts#L324",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -73686,7 +73854,7 @@
       "name": "parseDatabaseError",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L201",
+      "source": "packages/titan-database/src/index.ts#L203",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -73710,7 +73878,7 @@
       "name": "performHealthCheck",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L227",
+      "source": "packages/titan-database/src/index.ts#L229",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -73746,7 +73914,7 @@
       "name": "PluginValidationError",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L270",
+      "source": "packages/titan-database/src/index.ts#L272",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -73834,7 +74002,7 @@
       "name": "postgresAdapter",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L319",
+      "source": "packages/titan-database/src/index.ts#L321",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -73858,7 +74026,7 @@
       "name": "PostgresAdapter",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L316",
+      "source": "packages/titan-database/src/index.ts#L318",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -73970,7 +74138,7 @@
       "name": "QueryContext",
       "package": "@omnitron-dev/titan-database",
       "kind": "interface",
-      "source": "packages/titan-database/src/database.types.ts#L422",
+      "source": "packages/titan-database/src/database.types.ts#L443",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -74162,7 +74330,7 @@
       "name": "resilientPgClient",
       "package": "@omnitron-dev/titan-database",
       "kind": "function",
-      "source": "packages/titan-database/src/database.manager.ts#L102",
+      "source": "packages/titan-database/src/database.manager.ts#L103",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -74174,7 +74342,7 @@
       "name": "resolvePluginOrder",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L269",
+      "source": "packages/titan-database/src/index.ts#L271",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -74210,7 +74378,7 @@
       "name": "RetryOptions",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L229",
+      "source": "packages/titan-database/src/index.ts#L231",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -74310,7 +74478,7 @@
       "name": "rlsPlugin",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L298",
+      "source": "packages/titan-database/src/index.ts#L300",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -74334,7 +74502,7 @@
       "name": "RLSPluginOptions",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L299",
+      "source": "packages/titan-database/src/index.ts#L301",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -74402,7 +74570,7 @@
       "name": "RLSSchema",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L299",
+      "source": "packages/titan-database/src/index.ts#L301",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -74534,7 +74702,7 @@
       "name": "Selectable",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L193",
+      "source": "packages/titan-database/src/index.ts#L195",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -74610,7 +74778,7 @@
       "name": "SoftDeleteOptions",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L286",
+      "source": "packages/titan-database/src/index.ts#L288",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -74646,7 +74814,7 @@
       "name": "softDeletePlugin",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L285",
+      "source": "packages/titan-database/src/index.ts#L287",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -74694,7 +74862,7 @@
       "name": "sql",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L194",
+      "source": "packages/titan-database/src/index.ts#L196",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -74706,7 +74874,7 @@
       "name": "sqliteAdapter",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L321",
+      "source": "packages/titan-database/src/index.ts#L323",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -74730,7 +74898,7 @@
       "name": "SQLiteAdapter",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L318",
+      "source": "packages/titan-database/src/index.ts#L320",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -74770,7 +74938,7 @@
       "name": "StatusTransitionOptions",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L251",
+      "source": "packages/titan-database/src/index.ts#L253",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -74806,7 +74974,7 @@
       "name": "tableExists",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L325",
+      "source": "packages/titan-database/src/index.ts#L327",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -74830,7 +74998,7 @@
       "name": "TableRLSConfig",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L299",
+      "source": "packages/titan-database/src/index.ts#L301",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -74890,7 +75058,7 @@
       "name": "TimestampsOptions",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L289",
+      "source": "packages/titan-database/src/index.ts#L291",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -74926,7 +75094,7 @@
       "name": "timestampsPlugin",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L288",
+      "source": "packages/titan-database/src/index.ts#L290",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -74974,7 +75142,7 @@
       "name": "Transaction",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L193",
+      "source": "packages/titan-database/src/index.ts#L195",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -75018,7 +75186,7 @@
       "name": "TransactionHealthStatus",
       "package": "@omnitron-dev/titan-database",
       "kind": "interface",
-      "source": "packages/titan-database/src/database.types.ts#L361",
+      "source": "packages/titan-database/src/database.types.ts#L363",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -75030,7 +75198,7 @@
       "name": "TransactionIsolationLevel",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/database.types.ts#L267",
+      "source": "packages/titan-database/src/database.types.ts#L269",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -75042,7 +75210,7 @@
       "name": "TransactionOptions",
       "package": "@omnitron-dev/titan-database",
       "kind": "interface",
-      "source": "packages/titan-database/src/database.types.ts#L275",
+      "source": "packages/titan-database/src/database.types.ts#L277",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -75066,7 +75234,7 @@
       "name": "UniqueConstraintError",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L203",
+      "source": "packages/titan-database/src/index.ts#L205",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -75090,7 +75258,7 @@
       "name": "Updateable",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L193",
+      "source": "packages/titan-database/src/index.ts#L195",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -75102,7 +75270,7 @@
       "name": "upsert",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L245",
+      "source": "packages/titan-database/src/index.ts#L247",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -75126,7 +75294,7 @@
       "name": "upsertMany",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L246",
+      "source": "packages/titan-database/src/index.ts#L248",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -75150,7 +75318,7 @@
       "name": "UpsertOptions",
       "package": "@omnitron-dev/titan-database",
       "kind": "type",
-      "source": "packages/titan-database/src/index.ts#L251",
+      "source": "packages/titan-database/src/index.ts#L253",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -75210,7 +75378,7 @@
       "name": "validateExecutorPlugins",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L268",
+      "source": "packages/titan-database/src/index.ts#L270",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -75282,7 +75450,7 @@
       "name": "withPluginMetadata",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L265",
+      "source": "packages/titan-database/src/index.ts#L267",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -75310,7 +75478,7 @@
       "name": "withRetry",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L222",
+      "source": "packages/titan-database/src/index.ts#L224",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -75394,7 +75562,7 @@
       "name": "wrapTransaction",
       "package": "@omnitron-dev/titan-database",
       "kind": "value",
-      "source": "packages/titan-database/src/index.ts#L266",
+      "source": "packages/titan-database/src/index.ts#L268",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -82022,7 +82190,7 @@
       "name": "IBackoffOptions",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L1047",
+      "source": "packages/titan-pm/src/types.ts#L1052",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82046,7 +82214,7 @@
       "name": "IHealthCheck",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L797",
+      "source": "packages/titan-pm/src/types.ts#L802",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82058,7 +82226,7 @@
       "name": "IHealthStatus",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L788",
+      "source": "packages/titan-pm/src/types.ts#L793",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82070,7 +82238,7 @@
       "name": "ILatencyMetrics",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L776",
+      "source": "packages/titan-pm/src/types.ts#L781",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82082,7 +82250,7 @@
       "name": "IPoolMetrics",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L756",
+      "source": "packages/titan-pm/src/types.ts#L761",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82094,7 +82262,7 @@
       "name": "IProcessEvents",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L645",
+      "source": "packages/titan-pm/src/types.ts#L650",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82106,7 +82274,7 @@
       "name": "IProcessInfo",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L233",
+      "source": "packages/titan-pm/src/types.ts#L238",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82118,7 +82286,7 @@
       "name": "IProcessManager",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L1061",
+      "source": "packages/titan-pm/src/types.ts#L1066",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82130,7 +82298,7 @@
       "name": "IProcessManagerConfig",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L1225",
+      "source": "packages/titan-pm/src/types.ts#L1230",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82142,7 +82310,7 @@
       "name": "IProcessManagerModule",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L1327",
+      "source": "packages/titan-pm/src/types.ts#L1332",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82154,7 +82322,7 @@
       "name": "IProcessMetadata",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L191",
+      "source": "packages/titan-pm/src/types.ts#L196",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82166,7 +82334,7 @@
       "name": "IProcessMethodMetadata",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L200",
+      "source": "packages/titan-pm/src/types.ts#L205",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82178,7 +82346,7 @@
       "name": "IProcessMetrics",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L662",
+      "source": "packages/titan-pm/src/types.ts#L667",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82202,7 +82370,7 @@
       "name": "IProcessPool",
       "package": "@omnitron-dev/titan-pm",
       "kind": "type",
-      "source": "packages/titan-pm/src/types.ts#L455",
+      "source": "packages/titan-pm/src/types.ts#L460",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82214,7 +82382,7 @@
       "name": "IProcessPoolOptions",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L306",
+      "source": "packages/titan-pm/src/types.ts#L311",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82226,7 +82394,7 @@
       "name": "IProcessSpawner",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L1118",
+      "source": "packages/titan-pm/src/types.ts#L1123",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82238,7 +82406,7 @@
       "name": "IProcessTraffic",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L710",
+      "source": "packages/titan-pm/src/types.ts#L715",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82250,7 +82418,7 @@
       "name": "IProcessTrafficReporter",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L749",
+      "source": "packages/titan-pm/src/types.ts#L754",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82262,7 +82430,7 @@
       "name": "IRestartPolicy",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L1316",
+      "source": "packages/titan-pm/src/types.ts#L1321",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82298,7 +82466,7 @@
       "name": "IServiceProxyControl",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L292",
+      "source": "packages/titan-pm/src/types.ts#L297",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82322,7 +82490,7 @@
       "name": "ISpawnOptions",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L1185",
+      "source": "packages/titan-pm/src/types.ts#L1190",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82334,7 +82502,7 @@
       "name": "ISupervisorChild",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L505",
+      "source": "packages/titan-pm/src/types.ts#L510",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82346,7 +82514,7 @@
       "name": "ISupervisorChildConfig",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L569",
+      "source": "packages/titan-pm/src/types.ts#L574",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82358,7 +82526,7 @@
       "name": "ISupervisorConfig",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L556",
+      "source": "packages/titan-pm/src/types.ts#L561",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82370,7 +82538,7 @@
       "name": "ISupervisorOptions",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L484",
+      "source": "packages/titan-pm/src/types.ts#L489",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82382,7 +82550,7 @@
       "name": "IWorkerHandle",
       "package": "@omnitron-dev/titan-pm",
       "kind": "interface",
-      "source": "packages/titan-pm/src/types.ts#L1156",
+      "source": "packages/titan-pm/src/types.ts#L1161",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82394,7 +82562,7 @@
       "name": "killChildAndVerify",
       "package": "@omnitron-dev/titan-pm",
       "kind": "function",
-      "source": "packages/titan-pm/src/process-spawner.ts#L172",
+      "source": "packages/titan-pm/src/process-spawner.ts#L173",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82598,7 +82766,7 @@
       "name": "PoolStrategy",
       "package": "@omnitron-dev/titan-pm",
       "kind": "type",
-      "source": "packages/titan-pm/src/types.ts#L423",
+      "source": "packages/titan-pm/src/types.ts#L428",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82766,7 +82934,7 @@
       "name": "ProcessSpawner",
       "package": "@omnitron-dev/titan-pm",
       "kind": "class",
-      "source": "packages/titan-pm/src/process-spawner.ts#L816",
+      "source": "packages/titan-pm/src/process-spawner.ts#L819",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82778,7 +82946,7 @@
       "name": "ProcessSpawnerFactory",
       "package": "@omnitron-dev/titan-pm",
       "kind": "class",
-      "source": "packages/titan-pm/src/process-spawner.ts#L1620",
+      "source": "packages/titan-pm/src/process-spawner.ts#L1631",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82790,7 +82958,7 @@
       "name": "ProcessStatus",
       "package": "@omnitron-dev/titan-pm",
       "kind": "type",
-      "source": "packages/titan-pm/src/types.ts#L263",
+      "source": "packages/titan-pm/src/types.ts#L268",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82838,7 +83006,7 @@
       "name": "RestartDecision",
       "package": "@omnitron-dev/titan-pm",
       "kind": "type",
-      "source": "packages/titan-pm/src/types.ts#L589",
+      "source": "packages/titan-pm/src/types.ts#L594",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82874,7 +83042,7 @@
       "name": "ServiceProxy",
       "package": "@omnitron-dev/titan-pm",
       "kind": "type",
-      "source": "packages/titan-pm/src/types.ts#L281",
+      "source": "packages/titan-pm/src/types.ts#L286",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",
@@ -82910,7 +83078,7 @@
       "name": "SupervisionStrategy",
       "package": "@omnitron-dev/titan-pm",
       "kind": "type",
-      "source": "packages/titan-pm/src/types.ts#L494",
+      "source": "packages/titan-pm/src/types.ts#L499",
       "imports": [
         {
           "path": "@omnitron-dev/titan-pm",

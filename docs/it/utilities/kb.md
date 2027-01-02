@@ -6,7 +6,7 @@ title: "Base di conoscenza (kb)"
 description: "Framework per knowledge base — analisi del codice e ricerca semantica."
 locale: "it"
 canonicalId: "utilities/kb"
-canonicalSha256: "7d5d37fce2df8cbd"
+canonicalSha256: "6285db4021eb5376"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -95,7 +95,7 @@ export default defineKnowledge({
 `defineKnowledge` imposta valori predefiniti sensati (`symbols: true`, un
 set standard di decoratori, `entryPoints: ['src/index.ts']`,
 `specs: './specs'`). (`relationships` è presente nel tipo di configurazione ma
-non viene letto né dal discovery né dall'indicizzazione nella versione `v0.4.48`.)
+non viene letto né dal discovery né dall'indicizzazione nella versione `v0.4.49`.)
 Il discovery esplora il workspace alla ricerca di ogni file `kb/kb.config.ts` e
 l'indicizzatore unisce i risultati nello store centrale.
 
@@ -117,7 +117,7 @@ omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
 *(Nota: `--watch` è accettato dal parser delle opzioni CLI e `IKbModuleConfig.watchMode`
-esiste sul tipo, ma la modalità watch non è implementata nella versione `v0.4.48` —
+esiste sul tipo, ma la modalità watch non è implementata nella versione `v0.4.49` —
 `omnitron kb index` esegue una singola reindicizzazione e termina.)*
 
 → La pagina [Omnitron MCP](../omnitron/mcp.md) tratta in modo completo
@@ -158,7 +158,7 @@ await kb.close();
 `KnowledgeBaseConfig` accetta anche `builtinSpecs` e `usePrebuilt`. Si noti che
 `IQueryOptions.includeScores`, `IQueryResult.scores`,
 `IKbModuleConfig.watchMode` e `IKbModuleConfig.additionalSpecs` sono dichiarati
-nei tipi ma contrassegnati come `NOT IMPLEMENTED` nella versione `v0.4.48`. Le
+nei tipi ma contrassegnati come `NOT IMPLEMENTED` nella versione `v0.4.49`. Le
 esportazioni principali includono anche `SpecsManager` e `SpecsParser`.
 
 I formati dei valori restituiti rispecchiano le risposte dei tool MCP — consulta
@@ -232,7 +232,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="Compatibilità di `KnowledgeBaseModule.forRoot` nella versione `v0.4.48`"}
+:::note{title="Compatibilità di `KnowledgeBaseModule.forRoot` nella versione `v0.4.49`"}
 `@omnitron-dev/kb/titan` esporta anche `KnowledgeBaseModule.forRoot(...)`, che
 imposta `module: 'KnowledgeBaseModule'` (una stringa) anziché un costruttore di
 classe. `ModuleRegistry` di Titan richiede un costruttore di classe su
@@ -270,7 +270,7 @@ Per impostazione predefinita, `query()` esegue una corrispondenza per sottostrin
 case-insensitive su `spec`, `symbol`, `gotcha` e `pattern` (non su `chunk`), poi
 aggiunge opzionalmente corrispondenze deduplicate tramite similarità del coseno
 HNSW da `spec` senza re-ranking combinato dei punteggi (nessun indice full-text
-BM25 nella versione `v0.4.48`). Le query puramente per parole chiave funzionano
+BM25 nella versione `v0.4.49`). Le query puramente per parole chiave funzionano
 senza embedding; le corrispondenze semantiche richiedono sia un provider di
 embedding sia un valore `embeddingDimension` corrispondente su `SurrealKbStore`.
 

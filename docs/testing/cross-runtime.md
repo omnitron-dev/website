@@ -271,7 +271,7 @@ work; Node wins ecosystem maturity; Deno wins startup time.
 
 ## Where the platform itself uses this {#where-the-platform-itself-uses-this}
 
-In `v0.4.48`, cross-runtime test runners live in `common`
+In `v0.4.49`, cross-runtime test runners live in `common`
 (`test/runtime/{bun,deno}-all.test.ts`), `eventemitter`
 (`test/runtime/bun-all.test.ts` and `test/runtime/deno.test.ts`), `titan`
 (`test/runtime/{bun,deno}-all.test.ts`), and `msgpack` (Vitest + `bun test`, no

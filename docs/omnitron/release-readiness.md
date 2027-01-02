@@ -31,12 +31,18 @@ pnpm exec xec release <version> --finish
 pnpm exec xec release <version> --receive <run-id> --workspace /absolute/checkout --prepared-commit <sha>
 ```
 
-Large GitHub Actions release artifacts (`8–160 MiB` on `github.com`) download in
-`1 MiB` byte ranges across up to `6` concurrent workers (`300 s` per-request
-timeout), retaining verified ranges in memory and halving concurrency down to
-`2` across up to `2` retries on transient `GET failed` errors; the receiver
-verifies the full ZIP SHA-256 and exact planned file allowlist before writing
-`0600` files in `0700` staging.
+Large GitHub Actions release artifacts (`8–160 MiB` on `github.com`) stream
+through a single bounded native ZIP GET during Linux qualification, falling back
+to `1 MiB` byte ranges across up to `6` concurrent workers (`300 s` per-request
+timeout) only if the GET fails before bytes arrive. Verified ranges stay in
+memory, concurrency halves down to `2` across retries on transient `GET failed`
+errors, and a single stranded range completes in two sub-ranges without
+replaying verified downloads. Pass `--native-archive <file>` on `xec update fetch`
+or `xec host-operator` to reuse a private verified ZIP after a failed transfer
+(re-checking run ID and SHA-256 independently). Failed CI jobs are reported
+explicitly during archive preparation, and the receiver verifies the full ZIP
+SHA-256 and exact planned file allowlist before writing `0600` files in `0700`
+staging.
 
 Preparation builds and packs once, then retains the archives before checking
 three independent npm consumers: the minimal runtime, all public packages
@@ -205,7 +211,7 @@ This plan supplies delivery order and acceptance gates, not a competing architec
 
 ## Current implementation evidence {#current-implementation-evidence}
 
-CI compares release artifacts from two independent checkouts. Omnitron 0.4.48
+CI compares release artifacts from two independent checkouts. Omnitron 0.4.49
 uses the published Xec `^0.13.11` contracts for durable execution-resource inspection
 and termination, retained release production, and the separate `@xec-sh/ssh` API
 (with `scripts/ci/workspace-build.mjs` verifying Turbo task graphs and input hashes,

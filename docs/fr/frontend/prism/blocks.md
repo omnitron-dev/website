@@ -6,7 +6,7 @@ title: "Blocs"
 description: "Composites pleine page : déposez-en un, remplissez les emplacements et livrez un écran."
 locale: "fr"
 canonicalId: "frontend/prism/blocks"
-canonicalSha256: "30a9c5c8bf9a2737"
+canonicalSha256: "6d193e6911aed289"
 ---
 
 # Blocs {#blocks}
@@ -362,7 +362,7 @@ Par défaut, tous les contrôles de la barre d'outils (`quickFilter`,
 vaut `500` par défaut.
 `export.excel`, `export.fileName` et `columnVisibility.defaultModel` sont
 déclarés sur `DataGridToolbarConfig` par souci de compatibilité ascendante, mais
-ne sont pas câblés dans MUI X `DataGrid` en `v0.4.48` ; passez directement
+ne sont pas câblés dans MUI X `DataGrid` en `v0.4.49` ; passez directement
 `columnVisibilityModel` ou `slotProps` sur `<DataGridBlock>` lorsque vous avez
 besoin d'une visibilité initiale ou d'options d'export personnalisées. Parmi les
 autres props de `<DataGridBlock>` figurent `error`, `errorMessage`, `onRetry`,

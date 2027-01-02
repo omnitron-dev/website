@@ -6,7 +6,7 @@ title: "Klien autentikasi"
 description: "AuthenticationClient — penyimpanan token, pembaruan otomatis, sinkronisasi lintas tab, batas waktu ketidakaktifan."
 locale: "id"
 canonicalId: "frontend/netron/auth"
-canonicalSha256: "fe1837192dab7ab0"
+canonicalSha256: "0444dc99cf668f0d"
 ---
 
 # Klien autentikasi {#auth-client}
@@ -143,7 +143,7 @@ const auth = new AuthenticationClient({
 ```
 
 :::warning{title="Batasan pembaruan dan logout pada mode cookie"}
-Pada `v0.4.48`, pemanggilan `fetch()` bawaan `AuthenticationClient` untuk `refreshConfig` dan `logoutConfig`
+Pada `v0.4.49`, pemanggilan `fetch()` bawaan `AuthenticationClient` untuk `refreshConfig` dan `logoutConfig`
 **tidak** meneruskan `credentials: 'include'` milik `transport`, dan
 `refreshToken()` langsung mengembalikan `{ success: false, error: 'No refresh token available' }`
 ketika tidak ada `refreshToken` yang disimpan di klien (yang selalu terjadi dengan

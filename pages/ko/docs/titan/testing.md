@@ -5,7 +5,7 @@ title: "테스팅"
 description: "Titan 서비스를 격리된 상태에서 테스트하고, 의존성을 교체하며 전체 모듈 경계를 검증합니다."
 locale: "ko"
 canonicalId: "page:/docs/titan/testing"
-canonicalSha256: "370c16ec31743935"
+canonicalSha256: "f81b5c234c150c00"
 ---
 
 # 테스팅 {#testing}

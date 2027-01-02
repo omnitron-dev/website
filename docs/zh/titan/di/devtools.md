@@ -6,7 +6,7 @@ title: "开发者工具"
 description: "在运行时检查容器——依赖图、性能、状态快照。"
 locale: "zh"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "b1704f496d94d44f"
+canonicalSha256: "3496c1d349a115e6"
 ---
 
 # 容器内省 {#container-introspection}
@@ -76,7 +76,7 @@ container.on(LifecycleEvent.BeforeResolve, onBeforeResolve);
 container.off(LifecycleEvent.BeforeResolve, onBeforeResolve);
 ```
 
-> **`LifecycleManager` 是独立组件：** 在 `v0.4.48` 中，每个 `Container` 拥有一个私有的 `LifecycleManager`，且不对外暴露 `getLifecycleManager()` 或 `addObserver()`。直接构造独立的 `new LifecycleManager()` 并配合 `AuditObserver` / `MemoryObserver` / `PerformanceObserver` 使用时，除非你通过 `container.on(...)` 手动将事件转发给它，否则它**不会**自动接收来自现有 `Container` 的事件。
+> **`LifecycleManager` 是独立组件：** 在 `v0.4.49` 中，每个 `Container` 拥有一个私有的 `LifecycleManager`，且不对外暴露 `getLifecycleManager()` 或 `addObserver()`。直接构造独立的 `new LifecycleManager()` 并配合 `AuditObserver` / `MemoryObserver` / `PerformanceObserver` 使用时，除非你通过 `container.on(...)` 手动将事件转发给它，否则它**不会**自动接收来自现有 `Container` 的事件。
 
 解析事件包括 `BeforeResolve`（`'resolve:before'`）、`AfterResolve`（`'resolve:after'`）以及 `ResolveFailed`（`'resolve:failed'`）——如需查看容器、实例、模块、缓存、作用域及中间件事件的完整列表，请参阅 `src/nexus/lifecycle.ts` 中的 `LifecycleEvent` 映射表。
 

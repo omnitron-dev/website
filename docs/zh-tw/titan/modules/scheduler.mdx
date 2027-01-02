@@ -5,7 +5,7 @@ title: "titan-scheduler 排程器"
 description: "排程 Cron、間隔與一次性工作，並檢視其執行與停止方式。"
 locale: "zh-tw"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "e33ea8b2c441a229"
+canonicalSha256: "5143ed763d1fcde6"
 ---
 
 # titan-scheduler 排程器 {#titan-scheduler}
@@ -110,12 +110,12 @@ SchedulerModule.forRootAsync({
 | `queueTimeout`      | `number`（ms）                                                                | `60_000`      |
 | `observerTimeout`   | `number`（ms）—— 工作監聽器與 `onSuccess`/`onError` 共用的各階段期限（`1..2_147_483_647`，否則擲出 `BadRequest`） | `5_000` |
 | `maxPendingObservers` | `number` —— 每個執行器允許的未完成非同步觀察者回呼上限（須為正安全整數，否則擲出 `BadRequest`；內部 `SchedulerExecutor` 會透過實例方法 `getPendingObserverCount()` 追蹤數量） | `100` |
-| `debug`             | `boolean`（`NOT IMPLEMENTED` —— 在 `v0.4.48` 中無任何程式碼讀取此選項）     | `false`       |
+| `debug`             | `boolean`（`NOT IMPLEMENTED` —— 在 `v0.4.49` 中無任何程式碼讀取此選項）     | `false`       |
 | `shutdownTimeout`   | `number`（ms）—— 寬限視窗                                                     | `30_000`      |
-| `healthCheck`       | `{ enabled, path? }`（`NOT IMPLEMENTED` —— 在 `v0.4.48` 中僅宣告而未使用；請明確註冊 `SchedulerHealthIndicator`） | `{ enabled: true, path: '/health/scheduler' }` |
+| `healthCheck`       | `{ enabled, path? }`（`NOT IMPLEMENTED` —— 在 `v0.4.49` 中僅宣告而未使用；請明確註冊 `SchedulerHealthIndicator`） | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` —— 全域監聽器                                                | —             |
 | `lockProvider`      | `ISchedulerLockProvider` —— 啟用 `distributed.enabled` 時必填（SC-1）         | —             |
-| `persistenceProvider` / `metricsProvider`（`executor` 在 `v0.4.48` 中為 `NOT IMPLEMENTED`） | `InjectionToken` —— 覆寫內建的持久化或指標提供者 | —             |
+| `persistenceProvider` / `metricsProvider`（`executor` 在 `v0.4.49` 中為 `NOT IMPLEMENTED`） | `InjectionToken` —— 覆寫內建的持久化或指標提供者 | —             |
 
 在關閉期間，排程器會停止發出計時訊號，並向執行中的工作發送取消訊號。
 已排入佇列的工作與等待中的重試會在不啟動新處理函式的情況下結束。
@@ -324,7 +324,7 @@ SchedulerModule.forRoot({ listeners: [auditListener] });
 
 - 每個階段（`onJobStart`、`onJobComplete` + `onSuccess`、`onJobError` +
   `onError`、`onJobRetry`、`onJobCancelled`）會在已設定的 `IJobListener` 與工作回呼函式之間共用單一 `observerTimeout` 期限（預設為 `5_000` 毫秒）；處理常式自身的 `timeout` 會在 `onJobStart` **之後**才開始計算。
-- 尚未解決的非同步觀察者回呼函式（包含已逾時或已取消者）會計入 `maxPendingObservers`（預設為 `100`；由 `SchedulerExecutor#getPendingObserverCount()` 在內部追蹤，不過 `SchedulerExecutor` 與 `SCHEDULER_EXECUTOR_TOKEN` 在 `v0.4.48` 中屬於內部 API 且未匯出）。達到逾時或容量上限時，將略過該階段剩餘的回呼函式，並發出帶有 `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` 的 `scheduler:error` 事件（`onError` 回呼函式擲出的例外仍會繼續發出 `{ scope: 'onError-handler', ... }`）。
+- 尚未解決的非同步觀察者回呼函式（包含已逾時或已取消者）會計入 `maxPendingObservers`（預設為 `100`；由 `SchedulerExecutor#getPendingObserverCount()` 在內部追蹤，不過 `SchedulerExecutor` 與 `SCHEDULER_EXECUTOR_TOKEN` 在 `v0.4.49` 中屬於內部 API 且未匯出）。達到逾時或容量上限時，將略過該階段剩餘的回呼函式，並發出帶有 `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` 的 `scheduler:error` 事件（`onError` 回呼函式擲出的例外仍會繼續發出 `{ scope: 'onError-handler', ... }`）。
 - 內部執行器事件訂閱者會以同步方式執行；被拒絕的 Promise 會被攔截並回報至 `scheduler:error`（`scope: 'job-observer'`），不會影響工作狀態或重試機制（且不會對 `scheduler:error` 監聽器自身的錯誤產生遞迴）。
 
 ## 狀態／優先權列舉 {#status--priority-enums}

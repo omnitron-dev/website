@@ -6,7 +6,7 @@ title: "cuid 唯一标识符"
 description: "面向分布式系统的抗碰撞、URL 安全唯一 ID。"
 locale: "zh"
 canonicalId: "utilities/cuid"
-canonicalSha256: "1c5d9eff80b031da"
+canonicalSha256: "5d5ac6c80178e777"
 ---
 
 # @omnitron-dev/cuid {#omnitron-dev-cuid}
@@ -131,7 +131,7 @@ await db.insertInto('share_links').values({
 
 ## 在技术栈中的应用位置 {#where-its-used-in-the-stack}
 
-- **`@omnitron-dev/netron-browser`** — 客户端关联与请求标识符（该包在 `v0.4.48` 中的内部使用方）。
+- **`@omnitron-dev/netron-browser`** — 客户端关联与请求标识符（该包在 `v0.4.49` 中的内部使用方）。
 - **应用代码** — URL 安全、便于人工分享的 ID（比 36 个字符的 UUID 更短）。服务端的 Titan/Omnitron 包使用来自 `@omnitron-dev/titan/utils` 的 `generateUuidV7()` 或 `node:crypto` UUID 作为存储行主键和内部 ID，而不依赖 `@omnitron-dev/cuid`。
 
 ## 另请参阅 {#see-also}

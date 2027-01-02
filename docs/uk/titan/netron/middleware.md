@@ -6,7 +6,7 @@ title: "Проміжне ПЗ для RPC"
 description: "Обгортання кожного виклику для наскрізних завдань."
 locale: "uk"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "e85bbfabd38ec128"
+canonicalSha256: "3a3abdba5158666a"
 ---
 
 # Проміжне ПЗ для RPC {#rpc-middleware}
@@ -122,7 +122,7 @@ Titan також постачає готові фабрики проміжног
 Декоратори методів (`@Auth`, `@RateLimit`, `@Cache`) з `@omnitron-dev/titan/decorators` **не** є класами проміжного ПЗ — вони записують `reflect-metadata` безпосередньо в метод (`METHOD_AUTH`, `METHOD_RATE_LIMIT`, `METHOD_CACHE`).
 
 - **`@Auth` (і `@Public({ auth })`)** застосовується автоматично проміжним ПЗ автентифікації HTTP у Netron та вбудованим шляхом диспетчеризації для WebSocket / TCP / Unix.
-- **`@RateLimit` та `@Cache` з `@omnitron-dev/titan/decorators`** у версії `v0.4.48` лише додають метадані — диспетчер Netron **не** застосовує їх автоматично. Для обмеження частоти запитів на рівні окремого методу використовуйте `@RateLimit` із [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) або `BuiltInPolicies.rateLimit` усередині `@Auth({ policies })`; для лімітів на рівні всього слухача налаштуйте `TransportRequestLimiter` / `options.rateLimit` на транспортному сервері.
+- **`@RateLimit` та `@Cache` з `@omnitron-dev/titan/decorators`** у версії `v0.4.49` лише додають метадані — диспетчер Netron **не** застосовує їх автоматично. Для обмеження частоти запитів на рівні окремого методу використовуйте `@RateLimit` із [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) або `BuiltInPolicies.rateLimit` усередині `@Auth({ policies })`; для лімітів на рівні всього слухача налаштуйте `TransportRequestLimiter` / `options.rateLimit` на транспортному сервері.
 
 ```typescript
 import { Public, Auth } from '@omnitron-dev/titan/decorators';
@@ -151,7 +151,7 @@ pipeline.use(authMiddleware, {
 
 ## Модифікація запиту {#modifying-the-request}
 
-У версії `v0.4.48` метод `HttpServer.invokeMethod` валідує `message.input` після завершення `PRE_PROCESS` і `PRE_INVOKE`, перезаписує `ctx.input` і передає провалідовані дані обробнику сервісу — тому зміна `ctx.input` у проміжному ПЗ **не** потрапить до методу сервісу. Щоб передати похідні дані запиту далі конвеєром, додайте їх у `ctx.metadata`; щоб нормалізувати або обрізати пробіли в аргументах RPC, застосуйте схему Zod `.transform(...)` у контракті або виконайте нормалізацію всередині обробника:
+У версії `v0.4.49` метод `HttpServer.invokeMethod` валідує `message.input` після завершення `PRE_PROCESS` і `PRE_INVOKE`, перезаписує `ctx.input` і передає провалідовані дані обробнику сервісу — тому зміна `ctx.input` у проміжному ПЗ **не** потрапить до методу сервісу. Щоб передати похідні дані запиту далі конвеєром, додайте їх у `ctx.metadata`; щоб нормалізувати або обрізати пробіли в аргументах RPC, застосуйте схему Zod `.transform(...)` у контракті або виконайте нормалізацію всередині обробника:
 
 ```typescript
 const attachRequestMeta: MiddlewareFunction = async (ctx, next) => {
@@ -182,7 +182,7 @@ pipeline.use(stamp, { name: 'stamp' }, MiddlewareStage.POST_INVOKE);
 
 ## Перехоплення помилок {#error-interception}
 
-Оскільки етап `PRE_INVOKE` завершується до диспетчеризації, конструкція `try { await next(); } catch` у `PRE_INVOKE` не перехоплює винятки обробника. Натомість `HttpServer` записує перехоплену помилку `TitanError` у `ctx.error` та запускає етап `MiddlewareStage.ERROR` для журналювання, метрик і сповіщень (HTTP-відповідь усе одно формується з початкової перехопленої `TitanError`, тому у версії `v0.4.48` етап `MiddlewareStage.ERROR` лише спостерігає за помилками, а не змінює тіло відповіді):
+Оскільки етап `PRE_INVOKE` завершується до диспетчеризації, конструкція `try { await next(); } catch` у `PRE_INVOKE` не перехоплює винятки обробника. Натомість `HttpServer` записує перехоплену помилку `TitanError` у `ctx.error` та запускає етап `MiddlewareStage.ERROR` для журналювання, метрик і сповіщень (HTTP-відповідь усе одно формується з початкової перехопленої `TitanError`, тому у версії `v0.4.49` етап `MiddlewareStage.ERROR` лише спостерігає за помилками, а не змінює тіло відповіді):
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';

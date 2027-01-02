@@ -6,7 +6,7 @@ title: "@omnitron-dev/testing – Test-Hilfsprogramme"
 description: "Runtime-übergreifende Test-Hilfsprogramme — Async-Hilfsfunktionen, Runtime-Adapter und Mock-Typen."
 locale: "de"
 canonicalId: "testing/testing-package"
-canonicalSha256: "a2eb9e139f8e3ffd"
+canonicalSha256: "89e81b9f1d970243"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -47,7 +47,7 @@ adapter.expect(actual).toBe(expected);
 
 Derselbe Test-Codepfad läuft unverändert auf Node (über Vitest), Bun (über `bun:test`) und Deno (über `Deno.test`) für `describe`, `it`, `test`, `expect`, die vier Hooks sowie das grundlegende `vi`-Mocking (`fn`, `spyOn`, `isMockFunction` und Timer-Methoden) — sichergestellt durch den Adapter-Oberflächentest des Pakets über alle drei Runtimes hinweg. (Erweiterte reine Vitest-APIs wie Modul-Mocking bleiben Node-/Vitest-spezifisch.)
 
-**Hinweis zu Fake-Timern:** `adapter.fakeTimers` / `adapter.vi` funktioniert unter Node/Vitest und Deno (`FakeTime`), delegiert unter **Bun** jedoch an `timerUtils` und verhält sich in `v0.4.48` als stiller No-op. Beachten Sie außerdem, dass `supportsFakeTimers()` / `skipIfNoFakeTimers()` sowie die Root-Hilfsfunktionen `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime` und `clearAllTimers` nur unter Node/Vitest erkennen bzw. arbeiten (unter Bun und Deno geben sie `false`/`true` zurück bzw. sind ein No-op). Die Root-Runtime-Exporte umfassen zudem `isNode`, `isBun`, `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep` sowie die direkten Adapter-Subpfade `./runtime/vitest`, `./runtime/node`, `./runtime/bun` und `./runtime/deno`.
+**Hinweis zu Fake-Timern:** `adapter.fakeTimers` / `adapter.vi` funktioniert unter Node/Vitest und Deno (`FakeTime`), delegiert unter **Bun** jedoch an `timerUtils` und verhält sich in `v0.4.49` als stiller No-op. Beachten Sie außerdem, dass `supportsFakeTimers()` / `skipIfNoFakeTimers()` sowie die Root-Hilfsfunktionen `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime` und `clearAllTimers` nur unter Node/Vitest erkennen bzw. arbeiten (unter Bun und Deno geben sie `false`/`true` zurück bzw. sind ein No-op). Die Root-Runtime-Exporte umfassen zudem `isNode`, `isBun`, `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep` sowie die direkten Adapter-Subpfade `./runtime/vitest`, `./runtime/node`, `./runtime/bun` und `./runtime/deno`.
 
 ## Typisierte Mock-Funktion {#typed-mock-function}
 
@@ -196,7 +196,7 @@ await assertRejects(service.load('missing'), /not found/);
 await assertRejects(service.load('missing'), Error);
 ```
 
-Übergeben Sie als zweites Argument immer einen erwarteten String, einen RegExp oder einen Standard-`ErrorConstructor` (`typeof Error`, z. B. `Error`, `TypeError`) (das Weglassen von `expectedError` hat in `v0.4.48` einen Fehler, bei dem der Assertion-Fehler eines aufgelösten Promise abgefangen und verschluckt wird; für benutzerdefinierte `Error`-Unterklassen mit nicht standardmäßigen Konstruktorparametern wie `NotFoundError` verwenden Sie `await expect(...).rejects.toBeInstanceOf(NotFoundError)`).
+Übergeben Sie als zweites Argument immer einen erwarteten String, einen RegExp oder einen Standard-`ErrorConstructor` (`typeof Error`, z. B. `Error`, `TypeError`) (das Weglassen von `expectedError` hat in `v0.4.49` einen Fehler, bei dem der Assertion-Fehler eines aufgelösten Promise abgefangen und verschluckt wird; für benutzerdefinierte `Error`-Unterklassen mit nicht standardmäßigen Konstruktorparametern wie `NotFoundError` verwenden Sie `await expect(...).rejects.toBeInstanceOf(NotFoundError)`).
 
 ## Allgemeine Hilfsfunktionen — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
 
@@ -268,7 +268,7 @@ describe('users service', () => {
 `override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
 `resetMocks()`, `clearMocks()` und `restore()` bereit.
 
-:::warning{title="`createTestModule` und `TestModule.createApplication()` in `v0.4.48`"}
+:::warning{title="`createTestModule` und `TestModule.createApplication()` in `v0.4.49`"}
 - `createTestModule({ modules })` ruft direkt `Container.loadModule` auf, das
   nur eigene Felder `module.name` / `module.providers` / `module.imports` ausliest
   und Metadaten des `@Module(...)`-Dekorators ignoriert. Wird `new AppModule()` für
@@ -280,7 +280,7 @@ describe('users service', () => {
   `Application.create({ modules: [...], processHandlers: false, disableGracefulShutdown: true })`
   (oder `new Application(...)` + `app.registerModule(...)` + `app.register(..., { override: true })`).
 - `TestModule.createApplication()` startet die Anwendung **nicht**, und in
-  `v0.4.48` versucht es, die nur mit einem Getter versehene `container`-Eigenschaft
+  `v0.4.49` versucht es, die nur mit einem Getter versehene `container`-Eigenschaft
   von `Application` neu zuzuweisen (`TypeError` im ESM-Strict-Mode). Verwenden Sie
   `createTestModule` ausschließlich für Tests auf Container-Ebene über `mod.getContainer()`.
 :::
@@ -312,7 +312,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Beachten Sie zwei Einschränkungen in `v0.4.48` bei `TestApplication`: `bootstrap()` übergibt
+Beachten Sie zwei Einschränkungen in `v0.4.49` bei `TestApplication`: `bootstrap()` übergibt
 `gracefulShutdown: false` (was `Application` zugunsten von
 `disableGracefulShutdown` / `processHandlers` ignoriert), und `override()` greift auf eine
 nicht existierende `container.bindings`-Map zu (`TypeError`); um Modul-Provider

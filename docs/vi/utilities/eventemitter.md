@@ -6,7 +6,7 @@ title: "Bộ phát sự kiện (eventemitter)"
 description: "Bộ phát sự kiện bất đồng bộ với các mô hình song song, tuần tự và rút gọn (parallel/serial/reduce)."
 locale: "vi"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "5ff4f0de66354d58"
+canonicalSha256: "eed3481b70e18c44"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -163,7 +163,7 @@ await bus.replay({ event: 'user.created' });
 // Re-fires matching events through the bus (useful for debugging / disaster recovery)
 ```
 
-Mặc định sử dụng `MemoryEventStorage` (một bộ đệm giới hạn dung lượng); bạn có thể truyền vào một `storage` tùy chỉnh triển khai giao diện `EventStorage`. Các lớp `EventHistory` / `MemoryEventStorage` cũng được xuất khẩu nếu bạn muốn tự kết nối phần lịch sử thủ công. Khi đặt `metadataOnly: true` trên `enableHistory`, thiết lập này sẽ giữ nguyên trạng thái một khi đã bật và bỏ qua payload của sự kiện khỏi các mục được lưu trữ (nếu gọi `replay()` sau đó sẽ ném lỗi `'Cannot replay metadata-only history'`). Cũng lưu ý rằng `EmitOptions.propagate`, `WildcardOptions.maxListeners`, `ListenerOptions.priority`, `ListenerOptions.circuit`, và `ErrorHandlingOptions` được khai báo trên các kiểu dữ liệu là `NOT IMPLEMENTED` trong phiên bản `v0.4.48`.
+Mặc định sử dụng `MemoryEventStorage` (một bộ đệm giới hạn dung lượng); bạn có thể truyền vào một `storage` tùy chỉnh triển khai giao diện `EventStorage`. Các lớp `EventHistory` / `MemoryEventStorage` cũng được xuất khẩu nếu bạn muốn tự kết nối phần lịch sử thủ công. Khi đặt `metadataOnly: true` trên `enableHistory`, thiết lập này sẽ giữ nguyên trạng thái một khi đã bật và bỏ qua payload của sự kiện khỏi các mục được lưu trữ (nếu gọi `replay()` sau đó sẽ ném lỗi `'Cannot replay metadata-only history'`). Cũng lưu ý rằng `EmitOptions.propagate`, `WildcardOptions.maxListeners`, `ListenerOptions.priority`, `ListenerOptions.circuit`, và `ErrorHandlingOptions` được khai báo trên các kiểu dữ liệu là `NOT IMPLEMENTED` trong phiên bản `v0.4.49`.
 
 ## Số liệu đo lường {#metrics}
 

@@ -6,7 +6,7 @@ title: "令牌与 RPC 参考"
 description: "涵盖所有模块的注入令牌与公开 RPC 服务。"
 locale: "zh"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "6ba99d1e77b3d632"
+canonicalSha256: "b29e173cdb63af41"
 ---
 
 # 令牌与 RPC 参考 {#tokens-rpc-reference}
@@ -330,7 +330,7 @@ TitanHealthModule.forRoot({
 
 ## 健康检查 RPC 方法 {#health-rpc-surface--health100}
 
-向 `Health@1.0.0` 查询完整报告、存活性（liveness）或就绪性（readiness）。该[服务实现](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/titan-health/src/health.rpc-service.ts)声明了哪些方法允许匿名调用。
+向 `Health@1.0.0` 查询完整报告、存活性（liveness）或就绪性（readiness）。该[服务实现](https://github.com/omnitron-dev/omni/blob/v0.4.49/packages/titan-health/src/health.rpc-service.ts)声明了哪些方法允许匿名调用。
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');

@@ -1,11 +1,14 @@
 import { useState } from 'react';
+import manifest from '../../package.json' with { type: 'json' };
 import { useIsClient } from '@omnitron-dev/prism/core';
 import { Button, CardActionArea } from '@omnitron-dev/prism/ui';
 import { versionLiterals } from './version-literals.tsx';
 import { localizeRoute, resolveLocale, type SiteLocale } from './i18n.ts';
 import { ISLAND_STRINGS } from './island-locales.ts';
 
-// Sampled from the published 0.4.48 quickstart, changing just the client
+const sdkVersion = manifest.dependencies['@omnitron-dev/lumen'];
+
+// Sampled from the published 0.4.49 quickstart, changing just the client
 // service name for the second call. Keep the request IDs so readers can
 // correlate envelopes. Nothing in this component invokes a service.
 const calls = [
@@ -61,7 +64,7 @@ export function RequestTrace({ overview = false, locale: rawLocale = 'en' }: { o
     : t.guideSteps.map(([title, caption], i) => [title, caption, guideAnchors[i]!] as const);
   return <section className="request-trace" aria-label={t.regionAria} data-result={success ? 'ok' : 'missing'}>
     <div className="trace-meta">
-      <span>{t.recordedCallsPrefix} 0.4.48</span>
+      <span>{t.recordedCallsPrefix} {sdkVersion}</span>
       {overview && <span>POST /netron/invoke</span>}
     </div>
     <NetworkPath success={success} />
@@ -94,7 +97,7 @@ export function RequestTrace({ overview = false, locale: rawLocale = 'en' }: { o
         {[['POST /netron/invoke', request], [`HTTP ${status}`, reply]].map(([label, value]) =>
           <div key={String(label)}>
             <strong>{String(label)}</strong>
-            <pre tabIndex={0} aria-label={String(label)}><code>{versionLiterals(JSON.stringify(value, null, 2))}</code></pre>
+            <pre tabIndex={0} role="region" aria-label={String(label)}><code>{versionLiterals(JSON.stringify(value, null, 2))}</code></pre>
           </div>)}
       </div>
     </details>}

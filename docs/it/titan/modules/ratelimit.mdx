@@ -5,7 +5,7 @@ title: "Limitazione delle richieste in Titan"
 description: "Scegli una policy di rate limiting e uno store, ispeziona le decisioni e gestisci l'esaurimento dei limiti."
 locale: "it"
 canonicalId: "titan/modules/ratelimit"
-canonicalSha256: "0fc35114d8f8a387"
+canonicalSha256: "b926543624c48f70"
 ---
 
 # Limitazione delle richieste in Titan {#titan-ratelimit}
@@ -282,7 +282,7 @@ const algo = createAlgorithm('sliding-window');
 ```
 
 `createRateLimitMiddleware` supporta `globalLimit`, `whitelist` (CIDR/glob),
-`onRateLimited` e `getTier`. Si noti che nella versione `v0.4.48`,
+`onRateLimited` e `getTier`. Si noti che nella versione `v0.4.49`,
 `skipSuccessfulRequests` e `skipFailedRequests` su `RateLimitMiddlewareOptions`
 (così come `globalMaxRequests` sull'interfaccia separata `IRateLimitHttpOptions`
 — `RateLimitMiddlewareOptions` usa `globalLimit`) sono dichiarati ma non

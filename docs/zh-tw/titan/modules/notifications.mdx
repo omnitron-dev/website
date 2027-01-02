@@ -5,7 +5,7 @@ title: "titan-notifications 通知模組"
 description: "選擇通知通道、派送訊息並檢視傳送結果。"
 locale: "zh-tw"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "143551fdb705afc4"
+canonicalSha256: "15a3b24a58ecbba4"
 ---
 
 # titan-notifications 通知模組 {#titan-notifications}
@@ -260,7 +260,7 @@ export async function attach(transport: MessagingTransport) {
 }
 ```
 
-此裝飾器僅儲存中繼資料；主機端必須自行註冊與取消註冊處理常式。其模式（patterns）為傳輸通道。`NOTIFICATIONS_EVENTS` 名稱屬於 `titan-events` 上的生命週期主題，不會自動重新發佈至 Rotif。請訂閱該事件匯流排以觀察生命週期事件。諸如 `exactlyOnce` 等選項指的是傳輸層的去重原則，而非恰好一次（exactly-once）的外部副作用。請注意，`SubscribeOptions.autoAck` 與 `prefetchCount` 為 `NOT IMPLEMENTED`（會被 `RotifTransport.subscribe` 忽略），且在 `v0.4.48` 中 `DigestConfig` / `digest` 使用者偏好設定僅供儲存（由 `RedisPreferenceStore` 持久化，並未內建摘要排程器）。
+此裝飾器僅儲存中繼資料；主機端必須自行註冊與取消註冊處理常式。其模式（patterns）為傳輸通道。`NOTIFICATIONS_EVENTS` 名稱屬於 `titan-events` 上的生命週期主題，不會自動重新發佈至 Rotif。請訂閱該事件匯流排以觀察生命週期事件。諸如 `exactlyOnce` 等選項指的是傳輸層的去重原則，而非恰好一次（exactly-once）的外部副作用。請注意，`SubscribeOptions.autoAck` 與 `prefetchCount` 為 `NOT IMPLEMENTED`（會被 `RotifTransport.subscribe` 忽略），且在 `v0.4.49` 中 `DigestConfig` / `digest` 使用者偏好設定僅供儲存（由 `RedisPreferenceStore` 持久化，並未內建摘要排程器）。
 
 ## 健康指標 {#health-indicator}
 

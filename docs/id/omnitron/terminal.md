@@ -5,7 +5,7 @@ title: "Ruang kerja SSH"
 description: "Beberapa tab SSH melalui Xec, dengan kunci host yang disematkan, otorisasi langsung, dan sesi terbatas yang digunakan bersama CLI."
 locale: "id"
 canonicalId: "omnitron/terminal"
-canonicalSha256: "16ee5194c95d4142"
+canonicalSha256: "dc1d90ee28ffb23d"
 ---
 
 # Ruang kerja SSH {#ssh-workspace}
@@ -16,7 +16,7 @@ Layanan ini berjalan di master dengan autentikasi dan audit yang didukung Postgr
 
 ## Batas integrasi {#integration-boundary}
 
-Omnitron CLI yang dipublikasikan menggunakan `SSHClient` milik Xec dari `@xec-sh/ssh`. [Omnitron 0.4.48](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/package.json) mendeklarasikan `^0.13.11` untuk paket SSH maupun paket inti Xec. [Daftar periksa rilis](./release-readiness.md) menjelaskan cara mengkualifikasi pembaruan runtime sebelum mengaktifkannya pada controller.
+Omnitron CLI yang dipublikasikan menggunakan `SSHClient` milik Xec dari `@xec-sh/ssh`. [Omnitron 0.4.49](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/package.json) mendeklarasikan `^0.13.11` untuk paket SSH maupun paket inti Xec. [Daftar periksa rilis](./release-readiness.md) menjelaskan cara mengkualifikasi pembaruan runtime sebelum mengaktifkannya pada controller.
 
 Driver terminal menggunakan API probe kunci host, `connect`, dan `requestShell` milik klien bersama tersebut. Referensi koneksinya mengekspos event siklus hidup; eksekusi transpor mentah tetap bersifat privat. Kontrak kanal SSH dan SFTP dimiliki oleh `@xec-sh/ssh`. Omnitron menangani otorisasi sesi, pemilihan target, ukuran PTY, pengurutan input, dan retensi output. Omnitron tidak menambahkan klien protokol kedua maupun menduplikasi autentikasi dan siklus hidup permintaan Xec.
 

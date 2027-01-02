@@ -6,7 +6,7 @@ title: "Runtime-übergreifendes Testen"
 description: "Eine gemeinsame Testquelle, die unverändert unter Node, Bun und Deno läuft."
 locale: "de"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "4e18ae13042bf415"
+canonicalSha256: "71cdd4f276796b97"
 ---
 
 # Runtime-übergreifendes Testen {#cross-runtime-testing}
@@ -275,7 +275,7 @@ JS-Ausführung, Node bei der Reife des Ökosystems und Deno bei der Startzeit.
 
 ## Wo die Plattform selbst dies einsetzt {#where-the-platform-itself-uses-this}
 
-In `v0.4.48` befinden sich Runtime-übergreifende Test-Runner in `common`
+In `v0.4.49` befinden sich Runtime-übergreifende Test-Runner in `common`
 (`test/runtime/{bun,deno}-all.test.ts`), `eventemitter`
 (`test/runtime/bun-all.test.ts` und `test/runtime/deno.test.ts`), `titan`
 (`test/runtime/{bun,deno}-all.test.ts`) und `msgpack` (Vitest + `bun test`, ohne

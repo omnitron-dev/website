@@ -5,7 +5,7 @@ title: "Модуль ConfigModule"
 description: "Завантажуйте джерела конфігурації, перевіряйте їхні значення та керуйте змінами за допомогою вбудованого ConfigModule."
 locale: "uk"
 canonicalId: "titan/modules/config"
-canonicalSha256: "b166fad2ba5b3061"
+canonicalSha256: "9db0b59f3432a8d7"
 ---
 
 # Модуль ConfigModule {#configmodule}
@@ -133,8 +133,8 @@ class UsersService {
 
 ## Декоратори {#decorators}
 
-:::warning{title="Декоратори лише для метаданих у `v0.4.48`"}
-Використовуйте `@Inject(CONFIG_SERVICE_TOKEN)` або `@InjectConfig()` (впровадження `ConfigService` у параметр або властивість) разом із `config.onChange(...)` для актуального читання та підписок на гаряче перезавантаження. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` та `@ConfigProvider` (декоратор **методу**) записують лише метадані Reflect і не мають споживача DI/спостерігача під час виконання у `v0.4.48`; так само `@Config(path)` зчитує `this.__configService` / токени `Config:<path>`, які не підключаються автоматично через `ConfigModule.forRoot` (див. [Конфігурація / Огляд](../configuration/overview.md)).
+:::warning{title="Декоратори лише для метаданих у `v0.4.49`"}
+Використовуйте `@Inject(CONFIG_SERVICE_TOKEN)` або `@InjectConfig()` (впровадження `ConfigService` у параметр або властивість) разом із `config.onChange(...)` для актуального читання та підписок на гаряче перезавантаження. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` та `@ConfigProvider` (декоратор **методу**) записують лише метадані Reflect і не мають споживача DI/спостерігача під час виконання у `v0.4.49`; так само `@Config(path)` зчитує `this.__configService` / токени `Config:<path>`, які не підключаються автоматично через `ConfigModule.forRoot` (див. [Конфігурація / Огляд](../configuration/overview.md)).
 :::
 
 ```typescript
@@ -144,7 +144,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| Декоратор                  | Ціль                    | Ефект у `v0.4.48`                                                   |
+| Декоратор                  | Ціль                    | Ефект у `v0.4.49`                                                   |
 | -------------------------- | ----------------------- | ------------------------------------------------------------------- |
 | `@InjectConfig()`          | параметр / властивість  | Впроваджує `ConfigService` (`CONFIG_SERVICE_TOKEN`)                 |
 | `@Config(path, default?)`  | властивість / параметр  | Метадані / геттер, що зчитує `this.__configService` (не підключається автоматично) |
@@ -312,7 +312,7 @@ interface ConfigValidationError {
 }
 ```
 
-Для зручної для оператора діагностики зі швидким збоєм під час запуску виконуйте валідацію явно після `Application.create(AppModule)` (у `v0.4.48` метод `initializeCoreModules()` перехоплює помилки базового `ConfigService.onInit()` і виводить попередження замість переривання запуску, а асинхронні помилки ініціалізації провайдерів під час `eagerlyInitialize()` обгортаються як `ErrorCode.INTERNAL_ERROR`; виклик `config.validate()` або перехоплення `Errors.badRequest` від `config.reload()` розкриває структурований список помилок):
+Для зручної для оператора діагностики зі швидким збоєм під час запуску виконуйте валідацію явно після `Application.create(AppModule)` (у `v0.4.49` метод `initializeCoreModules()` перехоплює помилки базового `ConfigService.onInit()` і виводить попередження замість переривання запуску, а асинхронні помилки ініціалізації провайдерів під час `eagerlyInitialize()` обгортаються як `ErrorCode.INTERNAL_ERROR`; виклик `config.validate()` або перехоплення `Errors.badRequest` від `config.reload()` розкриває структурований список помилок):
 
 ```typescript
 import { Application } from '@omnitron-dev/titan';
@@ -359,7 +359,7 @@ ConfigModule.forRoot({
 
 ## Строгий режим {#strict-mode}
 
-Параметр `strict?: boolean` оголошено в `IConfigModuleOptions`, але у `v0.4.48` він **`НЕ РЕАЛІЗОВАНИЙ`** — `get(path)` завжди повертає `undefined` (або `defaultValue`) для відсутнього шляху незалежно від значення `strict`. Використовуйте `schema` + `config.validate()` (або `config.getTyped(schema)`), щоб явно вимагати наявності обов'язкових ключів.
+Параметр `strict?: boolean` оголошено в `IConfigModuleOptions`, але у `v0.4.49` він **`НЕ РЕАЛІЗОВАНИЙ`** — `get(path)` завжди повертає `undefined` (або `defaultValue`) для відсутнього шляху незалежно від значення `strict`. Використовуйте `schema` + `config.validate()` (або `config.getTyped(schema)`), щоб явно вимагати наявності обов'язкових ключів.
 
 ## Стандартна структура каталогів {#conventional-layout}
 
@@ -411,7 +411,7 @@ sequenceDiagram
 | `onStop`    | `watcher.unwatch()`                                          |
 | `onDestroy` | Повторно `watcher.unwatch()` (ідемпотентно)                  |
 
-У версії `v0.4.48` метод `initializeCoreModules()` перехоплює помилку та записує попередження в журнал, якщо базовий `ConfigService.onInit()` викидає виняток (не перериваючи запуск); викличте `config.validate()` явно після `Application.create()`, якщо запуск має негайно перериватися у разі некоректної конфігурації.
+У версії `v0.4.49` метод `initializeCoreModules()` перехоплює помилку та записує попередження в журнал, якщо базовий `ConfigService.onInit()` викидає виняток (не перериваючи запуск); викличте `config.validate()` явно після `Application.create()`, якщо запуск має негайно перериватися у разі некоректної конфігурації.
 
 ## Антипатерни {#anti-patterns}
 
