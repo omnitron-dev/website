@@ -6,7 +6,7 @@ title: "驗證"
 description: "在服務邊界進行結構描述驅動的輸入驗證。"
 locale: "zh-tw"
 canonicalId: "titan/validation/overview"
-canonicalSha256: "0e58df2772ad7829"
+canonicalSha256: "c5d25a1e05d06e9d"
 ---
 
 # 驗證 {#validation}
@@ -63,7 +63,7 @@ class UsersService {
 
 ### 方法層級的 `@Validate` 與 `ValidationMiddleware` {#method-level-validate-and-validationmiddleware}
 
-方法裝飾器 `@Validate({ input?, output?, options? })`、`@ValidateInput(schema, options?)` 與 `@ValidateOutput(schema, options?)` 會在方法上記錄驗證中繼資料，但**在 `v0.4.49` 中，Netron RPC 分派不會自動叫用 `ValidationMiddleware`**。若要強制執行 `@Validate`、`@ValidateInput`、`@ValidateOutput` 或合約的 `output` / `stream` 驗證（驗證失敗時會擲出狀態碼為 `422` 的 `ValidationError`），請從 `@omnitron-dev/titan/validation` 建立 `new ValidationMiddleware(new ValidationEngine())`，並呼叫 `applyToInstance(instance)` / `wrapService(instance, contract)`（對於僅使用 `@Validate` 的方法，則呼叫 `wrapMethod(instance, method, middleware.getMethodContract(instance, method))`）：
+方法裝飾器 `@Validate({ input?, output?, options? })`、`@ValidateInput(schema, options?)` 與 `@ValidateOutput(schema, options?)` 會在方法上記錄驗證中繼資料，但**在 `v0.4.51` 中，Netron RPC 分派不會自動叫用 `ValidationMiddleware`**。若要強制執行 `@Validate`、`@ValidateInput`、`@ValidateOutput` 或合約的 `output` / `stream` 驗證（驗證失敗時會擲出狀態碼為 `422` 的 `ValidationError`），請從 `@omnitron-dev/titan/validation` 建立 `new ValidationMiddleware(new ValidationEngine())`，並呼叫 `applyToInstance(instance)` / `wrapService(instance, contract)`（對於僅使用 `@Validate` 的方法，則呼叫 `wrapMethod(instance, method, middleware.getMethodContract(instance, method))`）：
 
 ```typescript
 import {
@@ -155,7 +155,7 @@ TypeScript 型別 `z.infer<typeof OrderSchema>` 即為您的方法主體所見�
 @Validate({ input: Schema, options: { mode: 'strict' } })       // unknown keys rejected
 ```
 
-其他啟用的 `ValidationOptions` 欄位包含 `abortEarly`、`coerce` 與 `errorFormat`（`'simple' | 'detailed'`）。在 `v0.4.49` 中，`cacheValidators`、`lazyCompilation` 與每次呼叫的 `errorMap` 雖存在於型別定義中，但在執行時期為空操作（no-op）——已編譯的驗證器會無條件快取，且自訂錯誤對應必須透過 `z.setErrorMap(...)` 進行全域註冊。未知鍵的確切預設行為取決於結構描述本身（普通的 `z.object` 除非套用 `.strict()` / `.passthrough()`，否則會移除未知鍵）；對於正式環境 API，請務必明確指定。
+其他啟用的 `ValidationOptions` 欄位包含 `abortEarly`、`coerce` 與 `errorFormat`（`'simple' | 'detailed'`）。在 `v0.4.51` 中，`cacheValidators`、`lazyCompilation` 與每次呼叫的 `errorMap` 雖存在於型別定義中，但在執行時期為空操作（no-op）——已編譯的驗證器會無條件快取，且自訂錯誤對應必須透過 `z.setErrorMap(...)` 進行全域註冊。未知鍵的確切預設行為取決於結構描述本身（普通的 `z.object` 除非套用 `.strict()` / `.passthrough()`，否則會移除未知鍵）；對於正式環境 API，請務必明確指定。
 
 ## 延伸閱讀 {#read-on}
 

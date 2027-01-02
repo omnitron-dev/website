@@ -583,8 +583,12 @@ Trusted batch schedulers backed by [`openStorageJournal`](./infrastructure.md#tr
 raise `StorageJournalFullError` (`reason: 'limit' | 'storage'`) when the journal
 quota or slot limit is reached, retain ready versioned reservations across
 capacity refusals until verified withdrawal via `declineReady`, expose
-`recoverCommitted` plus read-only `readObligation` and `readClaim` (for
-evidenced `storage-job/2` approvals) on `TrustedJournal`, reconcile interrupted
+`recoverCommitted` (with optional exclusive receiver session assignment via
+`guardStorageRecovery` / `readStorageRecovery` and `storageRecoveryDigest`),
+opt-in `retainCommit: true` commit receipts (`readCommitted` and
+`acknowledgeStorageCommit` sharing 256 controller slots), plus read-only
+`readObligation` and `readClaim` (for evidenced `storage-job/2` approvals) on
+`TrustedJournal`, reconcile interrupted
 submissions via `reconcile(id)` on the `bindStorageJob(...)` handle without
 issuing new reservations, and attach dedicated trusted workers via
 `@omnitron-dev/omnitron/storage-bootstrap`.

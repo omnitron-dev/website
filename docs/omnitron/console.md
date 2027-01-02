@@ -17,7 +17,7 @@ Console is running, open the URL in that report and sign in. The shortcut
 `omnitron webapp open` can also start a temporary Console if it is stopped.
 Use the status command for a read-only check.
 
-This guide follows the [0.4.49 Console](https://github.com/omnitron-dev/omni/tree/v0.4.49/apps/omnitron/webapp).
+This guide follows the [0.4.51 Console](https://github.com/omnitron-dev/omni/tree/v0.4.51/apps/omnitron/webapp).
 It uses the same Netron RPC services as the CLI. The selected workspace
 and your permissions determine which data and actions are available.
 
@@ -623,13 +623,20 @@ and error percentage (highlighted whenever `row.errorRate > 0`).
 - Editing a node's host, SSH port, user or authentication method clears any entered SSH credential draft and blocks **Save** until a listed key or password is explicitly selected for the new destination; discovered keys are never auto-selected. Renaming a node keeps its stored credentials. Replacing an encrypted key requires either a new passphrase or explicitly checking the option to remove the stored passphrase. Losing key-discovery access clears only the key and passphrase fields.
 - **Diagnose** reports cluster participation, unhealthy node applications (expiring stale readiness checks rather than presenting old passes as current) and the recipient operations advertised by that backend; unhealthy-node filters keep focus while investigating scoped diagnostics. Missing participation evidence from an older daemon is shown as unknown.
 
+- **Install Omnitron** (`InitialInstallDialog`, `OmnitronNodes.installInitialNode` / `getInitialNodeInstall`): shown to `admin` users on non-local disconnected Linux x86-64 nodes with no active Omnitron (switching to **Installation status** while a request is in flight). Opening the dialog reads the controller's existing `InitialNodeInstall` record passively without mutating anything; confirming **Install** sends only the registered `nodeId` and a client-generated UUIDv4 request ID (never paths, commands, accounts or URLs) and installs no applications. The controller selects its own clean commit's published Linux x64 `v24.10.0` distribution (`xec publish-initial-runtime`), checks packages/account/disk/systemd, installs and verifies `Owner PID`, `Guardian PID` and `Backend PID` plus managed updates, and enables boot startup. The dialog tracks the active request in per-tab `sessionStorage` (requiring a secure context), polls every 2 seconds across phases (`inspecting` → `preparing` → `transferring` → `installing` → `registering` → `starting` → `verifying` → `ready` / `blocked`), offers **Retry** only on a pre-preparation `retryable: true` refusal, keeps collapsible **Installation details** (`Node`, `Request`, `Commit`, `Artifact SHA-256`, `Updated`), preserves the active installation when closed (reopening reads the original controller record), provides **Check status** on warnings/blocks, and refreshes the node directory automatically on completion.
+
 In **Nodes → Managed backend updates**, an administrator chooses the build and
 server order. **Stage from controller catalog** distributes a matching sealed runtime
 to each server. Preparation returns a link immediately and shows qualification
 progress, a live elapsed timer, **Current at preflight** chips, and
 `preflightSelectionRevision` under **Owner and rollback details**. Review each
 server's candidate, owner and rollback target before choosing
-**Apply reviewed plan**. Repeated or blank `?rollout=` URL parameters are
+**Apply reviewed plan**. Narrow layouts wrap long rollout and target status chips
+(`multilineChipSx`), place **Check status** ahead of **Latest rollout**, and park
+keyboard focus onto the **Managed backend updates** heading before
+**Apply reviewed plan** or **Reconcile node status** disables or disappears on
+submit (preventing a held Enter key from activating an adjacent control).
+Repeated or blank `?rollout=` URL parameters are
 rejected with a **Latest rollout** reset; a per-tab `sessionStorage` +
 in-flight guard blocks duplicate plan/apply clicks while reconciling, discards
 stale or regressive receipts (`discardSuperseded`), offers **Check status** and

@@ -59,7 +59,7 @@ export default function ApiExplorer({ locale: rawLocale = 'en' }: { locale?: Sit
   return (
     <section className="api-explorer" aria-label={t.regionAria}>
       <p className="api-inventory">
-        <Link href={`https://github.com/omnitron-dev/omni/tree/${data.revision}`}>{t.sourceCommit} {data.revision.slice(0, 9)}</Link>
+        <Link target="_blank" rel="noopener noreferrer" href={`https://github.com/omnitron-dev/omni/tree/${data.revision}`}>{t.sourceCommit} {data.revision.slice(0, 9)}</Link>
         {' · '}{data.packages.length} {t.packagesUnit} · {data.entryPoints.length} {t.entryPointsUnit} · {formatNum(data.symbols.length)} {t.exportsUnit}
       </p>
       <div className="api-filters">

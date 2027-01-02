@@ -6,7 +6,7 @@ title: "Емітер подій (eventemitter)"
 description: "Асинхронний емітер подій із підтримкою патернів parallel, serial та reduce."
 locale: "uk"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "eed3481b70e18c44"
+canonicalSha256: "a7726bf76cc0b42d"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -163,7 +163,7 @@ await bus.replay({ event: 'user.created' });
 // Re-fires matching events through the bus (useful for debugging / disaster recovery)
 ```
 
-За замовчуванням використовується `MemoryEventStorage` (обмежений буфер); за потреби передайте власне сховище `storage`, що реалізує інтерфейс `EventStorage`. Класи `EventHistory` та `MemoryEventStorage` також експортуються, якщо ви хочете налаштувати історію вручну. Параметр `metadataOnly: true` у `enableHistory` фіксується після ввімкнення та пропускає корисне навантаження подій зі збережених записів (виклик `replay()` у такому разі викидає `'Cannot replay metadata-only history'`). Також зверніть увагу, що `EmitOptions.propagate`, `WildcardOptions.maxListeners`, `ListenerOptions.priority`, `ListenerOptions.circuit` та `ErrorHandlingOptions` оголошені в типах як `NOT IMPLEMENTED` у версії `v0.4.49`.
+За замовчуванням використовується `MemoryEventStorage` (обмежений буфер); за потреби передайте власне сховище `storage`, що реалізує інтерфейс `EventStorage`. Класи `EventHistory` та `MemoryEventStorage` також експортуються, якщо ви хочете налаштувати історію вручну. Параметр `metadataOnly: true` у `enableHistory` фіксується після ввімкнення та пропускає корисне навантаження подій зі збережених записів (виклик `replay()` у такому разі викидає `'Cannot replay metadata-only history'`). Також зверніть увагу, що `EmitOptions.propagate`, `WildcardOptions.maxListeners`, `ListenerOptions.priority`, `ListenerOptions.circuit` та `ErrorHandlingOptions` оголошені в типах як `NOT IMPLEMENTED` у версії `v0.4.51`.
 
 ## Метрики {#metrics}
 

@@ -1,23 +1,23 @@
 ---
 id: "vi/frontend/prism/accessibility"
 slug: "/vi/docs/frontend/prism/accessibility"
-title: "Khả năng tiếp cận"
-description: "Mô phỏng thị lực, tương tác bàn phím và xây dựng giao diện dễ tiếp cận với Prism."
+title: "Khả năng truy cập"
+description: "Mô phỏng thị giác, tương tác bàn phím và xây dựng giao diện hỗ trợ truy cập cùng Prism."
 locale: "vi"
 canonicalId: "frontend/prism/accessibility"
-canonicalSha256: "caa8a2526259d517"
+canonicalSha256: "5ff5bc6cf3dbbde0"
 ---
 
-# Khả năng tiếp cận {#accessibility}
+# Khả năng truy cập {#accessibility}
 
-Subpath khả năng tiếp cận của Prism xuất khẩu các công cụ **mô phỏng thị lực**:
+Subpath trợ năng của Prism export các công cụ **mô phỏng thị giác**:
 `VisionModeProvider`, `useVisionMode`, `getVisionModeStyles` và
-`VISION_MODE_OPTIONS`. Các tiện ích ARIA tổng quát, liên kết bỏ qua (skip-link), focus và bàn phím
+`VISION_MODE_OPTIONS`. Các helper chung cho ARIA, skip-link, focus và bàn phím
 nằm trên `@omnitron-dev/prism/core` (`SkipLink`, `srOnly`, `focusVisibleStyles`,
 `announceToScreenReader`, `ARIA_LABELS`, `generateAriaId`,
 `combineAriaDescribedBy`, `getAriaExpanded`, `handleListKeyDown` và
-`useOverlayFocusReturn`). Khả năng tiếp cận của component cũng phụ thuộc vào nhãn,
-ngữ nghĩa và hành vi focus do ứng dụng cung cấp.
+`useOverlayFocusReturn`). Khả năng truy cập của component cũng phụ thuộc vào
+nhãn, ngữ nghĩa và hành vi focus do ứng dụng cung cấp.
 
 ## Mô phỏng nhận thức màu sắc {#simulate-colour-perception}
 
@@ -52,66 +52,72 @@ export function Preview() {
 ```
 
 Các chế độ bao gồm `normal`, `protanopia`, `deuteranopia`, `tritanopia` và
-`achromatopsia`. Hook này cũng cung cấp `toggle`, `reset` và `isFiltered`.
-Provider cài đặt các bộ lọc SVG và áp dụng chế độ đã chọn trên toàn cục.
-Hãy sử dụng nó trên giao diện phát triển hoặc xem trước cùng một nút đặt lại dễ thấy.
+`achromatopsia`. Hook cũng cung cấp `toggle`, `reset` và `isFiltered`.
+Provider cài đặt các bộ lọc SVG và áp dụng chế độ đã chọn trên phạm vi toàn cục.
+Hãy sử dụng nó trong môi trường phát triển hoặc xem trước cùng với một điều khiển
+đặt lại hiển thị rõ ràng.
 
 | Tùy chọn Provider | Ý nghĩa |
 | --- | --- |
-| `defaultMode` | Chế độ ban đầu khi không có tùy chọn lưu trữ nào được ưu tiên |
+| `defaultMode` | Chế độ ban đầu khi chưa có tùy chọn lưu trữ nào được ưu tiên |
 | `storageKey` | Khóa lưu trữ; mặc định là `prism-vision-mode` |
 | `disablePersistence` | Khởi động mà không đọc hoặc ghi tùy chọn đã lưu |
 | `attributeName` | Thuộc tính dùng cho bộ lọc; mặc định là `data-vision` |
 
-Mô phỏng giúp phát hiện các điểm phân biệt phụ thuộc vào màu sắc. Nó không đo
-độ tương phản, không xác lập mức độ tuân thủ và không thay thế cho việc kiểm thử
-bàn phím cũng như công nghệ hỗ trợ.
+Việc mô phỏng giúp phát hiện các điểm phân biệt phụ thuộc vào màu sắc. Nó không
+đo độ tương phản, không xác nhận mức độ tuân thủ và không thay thế cho việc
+kiểm thử bằng bàn phím hay công nghệ hỗ trợ.
 
-## Xây dựng màn hình dễ tiếp cận {#compose-accessible-screens}
+## Xây dựng màn hình hỗ trợ truy cập {#compose-accessible-screens}
 
 | Bề mặt | Trách nhiệm của ứng dụng |
 | --- | --- |
-| Thao tác chỉ dùng biểu tượng | Cung cấp tên truy cập rõ ràng như `aria-label`; dùng [`iconFocusRingProps`](./theme.md#mixins) cho vòng focus biểu tượng hình tròn gọn gàng |
-| Ô nhập liệu | Liên kết nhãn và mô tả; kết nối thông báo lỗi xác thực với trường nhập liệu |
-| Hộp thoại và ngăn kéo (drawer) | Kiểm tra focus ban đầu, hành vi phím Escape và khôi phục focus; các `Drawer` tạm thời tự động gắn `aria-labelledby` từ `title` hiển thị, hỗ trợ `closeLabel` đã bản địa hóa, bắt buộc nút đóng kích thước `44 × 44` px và nhận mảng `fallbackFocusRef` theo thứ tự thông qua `useOverlayFocusReturn` (kiểm tra `visualViewport`, vùng cuộn bị cắt xén và phần tử sticky chồng lấn) |
-| Bảng và so sánh | Giữ nguyên tiêu đề; hiển thị trạng thái sắp xếp, bản địa hóa hộp kiểm của `AdminDataTable` bằng `selectionLabels`, truyền `viewportRef` khi ngăn kéo chi tiết hàng cần fallback focus bền vững qua các lần làm mới/trạng thái trống, cung cấp khóa hàng ổn định (`rowKey` hoặc `row.id`) để `AdminDataTable` bảo toàn focus bàn phím qua các lần cập nhật `refreshing` chạy nền (kể cả bên trong các hàng chi tiết có khóa đang mở rộng) và chuyển trang (kể cả các trang trở nên trống), tận dụng tính năng tự động cuộn ngang để lộ các điều khiển `:focus-visible` bị khuất và tự xuống dòng các thao tác hàng loạt ở cỡ chữ 200%, đồng thời dùng [`ComparisonScale`](./components.md#table) cho các phép so sánh số có chung dải giá trị |
-| Mục tiêu tương tác và điều khiển bị vô hiệu hóa | Các liên kết breadcrumb bắt buộc vùng chạm `24 × 24` px; `Tabs` có thể cuộn dùng viền focus thụt vào (`outlineOffset: -4`) và hủy khôi phục focus khi đóng bị trì hoãn nếu focus di chuyển sang nơi khác; `ConfirmDialog` chuyển focus lên `[role="dialog"]` khi `busy` hoặc `disabled` vô hiệu hóa nút thao tác đang được focus để phím `Escape` vẫn giữ tác dụng bên trong hộp thoại; `FilterToolbar` hiển thị `aria-pressed` trên các chip boolean và ranh giới `<fieldset>`/`<legend>` trên các khoảng giá trị số; `DurationPicker` báo cáo bản nháp không hợp lệ qua `onValidityChange` và `role="alert"`; các thao tác thanh công cụ `Editor` không khả dụng bị vô hiệu hóa thực sự và được bỏ qua theo thứ tự Tab; đặt `interactive={false}` trên các nhãn [`MapMarker`](./maps.md#mapmarker) mang tính trang trí để áp dụng `inert` |
-| Kết quả bất đồng bộ | Cung cấp trạng thái đang tải, trống và thất bại; thông báo các thay đổi có ý nghĩa |
+| Thao tác chỉ có biểu tượng | Cung cấp tên truy cập rõ ràng như `aria-label`; dùng [`iconFocusRingProps`](./theme.md#mixins) cho vòng focus tròn gọn quanh biểu tượng |
+| Trường nhập liệu | Liên kết nhãn và mô tả; kết nối thông báo lỗi xác thực vào trường tương ứng |
+| Hộp thoại và drawer | Kiểm tra focus ban đầu, hành vi phím Escape và khôi phục focus; các `Drawer` tạm thời tự động gắn `aria-labelledby` từ `title` hiển thị, hỗ trợ `closeLabel` đã bản địa hóa, áp dụng kích thước tối thiểu `44 × 44` px cho nút đóng và nhận mảng `fallbackFocusRef` theo thứ tự thông qua `useOverlayFocusReturn` (kiểm tra `visualViewport`, vùng cuộn bị cắt và phần tử sticky đè lên) |
+| Bảng & so sánh | Bảo toàn các tiêu đề cột; hiển thị trạng thái sắp xếp, bản địa hóa checkbox của `AdminDataTable` bằng `selectionLabels`, truyền `viewportRef` khi drawer chi tiết hàng cần fallback focus bền vững qua các lần làm mới/trạng thái rỗng, cung cấp khóa hàng ổn định (`rowKey` hoặc `row.id`) để `AdminDataTable` giữ nguyên focus bàn phím và các chỉnh sửa ô chưa lưu qua các cập nhật `refreshing` chạy nền, thao tác mở rộng/sắp xếp hàng (các hàng `detail:` ngang hàng phẳng), điều khiển header bị vô hiệu hóa, thao tác hàng loạt biến mất và chuyển trang (bao gồm cả các trang trở nên rỗng), tận dụng tính năng tự động cuộn ngang để lộ các điều khiển `:focus-visible` bị khuất và `scrollMarginBlock` bọc các thao tác hàng loạt ở kích thước chữ 200%, đồng thời sử dụng [`ComparisonScale`](./components.md#table) cho các phép so sánh số có chung dải giá trị |
+| Vùng tương tác & điều khiển bị vô hiệu hóa | Các liên kết breadcrumb đảm bảo vùng chạm tối thiểu `24 × 24` px; `Tabs` có thể cuộn sử dụng viền focus thụt vào trong (`outlineOffset: -4`) và hủy khôi phục focus khi đóng bị trì hoãn nếu focus di chuyển sang nơi khác; `ConfirmDialog` chuyển focus lên `[role="dialog"]` khi `busy` hoặc `disabled` vô hiệu hóa nút hành động đang được focus để phím `Escape` vẫn nằm trong hộp thoại; `FilterToolbar` cung cấp `aria-pressed` trên các chip boolean và ranh giới `<fieldset>`/`<legend>` trên các dải số; `DurationPicker` xuống dòng các nhãn đơn vị dài đã dịch khi phóng to cao và báo cáo bản nháp không hợp lệ qua `onValidityChange` và `role="alert"`; `CountrySelect` đọc mỗi quốc gia một lần trong khi loại bỏ cờ trang trí khỏi cây truy cập và `FlagIcon` độc lập vẫn giữ `role="img"` + `aria-label` khi rơi về fallback lỗi ảnh; các hành động thanh công cụ `Editor` không khả dụng được vô hiệu hóa thực sự và bỏ qua trong thứ tự Tab; đặt `interactive={false}` trên các nhãn [`MapMarker`](./maps.md#mapmarker) trang trí để áp dụng `inert` |
+| Kết quả bất đồng bộ | Cung cấp trạng thái đang tải, rỗng và thất bại; thông báo các thay đổi có ý nghĩa |
 | Màu trạng thái | Bổ sung văn bản hoặc hình dạng biểu tượng bên cạnh màu sắc |
-| Chuyển động | Tôn trọng tùy chọn giảm chuyển động (`FormAlert` `autoScroll` chuyển sang `'instant'` và `Drawer` tạm thời dùng `transitionDuration={0}` khi `prefers-reduced-motion: reduce`) |
+| Chuyển động | Tôn trọng tùy chọn giảm chuyển động (`autoScroll` của `FormAlert` chuyển sang `'instant'` và `Drawer` tạm thời dùng `transitionDuration={0}` khi có `prefers-reduced-motion: reduce`) |
 
-Hãy bắt đầu từ ngữ nghĩa của điều khiển nền tảng. Tránh thay thế một
-button bằng thẻ `div` có thể nhấp. Các renderer và slot tùy chỉnh có thể làm mất
-ngữ nghĩa mà component mặc định cung cấp, vì vậy hãy kiểm thử tổ hợp cuối cùng.
+Hãy bắt đầu từ ngữ nghĩa của control nền tảng. Tránh thay thế một nút bấm
+bằng thẻ `div` có thể nhấp. Các renderer tùy chỉnh và slot có thể làm mất
+ngữ nghĩa mà component mặc định cung cấp, vì vậy hãy kiểm thử bản kết hợp
+cuối cùng.
 
 ## Menu và popover {#menus-and-popovers}
 
-Với `createPrismTheme` hoặc `PrismProvider`, các menu, danh sách thả xuống Select và
-popover sẽ giải phóng thao tác trỏ ngay khi `open` chuyển thành `false`. Hoạt ảnh thoát
-của chúng có thể chạy tiếp trong DOM cho đến khi kết thúc, nhưng lần nhấp tiếp theo vào điều khiển kế cận
-sẽ hoạt động ngay lập tức. Các lớp phủ đang mở vẫn giữ nguyên hành vi click-away, điều hướng bàn phím
-và khôi phục focus của MUI. Đóng một menu bên trong hộp thoại vẫn giữ
-hộp thoại cha ở trạng thái modal.
+Khi dùng `createPrismTheme` hoặc `PrismProvider`, các menu, danh sách thả xuống
+Select và popover sẽ giải phóng thao tác con trỏ ngay khi `open` chuyển thành
+`false`. Hiệu ứng thoát của chúng có thể vẫn tiếp tục chạy xong trong DOM,
+nhưng lần nhấp tiếp theo vào một điều khiển lân cận vẫn hoạt động ngay lập tức.
+Các lớp phủ đang mở vẫn giữ hành vi click-away, điều hướng bàn phím và khôi
+phục focus của MUI. Đóng một menu bên trong hộp thoại vẫn giữ cho hộp thoại
+cha ở trạng thái modal.
 
-Hãy giữ phần tử kích hoạt luôn được mount và đặt cho nó một tên truy cập. Sử dụng hành vi
-Escape và khôi phục focus gốc; việc tắt chúng để bù đắp cho
-hoạt ảnh có thể khiến người dùng bàn phím bị mắc kẹt. Các thành phần `Select`, `TextField` (với
-`select`), `Field.Select`, bộ chọn đơn vị của `DurationPicker` và các menu phân trang bảng của Prism
-cũng đặt lại roving focus của menu về tùy chọn đang được chọn khi nhấn Escape rồi mở lại nhanh
-mà không cần mount lại trường. Trong `AdminDataTable`, bất kỳ menu số hàng mỗi trang nào đang mở qua portal
-sẽ bị đóng ngay lập tức
-nếu một thao tác đọc làm gián đoạn nó. Khi một tương tác cần ẩn trực quan ngay lập tức,
-`Menu` của MUI được xuất khẩu từ `@omnitron-dev/prism/ui` chấp nhận
-`transitionDuration={{ exit: 0 }}` thông qua API công khai thông thường của nó.
+Hãy giữ phần tử kích hoạt luôn được mount và đặt cho nó một tên truy cập hợp
+lệ. Sử dụng hành vi Escape và khôi phục focus gốc; việc vô hiệu hóa nó để bù
+cho hiệu ứng chuyển động có thể khiến người dùng bàn phím bị mắc kẹt. `Select`,
+`TextField` (với `select`), `Field.Select`, bộ chọn đơn vị của `DurationPicker`
+và các menu phân trang bảng của Prism cũng đặt lại focus di chuyển (roving
+focus) trong menu về tùy chọn đang được chọn khi nhấn Escape rồi mở lại nhanh
+mà không cần remount trường. Trong `AdminDataTable`, mọi menu số hàng mỗi trang
+đang mở qua portal sẽ bị đóng ngay lập tức nếu có một thao tác đọc làm gián
+đoạn. Khi một tương tác cần biến mất ngay về mặt hình ảnh, `Menu` của MUI được
+export từ `@omnitron-dev/prism/ui` chấp nhận `transitionDuration={{ exit: 0 }}`
+thông qua API công khai thông thường.
 
-Hãy kiểm thử lần nhấp đầu tiên sau khi chọn, việc mở lại ngay lập tức, nhấn Escape theo sau
-bởi Tab, và các menu bên trong hộp thoại. Một bài kiểm thử thử lại lần nhấp bị chặn cho đến khi
-hoạt ảnh kết thúc có thể che giấu lỗi mất lần nhấp đầu tiên.
+Hãy kiểm thử lần nhấp đầu tiên sau khi chọn, mở lại ngay lập tức, nhấn Escape
+rồi nhấn Tab, và các menu bên trong hộp thoại. Một bài kiểm thử tự động thử
+lại lần nhấp bị chặn cho đến khi hiệu ứng kết thúc có thể che giấu lỗi mất
+lần nhấp đầu tiên.
 
-## Vòng lặp xác minh {#verification-loop}
+## Vòng lặp kiểm chứng {#verification-loop}
 
 Điều hướng qua một màn hình đại diện chỉ bằng Tab, Shift+Tab, Enter, Space
-và Escape. Kiểm tra hiển thị focus ở cả hai theme, sau đó kiểm thử thu phóng và khung nhìn hẹp.
-Chạy bộ kiểm thử `pnpm -F @omnitron-dev/prism test:a11y` của kho mã nguồn
-cho ứng dụng kiểm thử của nó và bổ sung kiểm tra cho các màn hình của riêng bạn.
-Đọc [Kiểm thử React](../../testing/react.md) để xem các ví dụ ở cấp độ component.
+và Escape. Kiểm tra hiển thị focus ở cả hai giao diện sáng/tối, sau đó kiểm
+thử khi thu phóng và trên khung nhìn hẹp. Chạy bộ kiểm thử
+`pnpm -F @omnitron-dev/prism test:a11y` của repository cho ứng dụng kiểm thử
+của nó và bổ sung các bài kiểm tra cho màn hình của riêng bạn. Đọc
+[Kiểm thử React](../../testing/react.md) để xem các ví dụ ở cấp độ component.

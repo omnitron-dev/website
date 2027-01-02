@@ -6,7 +6,7 @@ title: "común"
 description: "Predicados de tipo, asistentes para promesas, herramientas de objetos y estructuras de datos."
 locale: "es"
 canonicalId: "utilities/common"
-canonicalSha256: "eb076101d7a1372f"
+canonicalSha256: "94eb8cfbb20ba4de"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -41,7 +41,7 @@ Verificado respecto a `packages/common/src/`.
 
 Más de 50 funciones auxiliares de predicados en tiempo de ejecución que devuelven `boolean` (nota: solo `isBigInt`,
 `isAsyncGenerator` y `Array.isArray` declaran estrechamiento de tipo mediante guarda `is X` de TypeScript
-en `v0.4.49`; el resto de los predicados devuelven un `boolean` simple):
+en `v0.4.51`; el resto de los predicados devuelven un `boolean` simple):
 
 ```typescript
 import {

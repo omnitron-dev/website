@@ -5,7 +5,7 @@ title: "프로토콜 및 HTTP 기본 요소"
 description: "서버와 브라우저 클라이언트가 공유하는 전송 계약과 HTTP 처리 메커니즘을 설명합니다."
 locale: "ko"
 canonicalId: "reference/protocol"
-canonicalSha256: "6dfa8bfe430381a2"
+canonicalSha256: "50882cacf7f5ad0e"
 ---
 
 # 프로토콜 및 HTTP 기본 요소 {#protocol-and-http-primitives}
@@ -79,7 +79,7 @@ export const decoded = decodeHttpError(404, { code: 404, message: 'Not found' })
 
 함께 제공되는 타입에는 `CacheOptions`, `CacheStats`, `RetryOptions`,
 `RetryStats`, `CircuitBreakerOptions`, `QueryOptions`가 포함됩니다(`QueryOptions.customMiddleware`는
-타입에 선언되어 있지만 `v0.4.49` 런타임에는 구현되어 있지 않다는 점에 유의하세요).
+타입에 선언되어 있지만 `v0.4.51` 런타임에는 구현되어 있지 않다는 점에 유의하세요).
 이 진입점은 `RequestBatcher`를 내보내지 않습니다.
 
 실행기를 직접 구현하는 경우가 아니라면 [브라우저 클라이언트의 HTTP 인터페이스](../frontend/netron/browser.md)를

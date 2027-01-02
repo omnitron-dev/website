@@ -5,7 +5,7 @@ title: "Migrasi basis data"
 description: "Definisikan, periksa, dan jalankan migrasi basis data melalui API dan CLI Omnitron bersama."
 locale: "id"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "6a498271297cea00"
+canonicalSha256: "99f600798d795dd6"
 ---
 
 # Migrasi basis data {#database-migrations}
@@ -358,7 +358,7 @@ Titik masuk `@omnitron-dev/omnitron/recovery-review` yang sama juga mengekspor h
 - `verifyRecoveryTranscript(input)` memverifikasi transkrip pemulihan yang tercatat
   terhadap hasil kualifikasi yang diharapkan (`RecoveryQualificationExpected`).
 
-Peninjauan sumber yang berhasil tetap menyisakan pertanyaan kompatibilitas data. Jalankan Pipeline kualifikasi pemulihan di QA yang terisolasi, uji penulisan baru tersebut, dan periksa rilis pengembalian terhadap baris data tersebut. Simpan ID eksekusi yang berhasil beserta probe commit (`probeCommit` menerima Git OID SHA-1 40 karakter atau SHA-256 64 karakter huruf kecil lengkap di Console maupun `reviewedDeploymentRecovery`). Lihat [persyaratan bukti rilis](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/README.md#check-three-issued-releases-offline).
+Peninjauan sumber yang berhasil tetap menyisakan pertanyaan kompatibilitas data. Jalankan Pipeline kualifikasi pemulihan di QA yang terisolasi, uji penulisan baru tersebut, dan periksa rilis pengembalian terhadap baris data tersebut. Simpan ID eksekusi yang berhasil beserta probe commit (`probeCommit` menerima Git OID SHA-1 40 karakter atau SHA-256 64 karakter huruf kecil lengkap di Console maupun `reviewedDeploymentRecovery`). Lihat [persyaratan bukti rilis](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Migrasi aditif PostgreSQL yang ditinjau dan pemilik data {#reviewed-additive-postgres-migrations}
 
@@ -416,7 +416,7 @@ soket Unix privat `0600` di bawah `$OMNITRON_HOME/migration-owner/owner.sock`):
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | Menjalankan transisi migrasi yang dipertahankan yang telah ditinjau dan menghitung digest tinjauan SHA-256 kanonis |
 | `reviewRegistryCliRelease` | Memverifikasi program migrasi historis yang diterbitkan registri terhadap pin sumber, SDK, dan lockfile (`RegistryCliReleaseRequest`) |
 
-Lihat [kontrak pemilik data terpasang](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/PRESERVED-MIGRATIONS.md)
+Lihat [kontrak pemilik data terpasang](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/PRESERVED-MIGRATIONS.md)
 untuk mode kegagalan, aturan rekonsiliasi, dan batas pemulihan.
 
 ## Penggunaan terprogram dan batas tanggung jawab {#programmatic-use-and-responsibility-boundaries}

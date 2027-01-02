@@ -5,7 +5,7 @@ title: "Module titan-discovery"
 description: "Enregistrez des instances de service et découvrez les points de terminaison disponibles via un registre adossé à Redis."
 locale: "fr"
 canonicalId: "titan/modules/discovery"
-canonicalSha256: "cd58db392edd8641"
+canonicalSha256: "72c840b6257220b6"
 ---
 
 # Module titan-discovery {#titan-discovery}
@@ -272,7 +272,7 @@ await app.netron?.peer.exposeService(usersService);
 L'intégration réenregistre également les services existants lors de son propre
 démarrage (`registerExisting: true`, par défaut), et expose `setEnabled()`,
 `isEnabled()`, `isActive()` et `resyncServices()`. (`NetronDiscoveryIntegrationOptions.includeMetadata`
-est déclaré mais marqué `NOT IMPLEMENTED` dans `v0.4.49`.)
+est déclaré mais marqué `NOT IMPLEMENTED` dans `v0.4.51`.)
 
 ## Mode client {#client-mode}
 

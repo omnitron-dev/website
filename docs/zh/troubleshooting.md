@@ -6,7 +6,7 @@ title: "常见问题与故障排除"
 description: "整个技术栈中的常见问题与障碍。"
 locale: "zh"
 canonicalId: "troubleshooting"
-canonicalSha256: "40d98bd36f424760"
+canonicalSha256: "c2d91064f6c61db0"
 ---
 
 # 常见问题与故障排除 {#faq-troubleshooting}
@@ -51,7 +51,7 @@ Omnitron 守护进程运行在 Node.js 上。部分库包也会在 Bun 和 Deno 
 
 ### 定价与许可证机制是怎样的？ {#how-does-pricing--licensing-work}
 
-公开的 Omnitron 仓库采用 MIT 许可证。该许可证规定了使用和分发代码的条款。托管、域名以及你启用的任何外部服务均需另行付费。[许可证](https://github.com/omnitron-dev/omni/blob/v0.4.49/LICENSE)
+公开的 Omnitron 仓库采用 MIT 许可证。该许可证规定了使用和分发代码的条款。托管、域名以及你启用的任何外部服务均需另行付费。[许可证](https://github.com/omnitron-dev/omni/blob/v0.4.51/LICENSE)
 
 ### 什么时候不应该使用这套技术栈？ {#when-should-i-not-use-this-stack}
 

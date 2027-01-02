@@ -5,7 +5,7 @@ title: "titan-pm 进程管理"
 description: "监控应用工作进程、实现跨进程通信并管理工作进程生命周期。"
 locale: "zh"
 canonicalId: "titan/modules/pm"
-canonicalSha256: "21aeb1dcb9b24edf"
+canonicalSha256: "339dfdf6f90325b8"
 ---
 
 # titan-pm {#titan-pm}
@@ -257,7 +257,7 @@ await supervisor.start();
 
 ### 方法级别 —— 可观测性（仅元数据） {#method-level--observability}
 
-:::warning{title="`v0.4.49` 中仅记录元数据的装饰器"}
+:::warning{title="`v0.4.51` 中仅记录元数据的装饰器"}
 `@omnitron-dev/titan-pm` 中的 `@Trace()`、`@Metric()`、`@Validate()`、`@Cache()`、`@RateLimit()` 和 `@Actor()` 仅记录元数据（在 Worker 运行时中为 `NOT IMPLEMENTED` —— Worker 仅读取 `@Public`、`@HealthCheck` 和 `@OnShutdown`，且 `@Metric(name?)` 会忽略 `name`）。切勿期望限流生效而从 `@omnitron-dev/titan-pm` 导入 `@RateLimit`；请改用 `@omnitron-dev/titan-ratelimit`。
 :::
 

@@ -6,7 +6,7 @@ title: "Bilgi Tabanı (kb)"
 description: "Bilgi tabanı çerçevesi — kod zekâsı + anlamsal arama."
 locale: "tr"
 canonicalId: "utilities/kb"
-canonicalSha256: "6285db4021eb5376"
+canonicalSha256: "8d7d19d59cb7d934"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -92,7 +92,7 @@ export default defineKnowledge({
 
 `defineKnowledge` makul varsayılanları doldurur (`symbols: true`, standart bir
 dekoratör kümesi, `entryPoints: ['src/index.ts']`, `specs: './specs'`).
-(`relationships` yapılandırma türünde mevcuttur ancak `v0.4.49` sürümünde keşif
+(`relationships` yapılandırma türünde mevcuttur ancak `v0.4.51` sürümünde keşif
 veya indeksleme tarafından okunmaz.) Keşif mekanizması çalışma alanındaki tüm
 `kb/kb.config.ts` dosyalarını tarar ve indeksleyici sonuçları merkezi depoda
 birleştirir.
@@ -115,7 +115,7 @@ omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
 *(Not: `--watch` seçeneği CLI argüman ayrıştırması tarafından kabul edilir ve
-`IKbModuleConfig.watchMode` tür üzerinde tanımlıdır; ancak `v0.4.49` sürümünde
+`IKbModuleConfig.watchMode` tür üzerinde tanımlıdır; ancak `v0.4.51` sürümünde
 izleme modu uygulanmamıştır — `omnitron kb index` tek bir yeniden indeksleme
 çalıştırır ve sonlanır.)*
 
@@ -157,7 +157,7 @@ await kb.close();
 `KnowledgeBaseConfig` ayrıca `builtinSpecs` ve `usePrebuilt` seçeneklerini de
 kabul eder. `IQueryOptions.includeScores`, `IQueryResult.scores`,
 `IKbModuleConfig.watchMode` ve `IKbModuleConfig.additionalSpecs` alanlarının
-türlerde tanımlandığını ancak `v0.4.49` sürümünde `NOT IMPLEMENTED` olarak
+türlerde tanımlandığını ancak `v0.4.51` sürümünde `NOT IMPLEMENTED` olarak
 işaretlendiğini unutmayın. Kök dışa aktarımlar arasında `SpecsManager` ve
 `SpecsParser` da yer alır.
 
@@ -233,7 +233,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="`v0.4.49` sürümünde `KnowledgeBaseModule.forRoot` uyumluluğu"}
+:::note{title="`v0.4.51` sürümünde `KnowledgeBaseModule.forRoot` uyumluluğu"}
 `@omnitron-dev/kb/titan` ayrıca `KnowledgeBaseModule.forRoot(...)` yöntemini de
 dışa aktarır; bu yöntem `module` alanını bir sınıf yapıcısı yerine
 `'KnowledgeBaseModule'` (bir dize) olarak ayarlar. Titan'ın `ModuleRegistry`
@@ -272,7 +272,7 @@ Varsayılan olarak `query()`, `spec`, `symbol`, `gotcha` ve `pattern` üzerinde
 (`chunk` hariç) büyük/küçük harf duyarsız alt dize eşleştirmesi çalıştırır;
 ardından birleşik puan yeniden sıralaması olmadan `spec` üzerinden
 tekilleştirilmiş HNSW kosinüs benzerliği eşleşmelerini isteğe bağlı olarak ekler
-(`v0.4.49` sürümünde BM25 tam metin indeksi yoktur). Salt anahtar kelime
+(`v0.4.51` sürümünde BM25 tam metin indeksi yoktur). Salt anahtar kelime
 sorguları gömme olmadan da çalışır; anlamsal eşleşmeler ise hem bir gömme
 sağlayıcısı hem de `SurrealKbStore` üzerinde eşleşen bir `embeddingDimension`
 değeri gerektirir.

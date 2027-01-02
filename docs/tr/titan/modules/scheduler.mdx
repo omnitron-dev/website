@@ -5,7 +5,7 @@ title: "titan-scheduler Zamanlayıcısı"
 description: "Cron, aralık (interval) ve tek seferlik işleri zamanlayın; nasıl çalıştıklarını ve durduklarını inceleyin."
 locale: "tr"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "5143ed763d1fcde6"
+canonicalSha256: "177397ea27217b1c"
 ---
 
 # titan-scheduler {#titan-scheduler}
@@ -124,12 +124,12 @@ aşağıdaki [Dağıtık koordinasyon](#distributed-coordination) bölümüne ba
 | `queueTimeout`      | `number` (ms)                                                                 | `60_000`      |
 | `observerTimeout`   | `number` (ms) — iş dinleyicileri ile `onSuccess`/`onError` için faz başına ortak süre sınırı (`1..2_147_483_647`; aksi hâlde `BadRequest` fırlatır) | `5_000` |
 | `maxPendingObservers` | `number` — yürütücü başına çözülmemiş en fazla asenkron gözlemci geri çağrısı sayısı (pozitif güvenli tam sayı; aksi hâlde `BadRequest` fırlatır; dahili `SchedulerExecutor` bu sayıyı `getPendingObserverCount()` örnek metoduyla izler) | `100` |
-| `debug`             | `boolean` (`NOT IMPLEMENTED` — `v0.4.49` sürümünde hiçbir yerden okunmaz)     | `false`       |
+| `debug`             | `boolean` (`NOT IMPLEMENTED` — `v0.4.51` sürümünde hiçbir yerden okunmaz)     | `false`       |
 | `shutdownTimeout`   | `number` (ms) — düzgün kapatma bekleme penceresi                              | `30_000`      |
-| `healthCheck`       | `{ enabled, path? }` (`NOT IMPLEMENTED` — `v0.4.49` sürümünde tanımlı ancak kullanılmamaktadır; `SchedulerHealthIndicator` bileşenini açıkça kaydedin) | `{ enabled: true, path: '/health/scheduler' }` |
+| `healthCheck`       | `{ enabled, path? }` (`NOT IMPLEMENTED` — `v0.4.51` sürümünde tanımlı ancak kullanılmamaktadır; `SchedulerHealthIndicator` bileşenini açıkça kaydedin) | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — genel dinleyiciler                                         | —             |
 | `lockProvider`      | `ISchedulerLockProvider` — `distributed.enabled` etkin olduğunda zorunludur (SC-1) | —             |
-| `persistenceProvider` / `metricsProvider` (`executor` `v0.4.49` sürümünde `NOT IMPLEMENTED` durumundadır) | `InjectionToken` — yerleşik kalıcılık veya metrik sağlayıcılarını geçersiz kılar | —             |
+| `persistenceProvider` / `metricsProvider` (`executor` `v0.4.51` sürümünde `NOT IMPLEMENTED` durumundadır) | `InjectionToken` — yerleşik kalıcılık veya metrik sağlayıcılarını geçersiz kılar | —             |
 
 Kapatma (shutdown) sırasında zamanlayıcı yeni tetikleme (tick) üretmeyi
 durdurur ve o anda çalışmakta olan işlere sinyal gönderir. Kuyruktaki işler
@@ -382,7 +382,7 @@ Gözlemci yürütmesi iş sonuçlarından izole edilmiştir ve her yaşam döng�
   veya iptal edilenler dahil) `maxPendingObservers` sınırına dahil edilir
   (varsayılan `100`; `SchedulerExecutor#getPendingObserverCount()` tarafından
   dahili olarak izlenir, ancak `SchedulerExecutor` ve
-  `SCHEDULER_EXECUTOR_TOKEN` `v0.4.49` sürümünde dahili olup dışa
+  `SCHEDULER_EXECUTOR_TOKEN` `v0.4.51` sürümünde dahili olup dışa
   aktarılmamıştır). Zaman aşımına veya kapasite sınırına ulaşılması, o
   aşamadaki kalan geri çağrıları atlar ve
   `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` yüküyle

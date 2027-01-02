@@ -5,7 +5,7 @@ title: "Bộ lập lịch titan-scheduler"
 description: "Lập lịch các tác vụ cron, interval và chạy một lần, đồng thời theo dõi cách chúng thực thi và dừng lại."
 locale: "vi"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "5143ed763d1fcde6"
+canonicalSha256: "177397ea27217b1c"
 ---
 
 # Bộ lập lịch titan-scheduler {#titan-scheduler}
@@ -120,12 +120,12 @@ xem mục [Điều phối phân tán](#distributed-coordination) bên dưới.
 | `queueTimeout` | `number` (ms) | `60_000` |
 | `observerTimeout` | `number` (ms) — thời hạn dùng chung cho mỗi pha đối với các listener của tác vụ và `onSuccess`/`onError` (`1..2_147_483_647`, ném `BadRequest` nếu nằm ngoài khoảng) | `5_000` |
 | `maxPendingObservers` | `number` — số callback observer bất đồng bộ chưa xử lý xong tối đa trên mỗi executor (số nguyên dương an toàn, ném `BadRequest` nếu không hợp lệ; lớp nội bộ `SchedulerExecutor` theo dõi số lượng qua phương thức instance `getPendingObserverCount()`) | `100` |
-| `debug` | `boolean` (`NOT IMPLEMENTED` — chưa có thành phần nào đọc tùy chọn này trong `v0.4.49`) | `false` |
+| `debug` | `boolean` (`NOT IMPLEMENTED` — chưa có thành phần nào đọc tùy chọn này trong `v0.4.51`) | `false` |
 | `shutdownTimeout` | `number` (ms) — khoảng thời gian chờ dừng nhẹ nhàng | `30_000` |
-| `healthCheck` | `{ enabled, path? }` (`NOT IMPLEMENTED` — được khai báo nhưng chưa sử dụng trong `v0.4.49`; hãy đăng ký `SchedulerHealthIndicator` một cách tường minh) | `{ enabled: true, path: '/health/scheduler' }` |
+| `healthCheck` | `{ enabled, path? }` (`NOT IMPLEMENTED` — được khai báo nhưng chưa sử dụng trong `v0.4.51`; hãy đăng ký `SchedulerHealthIndicator` một cách tường minh) | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners` | `IJobListener[]` — các listener toàn cục | — |
 | `lockProvider` | `ISchedulerLockProvider` — bắt buộc khi `distributed.enabled` được bật (SC-1) | — |
-| `persistenceProvider` / `metricsProvider` (`executor` ở trạng thái `NOT IMPLEMENTED` trong `v0.4.49`) | `InjectionToken` — ghi đè các provider lưu trữ bền vững hoặc metrics tích hợp sẵn | — |
+| `persistenceProvider` / `metricsProvider` (`executor` ở trạng thái `NOT IMPLEMENTED` trong `v0.4.51`) | `InjectionToken` — ghi đè các provider lưu trữ bền vững hoặc metrics tích hợp sẵn | — |
 
 Trong quá trình tắt, bộ lập lịch ngừng phát các nhịp (tick) và gửi tín hiệu tới các tác vụ đang chạy.
 Các tác vụ trong hàng đợi và các lượt thử lại đang chờ sẽ hoàn tất quá trình dọn dẹp mà không khởi chạy handler mới.
@@ -360,7 +360,7 @@ Dùng cho khả năng quan sát hợp nhất (metrics, cảnh báo, nhật ký k
 Việc thực thi observer được cô lập khỏi kết quả của job và được giới hạn theo từng pha vòng đời:
 
 - Mỗi pha (`onJobStart`, `onJobComplete` + `onSuccess`, `onJobError` + `onError`, `onJobRetry`, `onJobCancelled`) dùng chung một hạn mức `observerTimeout` (mặc định `5_000` ms) trên các `IJobListener` đã cấu hình và các callback của job; `timeout` riêng của handler bắt đầu **sau** `onJobStart`.
-- Các callback observer bất đồng bộ chưa hoàn tất (bao gồm cả những callback bị quá thời gian hoặc bị hủy) đều được tính vào `maxPendingObservers` (mặc định `100`; được theo dõi nội bộ bởi `SchedulerExecutor#getPendingObserverCount()`, mặc dù `SchedulerExecutor` và `SCHEDULER_EXECUTOR_TOKEN` là thành phần nội bộ và không được export ở phiên bản `v0.4.49`). Khi chạm ngưỡng timeout hoặc dung lượng, các callback còn lại trong pha đó sẽ bị bỏ qua và sự kiện `scheduler:error` sẽ được phát ra với `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` (các ngoại lệ từ callback `onError` vẫn tiếp tục phát ra `{ scope: 'onError-handler', ... }`).
+- Các callback observer bất đồng bộ chưa hoàn tất (bao gồm cả những callback bị quá thời gian hoặc bị hủy) đều được tính vào `maxPendingObservers` (mặc định `100`; được theo dõi nội bộ bởi `SchedulerExecutor#getPendingObserverCount()`, mặc dù `SchedulerExecutor` và `SCHEDULER_EXECUTOR_TOKEN` là thành phần nội bộ và không được export ở phiên bản `v0.4.51`). Khi chạm ngưỡng timeout hoặc dung lượng, các callback còn lại trong pha đó sẽ bị bỏ qua và sự kiện `scheduler:error` sẽ được phát ra với `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` (các ngoại lệ từ callback `onError` vẫn tiếp tục phát ra `{ scope: 'onError-handler', ... }`).
 - Các subscriber sự kiện nội bộ của executor chạy đồng bộ; các promise bị reject sẽ được bắt và báo cáo lên `scheduler:error` (`scope: 'job-observer'`) mà không ảnh hưởng đến trạng thái job hay cơ chế thử lại (và không gây đệ quy khi chính listener của `scheduler:error` phát sinh lỗi).
 
 ## Enum trạng thái / độ ưu tiên {#status--priority-enums}

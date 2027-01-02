@@ -5,7 +5,7 @@ title: "Titan 快取（titan-cache）"
 description: "在 Titan 中選擇快取儲存區，並檢查鍵的過期、逐出與失效機制。"
 locale: "zh-tw"
 canonicalId: "titan/modules/cache"
-canonicalSha256: "8d743a98ea75d09e"
+canonicalSha256: "c22181672c21a734"
 ---
 
 # Titan 快取（titan-cache） {#titan-cache}
@@ -93,7 +93,7 @@ TitanCacheModule.forRootAsync({
 | `maxSize`               | `number`（必須 `> 0`；否則 `LRUCache`／`LFUCache` 會擲出 `RangeError`）     | `1_000`       |
 | `evictionPolicy`        | 已實作 `'lru' \| 'lfu'`；其他已宣告的值會選擇 LRU                           | `'lru'`       |
 | `enableStats`           | `boolean`                                                                   | `true`        |
-| `statsInterval`         | `number`（毫秒 — 在 `v0.4.49` 中宣告為 `NOT IMPLEMENTED`）                  | —             |
+| `statsInterval`         | `number`（毫秒 — 在 `v0.4.51` 中宣告為 `NOT IMPLEMENTED`）                  | —             |
 | `partitions`            | `ICachePartition[]` — 已宣告的選項；模組不會取用（請於執行時期使用 `cache.partition(name)`） | — |
 | `warmingStrategies`     | `ICacheWarmingStrategy[]` — 已宣告的選項；不會自動執行                      | —             |
 | `useWeakRef`            | `boolean`                                                                   | `false`       |

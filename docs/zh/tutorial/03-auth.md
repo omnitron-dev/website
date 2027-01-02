@@ -6,7 +6,7 @@ title: "3. 身份认证"
 description: "签发短期访问令牌，将其绑定到数据库会话，并在 Netron 调用中强制执行角色权限。"
 locale: "zh"
 canonicalId: "tutorial/auth"
-canonicalSha256: "ef174885f7d2c830"
+canonicalSha256: "2496c49354a0a3db"
 ---
 
 # 第 3 步 — 登录与请求授权 {#step-3-sign-in-and-authorize-requests}
@@ -18,7 +18,7 @@ canonicalSha256: "ef174885f7d2c830"
 在工作区根目录下，为 API 应用安装验证器、密码哈希工具和令牌签发器。
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.49 argon2 jose
+pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.51 argon2 jose
 export JWT_SECRET="$(openssl rand -hex 32)"
 ```
 

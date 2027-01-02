@@ -20,17 +20,14 @@ import { LocaleSelector } from './locale-selector.tsx';
 import { useDocSidebarScroll } from '@omnitron-dev/prism/components/doc-layout';
 import { MobileNavigation, SectionNavigation } from './navigation.tsx';
 import { resolveLocale, type SiteLocale } from './i18n.ts';
-import { SEARCH_MESSAGE_OVERRIDES } from './search-locales.ts';
 
-const LazyLumenSearchDialog = lazy(() =>
-  import('@omnitron-dev/lumen-ui/search').then((m) => ({ default: m.LumenSearchDialog })),
-);
+const LazyLumenSearchDialog = lazy(() => import('./lazy-search-dialog.tsx'));
 
 function SearchPage({ locale = 'en' }: { locale?: SiteLocale }) {
   return React.createElement(SearchTrigger, { full: true, locale });
 }
 
-// Keep the initial route independent of the gallery and examples.
+// Keep the initial route independent of the gallery, mobile drawers and examples.
 // Lumen retains their rendered HTML until the requested module is ready.
 const documents = {
   ApiExplorer: lazy(() => import('./api-explorer.tsx')),
@@ -47,7 +44,7 @@ const islands = {
   MobileNavigation,
   SectionNavigation,
   DocSectionNav,
-  MermaidDiagram: lazy(() => import('@omnitron-dev/lumen-ui').then(m => ({ default: m.MermaidDiagram }))),
+  MermaidDiagram: lazy(() => import('./localized-mermaid.tsx')),
   ThemeSelector,
   LocaleSelector,
   SearchTrigger,
@@ -63,6 +60,13 @@ function Client() {
   );
 }
 
+function initialSearchQuery(): string | undefined {
+  const path = location.pathname.replace(/\/+$/, '');
+  if (path !== '/search' && !path.endsWith('/search')) return undefined;
+  const q = new URLSearchParams(location.search).get('q')?.trim();
+  return q ? q : undefined;
+}
+
 function SiteClient() {
   const { theme: prismTheme } = usePrismContext();
   const theme = prismTheme.palette.mode;
@@ -74,8 +78,9 @@ function SiteClient() {
     activeId: location.pathname,
     enabled: !!index.current,
   });
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchMounted, setSearchMounted] = useState(false);
+  const [urlQuery] = useState(initialSearchQuery);
+  const [searchOpen, setSearchOpen] = useState(Boolean(urlQuery));
+  const [searchMounted, setSearchMounted] = useState(Boolean(urlQuery));
   const searchFallbackRef = useRef<HTMLElement | null>(null);
   const openSearch = () => {
     const visibleTrigger =
@@ -115,8 +120,8 @@ function SiteClient() {
               open: searchOpen,
               onClose: () => setSearchOpen(false),
               returnFocusRef: searchFallbackRef,
+              initialQuery: urlQuery,
               locale,
-              messages: SEARCH_MESSAGE_OVERRIDES[locale],
               pagefindLanguage: locale,
               maxResults: 12,
               pagefindUrl: '/pagefind/pagefind.js',

@@ -86,6 +86,8 @@ state, then give its digest to the SDK watcher:
 ```sh
 omnitron --json stack start example dev --working-tree --infrastructure preserve --dry-run
 omnitron sdk dev /work/framework --stack dev --start-stopped --review <digest>
+# Or wait for two distinct healthy observations of the same process generations:
+omnitron stack start example dev --working-tree --infrastructure preserve --review <digest> --wait-healthy 120
 ```
 
 The watcher builds the SDK and requests one start for that stop. The first
@@ -113,6 +115,11 @@ To confirm one fresh `preserve` launch (or a change limited to declared
 other stacks, run
 `omnitron sdk reattest --stack <name> --revision <sha> [--project-dir <path>] [--check | --review <digest>]`
 (or `pnpm exec xec update reattest <project-dir> --stack <name> --revision <sha>`).
+When a consumer checkout with an accepted `scopedReview` advances to a clean
+commit, `xec update local-auto` can also verify an independently accepted
+`stack-reattest` on the same owner via
+`omnitron --json sdk status --project-dir <root> --stack <stack>` before
+preparation and again before activation.
 Consumer repository revisions in `sdk reattest` and SDK transitions accept full
 lowercase Git object IDs in either **SHA-1 (40 hex)** or **SHA-256 (64 hex)**
 matching `--show-object-format=storage` — abbreviated hashes and tags are
@@ -132,7 +139,7 @@ strict in-memory verification of exact LF text replacements across up to 16
 appears under `plan.before.rollbackPatch` (covered by the review digest), while
 the candidate release must move to a different `@omnitron-dev/prism` version and
 framework commit with **no** `@omnitron-dev/*` patches. See
-[SDK-REATTEST.md](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/SDK-REATTEST.md).
+[SDK-REATTEST.md](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/SDK-REATTEST.md).
 After stopping the applications that use the dev SDK, choose the command that matches the distribution in the project lockfile.
 
 | Project distribution | Return from development | Verification |
@@ -1170,7 +1177,7 @@ printf 'sha512-%s\n' "$(openssl dgst -sha512 -binary "$scratch"/*.tgz | openssl 
 ```
 
 Compare the SHA-512 of the downloaded bytes with both the registry integrity
-and the preparation receipt (Omnitron 0.4.49 pins Xec `0.13.11` and Kysera
+and the preparation receipt (Omnitron 0.4.51 pins Xec `0.13.11` and Kysera
 `0.10.8`). Once the whole batch matches, update the
 manifests and lockfile together. Keep any minimum-release-age exception
 scoped to an exact, verified package version. Run two builds from separate
@@ -1604,7 +1611,7 @@ the archive over stdin, `omnitron fleet review-static` inspects refusal evidence
 read-only, `omnitron fleet select-static` checks or switches the direct selector,
 and `omnitron fleet gateway-operation` handles an approved publication. Run the
 reviewed deployment workflow instead of calling these workers manually. See the
-[host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/HOST-UPGRADES.md).
+[host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/HOST-UPGRADES.md).
 
 For additive PostgreSQL migrations that require staging a compatible same-SDK
 return release (`xec recovery-handlers`), verifying historical registry

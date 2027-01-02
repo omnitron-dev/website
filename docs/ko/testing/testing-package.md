@@ -6,7 +6,7 @@ title: "@omnitron-dev/testing 패키지"
 description: "크로스 런타임 테스팅 유틸리티 — 비동기 헬퍼, 런타임 어댑터, 목(mock) 타입을 제공합니다."
 locale: "ko"
 canonicalId: "testing/testing-package"
-canonicalSha256: "89e81b9f1d970243"
+canonicalSha256: "fda1b588551c96f8"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -56,7 +56,7 @@ adapter.expect(actual).toBe(expected);
 
 **가짜 타이머(Fake timers) 주의사항:** `adapter.fakeTimers` / `adapter.vi`는
 Node/Vitest와 Deno(`FakeTime`)에서 동작하지만, **Bun**에서는 `timerUtils`에 위임되며
-`v0.4.49`에서는 아무 동작도 하지 않는 no-op으로 작동합니다. 또한 `supportsFakeTimers()` /
+`v0.4.51`에서는 아무 동작도 하지 않는 no-op으로 작동합니다. 또한 `supportsFakeTimers()` /
 `skipIfNoFakeTimers()` 및 루트 헬퍼인 `timerUtils`, `setupFakeTimers`,
 `teardownFakeTimers`, `advanceTimersByTime`, `clearAllTimers`는 Node/Vitest에서만
 감지 및 동작하며 Bun과 Deno에서는 `false`/`true`/no-op을 반환합니다. 루트 런타임 export에는
@@ -244,7 +244,7 @@ await assertRejects(service.load('missing'), Error);
 ```
 
 두 번째 인자로는 항상 예상 문자열, 정규 표현식(RegExp) 또는 표준 `ErrorConstructor`
-(`typeof Error`, 예: `Error`, `TypeError`)를 전달해야 합니다. (`v0.4.49`에서는 `expectedError`를
+(`typeof Error`, 예: `Error`, `TypeError`)를 전달해야 합니다. (`v0.4.51`에서는 `expectedError`를
 생략할 경우 resolve된 프로미스의 단언 오류가 포착되어 무시되는 버그가 있습니다. `NotFoundError`처럼
 비표준 생성자 매개변수를 가진 커스텀 `Error` 서브클래스의 경우
 `await expect(...).rejects.toBeInstanceOf(NotFoundError)`를 사용하세요.)
@@ -321,7 +321,7 @@ describe('users service', () => {
 `override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
 `resetMocks()`, `clearMocks()`, `restore()`도 제공합니다.
 
-:::warning{title="`v0.4.49`에서의 `createTestModule` 및 `TestModule.createApplication()`"}
+:::warning{title="`v0.4.51`에서의 `createTestModule` 및 `TestModule.createApplication()`"}
 - `createTestModule({ modules })`는 `Container.loadModule`을 직접 호출하므로
   자체 `module.name` / `module.providers` / `module.imports` 필드만 읽고
   `@Module(...)` 데코레이터 메타데이터는 무시합니다. `@Module` 데코레이터가 적용된
@@ -334,7 +334,7 @@ describe('users service', () => {
   (또는 `new Application(...)` + `app.registerModule(...)` + `app.register(..., { override: true })`)로
   로드하세요.
 - `TestModule.createApplication()`은 애플리케이션을 시작하지 **않으며**,
-  `v0.4.49`에서는 `Application`의 getter 전용 `container` 프로퍼티를 재할당하려고 시도합니다
+  `v0.4.51`에서는 `Application`의 getter 전용 `container` 프로퍼티를 재할당하려고 시도합니다
   (ESM strict mode에서 `TypeError` 발생). `createTestModule`은
   `mod.getContainer()`를 통한 컨테이너 수준 테스트에만 사용하세요.
 :::
@@ -366,7 +366,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-`TestApplication`의 `v0.4.49` 관련 주의 사항 두 가지를 참고하세요. `bootstrap()`은
+`TestApplication`의 `v0.4.51` 관련 주의 사항 두 가지를 참고하세요. `bootstrap()`은
 `gracefulShutdown: false`를 전달하지만(`Application`은 이를 무시하고
 `disableGracefulShutdown` / `processHandlers`를 우선합니다), `override()`는 존재하지 않는
 `container.bindings` 맵에 접근하여 `TypeError`가 발생합니다. 모듈 프로바이더를 깔끔하게

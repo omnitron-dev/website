@@ -38,7 +38,7 @@ Verified against `packages/common/src/`.
 
 50+ runtime predicate helpers returning `boolean` (note: only `isBigInt`,
 `isAsyncGenerator`, and `Array.isArray` declare TypeScript `is X` type-guard
-narrowing in `v0.4.49`; the remaining predicates return plain `boolean`):
+narrowing in `v0.4.51`; the remaining predicates return plain `boolean`):
 
 ```typescript
 import {

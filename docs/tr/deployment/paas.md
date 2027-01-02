@@ -6,7 +6,7 @@ title: "PaaS Dağıtımı (Fly.io / Railway / Render)"
 description: "Üretime hızlı çıkış için hazır yaklaşımlı PaaS dağıtımları."
 locale: "tr"
 canonicalId: "deployment/paas"
-canonicalSha256: "b039aadc4d42e8af"
+canonicalSha256: "256b0bace93c7371"
 ---
 
 # PaaS {#paas}
@@ -46,7 +46,7 @@ primary_region = "fra"
   min_machines_running = 1
   # The app transport serves /health (JSON {status:"online"}); use that for the
   # HTTP check below. There is no /healthz on this port — the daemon's /healthz
-  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.49.
+  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.51.
   [[http_service.checks]]
     method   = "GET"
     path     = "/health"
@@ -200,7 +200,7 @@ sağlanan) ve Redis bağlı olduğunda yerel Docker kurulumunu atlar.
 **Yayınlanan uygulama portuna** karşı yapılacak kontroller için `/health` yolunu
 kullanın — Titan HTTP aktarım katmanı burada `200` `{"status":"online"}` döndürür.
 Prometheus tarzı `/healthz` (düz `200 ok`) yalnızca **daemon'un metrik portunda**
-(`9803`) bulunur; bu port `v0.4.49` sürümünde loopback (`127.0.0.1`) adresine
+(`9803`) bulunur; bu port `v0.4.51` sürümünde loopback (`127.0.0.1`) adresine
 sabitlenmiştir ve dolayısıyla harici PaaS port kontrolleri tarafından erişilemez
 — bu yüzden her zaman uygulamanın `/health` rotasını hedefleyin. Varsayılan
 olarak ne `/readyz` ne de bir HTTP hazırlık (readiness) rotası mevcuttur —

@@ -6,7 +6,7 @@ title: "3. Xác thực"
 description: "Cấp access token ngắn hạn, gắn với phiên làm việc trong cơ sở dữ liệu và áp dụng phân quyền theo vai trò trên các lời gọi Netron."
 locale: "vi"
 canonicalId: "tutorial/auth"
-canonicalSha256: "ef174885f7d2c830"
+canonicalSha256: "2496c49354a0a3db"
 ---
 
 # Bước 3 — Đăng nhập và phân quyền yêu cầu {#step-3-sign-in-and-authorize-requests}
@@ -18,7 +18,7 @@ Người dùng đăng nhập một lần và gửi kèm bearer token trong các 
 Từ thư mục gốc của workspace, cài đặt bộ xác minh, bộ băm mật khẩu và bộ cấp token vào ứng dụng API.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.49 argon2 jose
+pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.51 argon2 jose
 export JWT_SECRET="$(openssl rand -hex 32)"
 ```
 

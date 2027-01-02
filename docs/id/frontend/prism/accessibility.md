@@ -2,18 +2,18 @@
 id: "id/frontend/prism/accessibility"
 slug: "/id/docs/frontend/prism/accessibility"
 title: "Aksesibilitas"
-description: "Simulasi penglihatan, interaksi papan ketik, dan komposisi yang aksesibel dengan Prism."
+description: "Simulasi penglihatan, interaksi keyboard, dan komposisi yang aksesibel dengan Prism."
 locale: "id"
 canonicalId: "frontend/prism/accessibility"
-canonicalSha256: "caa8a2526259d517"
+canonicalSha256: "5ff5bc6cf3dbbde0"
 ---
 
 # Aksesibilitas {#accessibility}
 
-Subpath aksesibilitas Prism mengekspor alat **simulasi penglihatan**:
+Subpath aksesibilitas Prism mengekspor utilitas **simulasi penglihatan**:
 `VisionModeProvider`, `useVisionMode`, `getVisionModeStyles`, dan
-`VISION_MODE_OPTIONS`. Helper umum untuk ARIA, skip-link, fokus, dan papan ketik
-berada di `@omnitron-dev/prism/core` (`SkipLink`, `srOnly`, `focusVisibleStyles`,
+`VISION_MODE_OPTIONS`. Helper ARIA umum, skip-link, fokus, dan keyboard
+tersedia di `@omnitron-dev/prism/core` (`SkipLink`, `srOnly`, `focusVisibleStyles`,
 `announceToScreenReader`, `ARIA_LABELS`, `generateAriaId`,
 `combineAriaDescribedBy`, `getAriaExpanded`, `handleListKeyDown`, dan
 `useOverlayFocusReturn`). Aksesibilitas komponen juga bergantung pada label,
@@ -56,26 +56,26 @@ Mode yang tersedia adalah `normal`, `protanopia`, `deuteranopia`, `tritanopia`, 
 Provider memasang filter SVG dan menerapkan mode yang dipilih secara global.
 Gunakan pada permukaan pengembangan atau pratinjau dengan kontrol reset yang terlihat.
 
-| Opsi provider | Arti |
+| Opsi provider | Makna |
 | --- | --- |
-| `defaultMode` | Mode awal ketika tidak ada preferensi tersimpan yang diprioritaskan |
+| `defaultMode` | Mode awal ketika belum ada preferensi tersimpan yang berlaku |
 | `storageKey` | Kunci persistensi; default-nya adalah `prism-vision-mode` |
 | `disablePersistence` | Memulai tanpa membaca atau menulis preferensi yang tersimpan |
 | `attributeName` | Atribut yang digunakan untuk filter; default-nya adalah `data-vision` |
 
-Simulasi membantu menemukan perbedaan yang bergantung pada warna. Simulasi ini tidak mengukur
-kontras, menetapkan kesesuaian, atau menggantikan pengujian papan ketik dan teknologi
+Simulasi membantu menemukan pembedaan yang bergantung pada warna. Simulasi tidak mengukur
+kontras, menetapkan kesesuaian standar, ataupun menggantikan pengujian keyboard dan teknologi
 asistif.
 
 ## Susun layar yang aksesibel {#compose-accessible-screens}
 
 | Permukaan | Tanggung jawab aplikasi |
 | --- | --- |
-| Aksi khusus ikon | Sediakan nama yang dapat diakses secara jelas seperti `aria-label`; gunakan [`iconFocusRingProps`](./theme.md#mixins) untuk cincin fokus ikon melingkar yang ringkas |
+| Aksi hanya ikon | Berikan nama aksesibel yang jelas seperti `aria-label`; gunakan [`iconFocusRingProps`](./theme.md#mixins) untuk cincin fokus ikon melingkar yang ringkas |
 | Input | Hubungkan label dan deskripsi; kaitkan error validasi ke field terkait |
-| Dialog dan drawer | Verifikasi fokus awal, perilaku Escape, dan pemulihan fokus; `Drawer` sementara otomatis menghubungkan `aria-labelledby` dari `title` yang terlihat, mendukung `closeLabel` yang dilokalkan, menerapkan tombol tutup berukuran `44 × 44` px, dan menerima array `fallbackFocusRef` berurutan melalui `useOverlayFocusReturn` (memeriksa `visualViewport`, kontainer gulir yang memotong tampilan, dan tumpang tindih sticky) |
-| Tabel & perbandingan | Pertahankan heading; ekspos status pengurutan, lokalkan kotak centang `AdminDataTable` dengan `selectionLabels`, teruskan `viewportRef` saat drawer detail baris memerlukan fallback fokus persisten di seluruh penyegaran atau status kosong, berikan kunci baris yang stabil (`rowKey` atau `row.id`) agar `AdminDataTable` mempertahankan fokus papan ketik selama pembaruan `refreshing` di latar belakang (termasuk di dalam baris detail ber-key yang diperluas) dan transisi paginasi (termasuk halaman yang menjadi kosong), andalkan penampakan horizontal otomatis untuk kontrol `:focus-visible` yang terpotong serta pembungkusan aksi massal pada ukuran teks 200%, dan gunakan [`ComparisonScale`](./components.md#table) untuk perbandingan numerik rentang bersama |
-| Target interaktif & kontrol nonaktif | Tautan breadcrumb menerapkan target `24 × 24` px; `Tabs` yang dapat digulir menggunakan garis luar fokus ke dalam (`outlineOffset: -4`) dan membatalkan pemulihan fokus penutupan yang tertunda jika fokus berpindah ke tempat lain; `ConfirmDialog` memindahkan fokus ke `[role="dialog"]` saat `busy` atau `disabled` menonaktifkan tombol aksi yang sedang terfokus agar `Escape` tetap berada di dalam dialog; `FilterToolbar` mengekspos `aria-pressed` pada chip boolean serta batas `<fieldset>`/`<legend>` pada rentang numerik; `DurationPicker` melaporkan draf yang tidak valid melalui `onValidityChange` dan `role="alert"`; aksi toolbar `Editor` yang tidak tersedia benar-benar dinonaktifkan dan dilewati dalam urutan Tab; atur `interactive={false}` pada label [`MapMarker`](./maps.md#mapmarker) dekoratif untuk menerapkan `inert` |
+| Dialog dan drawer | Verifikasi fokus awal, perilaku Escape, dan pemulihan fokus; `Drawer` sementara secara otomatis menghubungkan `aria-labelledby` dari `title` yang terlihat, mendukung `closeLabel` yang terlokalisasi, menerapkan tombol tutup berukuran `44 × 44` px, dan menerima array `fallbackFocusRef` terurut melalui `useOverlayFocusReturn` (memeriksa `visualViewport`, kontainer scroll yang terpotong, dan tumpang tindih sticky) |
+| Tabel & perbandingan | Pertahankan heading; ekspos status pengurutan, lokalisasi kotak centang `AdminDataTable` dengan `selectionLabels`, teruskan `viewportRef` ketika drawer detail baris membutuhkan fallback fokus persisten di seluruh refresh/kondisi kosong, sediakan kunci baris yang stabil (`rowKey` atau `row.id`) agar `AdminDataTable` mempertahankan fokus keyboard dan suntingan sel yang belum disimpan di seluruh pembaruan `refreshing` di latar belakang, ekspansi/pengurutan baris (baris saudara datar `detail:`), kontrol header yang dinonaktifkan, aksi massal yang menghilang, dan transisi paginasi (termasuk halaman yang menjadi kosong), andalkan penyingkapan horizontal otomatis untuk kontrol `:focus-visible` yang terpotong dan `scrollMarginBlock` yang membungkus aksi massal pada ukuran teks 200%, serta gunakan [`ComparisonScale`](./components.md#table) untuk perbandingan numerik dengan rentang bersama |
+| Target interaktif & kontrol yang dinonaktifkan | Tautan breadcrumb menerapkan target `24 × 24` px; `Tabs` yang dapat di-scroll menggunakan outline fokus ke dalam (`outlineOffset: -4`) dan membatalkan pemulihan fokus penutupan yang tertunda jika fokus berpindah ke tempat lain; `ConfirmDialog` memindahkan fokus ke `[role="dialog"]` ketika `busy` atau `disabled` menonaktifkan tombol aksi yang sedang terfokus sehingga `Escape` tetap berada di dalam dialog; `FilterToolbar` mengekspos `aria-pressed` pada chip boolean dan batas `<fieldset>`/`<legend>` pada rentang numerik; `DurationPicker` membungkus label satuan terjemahan yang panjang pada zoom tinggi dan melaporkan draf yang tidak valid melalui `onValidityChange` dan `role="alert"`; `CountrySelect` mengumumkan setiap negara satu kali sambil menjaga bendera dekoratif tetap di luar pohon aksesibilitas dan `FlagIcon` mandiri mempertahankan `role="img"` + `aria-label` pada fallback error gambar; aksi toolbar `Editor` yang tidak tersedia benar-benar dinonaktifkan dan dilewati dalam urutan Tab; atur `interactive={false}` pada label [`MapMarker`](./maps.md#mapmarker) dekoratif untuk menerapkan `inert` |
 | Hasil asinkron | Sediakan status memuat, kosong, dan gagal; umumkan perubahan yang bermakna |
 | Warna status | Sertakan teks atau bentuk ikon selain warna |
 | Gerakan | Hormati preferensi pengurangan gerakan (`autoScroll` pada `FormAlert` beralih ke `'instant'` dan `Drawer` sementara menggunakan `transitionDuration={0}` di bawah `prefers-reduced-motion: reduce`) |
@@ -87,31 +87,30 @@ semantik yang disediakan komponen bawaan, jadi ujilah komposisi akhirnya.
 ## Menu dan popover {#menus-and-popovers}
 
 Di bawah `createPrismTheme` atau `PrismProvider`, menu, dropdown Select, dan
-popover melepaskan input pointer saat `open` menjadi `false`. Animasi keluarnya
-mungkin masih berjalan hingga selesai di DOM, tetapi klik berikutnya pada kontrol di sebelahnya
-langsung berfungsi. Overlay yang terbuka tetap mempertahankan perilaku click-away MUI, navigasi
-papan ketik, dan pemulihan fokus. Menutup menu di dalam dialog membiarkan
-dialog induk tetap bersifat modal.
+popover melepaskan input pointer ketika `open` menjadi `false`. Animasi
+keluarnya mungkin selesai di DOM, tetapi klik berikutnya pada kontrol di sekitarnya
+langsung berfungsi. Overlay yang terbuka mempertahankan perilaku click-away MUI, navigasi
+keyboard, dan pemulihan fokus. Menutup menu di dalam dialog tetap membiarkan
+dialog induk bersifat modal.
 
-Pertahankan pemicu tetap terpasang dan beri nama yang dapat diakses. Gunakan perilaku
-Escape dan pemulihan fokus bawaan; menonaktifkannya untuk mengompensasi
-animasi dapat membuat pengguna papan ketik terjebak. `Select`, `TextField` (dengan
-`select`), `Field.Select`, pemilih unit `DurationPicker`, dan menu paginasi tabel milik Prism
-juga mengatur ulang fokus menu roving ke opsi yang dipilih saat Escape +
-buka ulang cepat tanpa memasang ulang field. Di `AdminDataTable`, setiap menu baris-per-halaman
-yang terbuka melalui portal langsung ditutup
-jika pembacaan menginterupsinya. Apabila suatu interaksi memerlukan penghapusan visual
-segera, `Menu` MUI yang diekspor dari `@omnitron-dev/prism/ui` menerima
+Pertahankan trigger tetap terpasang dan beri nama aksesibel. Gunakan perilaku asli
+Escape dan pemulihan fokus; menonaktifkannya untuk mengompensasi animasi dapat
+membuat pengguna keyboard terjebak. `Select`, `TextField` (dengan `select`),
+`Field.Select`, pemilih satuan `DurationPicker`, dan menu paginasi tabel milik Prism
+juga mereset fokus menu roving ke opsi terpilih saat Escape + buka ulang yang cepat
+tanpa me-remount field. Di `AdminDataTable`, setiap menu rows-per-page berportal yang terbuka
+langsung ditutup jika pembacaan data menyela prosesnya. Ketika interaksi membutuhkan penghapusan
+visual secara langsung, `Menu` MUI yang diekspor dari `@omnitron-dev/prism/ui` menerima
 `transitionDuration={{ exit: 0 }}` melalui API publiknya yang biasa.
 
-Uji klik pertama setelah pemilihan, pembukaan ulang segera, Escape yang diikuti
+Uji klik pertama setelah pemilihan, pembukaan ulang seketika, Escape yang diikuti
 dengan Tab, serta menu di dalam dialog. Pengujian yang mencoba ulang klik yang terblokir hingga
 animasi selesai dapat menyembunyikan klik pertama yang hilang.
 
 ## Siklus verifikasi {#verification-loop}
 
-Navigasi layar yang representatif hanya menggunakan Tab, Shift+Tab, Enter, Space,
-dan Escape. Periksa fokus yang terlihat di kedua tema, lalu uji pembesaran dan viewport
-yang sempit. Jalankan suite `pnpm -F @omnitron-dev/prism test:a11y` milik repositori
+Navigasi layar yang representatif hanya dengan Tab, Shift+Tab, Enter, Space,
+dan Escape. Periksa fokus yang terlihat di kedua tema, lalu uji zoom dan viewport
+sempit. Jalankan suite `pnpm -F @omnitron-dev/prism test:a11y` milik repositori
 untuk aplikasi pengujiannya dan tambahkan pemeriksaan untuk layar Anda sendiri.
 Baca [Pengujian React](../../testing/react.md) untuk contoh tingkat komponen.

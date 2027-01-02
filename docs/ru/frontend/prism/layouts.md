@@ -6,7 +6,7 @@ title: "Макеты"
 description: "DashboardLayout, три макета авторизации и базовые примитивы разметки."
 locale: "ru"
 canonicalId: "frontend/prism/layouts"
-canonicalSha256: "6ba4e211322b19dc"
+canonicalSha256: "e63409b3ca8418f1"
 ---
 
 # Макеты {#layouts}
@@ -280,7 +280,7 @@ interface LayoutNavItem {
 - **`LayoutNavSection.collapsible: true`** сворачивает неактивные многоэлементные разделы, объявившие `subheader` в `Sidenav` и `MobileSidenav` (разделяя состояние открытия в `LayoutContext`); активный раздел, одноэлементные разделы и компактная панель с одними иконками остаются развёрнутыми.
 
 `children`, `allowedRoles`, `allowedPermissions`, `badge` и `external` — это
-поля метаданных на уровне типов в `LayoutNavItem` в `v0.4.49`: встроенные
+поля метаданных на уровне типов в `LayoutNavItem` в `v0.4.51`: встроенные
 рендереры элементов `Sidenav`, `MobileSidenav` и `Topnav` отрисовывают плоские списки элементов и
 **не** разворачивают `children`, не вычисляют `allowedRoles`/`allowedPermissions` и не
 отрисовывают атрибуты `badge`/`external` автоматически. Предварительно фильтруйте `navData` по
@@ -297,7 +297,7 @@ interface LayoutNavItem {
 - **Варианты боковой панели** — `initialConfig.sidenavVariant` принимает значения `'default'`,
   `'mini'` или `'stacked'`; ширина берётся из `DRAWER_WIDTHS`
   (`full: 280`, `mini: 73`, `stackedExpanded: 300`,
-  `stackedCollapsed: 72`). В `v0.4.49` значение `'stacked'` меняет только ширину выдвижной панели
+  `stackedCollapsed: 72`). В `v0.4.51` значение `'stacked'` меняет только ширину выдвижной панели
   (двухколоночная вспомогательная панель при этом не отрисовывается).
 - **Адаптивность** — на контрольной точке `layoutQuery` и выше отображается десктопная панель `Sidenav`,
   а основное содержимое смещается на ширину панели; ниже этой точки боковая

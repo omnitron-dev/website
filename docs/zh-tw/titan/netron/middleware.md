@@ -6,7 +6,7 @@ title: "RPC 中介軟體"
 description: "為跨領域關注點提供每次呼叫的包裝處理。"
 locale: "zh-tw"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "3a3abdba5158666a"
+canonicalSha256: "26a1d039a205535d"
 ---
 
 # RPC 中介軟體 {#rpc-middleware}
@@ -122,7 +122,7 @@ Titan 亦在 `NetronBuiltinMiddleware` 與 `HttpBuiltinMiddleware`（`@omnitron-
 來自 `@omnitron-dev/titan/decorators` 的方法裝飾器（`@Auth`、`@RateLimit`、`@Cache`）**並非**中介軟體類別——它們只是將 `reflect-metadata` 標記到方法上（`METHOD_AUTH`、`METHOD_RATE_LIMIT`、`METHOD_CACHE`）。
 
 - **`@Auth`（以及 `@Public({ auth })`）** 會由 Netron 的 HTTP 身分驗證中介軟體，以及 WebSocket / TCP / Unix 上的內嵌分派路徑自動強制執行。
-- **來自 `@omnitron-dev/titan/decorators` 的 `@RateLimit` 與 `@Cache`** 在 `v0.4.49` 中僅會附加中繼資料——Netron 分派器**不會**自動強制執行它們。若需個別方法的速率限制，請改用 [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) 提供的 `@RateLimit`，或在 `@Auth({ policies })` 中使用 `BuiltInPolicies.rateLimit`；若需整個監聽器層級的請求配額，請在傳輸伺服器上設定 `TransportRequestLimiter` / `options.rateLimit`。
+- **來自 `@omnitron-dev/titan/decorators` 的 `@RateLimit` 與 `@Cache`** 在 `v0.4.51` 中僅會附加中繼資料——Netron 分派器**不會**自動強制執行它們。若需個別方法的速率限制，請改用 [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) 提供的 `@RateLimit`，或在 `@Auth({ policies })` 中使用 `BuiltInPolicies.rateLimit`；若需整個監聽器層級的請求配額，請在傳輸伺服器上設定 `TransportRequestLimiter` / `options.rateLimit`。
 
 ```typescript
 import { Public, Auth } from '@omnitron-dev/titan/decorators';
@@ -151,7 +151,7 @@ pipeline.use(authMiddleware, {
 
 ## 修改請求 {#modifying-the-request}
 
-在 `v0.4.49` 中，`HttpServer.invokeMethod` 會在 `PRE_PROCESS` 與 `PRE_INVOKE` 之後驗證 `message.input`、覆寫 `ctx.input`，並將通過驗證的承載資料傳遞給服務處理函式——因此在執行時期於中介軟體中修改 `ctx.input` **不會**傳遞到服務方法中。若要沿著管線向下傳遞每次請求衍生出的資料，請將其附加到 `ctx.metadata`；若要正規化或修剪 RPC 參數，請在合約上套用 Zod `.transform(...)` 結構描述，或在處理函式內部進行正規化：
+在 `v0.4.51` 中，`HttpServer.invokeMethod` 會在 `PRE_PROCESS` 與 `PRE_INVOKE` 之後驗證 `message.input`、覆寫 `ctx.input`，並將通過驗證的承載資料傳遞給服務處理函式——因此在執行時期於中介軟體中修改 `ctx.input` **不會**傳遞到服務方法中。若要沿著管線向下傳遞每次請求衍生出的資料，請將其附加到 `ctx.metadata`；若要正規化或修剪 RPC 參數，請在合約上套用 Zod `.transform(...)` 結構描述，或在處理函式內部進行正規化：
 
 ```typescript
 const attachRequestMeta: MiddlewareFunction = async (ctx, next) => {
@@ -182,7 +182,7 @@ pipeline.use(stamp, { name: 'stamp' }, MiddlewareStage.POST_INVOKE);
 
 ## 錯誤攔截 {#error-interception}
 
-由於 `PRE_INVOKE` 會在分派之前完成，因此在 `PRE_INVOKE` 中使用 `try { await next(); } catch` 並無法捕捉處理函式擲出的錯誤。取而代之的是，`HttpServer` 會將捕捉到的 `TitanError` 指派給 `ctx.error` 並執行 `MiddlewareStage.ERROR`，以進行日誌記錄、指標收集與告警（HTTP 回應仍會根據最初捕捉到的 `TitanError` 進行格式化，因此在 `v0.4.49` 中 `MiddlewareStage.ERROR` 僅用於觀察錯誤，而非重新對應回應主體）：
+由於 `PRE_INVOKE` 會在分派之前完成，因此在 `PRE_INVOKE` 中使用 `try { await next(); } catch` 並無法捕捉處理函式擲出的錯誤。取而代之的是，`HttpServer` 會將捕捉到的 `TitanError` 指派給 `ctx.error` 並執行 `MiddlewareStage.ERROR`，以進行日誌記錄、指標收集與告警（HTTP 回應仍會根據最初捕捉到的 `TitanError` 進行格式化，因此在 `v0.4.51` 中 `MiddlewareStage.ERROR` 僅用於觀察錯誤，而非重新對應回應主體）：
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';

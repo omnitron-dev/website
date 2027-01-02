@@ -1,5 +1,5 @@
 {
-  "sdkVersion": "0.4.49",
+  "sdkVersion": "0.4.51",
   "sources": {
     "start.md": "---\nid: walkthrough/start\nslug: /walkthrough/start\ntitle: Shipping a guide\n---\n# Shipping a guide {#shipping}\n\nRead [verification](./verify.md#acceptance).\n\n:::note{title=\"Team note\" access=\"internal\"}\nCoordinate the draft with the team.\n:::\n",
     "verify.md": "---\nid: walkthrough/verify\nslug: /walkthrough/verify\ntitle: Verification\n---\n# Verification\n\n## Acceptance {#acceptance}\n\nCheck the published page, its links and its Markdown mirror.\n"
@@ -162,7 +162,7 @@
     "afterNodes": 2
   },
   "outputs": {
-    "html": "<article class=\"lumen-doc\" data-status=\"draft\"><h1 id=\"shipping\">Shipping a guide</h1><p>Read <a href=\"./verify.md#acceptance\">verification</a>.</p></article>",
+    "html": "<article class=\"lumen-doc\"><h1 id=\"shipping\">Shipping a guide</h1><p>Read <a href=\"./verify.md#acceptance\">verification</a>.</p></article>",
     "markdown": "---\nid: \"walkthrough/start\"\ntitle: \"Shipping a guide\"\n---\n\n# Shipping a guide\n\nRead [verification](./verify.md#acceptance).",
     "search": [
       {

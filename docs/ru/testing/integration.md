@@ -6,7 +6,7 @@ title: "Паттерны интеграционного тестирования
 description: "Настоящий Application, фиктивные внешние границы — масштабируемые рецепты."
 locale: "ru"
 canonicalId: "testing/integration"
-canonicalSha256: "9ff23f65c284854f"
+canonicalSha256: "fc0b6e3c334f3097"
 ---
 
 # Паттерны интеграционного тестирования {#integration-patterns}
@@ -168,7 +168,7 @@ await dbTesting.initialize();
 транзакций без усечения всей базы данных оберните тело теста в
 `dbTesting.runInTransaction(async (trx) => ...)` или
 `dbTesting.runWithSavepoints(async (trx) => ...)` (учтите, что `createSavepoint`
-и `rollbackToSavepoint` в `v0.4.49` всегда выбрасывают ошибку, так как `currentTransaction`
+и `rollbackToSavepoint` в `v0.4.51` всегда выбрасывают ошибку, так как `currentTransaction`
 не задано). `assertDatabaseHas`, `assertDatabaseMissing`
 и `assertDatabaseCount` возвращают `Promise<boolean>` и никогда не выбрасывают исключения сами по
 себе — всегда оборачивайте их в `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)`.

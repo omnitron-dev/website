@@ -5,7 +5,7 @@ title: "titan-discovery 服务发现"
 description: "通过基于 Redis 的注册中心注册服务实例并发现可用端点。"
 locale: "zh"
 canonicalId: "titan/modules/discovery"
-canonicalSha256: "cd58db392edd8641"
+canonicalSha256: "72c840b6257220b6"
 ---
 
 # titan-discovery {#titan-discovery}
@@ -266,7 +266,7 @@ await app.netron?.peer.exposeService(usersService);
 // → other peers' findNodesByService('users','1.0.0') sees this node
 ```
 
-该集成还会在自身启动时重新注册已有服务（`registerExisting: true`，默认值），并对外提供 `setEnabled()`、`isEnabled()`、`isActive()` 与 `resyncServices()`。（`NetronDiscoveryIntegrationOptions.includeMetadata` 已声明，但在 `v0.4.49` 中标记为 `NOT IMPLEMENTED`。）
+该集成还会在自身启动时重新注册已有服务（`registerExisting: true`，默认值），并对外提供 `setEnabled()`、`isEnabled()`、`isActive()` 与 `resyncServices()`。（`NetronDiscoveryIntegrationOptions.includeMetadata` 已声明，但在 `v0.4.51` 中标记为 `NOT IMPLEMENTED`。）
 
 ## 客户端模式 {#client-mode}
 

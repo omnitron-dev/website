@@ -6,7 +6,7 @@ title: "Пакет @omnitron-dev/testing"
 description: "Кросс-рантаймовые утилиты тестирования — асинхронные хелперы, адаптеры сред выполнения, типы моков."
 locale: "ru"
 canonicalId: "testing/testing-package"
-canonicalSha256: "89e81b9f1d970243"
+canonicalSha256: "fda1b588551c96f8"
 ---
 
 # Пакет @omnitron-dev/testing {#omnitron-dev-testing}
@@ -57,7 +57,7 @@ adapter.expect(actual).toBe(expected);
 
 **Ограничение фиктивных таймеров:** `adapter.fakeTimers` / `adapter.vi` работает в
 Node/Vitest и Deno (`FakeTime`), но в **Bun** делегирует вызов `timerUtils`
-и в версии `v0.4.49` работает как тихая заглушка (no-op). Также учтите, что `supportsFakeTimers()`
+и в версии `v0.4.51` работает как тихая заглушка (no-op). Также учтите, что `supportsFakeTimers()`
 / `skipIfNoFakeTimers()` и корневые хелперы `timerUtils`, `setupFakeTimers`,
 `teardownFakeTimers`, `advanceTimersByTime` и `clearAllTimers` только
 обнаруживают и работают в Node/Vitest (возвращая `false`/`true`/no-op как в Bun, так и в
@@ -249,7 +249,7 @@ await assertRejects(service.load('missing'), Error);
 
 Всегда передавайте ожидаемую строку, `RegExp` или стандартный `ErrorConstructor`
 (`typeof Error`, например `Error`, `TypeError`) вторым аргументом (если опустить
-`expectedError`, в версии `v0.4.49` проявляется ошибка, из-за которой ошибка проверки разрешившегося промиса
+`expectedError`, в версии `v0.4.51` проявляется ошибка, из-за которой ошибка проверки разрешившегося промиса
 перехватывается и проглатывается; для пользовательских подклассов `Error` с нестандартными
 параметрами конструктора, таких как `NotFoundError`, используйте
 `await expect(...).rejects.toBeInstanceOf(NotFoundError)`).
@@ -327,7 +327,7 @@ describe('users service', () => {
 `override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
 `resetMocks()`, `clearMocks()` и `restore()`.
 
-:::warning{title="`createTestModule` и `TestModule.createApplication()` в `v0.4.49`"}
+:::warning{title="`createTestModule` и `TestModule.createApplication()` в `v0.4.51`"}
 - `createTestModule({ modules })` вызывает `Container.loadModule` напрямую, который
   читает только собственные поля `module.name` / `module.providers` / `module.imports`
   и игнорирует метаданные декоратора `@Module(...)`. Передача `new AppModule()` для
@@ -339,7 +339,7 @@ describe('users service', () => {
   `Application.create({ modules: [...], processHandlers: false, disableGracefulShutdown: true })`
   (или `new Application(...)` + `app.registerModule(...)` + `app.register(..., { override: true })`).
 - `TestModule.createApplication()` **не** запускает приложение, а в
-  версии `v0.4.49` пытается перезаписать свойство `container` класса `Application`,
+  версии `v0.4.51` пытается перезаписать свойство `container` класса `Application`,
   доступное только для чтения через геттер (`TypeError` в строгом режиме ESM).
   Используйте `createTestModule` только для тестов на уровне контейнера через `mod.getContainer()`.
 :::
@@ -371,7 +371,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Обратите внимание на две особенности `TestApplication` в `v0.4.49`: `bootstrap()` передаёт
+Обратите внимание на две особенности `TestApplication` в `v0.4.51`: `bootstrap()` передаёт
 `gracefulShutdown: false` (что `Application` игнорирует в пользу
 `disableGracefulShutdown` / `processHandlers`), а `override()` обращается к
 несуществующей карте `container.bindings` (`TypeError`); чтобы корректно

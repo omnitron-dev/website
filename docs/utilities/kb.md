@@ -93,7 +93,7 @@ export default defineKnowledge({
 `defineKnowledge` fills in sensible defaults (`symbols: true`, a
 standard decorator set, `entryPoints: ['src/index.ts']`,
 `specs: './specs'`). (`relationships` is present on the config type but is not
-read by discovery or indexing in `v0.4.49`.) Discovery walks the workspace for
+read by discovery or indexing in `v0.4.51`.) Discovery walks the workspace for
 every `kb/kb.config.ts` and the indexer merges the results into the central
 store.
 
@@ -115,7 +115,7 @@ omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
 *(Note: `--watch` is accepted by CLI option parsing and `IKbModuleConfig.watchMode`
-exists on the type, but watch mode is not implemented in `v0.4.49` — `omnitron kb index`
+exists on the type, but watch mode is not implemented in `v0.4.51` — `omnitron kb index`
 runs a single reindex and exits.)*
 
 → [Omnitron MCP page](../omnitron/mcp.md) covers the agent
@@ -156,7 +156,7 @@ await kb.close();
 `KnowledgeBaseConfig` also accepts `builtinSpecs` and `usePrebuilt`. Note that
 `IQueryOptions.includeScores`, `IQueryResult.scores`,
 `IKbModuleConfig.watchMode`, and `IKbModuleConfig.additionalSpecs` are declared
-on the types but marked `NOT IMPLEMENTED` in `v0.4.49`. Root exports also
+on the types but marked `NOT IMPLEMENTED` in `v0.4.51`. Root exports also
 include `SpecsManager` and `SpecsParser`.
 
 The return shapes mirror the MCP tool responses — see
@@ -230,7 +230,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="`KnowledgeBaseModule.forRoot` compatibility in `v0.4.49`"}
+:::note{title="`KnowledgeBaseModule.forRoot` compatibility in `v0.4.51`"}
 `@omnitron-dev/kb/titan` also exports `KnowledgeBaseModule.forRoot(...)`, which
 sets `module: 'KnowledgeBaseModule'` (a string) rather than a class constructor.
 Titan's `ModuleRegistry` requires a class constructor on `DynamicModule.module`
@@ -267,7 +267,7 @@ Two search paths in `SurrealKbStore.query()`:
 By default, `query()` runs case-insensitive substring matching across `spec`,
 `symbol`, `gotcha`, and `pattern` (not `chunk`), then optionally appends
 deduplicated HNSW cosine-similarity matches from `spec` without combined score
-re-ranking (no BM25 full-text index in `v0.4.49`). Pure-keyword queries work
+re-ranking (no BM25 full-text index in `v0.4.51`). Pure-keyword queries work
 without embeddings; semantic matches need both an embedding provider and a
 matching `embeddingDimension` on `SurrealKbStore`.
 

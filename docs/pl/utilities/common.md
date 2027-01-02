@@ -6,7 +6,7 @@ title: "Narzędzia wspólne"
 description: "Predykaty typów, funkcje pomocnicze dla Promise, narzędzia do obiektów, struktury danych."
 locale: "pl"
 canonicalId: "utilities/common"
-canonicalSha256: "eb076101d7a1372f"
+canonicalSha256: "94eb8cfbb20ba4de"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -39,7 +39,7 @@ Zweryfikowano względem `packages/common/src/`.
 
 ## Predykaty typów {#type-predicates}
 
-Ponad 50 pomocniczych predykatów w czasie wykonania zwracających `boolean` (uwaga: w wersji `v0.4.49`
+Ponad 50 pomocniczych predykatów w czasie wykonania zwracających `boolean` (uwaga: w wersji `v0.4.51`
 zawężanie typów TypeScript `is X` deklarują jedynie `isBigInt`, `isAsyncGenerator`
 oraz `Array.isArray`; pozostałe predykaty zwracają zwykły `boolean`):
 

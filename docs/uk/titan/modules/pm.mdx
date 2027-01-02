@@ -5,7 +5,7 @@ title: "Менеджер процесів titan-pm"
 description: "Нагляд за воркерами застосунку, міжпроцесна взаємодія та керування життєвим циклом воркерів."
 locale: "uk"
 canonicalId: "titan/modules/pm"
-canonicalSha256: "21aeb1dcb9b24edf"
+canonicalSha256: "339dfdf6f90325b8"
 ---
 
 # titan-pm {#titan-pm}
@@ -279,7 +279,7 @@ await supervisor.start();
 
 ### На рівні методу — спостережуваність (лише метадані) {#method-level--observability}
 
-:::warning{title="Декоратори лише з метаданими у `v0.4.49`"}
+:::warning{title="Декоратори лише з метаданими у `v0.4.51`"}
 `@Trace()`, `@Metric()`, `@Validate()`, `@Cache()`, `@RateLimit()` та
 `@Actor()` у `@omnitron-dev/titan-pm` записують лише метадані (`NOT IMPLEMENTED`
 у середовищі виконання воркера — воркер зчитує лише `@Public`, `@HealthCheck` та

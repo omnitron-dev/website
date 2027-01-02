@@ -5,7 +5,7 @@ title: "Di trú cơ sở dữ liệu"
 description: "Định nghĩa, kiểm tra và thực thi các migration cơ sở dữ liệu thông qua API và CLI dùng chung của Omnitron."
 locale: "vi"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "6a498271297cea00"
+canonicalSha256: "99f600798d795dd6"
 ---
 
 # Di trú cơ sở dữ liệu {#database-migrations}
@@ -366,7 +366,7 @@ Cùng điểm đầu vào `@omnitron-dev/omnitron/recovery-review` đó cũng xu
 - `reviewEsbuildInputs(request)` xác thực các đầu vào cấu hình esbuild đã ghim (`EsbuildProfile`, `EsbuildPins`) trên các tạo tác phát hành.
 - `verifyRecoveryTranscript(input)` xác minh bản ghi tiến trình khôi phục đã lưu so với kết quả thẩm định kỳ vọng (`RecoveryQualificationExpected`).
 
-Một lần rà soát mã nguồn thành công vẫn để ngỏ câu hỏi về tính tương thích dữ liệu. Hãy chạy Pipeline thẩm định khôi phục trong môi trường QA cô lập, thực hiện các thao tác ghi mới và kiểm tra bản phát hành hoàn trả với các dòng dữ liệu đó. Lưu giữ ID lần chạy thành công và probe commit (`probeCommit` chấp nhận đầy đủ Git OID dạng chữ thường 40 ký tự SHA-1 hoặc 64 ký tự SHA-256 trong cả Console lẫn `reviewedDeploymentRecovery`). Xem [yêu cầu bằng chứng phát hành](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/README.md#check-three-issued-releases-offline).
+Một lần rà soát mã nguồn thành công vẫn để ngỏ câu hỏi về tính tương thích dữ liệu. Hãy chạy Pipeline thẩm định khôi phục trong môi trường QA cô lập, thực hiện các thao tác ghi mới và kiểm tra bản phát hành hoàn trả với các dòng dữ liệu đó. Lưu giữ ID lần chạy thành công và probe commit (`probeCommit` chấp nhận đầy đủ Git OID dạng chữ thường 40 ký tự SHA-1 hoặc 64 ký tự SHA-256 trong cả Console lẫn `reviewedDeploymentRecovery`). Xem [yêu cầu bằng chứng phát hành](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Migration PostgreSQL bổ sung đã được rà soát và chủ sở hữu dữ liệu {#reviewed-additive-postgres-migrations}
 
@@ -405,7 +405,7 @@ Các bước kiểm tra triển khai `preserve` và `seamless` thông thường 
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | Thực thi các chuyển đổi migration bảo toàn đã được rà soát và tính toán digest rà soát SHA-256 chuẩn tắc |
 | `reviewRegistryCliRelease` | Xác minh các chương trình migration lịch sử được phát hành từ registry so với mã nguồn, SDK và các bản ghim lockfile (`RegistryCliReleaseRequest`) |
 
-Xem [hợp đồng chủ sở hữu dữ liệu đã cài đặt](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/PRESERVED-MIGRATIONS.md) để biết các chế độ lỗi, quy tắc đối soát và ranh giới khôi phục.
+Xem [hợp đồng chủ sở hữu dữ liệu đã cài đặt](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/PRESERVED-MIGRATIONS.md) để biết các chế độ lỗi, quy tắc đối soát và ranh giới khôi phục.
 
 ## Sử dụng qua mã nguồn và ranh giới trách nhiệm {#programmatic-use-and-responsibility-boundaries}
 

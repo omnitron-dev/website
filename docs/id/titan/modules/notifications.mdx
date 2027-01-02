@@ -5,7 +5,7 @@ title: "Notifikasi Titan"
 description: "Pilih kanal notifikasi, kirimkan pesan, dan periksa hasil pengirimannya."
 locale: "id"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "15a3b24a58ecbba4"
+canonicalSha256: "d39807698f970ef7"
 ---
 
 # Notifikasi Titan {#titan-notifications}
@@ -333,7 +333,7 @@ ke event bus tersebut untuk mengamati siklus hidup. Opsi seperti `exactlyOnce` m
 pada kebijakan deduplikasi transport, bukan efek samping eksternal yang benar-benar sekali saja (*exactly-once*).
 Perhatikan bahwa `SubscribeOptions.autoAck` dan `prefetchCount` berstatus `NOT IMPLEMENTED` (diabaikan
 oleh `RotifTransport.subscribe`), dan preferensi pengguna `DigestConfig` / `digest`
-hanya bersifat penyimpanan di `v0.4.49` (disimpan secara persisten oleh `RedisPreferenceStore` tanpa
+hanya bersifat penyimpanan di `v0.4.51` (disimpan secara persisten oleh `RedisPreferenceStore` tanpa
 penjadwal digest bawaan).
 
 ## Indikator kesehatan {#health-indicator}

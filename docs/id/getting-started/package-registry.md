@@ -6,7 +6,7 @@ title: "Registri paket"
 description: "Instal paket yang dipublikasikan tanpa token, periksa sumber paket, dan atasi kesalahan perutean atau integritas."
 locale: "id"
 canonicalId: "getting-started/package-registry"
-canonicalSha256: "77b2432e9a9dd112"
+canonicalSha256: "66bb25078d32decb"
 ---
 
 # Hubungkan ke registri Omnitron {#connect-to-the-omnitron-registry}
@@ -25,10 +25,10 @@ canonicalSha256: "77b2432e9a9dd112"
 Sebelum Anda mengubah pengaturan proyek apa pun, periksa rilis Titan persis yang digunakan dalam [panduan mulai cepat](./quickstart.md).
 
 ```bash
-npm view @omnitron-dev/titan@0.4.49 version --registry=https://registry.omnitron.dev/
+npm view @omnitron-dev/titan@0.4.51 version --registry=https://registry.omnitron.dev/
 ```
 
-Pastikan hasilnya `0.4.49`. Ini memeriksa metadata yang dipublikasikan untuk paket tertentu. Root registri atau ping saja tidak dapat memastikan bahwa versi tersebut tersedia.
+Pastikan hasilnya `0.4.51`. Ini memeriksa metadata yang dipublikasikan untuk paket tertentu. Root registri atau ping saja tidak dapat memastikan bahwa versi tersebut tersedia.
 
 ## 2. Atur registri proyek {#project}
 

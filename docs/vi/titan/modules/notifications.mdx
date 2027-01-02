@@ -5,7 +5,7 @@ title: "Thông báo Titan"
 description: "Chọn kênh thông báo, gửi thông điệp và kiểm tra kết quả phân phối."
 locale: "vi"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "15a3b24a58ecbba4"
+canonicalSha256: "d39807698f970ef7"
 ---
 
 # Thông báo Titan {#titan-notifications}
@@ -336,7 +336,7 @@ export async function attach(transport: MessagingTransport) {
 ```
 
 Decorator này lưu trữ metadata; host phải chủ động đăng ký và hủy đăng ký các handler.
-Các pattern của nó tương ứng với các kênh (channel) của transport. Các tên trong `NOTIFICATIONS_EVENTS` là các topic vòng đời trên `titan-events` và không được tự động phát hành lại (republish) sang Rotif. Hãy đăng ký theo dõi event bus đó để quan sát các sự kiện vòng đời. Các tùy chọn như `exactlyOnce` đề cập đến chính sách khử trùng lặp (deduplication) ở tầng transport, chứ không phải hiệu ứng phụ bên ngoài theo kiểu exactly-once. Lưu ý rằng `SubscribeOptions.autoAck` và `prefetchCount` hiện ở trạng thái `NOT IMPLEMENTED` (bị `RotifTransport.subscribe` bỏ qua), còn `DigestConfig` / tùy chọn người dùng `digest` chỉ mang tính lưu trữ ở phiên bản `v0.4.49` (được lưu bền vững bởi `RedisPreferenceStore` mà chưa có bộ lập lịch digest tích hợp sẵn).
+Các pattern của nó tương ứng với các kênh (channel) của transport. Các tên trong `NOTIFICATIONS_EVENTS` là các topic vòng đời trên `titan-events` và không được tự động phát hành lại (republish) sang Rotif. Hãy đăng ký theo dõi event bus đó để quan sát các sự kiện vòng đời. Các tùy chọn như `exactlyOnce` đề cập đến chính sách khử trùng lặp (deduplication) ở tầng transport, chứ không phải hiệu ứng phụ bên ngoài theo kiểu exactly-once. Lưu ý rằng `SubscribeOptions.autoAck` và `prefetchCount` hiện ở trạng thái `NOT IMPLEMENTED` (bị `RotifTransport.subscribe` bỏ qua), còn `DigestConfig` / tùy chọn người dùng `digest` chỉ mang tính lưu trữ ở phiên bản `v0.4.51` (được lưu bền vững bởi `RedisPreferenceStore` mà chưa có bộ lập lịch digest tích hợp sẵn).
 
 ## Bộ chỉ báo sức khỏe {#health-indicator}
 

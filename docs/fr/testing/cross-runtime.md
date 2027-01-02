@@ -6,7 +6,7 @@ title: "Tests multi-runtimes"
 description: "Une même source de tests exécutée sans modification sur Node, Bun et Deno."
 locale: "fr"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "71cdd4f276796b97"
+canonicalSha256: "3766303dcf63630a"
 ---
 
 # Tests multi-runtimes {#cross-runtime-testing}
@@ -259,7 +259,7 @@ Comparez un centile plutôt qu'une exécution unique ou une moyenne : un seul d�
 
 ## Où la plateforme elle-même utilise cette approche {#where-the-platform-itself-uses-this}
 
-Dans la version `v0.4.49`, les exécuteurs de tests multi-runtimes se trouvent dans `common` (`test/runtime/{bun,deno}-all.test.ts`), `eventemitter` (`test/runtime/bun-all.test.ts` et `test/runtime/deno.test.ts`), `titan` (`test/runtime/{bun,deno}-all.test.ts`) et `msgpack` (Vitest + `bun test`, sans suite Deno).
+Dans la version `v0.4.51`, les exécuteurs de tests multi-runtimes se trouvent dans `common` (`test/runtime/{bun,deno}-all.test.ts`), `eventemitter` (`test/runtime/bun-all.test.ts` et `test/runtime/deno.test.ts`), `titan` (`test/runtime/{bun,deno}-all.test.ts`) et `msgpack` (Vitest + `bun test`, sans suite Deno).
 
 Titan déclare `engines` pour Node 22+ et Bun 1.2+ (avec des suites de runtime Bun et Deno), tandis que le démon Omnitron est uniquement Node (il suppose l'utilisation de `child_process` et du modèle de supervision de Node).
 

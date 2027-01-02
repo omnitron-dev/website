@@ -6,7 +6,7 @@ title: "Kubernetes 部署"
 description: "生產級 Kubernetes 部署模式。"
 locale: "zh-tw"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "e0d6d218c1c5372d"
+canonicalSha256: "e2ee0eae19b1df6f"
 ---
 
 # Kubernetes 部署 {#kubernetes}
@@ -381,7 +381,7 @@ spec:
 ## 可觀測性 {#observability}
 
 - **日誌（Logs）** → stdout → 叢集日誌彙整器（Loki / Datadog / ELK）。
-- **指標（Metrics）** → **daemon** 在連接埠 `9803`（`/metrics`）上的 Prometheus 端點會彙整各應用程式的 gauges，但在 `v0.4.49` 中該端點固定繫結於本機迴環介面（`127.0.0.1`），且不支援 bind-host 或 bearer-token 選項。若要從叢集的 Prometheus 抓取這些指標，請在同一 Pod 中執行抓取／代理 sidecar（或透過經過驗證的 Netron RPC 查詢 `OmnitronMetrics`）。各應用程式的 HTTP 傳輸連接埠（例如 `3001`）也提供 `/metrics` 路由，但它回傳的是**受 bearer-token 保護的 JSON 傳輸統計資料** — 而非 Prometheus exposition 文字格式，因此請勿將抓取設定指向該路由。
+- **指標（Metrics）** → **daemon** 在連接埠 `9803`（`/metrics`）上的 Prometheus 端點會彙整各應用程式的 gauges，但在 `v0.4.51` 中該端點固定繫結於本機迴環介面（`127.0.0.1`），且不支援 bind-host 或 bearer-token 選項。若要從叢集的 Prometheus 抓取這些指標，請在同一 Pod 中執行抓取／代理 sidecar（或透過經過驗證的 Netron RPC 查詢 `OmnitronMetrics`）。各應用程式的 HTTP 傳輸連接埠（例如 `3001`）也提供 `/metrics` 路由，但它回傳的是**受 bearer-token 保護的 JSON 傳輸統計資料** — 而非 Prometheus exposition 文字格式，因此請勿將抓取設定指向該路由。
 - **追蹤（Traces）** → 以 DaemonSet 部署 OTel collector；應用程式透過 OpenTelemetry SDK/exporter 匯出 spans（若為日誌、指標、事件、健康狀態與警示，請使用 `titan-telemetry-relay`）。
 - **警示（Alerts）** → `OmnitronAlerts` + PrometheusRules。
 

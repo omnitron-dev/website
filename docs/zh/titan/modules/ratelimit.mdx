@@ -5,7 +5,7 @@ title: "titan-ratelimit 限流模块"
 description: "选择限流策略与存储后端，检查限流决策并处理配额耗尽的情况。"
 locale: "zh"
 canonicalId: "titan/modules/ratelimit"
-canonicalSha256: "b926543624c48f70"
+canonicalSha256: "e8acfeacc32666c1"
 ---
 
 # titan-ratelimit {#titan-ratelimit}
@@ -236,7 +236,7 @@ import {
 const algo = createAlgorithm('sliding-window');
 ```
 
-`createRateLimitMiddleware` 支持 `globalLimit`、`whitelist`（CIDR/glob）、`onRateLimited` 和 `getTier`。请注意，在 `v0.4.49` 版本中，`RateLimitMiddlewareOptions` 上的 `skipSuccessfulRequests` 与 `skipFailedRequests`（以及另一个接口 `IRateLimitHttpOptions` 上的 `globalMaxRequests`——`RateLimitMiddlewareOptions` 使用的是 `globalLimit`）仅做了类型声明，尚未实现（空操作）。
+`createRateLimitMiddleware` 支持 `globalLimit`、`whitelist`（CIDR/glob）、`onRateLimited` 和 `getTier`。请注意，在 `v0.4.51` 版本中，`RateLimitMiddlewareOptions` 上的 `skipSuccessfulRequests` 与 `skipFailedRequests`（以及另一个接口 `IRateLimitHttpOptions` 上的 `globalMaxRequests`——`RateLimitMiddlewareOptions` 使用的是 `globalLimit`）仅做了类型声明，尚未实现（空操作）。
 
 ### `@Throttle(rps, options?)` — 便捷装饰器 {#throttlerps--convenience}
 

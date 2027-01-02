@@ -5,7 +5,7 @@ title: "Protokół i prymitywy HTTP"
 description: "Współdzielone kontrakty sieciowe i mechanizmy HTTP używane przez serwer oraz klientów przeglądarkowych."
 locale: "pl"
 canonicalId: "reference/protocol"
-canonicalSha256: "6dfa8bfe430381a2"
+canonicalSha256: "50882cacf7f5ad0e"
 ---
 
 # Protokół i prymitywy HTTP {#protocol-and-http-primitives}
@@ -68,7 +68,7 @@ Zgodny pakiet nie ustanawia uwierzytelnienia ani nie waliduje ładunku biznesowe
 | `HttpRequestContext`, `HttpRequestHints`, `HttpRequestMessage` | Typy żądań współdzielone przez adaptery |
 | `HttpCoreLogger` | Minimalny kontrakt logowania |
 
-Do typów towarzyszących należą `CacheOptions`, `CacheStats`, `RetryOptions`, `RetryStats`, `CircuitBreakerOptions` oraz `QueryOptions` (zwróć uwagę, że pole `QueryOptions.customMiddleware` jest zadeklarowane w typie, ale nie jest zaimplementowane w środowisku uruchomieniowym w wersji `v0.4.49`). Ten punkt wejścia nie eksportuje `RequestBatcher`.
+Do typów towarzyszących należą `CacheOptions`, `CacheStats`, `RetryOptions`, `RetryStats`, `CircuitBreakerOptions` oraz `QueryOptions` (zwróć uwagę, że pole `QueryOptions.customMiddleware` jest zadeklarowane w typie, ale nie jest zaimplementowane w środowisku uruchomieniowym w wersji `v0.4.51`). Ten punkt wejścia nie eksportuje `RequestBatcher`.
 
 Jeśli nie implementujesz własnego obiektu wykonawczego, preferuj [interfejs HTTP klienta przeglądarkowego](../frontend/netron/browser.md). Jasno określ odpowiedzialność za unieważnianie pamięci podręcznej, anulowanie i zwalnianie zasobów. Ponawiaj żądania wywołujące efekty uboczne wyłącznie wtedy, gdy pozwala na to kontrakt idempotentności danej operacji.
 

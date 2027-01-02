@@ -5,7 +5,7 @@ title: "Modul titan-events"
 description: "Terbitkan dan tangani event aplikasi bertipe dengan event bus Titan."
 locale: "id"
 canonicalId: "titan/modules/events"
-canonicalSha256: "be8123218e085943"
+canonicalSha256: "240105125fb2bcb8"
 ---
 
 # titan-events {#titan-events}
@@ -89,11 +89,11 @@ class WelcomeMailer {
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
 | `wildcard`          | `boolean` — aktifkan pola `*` / `**`                                                                                                              | `true`                                   |
 | `delimiter`         | `string` — pemisah namespace                                                                                                                      | `'.'`                                    |
-| `maxListeners`      | `number` (dideklarasikan pada opsi; tidak diteruskan ke `setMaxListeners` oleh `EnhancedEventEmitter` di `v0.4.49`)                               | `100`                                    |
-| `verboseMemoryLeak` | `boolean` (`NOT IMPLEMENTED` di `v0.4.49`)                                                                                                        | —                                        |
+| `maxListeners`      | `number` (dideklarasikan pada opsi; tidak diteruskan ke `setMaxListeners` oleh `EnhancedEventEmitter` di `v0.4.51`)                               | `100`                                    |
+| `verboseMemoryLeak` | `boolean` (`NOT IMPLEMENTED` di `v0.4.51`)                                                                                                        | —                                        |
 | `history`           | `{ enabled, maxSize?, ttl?, metadataOnly? }`                                                                                                      | `maxSize: 1_000`                         |
 | `metrics`           | `{ enabled, slowThreshold?, sampleRate? }`                                                                                                        | `slowThreshold: 100ms`, `sampleRate: 1.0` |
-| `onError`           | `(error: Error) => void` (tidak dihubungkan oleh `forRoot`/`forRootAsync` di `v0.4.49`; gunakan `@OnEvent({ onError })` per handler atau daftarkan langsung pada layanan) | —                                        |
+| `onError`           | `(error: Error) => void` (tidak dihubungkan oleh `forRoot`/`forRootAsync` di `v0.4.51`; gunakan `@OnEvent({ onError })` per handler atau daftarkan langsung pada layanan) | —                                        |
 | `schemas`           | `Record<string, ZodSchema>` — skema payload event                                                                                                 | —                                        |
 | `concurrency`       | `number` — maksimum handler asinkron bersamaan                                                                                                    | `10`                                     |
 | `isGlobal`          | `boolean` (hanya `forRoot`; `forRootAsync` bersifat non-global)                                                                                   | `true`                                   |
@@ -313,7 +313,7 @@ nama properti merupakan bagian dari kontrak.
 
 ### `@ScheduleEvent(options)` {#scheduleeventoptions}
 
-> **Hanya metadata pada `v0.4.49`:** `@ScheduleEvent`, `@OnModuleEvent`, dan
+> **Hanya metadata pada `v0.4.51`:** `@ScheduleEvent`, `@OnModuleEvent`, dan
 > `@EventEmitter` hanya mencatat metadata Reflect dan tidak memiliki consumer runtime di
 > `EventDiscoveryService` maupun `EventSchedulerService` — metode yang diberi dekorator tidak akan
 > menjadwalkan atau berlangganan secara otomatis. Gunakan `EventSchedulerService`
@@ -329,9 +329,9 @@ Menggabungkan banyak pemancaran menjadi satu pengiriman — berguna ketika tight
 berpotensi memicu ribuan event yang identik. Opsi: `event`,
 `maxSize`, dan `maxWait` (ms) semuanya wajib diisi.
 
-### `@OnModuleEvent({ event, filter? })` — hanya metadata pada `v0.4.49` {#onmoduleevent-event-filter---listen-to-framework-module-events}
+### `@OnModuleEvent({ event, filter? })` — hanya metadata pada `v0.4.51` {#onmoduleevent-event-filter---listen-to-framework-module-events}
 
-### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — hanya metadata pada `v0.4.49` {#eventemitternamespace--class-level-emitter-binding}
+### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — hanya metadata pada `v0.4.51` {#eventemitternamespace--class-level-emitter-binding}
 
 ## Semantik wildcard {#wildcard-semantics}
 

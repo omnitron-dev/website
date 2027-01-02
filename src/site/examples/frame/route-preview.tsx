@@ -19,7 +19,7 @@ function SyncedPreview({ Screen }: { Screen: ComponentType }) {
   useEffect(() => {
     document.documentElement.dataset.prismColorScheme = mode;
     document.body.style.backgroundColor = mode === 'dark' ? '#13191D' : '#FFFFFF';
-    document.body.style.color = mode === 'dark' ? '#E6EDF3' : '#11181C';
+    document.body.style.color = mode === 'dark' ? '#E6EDF0' : '#162026';
   }, [mode]);
   useEffect(() => {
     try {
@@ -49,10 +49,16 @@ export function RoutePreview({ entry, mode, title }: { entry: string; mode: Prev
   const client = useIsClient();
   const height = mode === 'settings' ? 300 : mode === 'doc-layout' ? 220 : 190;
   if (!client || entry.startsWith('file:')) {
-    return <div role="region" aria-label={title} style={{ width: '100%', height }} />;
+    return (
+      <div role="region" aria-label={title}
+        style={{ width: '100%', height, display: 'grid', placeItems: 'center', color: 'var(--omni-text-muted)', fontSize: '.875rem' }}>
+        <span>{title}</span>
+      </div>
+    );
   }
+  const lang = (document.documentElement.lang || 'en').replace(/[^A-Za-z0-9-]/g, '');
   const src = entry.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
-  const content = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:12px;font-family:system-ui,-apple-system,sans-serif;}</style></head><body data-preview="${mode}"><div id="preview-root"></div><script type="module" src="${src}"></script></body></html>`;
+  const content = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:12px;font-family:system-ui,-apple-system,sans-serif;}</style></head><body data-preview="${mode}"><div id="preview-root"></div><script type="module" src="${src}"></script></body></html>`;
   return <iframe title={title} srcDoc={content}
     style={{ width: '100%', height, border: 0, display: 'block' }} />;
 }

@@ -3,7 +3,7 @@ id: "titan/concepts/mental-model"
 slug: "/docs/titan/concepts/mental-model"
 sidebar_position: 3
 title: Mental Model
-description: How to think about a running Titan app.
+description: Understand a running Titan application from three viewpoints — the Netron wire contract, DI service internals, and module lifecycle.
 ---
 
 # Mental Model
@@ -77,7 +77,7 @@ What is *not* visible from the method body — but is real:
 - If you install `@omnitron-dev/titan/tracing` in your ingress middleware
   (`extractTraceparent` + `withTrace`), `currentTrace()` stays bound across the
   async scope (note that Netron does not auto-propagate `traceparent` headers in
-  `v0.4.49` — wire outbound headers explicitly via `formatTraceparent`).
+  `v0.4.51` — wire outbound headers explicitly via `formatTraceparent`).
 - Error wire behavior depends on the transport:
   - A `TitanError` (including subclasses such as `NetronError`, `HttpError`,
     `ValidationError`) travels intact with its `code`, `httpStatus`, `message`,
@@ -134,7 +134,7 @@ The framework guarantees:
 
 This is the same guarantee modern DI frameworks (Spring, Guice, Dagger)
 provide. The lifecycle state implementation is available in the
-[source repository](https://github.com/omnitron-dev/omni/blob/v0.4.49/packages/titan/src/application/_internal/lifecycle-state.ts).
+[source repository](https://github.com/omnitron-dev/omni/blob/v0.4.51/packages/titan/src/application/_internal/lifecycle-state.ts).
 That source file is not a supported package import; use the public
 [application and lifecycle APIs](../../reference/api-index.mdx).
 

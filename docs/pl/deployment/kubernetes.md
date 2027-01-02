@@ -6,7 +6,7 @@ title: "Środowisko Kubernetes"
 description: "Produkcyjne wzorce wdrażania w środowisku Kubernetes."
 locale: "pl"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "e0d6d218c1c5372d"
+canonicalSha256: "e2ee0eae19b1df6f"
 ---
 
 # Środowisko Kubernetes {#kubernetes}
@@ -381,7 +381,7 @@ Odzwierciedla to działanie polecenia `omnitron webapp` na pojedynczym hoście: 
 ## Obserwowalność {#observability}
 
 - **Logi** → stdout → klastrowy agregator logów (Loki / Datadog / ELK).
-- **Metryki** → endpoint Prometheusa **demona** na porcie `9803` (`/metrics`) agreguje wskaźniki (gauges) dla poszczególnych aplikacji, jednak w wersji `v0.4.49` jest on na stałe powiązany z interfejsem loopback (`127.0.0.1`) bez opcji konfiguracji adresu nasłuchiwania ani uwierzytelniania bearer tokenem. Aby zbierać z niego metryki za pomocą klastrowego Prometheusa, uruchom kontener pomocniczy (sidecar) typu scrape/proxy w tym samym Podzie (lub odpytuj `OmnitronMetrics` przez uwierzytelnione połączenie Netron RPC). Port transportowy HTTP poszczególnych aplikacji (np. `3001`) również udostępnia trasę `/metrics`, lecz zwraca ona **statystyki transportowe w formacie JSON i wymaga uwierzytelnienia bearer tokenem** — nie jest to format tekstowy Prometheusa, dlatego nie kieruj na nią konfiguracji scrapera.
+- **Metryki** → endpoint Prometheusa **demona** na porcie `9803` (`/metrics`) agreguje wskaźniki (gauges) dla poszczególnych aplikacji, jednak w wersji `v0.4.51` jest on na stałe powiązany z interfejsem loopback (`127.0.0.1`) bez opcji konfiguracji adresu nasłuchiwania ani uwierzytelniania bearer tokenem. Aby zbierać z niego metryki za pomocą klastrowego Prometheusa, uruchom kontener pomocniczy (sidecar) typu scrape/proxy w tym samym Podzie (lub odpytuj `OmnitronMetrics` przez uwierzytelnione połączenie Netron RPC). Port transportowy HTTP poszczególnych aplikacji (np. `3001`) również udostępnia trasę `/metrics`, lecz zwraca ona **statystyki transportowe w formacie JSON i wymaga uwierzytelnienia bearer tokenem** — nie jest to format tekstowy Prometheusa, dlatego nie kieruj na nią konfiguracji scrapera.
 - **Ślady (Traces)** → kolektor OTel jako DaemonSet; aplikacje eksportują spany za pomocą SDK/eksportera OpenTelemetry (dla logów, metryk, zdarzeń, statusów zdrowia i alertów użyj `titan-telemetry-relay`).
 - **Alerty** → `OmnitronAlerts` + reguły PrometheusRules.
 

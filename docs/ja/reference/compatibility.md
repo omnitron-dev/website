@@ -5,7 +5,7 @@ title: "互換性とステータス"
 description: "ランタイム要件、パッケージの境界、バージョニング、および実装済みAPIと設計提案の区別について説明します。"
 locale: "ja"
 canonicalId: "reference/compatibility"
-canonicalSha256: "197194b997575c7c"
+canonicalSha256: "e6d620041b21f9e9"
 ---
 
 # 互換性とステータス {#compatibility-and-status}
@@ -29,7 +29,7 @@ canonicalSha256: "197194b997575c7c"
 
 ## 実装済みAPIと設計の区別 {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room)と[イベントフロー](../omnitron/flows.md)には、0.4.15以降で利用可能なワークフローが含まれています（現在のリリース：`0.4.49`）。**Design proposal**または**Design RFC**と記されたページでは、追加の保証やアプリケーションレベルの動作について説明しています。[認可セクション](../auth/index.md)にはそのような設計が含まれており、完全な権限システムを自動的に導入するスイッチではありません。
+[Agent Studio](../omnitron/studio.md#team-room)と[イベントフロー](../omnitron/flows.md)には、0.4.15以降で利用可能なワークフローが含まれています（現在のリリース：`0.4.51`）。**Design proposal**または**Design RFC**と記されたページでは、追加の保証やアプリケーションレベルの動作について説明しています。[認可セクション](../auth/index.md)にはそのような設計が含まれており、完全な権限システムを自動的に導入するスイッチではありません。
 
 デーモンでは、`admin`、`operator`、`viewer` のオペレーターロールが定義されています。アクセスは各メソッドの明示的なロールリストに照らしてチェックされます。コントロールプレーンの認証情報には別のサービスIDが使用されます。境界の詳細については[認証とRBAC](../omnitron/auth-rbac.md)を参照してください。エンドユーザー向けのロールは各アプリケーション側で独自に定義します。
 

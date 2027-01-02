@@ -6,7 +6,7 @@ title: "Paquete @omnitron-dev/testing"
 description: "Utilidades de pruebas multi-runtime — helpers asíncronos, adaptadores de runtime y tipos de mock."
 locale: "es"
 canonicalId: "testing/testing-package"
-canonicalSha256: "89e81b9f1d970243"
+canonicalSha256: "fda1b588551c96f8"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -57,7 +57,7 @@ el mocking de módulos, siguen siendo específicas de Node/Vitest.)
 
 **Advertencia sobre temporizadores falsos:** `adapter.fakeTimers` / `adapter.vi` funciona en
 Node/Vitest y Deno (`FakeTime`), pero en **Bun** delega en `timerUtils`
-y actúa como un no-op silencioso en `v0.4.49`. Ten en cuenta también que `supportsFakeTimers()`
+y actúa como un no-op silencioso en `v0.4.51`. Ten en cuenta también que `supportsFakeTimers()`
 / `skipIfNoFakeTimers()` y los helpers raíz `timerUtils`, `setupFakeTimers`,
 `teardownFakeTimers`, `advanceTimersByTime` y `clearAllTimers` solo
 detectan/operan en Node/Vitest (devolviendo `false`/`true`/no-op tanto en Bun como en
@@ -249,7 +249,7 @@ await assertRejects(service.load('missing'), Error);
 
 Pasa siempre una cadena esperada, una RegExp o un `ErrorConstructor` estándar
 (`typeof Error`, por ejemplo `Error`, `TypeError`) como segundo argumento (omitir
-`expectedError` tiene un bug en `v0.4.49` por el cual el error de aserción de una promesa resuelta
+`expectedError` tiene un bug en `v0.4.51` por el cual el error de aserción de una promesa resuelta
 se captura y se silencia; para subclases personalizadas de `Error` con parámetros
 de constructor no estándar como `NotFoundError`, usa
 `await expect(...).rejects.toBeInstanceOf(NotFoundError)`).
@@ -327,7 +327,7 @@ describe('users service', () => {
 `override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
 `resetMocks()`, `clearMocks()` y `restore()`.
 
-:::warning{title="`createTestModule` y `TestModule.createApplication()` en `v0.4.49`"}
+:::warning{title="`createTestModule` y `TestModule.createApplication()` en `v0.4.51`"}
 - `createTestModule({ modules })` llama a `Container.loadModule` directamente, lo que
   lee únicamente los campos propios `module.name` / `module.providers` / `module.imports`
   e ignora los metadatos del decorador `@Module(...)`. Pasar `new AppModule()` para
@@ -339,7 +339,7 @@ describe('users service', () => {
   `Application.create({ modules: [...], processHandlers: false, disableGracefulShutdown: true })`
   (o `new Application(...)` + `app.registerModule(...)` + `app.register(..., { override: true })`).
 - `TestModule.createApplication()` **no** inicia la aplicación y, en
-  `v0.4.49`, intenta reasignar la propiedad `container` de solo getter de `Application`
+  `v0.4.51`, intenta reasignar la propiedad `container` de solo getter de `Application`
   (`TypeError` en modo estricto de ESM). Reserva `createTestModule` para
   pruebas a nivel de contenedor mediante `mod.getContainer()`.
 :::
@@ -371,7 +371,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Ten en cuenta dos salvedades de la versión `v0.4.49` sobre `TestApplication`: `bootstrap()` pasa
+Ten en cuenta dos salvedades de la versión `v0.4.51` sobre `TestApplication`: `bootstrap()` pasa
 `gracefulShutdown: false` (que `Application` ignora en favor de
 `disableGracefulShutdown` / `processHandlers`), y `override()` accede a un
 mapa `container.bindings` inexistente (`TypeError`); para sobrescribir proveedores

@@ -6,7 +6,7 @@ title: "PaaS-Anbieter (Fly.io / Railway / Render)"
 description: "Vorkonfigurierte PaaS-Deployments für einen schnellen Produktiveinsatz."
 locale: "de"
 canonicalId: "deployment/paas"
-canonicalSha256: "b039aadc4d42e8af"
+canonicalSha256: "256b0bace93c7371"
 ---
 
 # PaaS {#paas}
@@ -46,7 +46,7 @@ primary_region = "fra"
   min_machines_running = 1
   # The app transport serves /health (JSON {status:"online"}); use that for the
   # HTTP check below. There is no /healthz on this port — the daemon's /healthz
-  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.49.
+  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.51.
   [[http_service.checks]]
     method   = "GET"
     path     = "/health"
@@ -178,7 +178,7 @@ pnpm omnitron up --foreground --master --no-infra
 
 ### Health-Check-Pfad {#health-check-path}
 
-Verwenden Sie für eine Prüfung gegen den **veröffentlichten App-Port** `/health` — der Titan-HTTP-Transport gibt dort `200` `{"status":"online"}` zurück. Das Prometheus-kompatible `/healthz` (einfaches `200 ok`) befindet sich nur auf dem **Metrik-Port des Daemons** (`9803`), der in `v0.4.49` fest auf Loopback (`127.0.0.1`) gebunden und daher für externe PaaS-Portprüfungen nicht erreichbar ist — zielen Sie immer auf die `/health`-Route der App. Weder `/readyz` noch eine HTTP-Readiness-Route sind standardmäßig vorhanden — siehe den [Kubernetes-Hinweis](./kubernetes.md#per-app-deployment), um eine solche über `customRoutes` hinzuzufügen.
+Verwenden Sie für eine Prüfung gegen den **veröffentlichten App-Port** `/health` — der Titan-HTTP-Transport gibt dort `200` `{"status":"online"}` zurück. Das Prometheus-kompatible `/healthz` (einfaches `200 ok`) befindet sich nur auf dem **Metrik-Port des Daemons** (`9803`), der in `v0.4.51` fest auf Loopback (`127.0.0.1`) gebunden und daher für externe PaaS-Portprüfungen nicht erreichbar ist — zielen Sie immer auf die `/health`-Route der App. Weder `/readyz` noch eine HTTP-Readiness-Route sind standardmäßig vorhanden — siehe den [Kubernetes-Hinweis](./kubernetes.md#per-app-deployment), um eine solche über `customRoutes` hinzuzufügen.
 
 ### Persistentes Volume {#persistent-volume}
 

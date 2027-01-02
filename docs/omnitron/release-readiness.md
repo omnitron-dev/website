@@ -31,18 +31,27 @@ pnpm exec xec release <version> --finish
 pnpm exec xec release <version> --receive <run-id> --workspace /absolute/checkout --prepared-commit <sha>
 ```
 
-Large GitHub Actions release artifacts (`8–160 MiB` on `github.com`) stream
-through a single bounded native ZIP GET during Linux qualification, falling back
-to `1 MiB` byte ranges across up to `6` concurrent workers (`300 s` per-request
-timeout) only if the GET fails before bytes arrive. Verified ranges stay in
-memory, concurrency halves down to `2` across retries on transient `GET failed`
-errors, and a single stranded range completes in two sub-ranges without
-replaying verified downloads. Pass `--native-archive <file>` on `xec update fetch`
-or `xec host-operator` to reuse a private verified ZIP after a failed transfer
-(re-checking run ID and SHA-256 independently). Failed CI jobs are reported
-explicitly during archive preparation, and the receiver verifies the full ZIP
-SHA-256 and exact planned file allowlist before writing `0600` files in `0700`
-staging.
+Public GitHub Actions transfers enforce a `160 MiB` native archive limit
+uniformly at both preflight and download selection. For release qualification,
+`xec update qualify`, `xec update fetch` and `xec host-operator`, archives
+`>= 8 MiB` download in parallel `1 MiB` byte ranges across up to `6` concurrent
+workers (`300 s` per-request timeout). On the first pass, once `5` (`width - 1`)
+ranges stall and are deferred, the dispatcher retries those stalled ranges
+before the transfer degrades into a single worker serializing the tail; verified
+ranges stay in memory, concurrency halves down to `2` across retries on
+transient `GET failed` errors, and a single stranded range splits into two
+sub-ranges without replaying verified downloads. Small archives (`< 8 MiB`) and
+CI restorations use one bounded native ZIP GET governed by the overall transfer
+deadline plus a 5-minute (`300 s`) inactivity watchdog (reporting progress every
+`16 MiB`, rejecting partial bodies, and retrying via ranges within the same
+deadline only if failure occurs before any bytes arrive after re-verifying
+artifact selection). `xec host-operator` writes transfer progress to `stderr`
+and keeps its JSON receipt on `stdout`. Pass `--native-archive <file>` on
+`xec update fetch` or `xec host-operator` to reuse a private verified ZIP after
+a failed transfer (re-checking run ID and SHA-256 independently). Failed CI jobs
+are reported explicitly during archive preparation, and the receiver verifies
+the full ZIP SHA-256 and exact planned file allowlist before writing `0600`
+files in `0700` staging.
 
 Preparation builds and packs once, then retains the archives before checking
 three independent npm consumers: the minimal runtime, all public packages
@@ -211,14 +220,17 @@ This plan supplies delivery order and acceptance gates, not a competing architec
 
 ## Current implementation evidence {#current-implementation-evidence}
 
-CI compares release artifacts from two independent checkouts. Omnitron 0.4.49
+CI compares release artifacts from two independent checkouts. Omnitron 0.4.51
 uses the published Xec `^0.13.11` contracts for durable execution-resource inspection
 and termination, retained release production, and the separate `@xec-sh/ssh` API
 (with `scripts/ci/workspace-build.mjs` verifying Turbo task graphs and input hashes,
-Xec validating self-contained source maps inside packed release archives,
-sealed-installation CI coverage of `@omnitron-dev/omnitron/storage-bootstrap`
-and lease-loss attachment via `node test/runtime/storage-bootstrap.js dist`, and
-`titan-storage` S3 pagination checks rejecting partial non-200 or lower-bounded
+`Workspace tests (application-1..3)` splitting Omnitron's suite across three CI
+shards with 100% Vitest file-list coverage verification and `application-closure.mjs`
+rehearsal on `application-2`, Xec validating self-contained source maps inside
+packed release archives, sealed-installation CI coverage of
+`@omnitron-dev/omnitron/storage-bootstrap` and exclusive durable-journal recovery
+on Node 24 via `node test/runtime/storage-bootstrap.js dist "$GITHUB_SHA" --require-journal`,
+and `titan-storage` S3 pagination checks rejecting partial non-200 or lower-bounded
 `StartAfter`/`Delimiter` listings before quota settlement).
 The committed lockfile records resolved versions and integrity. Release
 preparation checks both declarations and installed versions before changing

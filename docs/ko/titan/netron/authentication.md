@@ -6,7 +6,7 @@ title: "인증"
 description: "AuthenticationManager, AuthorizationManager, BuiltInPolicies 및 AuthConfig 레퍼런스입니다."
 locale: "ko"
 canonicalId: "titan/netron/authentication"
-canonicalSha256: "0c81f0ef39b8f233"
+canonicalSha256: "ebc5997c5e2a04e5"
 ---
 
 # 인증 {#authentication}
@@ -119,8 +119,8 @@ interface AuthConfig {
   scopes?:       string[];     // ALL OAuth2 scopes required
   policies?:     string[] | { all: string[] } | { any: string[] } | PolicyExpression;
   allowAnonymous?: boolean;
-  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.49
-  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.49
+  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.51
+  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.51
 }
 ```
 
@@ -171,7 +171,7 @@ const policies = [
   BuiltInPolicies.requireAnyRole(['admin', 'support']),
   BuiltInPolicies.requireAllRoles(['user', 'verified']),
   BuiltInPolicies.requirePermission('users:read'),
-  // 21 built-in helpers in v0.4.49: requireAuth, requireAnyPermission,
+  // 21 built-in helpers in v0.4.51: requireAuth, requireAnyPermission,
   // requirePermissionPattern, requireScope, requireAnyScope,
   // requireResourceOwner, requireTenantIsolation, requireAttribute,
   // requireEnvironment, requireFeatureFlag, requireIP, requireIPRange,
@@ -250,7 +250,7 @@ DI 훅도 **없으므로** 정책에 필요한 의존성은 클로저로 캡처�
 
 ## 서비스 수준 ACL과 메서드 수준 `@Auth` 비교 {#class-level-vs-method-level}
 
-:::warning{title="`v0.4.49`에서는 `@Auth`를 메서드 수준에서만 사용할 수 있습니다"}
+:::warning{title="`v0.4.51`에서는 `@Auth`를 메서드 수준에서만 사용할 수 있습니다"}
 `@Service` 클래스 선언에 `@Auth(...)`를 배치하지 **마세요**. `@Auth`는
 메서드 데코레이터로 타입이 지정되어 있으며, Netron의 인가 처리기는 메서드 수준
 `METHOD_AUTH` 메타데이터만 검사합니다(클래스 수준 `@Auth`나

@@ -6,7 +6,7 @@ title: "Các mẫu kiểm thử tích hợp"
 description: "Application thật, ranh giới giả lập — những công thức mở rộng hiệu quả."
 locale: "vi"
 canonicalId: "testing/integration"
-canonicalSha256: "9ff23f65c284854f"
+canonicalSha256: "fc0b6e3c334f3097"
 ---
 
 # Các mẫu kiểm thử tích hợp {#integration-patterns}
@@ -168,7 +168,7 @@ bài test, và gọi `await dbTesting.afterAll()` khi dọn dẹp cuối cùng. 
 giao dịch mà không xóa toàn bộ cơ sở dữ liệu, hãy bọc phần thân bài test bằng
 `dbTesting.runInTransaction(async (trx) => ...)` hoặc
 `dbTesting.runWithSavepoints(async (trx) => ...)` (lưu ý rằng `createSavepoint`
-và `rollbackToSavepoint` luôn ném lỗi trong `v0.4.49` vì `currentTransaction`
+và `rollbackToSavepoint` luôn ném lỗi trong `v0.4.51` vì `currentTransaction`
 chưa được thiết lập). `assertDatabaseHas`, `assertDatabaseMissing`,
 và `assertDatabaseCount` trả về `Promise<boolean>` và không tự ném lỗi — luôn
 bọc chúng trong `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)`.

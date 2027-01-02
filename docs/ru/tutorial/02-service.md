@@ -6,7 +6,7 @@ title: "2. Сервис с базой данных"
 description: "Замените тестовый сервис реальным сервисом на базе Postgres."
 locale: "ru"
 canonicalId: "tutorial/service"
-canonicalSha256: "b711634b7c7d3ccc"
+canonicalSha256: "434e63d18f9689f9"
 ---
 
 # Шаг 2 — Реальный сервис {#step-2-a-real-service}
@@ -17,7 +17,7 @@ canonicalSha256: "b711634b7c7d3ccc"
 
 ```bash
 cd apps/api
-pnpm add --save-exact @omnitron-dev/titan-database@0.4.49 @omnitron-dev/cuid@0.4.49 kysely@0.29.10 pg zod@4
+pnpm add --save-exact @omnitron-dev/titan-database@0.4.51 @omnitron-dev/cuid@0.4.51 kysely@0.29.10 pg zod@4
 cd ../..
 ```
 

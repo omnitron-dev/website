@@ -6,7 +6,7 @@ title: "通用工具（common）"
 description: "型別述詞、Promise 輔助函式、物件工具與資料結構。"
 locale: "zh-tw"
 canonicalId: "utilities/common"
-canonicalSha256: "eb076101d7a1372f"
+canonicalSha256: "94eb8cfbb20ba4de"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -36,7 +36,7 @@ pnpm add @omnitron-dev/common
 
 ## 型別述詞 {#type-predicates}
 
-超過 50 個回傳 `boolean` 的執行時期述詞輔助函式（請注意：在 `v0.4.49` 中，只有 `isBigInt`、`isAsyncGenerator` 與 `Array.isArray` 宣告了 TypeScript `is X` 型別防護縮窄；其餘述詞回傳純 `boolean`）：
+超過 50 個回傳 `boolean` 的執行時期述詞輔助函式（請注意：在 `v0.4.51` 中，只有 `isBigInt`、`isAsyncGenerator` 與 `Array.isArray` 宣告了 TypeScript `is X` 型別防護縮窄；其餘述詞回傳純 `boolean`）：
 
 ```typescript
 import {

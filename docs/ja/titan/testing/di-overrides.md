@@ -6,7 +6,7 @@ title: "DI オーバーライド"
 description: "テスト向けのプロバイダー差し替え — フェイク、スタブ、インメモリ実装。"
 locale: "ja"
 canonicalId: "titan/testing/di-overrides"
-canonicalSha256: "8dbbb126dac65e87"
+canonicalSha256: "5f35420691cd7f9b"
 ---
 
 # DI オーバーライド {#di-overrides}
@@ -198,7 +198,7 @@ const users = harness.get(USERS_SERVICE);  // resolves from the test container
 | `resetMocks()` / `clearMocks()` / `restore()` | モックのライフサイクルを制御します。 |
 | `cleanup()` | テストコンテナをクリーンアップして復元します。 |
 
-> **警告（`v0.4.49`）:** `TestModule.createApplication()` は、getter 専用である `Application.container` プロパティへ代入を行うため `TypeError` をスローします。
+> **警告（`v0.4.51`）:** `TestModule.createApplication()` は、getter 専用である `Application.container` プロパティへ代入を行うため `TypeError` をスローします。
 > コンテナレベルのテストには `harness.get(token)` を使用するか、フルライフサイクルテストでは
 > `new Application({ processHandlers: false, disableGracefulShutdown: true })`
 > + `app.registerModule(...)` + `app.container.register(..., { override: true })`

@@ -13,7 +13,7 @@ The service runs on a master with PostgreSQL-backed authentication and audit. Th
 
 ## Integration boundary {#integration-boundary}
 
-The published Omnitron CLI uses Xec’s `SSHClient` from `@xec-sh/ssh`. [Omnitron 0.4.49](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/package.json) declares `^0.13.11` for both the SSH and core Xec packages. The [release checklist](./release-readiness.md) explains how to qualify a runtime update before activating it on a controller.
+The published Omnitron CLI uses Xec’s `SSHClient` from `@xec-sh/ssh`. [Omnitron 0.4.51](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/package.json) declares `^0.13.11` for both the SSH and core Xec packages. The [release checklist](./release-readiness.md) explains how to qualify a runtime update before activating it on a controller.
 
 The terminal driver uses the shared client's host-key probe, `connect` and
 `requestShell` APIs. Its connection reference exposes lifecycle events; raw

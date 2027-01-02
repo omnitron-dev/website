@@ -3,11 +3,13 @@ node_modules
 
 # Production
 build/
+.build-preview-*
 .docusaurus/
 
 # Generated files
 .xec-eval-*
 static/sitemap.xml
+static/blog/rss.xml
 test-results/
 playwright-report/
 

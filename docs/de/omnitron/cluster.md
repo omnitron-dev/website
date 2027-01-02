@@ -3,132 +3,118 @@ sidebar_position: 9
 id: "de/omnitron/cluster"
 slug: "/de/docs/omnitron/cluster"
 title: "Cluster + Flotte"
-description: "Multi-Node-Omnitron — Leader-Wahl, Zustandsreplikation, Flottenoperationen."
+description: "Multi-Node-Omnitron — Leader Election, Zustandsreplikation und Flottenbetrieb."
 locale: "de"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "75f3a77753550f1c"
+canonicalSha256: "0362ccdfa3733a05"
 ---
 
 # Cluster + Flotte {#cluster-fleet}
 
-Wenn Sie Omnitron auf mehr als einem Node betreiben, übernehmen zwei Subsysteme
-die Koordination: **Cluster** (Leader-Wahl, Control-Plane-Konsistenz) und
-**Fleet** (Node-Inventar, node-übergreifende Abfragen).
+Wenn Sie Omnitron auf mehr als einem Node betreiben, koordinieren zwei Subsysteme
+diese Nodes: **Cluster** (Leader Election, Konsistenz der Control Plane)
+und **Fleet** (Node-Inventar, nodeübergreifende Abfragen).
 
-Diese Seite behandelt beide Subsysteme. Betreiber von Einzel-Node-Systemen
-können diesen Abschnitt überspringen — nichts davon wird ohne
-`cluster.enabled: true` oder registrierte Fleet-Nodes ausgeführt.
+Diese Seite behandelt beide Konzepte. Betreiber eines einzelnen Nodes können diesen Abschnitt überspringen – nichts
+davon wird ausgeführt, solange nicht `cluster.enabled: true` gesetzt ist oder Fleet-Nodes
+registriert wurden.
 
 Verifiziert anhand von `apps/omnitron/src/cluster/` und
 `apps/omnitron/src/services/{fleet,sync,node-manager}.rpc-service.ts`.
 
-Eine visuelle Einführung zu Owner, Guardian, Node-Topologie und der
-Console-Terminologie finden Sie im [Architektur-Leitfaden](./architecture.md).
+Eine visuelle Einführung in Owner, Guardian, Node-Topologie und die Begrifflichkeiten der Console
+finden Sie im [Architekturleitfaden](./architecture.md).
 
 ## Zwei Rollen, zwei Ebenen {#two-roles-two-layers}
 
 | Ebene | Konzept | Service-ID |
 | ----- | ------- | ---------- |
 | Cluster | Leader / Follower innerhalb einer kleinen Gruppe von Daemons | `OmnitronCluster` |
-| Fleet | Node-Inventar, node-übergreifende Fleet-Operationen | `OmnitronFleet`, `OmnitronNodes` |
-| State Sync | Daemon-zu-Daemon-Batch-Replikation | `OmnitronSync` |
+| Fleet | Node-Inventar, nodeübergreifende Fleet-Operationen | `OmnitronFleet`, `OmnitronNodes` |
+| State-Sync | Batch-Replikation von Daemon zu Daemon | `OmnitronSync` |
 
-Ein Daemon in `role: master` bildet die Control Plane. Ein Daemon in
-`role: slave` läuft autonom und synchronisiert sich über
-`OmnitronSync` zurück zum Master. Die optionale Cluster-Koordination beobachtet
-den aktuellen Inhaber des Datenbank-Leases über `OmnitronCluster`; sie überträgt
-nicht automatisch die Anwendungs-Ownership.
+Ein Daemon mit `role: master` bildet die Control Plane. Ein Daemon mit
+`role: slave` läuft autonom und synchronisiert sich über `OmnitronSync` zurück zum
+Master. Die optionale Cluster-Koordination beobachtet den aktuellen Datenbank-Lease-Inhaber über
+`OmnitronCluster`; sie überträgt jedoch nicht automatisch die Anwendungs-Ownership.
 
-## Wann was verwenden {#when-to-use-what}
+## Wann Sie was verwenden {#when-to-use-what}
 
-| Setup | Empfehlung |
-| ----- | --- |
-| Einzelner Rechner, keine Hochverfügbarkeit (HA) nötig | Keines von beiden — Standard `role: master`, kein Cluster |
-| Mehrere Rechner, kein Leader-Konzept (jeder Daemon unabhängig) | Fleet — Nodes registrieren und übergreifend abfragen |
-| Mehrere Controller mit gemeinsamer Autoritätsbeobachtung | Optionale PostgreSQL-Lease-Koordination; externe Effekte erfordern weiterhin Recipient-Fencing |
-| Multi-Region mit autonomen Edge-Nodes, die zu einem zentralen Master synchronisieren | Fleet + Master-Slave-Rollenmuster (kein Cluster nötig) |
+| Setup | Einsatz |
+| ----- | ------- |
+| Einzelner Rechner, keine Hochverfügbarkeit erforderlich | Keines von beiden – Standard `role: master`, kein Cluster |
+| Mehrere Rechner, kein Leader-Konzept (jeder Daemon eigenständig) | Fleet – Nodes registrieren und übergreifend abfragen |
+| Mehrere Controller, die eine gemeinsame Autoritätsbeobachtung benötigen | Optionale PostgreSQL-Lease-Koordination; externe Effekte erfordern weiterhin Empfänger-Fencing |
+| Multi-Region mit autonomen Edge-Nodes, die zu einem zentralen Master synchronisieren | Fleet + Master-Slave-Rollenmuster (kein Cluster erforderlich) |
 
 ## PostgreSQL-autoritative Koordination {#postgresql-authoritative-coordination}
 
-`LeaderElection` nutzt nun den optionalen Provider
+`LeaderElection` verwendet nun den optionalen Provider
 `@omnitron-dev/titan-database/coordination`. Eine Zeile in
-`titan_database_leases` speichert die Controller-Identität, eine frische Incarnation
-für jede Prozesslebensdauer, eine persistente Dezimal-Epoche sowie die von
-PostgreSQL gemessene Ablaufzeit. Die Migration `016_cluster_lease` erstellt diese
-Tabelle über die Migrationsfassade von Omnitron. Der Provider legt beim Start keine
-Tabellen an.
+`titan_database_leases` speichert die Controller-Identität, eine neue Incarnation für
+jede Prozesslebensdauer, eine dauerhafte Dezimal-Epoche sowie den von PostgreSQL gemessenen Ablaufzeitpunkt.
+Die Migration `016_cluster_lease` erstellt diese Tabelle über die Migrationsfassade von Omnitron.
+Der Provider legt beim Start keine Tabellen selbst an.
 
 Dies ersetzt die frühere Peer-Election-Implementierung. `requestVote` und
-`leaderHeartbeat` sind keine RPC-Methoden mehr. Ein entfernter Aufrufer kann sich
-weder selbst zum Leader erklären noch einen Term ändern oder Wahlen unterdrücken.
-Alle verbleibenden Cluster-RPC-Methoden erfordern eine authentifizierte Autorität.
+`leaderHeartbeat` sind keine RPC-Methoden mehr. Ein Remote-Aufrufer kann sich weder selbst
+als Leader ankündigen noch einen Term ändern oder Wahlen unterdrücken. Alle verbleibenden Cluster-RPC-Methoden
+erfordern eine authentifizierte Autorität.
 
-Erwerb und Verlängerung (Renewal) werden synchron committet. Wettbewerber
-serialisieren sich über dieselbe Datenbankzeile; beim Freigeben eines Leases
-bleibt die Epoche erhalten, anstatt gelöscht zu werden. Ein neuer Owner erhält eine
-höhere Epoche. Eine abgelaufene Zuteilung (Grant) kann nicht verlängert werden, und
-ein alter Owner kann das Lease seines Nachfolgers nicht freigeben. Dezimal-Strings
-bewahren Epochen auch oberhalb des sicheren Integer-Bereichs von JavaScript.
+Erwerb und Verlängerung werden synchron festgeschrieben. Bewerber serialisieren sich über
+dieselbe Datenbankzeile; beim Freigeben eines Leases bleibt die Epoche erhalten, statt gelöscht zu werden.
+Ein neuer Inhaber erhält eine höhere Epoche. Eine abgelaufene Zuteilung kann nicht verlängert werden, und ein früherer
+Inhaber kann den Lease seines Nachfolgers nicht freigeben. Dezimalzeichenketten bewahren Epochen oberhalb
+des sicheren Integer-Bereichs von JavaScript.
 
 PostgreSQL stellt [konfliktbewusstes Einfügen](https://www.postgresql.org/docs/current/sql-insert.html),
-[Row Locking](https://www.postgresql.org/docs/current/explicit-locking.html) und
+[Zeilensperren](https://www.postgresql.org/docs/current/explicit-locking.html) und
 [die Datenbankuhr](https://www.postgresql.org/docs/current/functions-datetime.html) bereit.
-Alle Wettbewerber müssen dieselbe beschreibbare Datenbank verwenden. Deren
-Recovery-/Failover-Richtlinie muss committete Epochen bewahren. Hierbei handelt es
-sich um datenbankgestützte Koordination, nicht um ein unabhängiges Raft-Quorum oder
-ein repliziertes Omnitron-Befehlslog.
+Alle Bewerber müssen dieselbe beschreibbare Datenbank nutzen. Deren Recovery-/Failover-Richtlinie
+muss festgeschriebene Epochen bewahren. Hierbei handelt es sich um eine datenbankgestützte Koordination, nicht um ein
+eigenständiges Raft-Quorum oder ein repliziertes Omnitron-Befehlsprotokoll.
 
-### Autorität und Effect Fencing {#authority-and-effect-fencing}
+### Autorität und Effekt-Fencing {#authority-and-effect-fencing}
 
-Ein Worker lässt einen verwalteten Stack-Stopp erst zu, nachdem er die
-Ed25519-Signatur des Controllers verifiziert und das aktuelle Lease auf dem
-beschreibbaren PostgreSQL-Primary gelesen hat. Der signierte Plan bindet das
-registrierte Cluster und den Node, das Quellprojekt und den Stack, die
-Owner-Revision, Anwendungsgenerationen, unveränderliche Container-IDs sowie die
-Ablaufzeit. Der Worker merkt sich die höchste akzeptierte Epoche in seinem
-persistenten Zustand. Zwischen dem Herunterfahren der Anwendung, der Stilllegung
-der Infrastruktur und dem Entfernen der Container prüft er die Autorität erneut.
-Ein verlorenes Lease kann zu einem teilweisen Stopp führen. Prüfen Sie das Ergebnis
-pro Node und holen Sie vor dem Fortfahren einen neuen Plan vom aktuellen Leader ein.
-Arbeiten, die vor einer Übergabe zugelassen wurden, können noch abgeschlossen werden.
-Ein nicht erreichbarer Node bleibt unbestätigt.
+Ein Worker lässt einen verwalteten Stack-Stopp erst zu, nachdem er die Ed25519-Signatur
+des Controllers verifiziert und den aktuellen Lease auf dem beschreibbaren PostgreSQL-Primary gelesen hat. Der
+signierte Plan bindet den registrierten Cluster und Node, Quellprojekt und -Stack, Owner-Revision,
+Anwendungsgenerationen, unveränderliche Container-IDs und den Ablaufzeitpunkt. Der Worker
+merkt sich die höchste akzeptierte Epoche in seinem dauerhaften Zustand. Er prüft die Autorität
+zwischen dem Herunterfahren der Anwendung, der Stilllegung der Infrastruktur und dem Entfernen der Container erneut.
+Ein verlorener Lease kann zu einem teilweisen Stopp führen. Prüfen Sie das Ergebnis je Node und holen Sie einen neuen
+Plan vom aktuellen Leader ein, bevor Sie fortfahren. Vor einem Übergang zugelassene Arbeit darf
+beendet werden. Ein nicht erreichbarer Node bleibt unbestätigt.
 
-Verwenden Sie `PostgresLeaseStore.withLease` für Effekte innerhalb derselben
-PostgreSQL-Transaktion. Das Recipient-Protokoll unterstützt `stack.stop` und
-`stack.resume-installed`. Die Wiederherstellung (Recovery) bindet den letzten
-Node-Stopp, die Anwendungsgenerationen, das beibehaltene Release, die
-Startkonfiguration und die Platzierung an eine neue signierte Operation. Jeder Node
-prüft das aktive Lease, bevor er seinen Owner öffnet und bevor er jeden Start
-ausführt. Ein bereits zugelassener Start darf über einen Führungswechsel hinweg
-abgeschlossen werden. Spätere Starts erfordern aktuelle Autorität. Ein Recovery-Plan
-hat ein fünfminütiges Zulassungsfenster. Neue Deployments und
-Infrastruktur-Provisioning benötigen separate Recipient-Adapter. Siehe
-[Installierte Anwendungen fortsetzen](./projects.md#resume-installed-applications). Ein
-zustandsbehafteter Failover erfordert zusätzlich ein durch den Datendienst
-durchgesetztes Fence. Siehe die [Delivery Gates](./release-readiness.md).
+Verwenden Sie `PostgresLeaseStore.withLease` für Effekte innerhalb derselben PostgreSQL-Transaktion.
+Das Empfängerprotokoll unterstützt `stack.stop` und `stack.resume-installed`.
+Die Wiederherstellung bindet den letzten Node-Stopp, die Anwendungsgenerationen, das beibehaltene Release, die
+Startkonfiguration und das Placement an eine neue signierte Operation. Jeder Node prüft den aktiven
+Lease, bevor er seinen Owner öffnet und bevor er jeden einzelnen Start anstößt. Ein bereits zugelassener
+Start darf über einen Führungswechsel hinweg abgeschlossen werden. Spätere Starts erfordern aktuelle
+Autorität. Ein Wiederherstellungsplan hat ein Zulassungsfenster von fünf Minuten. Neue Deployments und die Infrastruktur-Provisionierung benötigen separate
+Empfängeradapter. Siehe [Installierte Anwendungen fortsetzen](./projects.md#resume-installed-applications). Ein zustandsbehaftetes Failover benötigt zusätzlich
+ein vom Datendienst durchgesetztes Fencing. Siehe die [Auslieferungs-Gates](./release-readiness.md).
 
-Der Controller begrenzt die lokale Aktualität bereits **vor** seiner
-Datenbankanfrage mittels monotoner Zeit und einer Wall-Clock-Ablaufsicherung für
-Host-Suspension (und prüft `NodeLease.authorizeRenewal`, bevor er ein Lease
-verlängert). Eine verzögerte Antwort kann keine neue volle Lebensdauer starten. Ein
-Datenbankfehler, eine fehlgeschlagene Verlängerung oder eine abgelaufene Bestätigung
-macht den Controller zum Follower. Ausstehende Anfragen können ihn nach einem
-Herunterfahren oder einem vom Operator angeforderten Step-Down nicht wiederbeleben.
+Der Controller begrenzt die lokale Aktualität bereits **vor** seiner Datenbankanfrage anhand
+monotoner Zeit sowie einer Wanduhr-Ablaufsicherung für den Host-Ruhezustand (und prüft
+`NodeLease.authorizeRenewal`, bevor ein Lease verlängert wird). Eine verzögerte Antwort
+kann keine neue vollständige Lebensdauer starten. Ein Datenbankausfall, eine verpasste Verlängerung oder eine abgelaufene
+Bestätigung stuft den Controller zum Follower herab. Ausstehende Anfragen können ihn nach einem
+Herunterfahren oder einem vom Operator angeforderten Step-down nicht wiederbeleben.
 
 ### Controller oder Worker registrieren {#enroll-a-controller-or-worker}
 
-Wenden Sie die Omnitron-Migration `016_cluster_lease` auf die gemeinsame
-Autoritätsdatenbank an. Konfigurieren Sie die Service-Umgebung des Daemons mit
-`OMNITRON_CLUSTER_DATABASE_URL`. Geben Sie Controllern `SELECT`, `INSERT` und
-`UPDATE` auf `titan_database_leases`. Worker benötigen nur `SELECT`. Entfernte
-Verbindungen erfordern `sslmode=verify-full`. Verwenden Sie eine
-Datenbank-Failover-Richtlinie, die bestätigte Lease-Schreibvorgänge bewahrt.
+Wenden Sie die Omnitron-Migration `016_cluster_lease` auf die gemeinsame Autoritätsdatenbank an.
+Konfigurieren Sie die Service-Umgebung des Daemons mit `OMNITRON_CLUSTER_DATABASE_URL`.
+Geben Sie Controllern `SELECT`, `INSERT` und `UPDATE` auf `titan_database_leases`.
+Worker benötigen nur `SELECT`. Remoteverbindungen erfordern `sslmode=verify-full`.
+Verwenden Sie eine Datenbank-Failover-Richtlinie, die bestätigte Lease-Schreibvorgänge bewahrt.
 
-Setzen Sie die folgenden Felder in der privaten `$OMNITRON_HOME/config.json` der
-Instanz. Verwenden Sie bei allen Teilnehmern dieselbe Cluster-ID und pro
-Installation eine eindeutige, stabile Recipient-ID. Verankern Sie die passende
-`nodeId` jedes Ziels in seiner Stack-Topologie. Die Adresse eines Nodes kann sich
-unabhängig von der Identität ändern, die eine Zuweisung angenommen hat.
+Setzen Sie die folgenden Felder in der privaten Datei `$OMNITRON_HOME/config.json` der Instanz.
+Verwenden Sie über alle Teilnehmer hinweg dieselbe Cluster-ID und pro Installation eine eindeutige, stabile
+Empfänger-ID. Fixieren Sie die passende `nodeId` jedes Ziels in seiner Stack-Topologie. Die Adresse
+eines Nodes kann sich unabhängig von der Identität ändern, die eine Zuteilung akzeptiert hat.
 
 ```json
 {
@@ -143,19 +129,18 @@ unabhängig von der Identität ändern, die eine Zuweisung angenommen hat.
 }
 ```
 
-Die beiden Timing-Felder sind optional. Jedes Lease muss mindestens drei
-Heartbeat-Intervalle abdecken. Controller benötigen für die Wahl außerdem eine
-lokale Fleet-Identität. Die persistente Registrierung eines Workers lehnt beim
-Neustart eine fehlende Konfiguration oder eine abweichende Identität ab. Gewöhnliche
-Flotten mit einem einzigen Controller können den deaktivierten Standardmodus nutzen.
+Die beiden Timing-Felder sind optional. Jeder Lease muss mindestens drei Heartbeat-Intervalle
+abdecken. Controller benötigen für die Wahl außerdem eine lokale Fleet-Identität. Die dauerhafte
+Registrierung eines Workers weist beim Neustart eine fehlende Konfiguration oder eine abweichende Identität zurück.
+Normale Fleets mit nur einem Controller können den standardmäßig deaktivierten Modus verwenden.
 
 ## `OmnitronCluster`-RPC-Service {#omnitroncluster-rpc-service}
 
 | Methode | Auth | Wirkung |
 | --- | --- | --- |
-| `getClusterState()` | Viewer/Operator/Admin oder Control-Plane-Service | Koordination, Autoritätsgrund, Epoche, beobachteter Leader und Lease-Aktualität |
-| `stepDown()` | Administrator | Lokal herabstufen, diese Epoche freigeben und ein Lease-Intervall warten, bevor erneut konkurriert wird |
-| `isLeader()` | Viewer/Operator/Admin oder Control-Plane-Service | Ob dieser Controller aktuell über eine bestätigte, frische Zuteilung (Grant) verfügt |
+| `getClusterState()` | viewer/operator/admin oder Control-Plane-Service | Koordination, Autoritätsgrund, Epoche, beobachteter Leader und Lease-Aktualität |
+| `stepDown()` | administrator | Lokal herabstufen, diese Epoche freigeben und ein Lease-Intervall warten, bevor erneut konkurriert wird |
+| `isLeader()` | viewer/operator/admin oder Control-Plane-Service | Ob dieser Controller aktuell über eine bestätigte, gültige Zuteilung verfügt |
 
 ```bash
 omnitron cluster status
@@ -164,58 +149,53 @@ omnitron cluster step-down
 
 Der Status umfasst `coordination: 'postgres-lease'`, `authority`, `reason`,
 `leaseExpiresAt`, `leaseRemainingMs`, `effectFencing: 'recipient-required'` sowie
-die von diesem Backend unterstützten Recipient-Operationen in `fencedOperations`.
-Verwenden Sie `omnitron --json cluster status` in der Automatisierung.
-`participant` unterscheidet zwischen Controller, registriertem Worker und
-eigenständigem Daemon. Worker melden ihre registrierte Identität. Ein Legacy-Peer
-ohne den Diagnose-Service liefert einen unbekannten Teilnahmestatus und einen
-CLI-Exit-Code ungleich null. Der Recovery-Preflight prüft die Capabilities des
-Prozess-Owners und die aufbewahrten Nachweise separat. `term` ist ein
-Dezimal-Epochen-String oder `null`, wenn keine Autorität beobachtet wurde. Eine
-abgelaufene Beobachtung hat keine `leaderId`. Das frühere Feld `votedFor` wurde
-entfernt. Die CLI meldet dieselbe Autorität und dieselben Gründe, die auch an die
-Node-Diagnose der Console zurückgegeben werden.
+die von diesem Backend unterstützten Empfängeroperationen in `fencedOperations`.
+Verwenden Sie in der Automatisierung `omnitron --json cluster status`. `participant` unterscheidet
+zwischen Controller, registriertem Worker und eigenständigem Daemon. Worker melden ihre registrierte
+Identität. Ein Legacy-Peer ohne den Diagnose-Service liefert eine unbekannte Teilnahme
+und einen CLI-Exit-Code ungleich null. Der Recovery-Preflight prüft die Fähigkeiten des Prozess-Owners
+und aufbewahrte Nachweise getrennt.
+`term` ist eine Dezimal-Epochen-Zeichenkette oder `null`, wenn keine Autorität beobachtet wurde.
+Eine abgelaufene Beobachtung hat keine `leaderId`. Das frühere Feld `votedFor` wurde entfernt.
+Die CLI meldet dieselbe Autorität und dieselben Gründe, die auch an die Node-Diagnose der Console zurückgegeben werden.
 
-Kann eine Lease-Freigabe nicht bestätigt werden, meldet der Step-Down einen Fehler;
-der lokale Controller bleibt herabgestuft und das Datenbank-Lease läuft regulär ab.
-Es wird niemals behauptet, dass bereits ein anderer Controller übernommen hat. Das
-Herunterfahren des Prozesses macht zudem ausstehende
-Erwerbs-/Verlängerungsergebnisse ungültig, bevor die Autorität freigegeben wird.
+Kann eine Lease-Freigabe nicht bestätigt werden, meldet das Step-down einen Fehler; der lokale
+Controller bleibt herabgestuft und der Datenbank-Lease läuft regulär ab. Er behauptet niemals,
+dass bereits ein anderer Controller übernommen hat. Das Herunterfahren des Prozesses macht zudem
+ausstehende Erwerbs-/Verlängerungsergebnisse ungültig, bevor die Autorität freigegeben wird.
 
 ### Upgrade-Grenze {#upgrade-boundary}
 
-Bereiten Sie die additive Schemaerweiterung vor und bewahren Sie ein verifiziertes
-Rollback-Artefakt auf, bevor Sie ein Backend ersetzen. Bestehende
-Master-/Slave-Prozesse benötigen keine aktivierte Cluster-Koordination. Mischen Sie
-in einer aktivierten Control Plane keine Legacy-Peer-Election-Controller mit
-Lease-Controllern: Deaktivieren Sie die Legacy-Wahl auf allen Teilnehmern, bevor Sie
-den neuen Koordinationsmodus zulassen. Diese Änderung allein überträgt weder laufende
-Workloads noch beweist sie, dass ein zustandsbehafteter Failover sicher ist.
+Bereiten Sie die additive Schemaerweiterung vor und bewahren Sie ein verifiziertes Rollback-Artefakt auf,
+bevor Sie ein Backend ersetzen. Bestehende Master-/Slave-Prozesse benötigen keine aktivierte
+Cluster-Koordination. Mischen Sie keine Legacy-Peer-Election-Controller und Lease-Controller
+in einer aktivierten Control Plane: Deaktivieren Sie die Legacy-Wahl auf allen
+Teilnehmern, bevor Sie den neuen Koordinationsmodus zulassen. Diese Änderung allein
+überträgt weder laufende Workloads noch beweist sie, dass ein zustandsbehaftetes Failover sicher ist.
 
-## Konfigurationssynchronisation — `ConfigSyncService` {#config-sync--configsyncservice}
+## Konfigurationssynchronisierung — `ConfigSyncService` {#config-sync--configsyncservice}
 
-Der Daemon erstellt einen Konfigurations-Hash-Tracker, wenn der Cluster-Start auf
-einem Controller erfolgreich ist. Der Tracker stellt Vergleichs- und
-Synchronisationshelfer bereit. Eine automatische Verteilung von Ecosystem-Dateien
-zwischen Controllern ist beim Daemon-Start nicht verdrahtet. Stellen Sie geprüfte
-Deklarationen auf jedem Controller unabhängig bereit.
+Der Daemon erstellt einen Konfigurations-Hash-Tracker, wenn der Cluster-Start auf einem Controller erfolgreich ist.
+Der Tracker stellt Hilfsfunktionen für Vergleich und Synchronisierung bereit. Eine automatische Verteilung
+von Ecosystem-Dateien zwischen Controllern ist nicht in den Daemon-Start verdrahtet. Stellen Sie
+geprüfte Deklarationen auf jedem Controller unabhängig bereit.
 
 ## `OmnitronFleet`-RPC-Service — Node-Inventar {#omnitronfleet-rpc-service--node-inventory}
 
-Getrennt von Clustern zu betrachten. Eine Fleet ist eine beliebige Menge
-registrierter Nodes; sie benötigt keine Leader-Wahl.
+Von Clustern zu unterscheiden: Eine Fleet ist eine beliebige Menge registrierter Nodes;
+sie benötigt keine Leader Election.
 
 | Methode | Auth | Wirkung |
-| ------ | ---- | ------ |
-| `listNodes()` | Viewer | Alle registrierten Fleet-Nodes |
-| `getNode({nodeId})` | Viewer | Einen einzelnen Node anhand der ID |
-| `getSummary()` | Viewer | Aggregierter Gesundheitszustand, Zähler |
-| `registerNode(registration)` | Operator | Einen Node zur Fleet hinzufügen |
-| `removeNode({nodeId})` | Operator | Entfernen |
-| `setRole({nodeId, role})` | Operator | Hochstufen / Herabstufen |
-| `drainNode({nodeId})` | Operator | Eine Endpoint-Platzierungssperre setzen (`{ success, drainRevision }`); laufende Prozesse bleiben aktiv |
-| `resumeNode({nodeId, drainRevision})` | Operator | Die Platzierungssperre aufheben, wenn der Node-Heartbeat aktuell ist (`<= 30s`) und `drainRevision` übereinstimmt |
-| `releaseOfflineNode({nodeId, drainRevision})` | Admin | Die Platzierungssperre auf einem Offline-Node aufheben und ihn als offline markieren |
+| ------ | ---- | ------- |
+| `listNodes()` | viewer | Alle registrierten Fleet-Nodes |
+| `getNode({nodeId})` | viewer | Ein einzelner Node anhand seiner ID |
+| `getSummary()` | viewer | Aggregierter Zustand, Zählerstände |
+| `registerNode(registration)` | operator | Einen Node zur Fleet hinzufügen |
+| `removeNode({nodeId})` | operator | Entfernen |
+| `setRole({nodeId, role})` | operator | Hochstufen / herabstufen |
+| `drainNode({nodeId})` | operator | Eine Endpoint-Placement-Sperre setzen (`{ success, drainRevision }`); laufende Prozesse bleiben aktiv |
+| `resumeNode({nodeId, drainRevision})` | operator | Die Placement-Sperre aufheben, wenn der Node-Heartbeat aktuell ist (`<= 30s`) und `drainRevision` übereinstimmt |
+| `releaseOfflineNode({nodeId, drainRevision})` | admin | Die Placement-Sperre auf einem Offline-Node aufheben und ihn als offline markieren |
 
 ### `FleetNode` {#fleetnode}
 
@@ -236,21 +216,21 @@ interface FleetNode {
 }
 ```
 
-`FleetSummary` meldet neben den Online-/Offline-Zählern auch `drainingNodes`. Das Draining setzt eine Zulassungssperre auf genau diesen Endpoint (`host` ohne Berücksichtigung der Groß-/Kleinschreibung + `port`), sodass neue Platzierungen ihn überspringen, während laufende Workloads online bleiben, bis sie explizit migriert oder gestoppt werden.
+`FleetSummary` meldet neben den Online-/Offline-Zählern auch `drainingNodes`. Das Draining setzt eine Zulassungssperre auf exakt diesen Endpoint (`host` ohne Beachtung der Groß-/Kleinschreibung + `port`), sodass neue Placements ihn überspringen, während laufende Workloads online bleiben, bis sie explizit migriert oder gestoppt werden.
 
 ### Fleet-Liveness {#fleet-liveness}
 
-Der Master-Scheduler aktualisiert seine eigene registrierte Zeile im konfigurierten Health-Check-Intervall. Der Gesundheitszustand und die Konnektivität entfernter Nodes stammen aus Prüfungen gegen registrierte Nodes sowie authentifizierten Mesh-Beobachtungen. Ein Aufrufer kann die Liveness eines beliebigen Nodes nicht einfach durch Angabe dessen ID aktualisieren.
+Der Master-Scheduler aktualisiert seinen eigenen registrierten Eintrag im konfigurierten Health-Check-Intervall. Remote-Zustand und Konnektivität stammen aus Prüfungen gegen registrierte Nodes und authentifizierten Mesh-Beobachtungen. Ein Aufrufer kann die Liveness eines beliebigen Nodes nicht einfach durch Angabe seiner ID aktualisieren.
 
 Der Schwellenwert für die Offline-Erkennung der Fleet wird durch
-`DEFAULT_DAEMON_CONFIG.healthMonitor.offlineTimeoutMs` gesteuert
-(Standard: `90_000 ms`).
+`DEFAULT_DAEMON_CONFIG.healthMonitor.offlineTimeoutMs`
+gesteuert (Standardwert `90_000 ms`).
 
 ## `OmnitronNodes` — erweiterte Node-Verwaltung {#omnitronnodes--extended-node-management}
 
-Der Fleet-Service hält die Live-Registry; `OmnitronNodes` hält
+Der Fleet-Service verwaltet die Live-Registry; `OmnitronNodes` hält
 das **registrierte Inventar** (deklarierte Nodes, SSH-Zugangsdaten,
-Gesundheitshistorie). Beide überschneiden sich, erfüllen aber unterschiedliche Zwecke.
+Health-Verlauf). Sie überschneiden sich, dienen aber unterschiedlichen Zwecken.
 
 Wichtige Methodenkategorien:
 
@@ -258,58 +238,62 @@ Wichtige Methodenkategorien:
   `updateNode`, `removeNode`.
 - **Konnektivität**: `checkNodeStatus`, `checkAllNodes`,
   `triggerNodeCheck`.
-- **Historie**: `getCheckHistory`, `getUptimeBar`,
+- **Verlauf**: `getCheckHistory`, `getUptimeBar`,
   `getNodeHealthSummaries`.
 - **SSH**: `listSshKeys`.
 - **Prüfkonfiguration**: `getCheckConfig`, `setCheckConfig`
   (Ping-/SSH-/Omnitron-Timeouts).
 - **Linux-Rollout & -Registrierung (Admin)**: `inspectUserEnrollment`,
-  `completeSystemReceiver`, `sealSystemPreparation` sowie Delivery-,
-  Preview-, Transition- und User-Pair-Operationen (insgesamt 56 öffentliche Methoden).
+  `completeSystemReceiver`, `sealSystemPreparation` zusammen mit Auslieferungs-,
+  Vorschau-, Übergangs- und Benutzerpaar-Operationen (insgesamt 56 öffentliche Methoden).
 
 ### Uptime-Balken {#uptime-bars}
 
-`getUptimeBar({nodeId, bucketCount?, intervalMs?})` gibt den historischen
-Gesundheitszustand aufgeteilt in Zeitsegmente (Buckets) zurück. Die Webapp nutzt
+`getUptimeBar({nodeId, bucketCount?, intervalMs?})` gibt den
+historischen Zustand unterteilt in Zeitsegmente zurück. Die Webanwendung nutzt
 dies für die grün/gelb/roten Verfügbarkeitsbalken.
 
 | Parameter | Standardwert (RPC-Methode) |
 | ----- | -------------------- |
 | `bucketCount` | `60` |
-| `intervalMs` | `300_000` (5 Min. pro Bucket) |
+| `intervalMs` | `300_000` (5 Min. pro Segment) |
 
-Jeder Bucket meldet die Ping-/Omnitron-Uptime als Anteil von `0.0–1.0`.
-(Der Health-Monitor-Worker des Daemons führt ein längeres Aufbewahrungsfenster —
-`retentionDays: 90`, `uptimeIntervalMs: 86_400_000` — doch diese Werte steuern die
-Speicherung der Prüfungen und nicht die Standard-Fensterung dieser Methode.)
+Jedes Segment meldet die Ping-/Omnitron-Uptime als Anteilswert von `0.0–1.0`.
+(Der Health-Monitor-Worker des Daemons hält ein längeres
+Aufbewahrungsfenster vor — `retentionDays: 90`, `uptimeIntervalMs:
+86_400_000` — diese steuern jedoch die Speicherung der Prüfungen, nicht die
+Standard-Fensterung dieser Methode.)
 
-## Zustandssynchronisierung — Service `OmnitronSync` {#state-sync--omnitronsync-service}
+## Zustandssynchronisation — Service `OmnitronSync` {#state-sync--omnitronsync-service}
 
 Der Master-Slave-Replikationsmechanismus. Slaves erfassen lokal Metriken, Logs, Traces und Alarmereignisse. Der Master ruft alle 15 Sekunden Batches über die authentifizierte Netron-Verbindung ab, verarbeitet sie und bestätigt anschließend die akzeptierten, doppelten oder explizit verworfenen IDs. Fehlgeschlagene Einträge bleiben ausstehend.
 
 | Methode | Wirkung |
-| ------ | ------ |
-| `drainBuffer({limit?})` | Slave-seitig: Ausstehende Daten abrufen, ohne auf die periodische Synchronisierung zu warten |
-| `ackDrained({ids, receipt?})` | IDs atomar freigeben und ihr Ergebnis als festgeschrieben, verworfen oder nicht verifiziert protokollieren |
-| `getSyncStatus()` | Gemessene Queue-Bytes und -Alter, dauerhafte Quittungshistorie, lückenloser Fortschritt und protokollierte Verluste |
+| ------- | ------- |
+| `drainBuffer({limit?})` | Slave-seitig: ausstehende Daten abrufen, ohne auf die periodische Synchronisation zu warten |
+| `ackDrained({ids, receipt?})` | IDs atomar freigeben und ihr Ergebnis als festgeschrieben, verworfen oder nicht verifiziert erfassen |
+| `getSyncStatus()` | Gemessene Queue-Größe in Bytes/Alter, dauerhafte Empfangsbestätigungshistorie, lückenloser Fortschritt und erfasste Verluste |
 
-Für vorgehaltene Verlaufsdaten verwenden Sie `readUnverifiedMetrics` und `acknowledgeReconciliation` über den [Abgleich durch den Controller](#reconcile-historical-metric-receipts). Die rein maschinellen Methoden `issueAlertDrill` und `inspectAlertDrill` stellen die Worker-Seite des [Alarmzustellungs-Drills](./observability.md#alert-drill) bereit.
+Für vorgehaltene Verlaufsdaten verwenden Sie `readUnverifiedMetrics` und `acknowledgeReconciliation`
+über den [Controller-Abgleich](#reconcile-historical-metric-receipts).
+Die rein maschinellen Methoden `issueAlertDrill` und `inspectAlertDrill` stellen die
+Worker-Seite des [Alarmzustellungs-Drills](./observability.md#alert-drill) bereit.
 
-### Verbindungs-Credentials {#connection-credentials}
+### Verbindungszugangsdaten {#connection-credentials}
 
-Für registrierte Knoten öffnet der Controller immer einen Xec-SSH-Tunnel zum Daemon und übermittelt sein Bearer-Token ausschließlich an den numerischen Loopback-Listener. Ein erreichbarer öffentlicher TCP-Port allein erlaubt lediglich eine Liveness-Probe. Der integrierte Mesh-Dialer stellt für jeden Knoten ein fünfminütiges `service_role`-Credential aus. Er erneuert dieses Credential auf demselben Netron-Peer 30 Sekunden vor Ablauf und führt dabei gleichzeitige Aufrufe und Heartbeat-Lesevorgänge zusammen. Der SSH-Tunnel und laufende Operationen bleiben bestehen. Der Knoten prüft die signierte Identität und deren Ablaufzeit bei jedem Aufruf eigenständig.
+Für registrierte Nodes öffnet der Controller immer einen Xec-SSH-Tunnel zum Daemon und übergibt sein Bearer-Token ausschließlich an den numerischen Loopback-Listener. Ein erreichbarer öffentlicher TCP-Port allein erlaubt nur eine Liveness-Prüfung. Der integrierte Mesh-Dialer stellt für jeden Node ein fünf Minuten gültiges `service_role`-Zugangsmerkmal aus. Er erneuert dieses Zugangsmerkmal auf demselben Netron-Peer 30 Sekunden vor Ablauf und führt dabei gleichzeitige Aufrufe und Heartbeat-Lesevorgänge zusammen. Der SSH-Tunnel und laufende Operationen bleiben bestehen. Der Node prüft die signierte Identität und deren Ablaufzeitpunkt bei jedem Aufruf unabhängig.
 
-Die Credential-Erneuerung hat ein Zeitlimit von zehn Sekunden. Ein Fehlschlag verhindert den Versand der wartenden Operation und baut die Verbindung mit einem neuen Credential erneut auf; eine Anwendungsmutation wird dabei nicht wiederholt. Eine abgelehnte Signatur löscht das zwischengespeicherte Signatur-Secret des Knotens, während ein Transport-Timeout nicht unterstellt, dass das Secret falsch ist. Der Mesh-Status stellt `credentialExpiresAt`, `credentialRefreshedAt` und `lastCredentialError` bereit, ohne Credential-Material preiszugeben. CLI und Console unterscheiden eine abgelaufene Identität von einer intakten, authentifizierten Verbindung.
+Die Erneuerung der Zugangsdaten hat eine Frist von zehn Sekunden. Ein Fehlschlag verhindert das Absenden der wartenden Operation und stellt die Verbindung mit einem neuen Zugangsmerkmal wieder her; eine Anwendungs-Mutation wird dabei nicht erneut ausgeführt. Eine abgelehnte Signatur löscht das zwischengespeicherte Signiergeheimnis des Nodes, während ein Transport-Timeout nicht fälschlicherweise behauptet, das Geheimnis sei ungültig. Der Mesh-Status legt `credentialExpiresAt`, `credentialRefreshedAt` und `lastCredentialError` offen, ohne Zugangsdatenmaterial preiszugeben. CLI und Console unterscheiden eine abgelaufene Identität von einer intakten authentifizierten Verbindung.
 
-Aktualisieren Sie den Master vor den Knoten, wenn Sie den Token-Ablauf pro Aufruf einführen: Ältere Master können die Identität eines zugelassenen Peers nicht erneuern. Ein benutzerdefinierter Dialer kann `refreshCredential` und `expiresAt` bereitstellen; nicht erneuerbare Credentials erfordern nach Ablauf eine neue Verbindung. Eine einfache, nicht authentifizierte Verbindung kann die Erreichbarkeit (Liveness) prüfen, aber nicht replizieren.
+Aktualisieren Sie den Master vor den Nodes, wenn Sie den Token-Ablauf pro Aufruf einführen: Ältere Master können die Identität eines zugelassenen Peers nicht erneuern. Ein benutzerdefinierter Dialer kann `refreshCredential` und `expiresAt` bereitstellen; nicht erneuerbare Zugangsdaten erfordern nach Ablauf eine neue Verbindung. Eine einfache unauthentifizierte Verbindung kann die Erreichbarkeit prüfen, aber nicht replizieren.
 
-Die Mesh-Authentifizierung erfordert, dass der entfernte Daemon einen `service_role`-Principal mit begrenzter Gültigkeitsdauer bestätigt. Ein Ping weist lediglich die Erreichbarkeit nach. Das Auslesen einer Release-Version für die Zulassung, das Abfragen einer Outbox und das Absetzen von Befehlen erfordern allesamt den authentifizierten Peer. Wenn mehrere registrierte Knoten-IDs auf dieselbe Daemon-Adresse verweisen, bleibt diese Adresse für die Steuerung gesperrt, bis die Registrierung eindeutig ist.
+Die Mesh-Authentifizierung erfordert, dass der entfernte Daemon einen `service_role`-Principal mit begrenzter Gültigkeitsdauer bestätigt. Ein Ping weist lediglich die Erreichbarkeit nach. Das Auslesen einer Release-Version für die Zulassung, das Abfragen einer Outbox und das Absetzen von Befehlen erfordern allesamt den authentifizierten Peer. Wenn mehrere registrierte Node-IDs auf dieselbe Daemon-Adresse verweisen, bleibt diese Adresse für die Steuerung nicht verfügbar, bis die Registrierung eindeutig ist.
 
-Stack-Deployments verwenden denselben registrierten Daemon-Host, denselben Port und dieselbe optionale Knoten-ID wie das Mesh. Ein Fehler in der Registry oder im Trust-Store stoppt das Deployment noch vor dem SSH-Versand.
+Stack-Deployments verwenden denselben registrierten Daemon-Host, Port und dieselbe optionale Node-ID wie das Mesh. Ein Fehler in der Registry oder im Trust-Store stoppt das Deployment vor dem SSH-Versand.
 
-Vergleichen Sie beim SSH-Bootstrap den beobachteten Host-Fingerprint mit einer unabhängig als vertrauenswürdig bestätigten Kopie, bevor Sie ihn freigeben. Die Automatisierung verwendet den registrierten Pin für exakt diesen Host, SSH-Port und Benutzer. Ohne einen Pin erfordert Xec einen vorhandenen passenden Eintrag in der `known_hosts` des Controller-Kontos. Eine neue Maschine benötigt eine explizite Vertrauensentscheidung, bevor sie Credentials erhalten kann. [Host-Schlüssel prüfen und freigeben.](./terminal.md#verify-the-host-before-connecting)
+Vergleichen Sie beim SSH-Bootstrap den beobachteten Host-Fingerprint mit einer unabhängig als vertrauenswürdig bestätigten Kopie, bevor Sie ihn freigeben. Die Automatisierung verwendet den registrierten Pin für exakt diesen Host, SSH-Port und Benutzer. Ohne einen Pin erfordert Xec einen vorhandenen passenden Eintrag in der `known_hosts`-Datei des Controller-Kontos. Eine neue Maschine benötigt eine explizite Vertrauensentscheidung, bevor sie Zugangsdaten erhalten kann. [Host-Schlüssel prüfen und freigeben.](./terminal.md#verify-the-host-before-connecting)
 
-### Sync-Konfiguration — `ISyncConfig` {#sync-config--isyncconfig}
+### Synchronisationskonfiguration — `ISyncConfig` {#sync-config--isyncconfig}
 
 ```typescript
 interface ISyncConfig {
@@ -320,14 +304,14 @@ interface ISyncConfig {
 }
 ```
 
-Ausgelegt für eine **eventually consistent** Replikation:
-- Slaves puffern aktivierte Datenkategorien lokal im SQLite-WAL mit `synchronous=FULL`. Das konfigurierte Byte-Budget kann die ältesten noch nicht zugestellten Einträge verdrängen; diese Verluste werden protokolliert.
-- Der Pull durch den Master wird nach einer authentifizierten Wiederverbindung fortgesetzt; fehlgeschlagene Einträge bleiben gepuffert.
+Ausgelegt für **Eventual-Consistency**-Replikation:
+- Slaves puffern aktivierte Datenkategorien lokal in SQLite WAL mit `synchronous=FULL`. Das konfigurierte Byte-Budget kann die ältesten noch nicht zugestellten Einträge verdrängen; diese Verluste werden protokolliert.
+- Der Abruf durch den Master wird nach einer authentifizierten Wiederverbindung fortgesetzt; fehlgeschlagene Einträge bleiben gepuffert.
 - Verbindungswiederholungen nutzen exponentielles Backoff; Anwendungsprozesse laufen unabhängig weiter.
 - Idempotente Batches — sicher wiederholbar.
 - Konfliktlösung: Bei Konfigurationen gewinnt der Zeitstempel des Masters; Slave-Daten sind Append-only.
 
-### Synchronisierungsablauf {#sync-flow}
+### Synchronisationsablauf {#sync-flow}
 
 ```mermaid
 sequenceDiagram
@@ -352,11 +336,12 @@ sequenceDiagram
   end
 ```
 
-Wenn der Master offline ist, laufen Slave-Anwendungen unabhängig weiter. Die Replikation hält Daten bis zum konfigurierten Pufferbudget vor. Sobald der Master zurückkehrt, werden ausstehende Daten in den nachfolgenden Durchläufen abgerufen; der Status bewahrt zudem den Nachweis über etwaige Verluste.
+Wenn der Master offline ist, laufen Slave-Anwendungen unabhängig weiter. Die Replikation hält Daten bis zum konfigurierten Pufferbudget vor. Sobald der Master wieder erreichbar ist, fließen ausstehende Daten bei den nachfolgenden Durchläufen ab; der Status bewahrt zudem den Nachweis über eventuelle Verluste.
 
-### Verbindung, Rückstau und Zustellung getrennt auslesen {#reading-connection-backlog-and-delivery-separately}
+### Verbindung, Rückstand und Zustellung getrennt auslesen {#reading-connection-backlog-and-delivery-separately}
 
-`omnitron node check <id>` und die Knotendetails in der Console verwenden dieselbe Interpretation über den browser-sicheren Einstiegspunkt `@omnitron-dev/omnitron/sync-reading`:
+`omnitron node check <id>` und die Node-Details in der Console verwenden dieselbe Interpretation
+über den browser-sicheren Einstiegspunkt `@omnitron-dev/omnitron/sync-reading`:
 
 ```typescript
 import {
@@ -387,297 +372,303 @@ export function summarizeNodeSync(mesh: IMeshNodeStatus) {
 }
 ```
 
-Ein verbundener RPC-Kanal weist die Erreichbarkeit nach, nicht die Replikation. Bevor der Master einen Fortschritt meldet, ist ein aktueller Status erforderlich. Eine leere Queue gilt als geleert (drained); eine kürzliche Bestätigung bei einer jungen Queue bedeutet, dass sie Schritt hält (keeping up). Ältere ausstehende Daten bedeuten, dass aufgeholt wird (catching up), und eine Queue ohne kürzliche Bestätigung liegt zurück (behind). Zeitspannen werden auf dem Quellknoten gemessen, sodass Uhrzeitabweichungen zwischen Hosts keine künstliche Verzögerung erzeugen.
+Ein verbundener RPC-Kanal beweist die Erreichbarkeit, nicht die Replikation. Bevor der Master Fortschritt meldet, ist ein aktueller Status erforderlich. Eine leere Queue gilt als abgearbeitet; eine kürzliche Bestätigung bei einer jungen Queue bedeutet, dass sie Schritt hält. Alte ausstehende Daten bedeuten, dass aufgeholt wird, und eine Queue ohne kürzliche Bestätigung liegt zurück. Zeitspannen werden auf dem Quell-Node gemessen, sodass Taktabweichungen zwischen Hosts keine künstliche Verzögerung erzeugen.
 
-Neue Knoten melden exakte UTF-8-Payload-Bytes. `bufferSize` umfasst ausstehende Payloads; `retainedBufferSize` schließt zusätzlich freigegebene Einträge ein, die auf ihre Aufbewahrungsfrist warten. Keiner der beiden Werte entspricht der Dateisystemgröße von SQLite, seinen Indizes oder dem WAL. Ein durch transaktionale Trigger gepflegtes Singleton in Verbindung mit indexierten Suchvorgängen liefert den Status, ohne bei jedem Abruf die gesamte Queue scannen zu müssen. Ältere Schemas nutzen einen gemessenen Fallback.
+Neue Nodes melden exakte UTF-8-Payload-Bytes. `bufferSize` umfasst ausstehende Payloads; `retainedBufferSize` schließt außerdem freigegebene Einträge ein, die auf den Ablauf der Aufbewahrungsfrist warten. Keiner der beiden Werte entspricht der Dateisystemgröße von SQLite, seiner Indizes oder des WAL. Ein durch transaktionale Trigger gepflegtes Singleton in Kombination mit indexierten Zugriffen liefert den Status, ohne bei jeder Abfrage die gesamte Queue zu scannen. Legacy-Schemas verwenden einen gemessenen Fallback.
 
-Das optionale `evidence`-Objekt übersteht sowohl einen Austausch des Daemons als auch die reguläre Aufbewahrungsbereinigung (Retention):
+Das optionale `evidence`-Objekt überdauert einen Daemon-Austausch sowie die normale Aufbewahrungsbereinigung:
 
 | Feld | Bedeutung |
-| ----- | ------- |
-| `epoch`, `since`, `firstTrackedId` | Geltungsbereich der protokollierten Historie; für frühere Daten wird keine Garantie abgeleitet |
-| `producedThrough` | Höchste lokal in diesem Puffer erzeugte Sequenznummer |
-| `releasedThrough` | Lückenlose Sequenznummer, die nicht mehr aussteht; kann Verwürfe oder Verdrängungen einschließen |
-| `committedThrough` | Lückenlose dauerhafte Payload-Quittungen ab `firstTrackedId`; endet bei einem ausstehenden, nicht verifizierten oder verlorenen Eintrag |
-| `committedRows` | Einträge, die durch einen initialen Datenbank-Commit oder einen späteren Payload-gebundenen Abgleich bestätigt wurden |
-| `discardedRows` | Dauerhaft abgelehnte Einträge, die nach Protokollierung der Ablehnung freigegeben wurden |
+| ---- | --------- |
+| `epoch`, `since`, `firstTrackedId` | Geltungsbereich der erfassten Historie; für frühere Daten wird keine Garantie abgeleitet |
+| `producedThrough` | Höchste in diesem Puffer lokal erzeugte Sequenznummer |
+| `releasedThrough` | Lückenlose Sequenznummer, die nicht mehr aussteht; kann verworfene oder verdrängte Einträge einschließen |
+| `committedThrough` | Lückenlose dauerhafte Payload-Empfangsbestätigungen ab `firstTrackedId`; endet an einem ausstehenden, nicht verifizierten oder verlorenen Eintrag |
+| `committedRows` | Einträge, die durch einen initialen Datenbank-Commit oder einen späteren payload-gebundenen Abgleich bestätigt wurden |
+| `discardedRows` | Dauerhaft abgelehnte Einträge, die nach Erfassung der Ablehnung freigegeben wurden |
 | `unverifiedRows` | Freigegebene Einträge ohne dauerhaften Payload-Nachweis |
 | `evictedRows` | Nicht zugestellte Einträge, die aufgrund lokaler Pufferlimits entfernt wurden |
 | `lastCommittedAt`, `lastLossAt` | Persistierte Zeitstempel für bestätigte Commits und bekannte Verluste |
-| `reconciliation` | Nachträgliche `verifiedRows`, `restoredRows`, `lastReconciledAt` und Nachweisbereich (`master` oder `source`) |
+| `reconciliation` | Nachträgliche `verifiedRows`, `restoredRows`, `lastReconciledAt` sowie Nachweisbereich (`master` oder `source`) |
 
-Ein `unverifiedRows`-Zähler von null deckt diese protokollierte Epoche ab `firstTrackedId` ab. Ältere gepufferte Zeilen können `syncOutcome = NULL` aufweisen, weil ihr Empfänger aus einer Zeit vor der Quittungsbuchhaltung stammt. Dieses Fehlen belegt weder eine Persistierung noch einen Verlust; sie liegen außerhalb dieser Abgleichsgrenze (Reconciliation Frontier) und werden nicht stillschweigend zertifiziert.
+Ein `unverifiedRows`-Wert von null gilt für diese erfasste Epoche ab `firstTrackedId`.
+Ältere gepufferte Zeilen können `syncOutcome = NULL` aufweisen, weil ihr Empfänger vor der
+Einführung der Empfangsbestätigungsbuchhaltung betrieben wurde. Dieses Fehlen belegt weder
+eine Persistierung noch einen Verlust; diese Einträge liegen außerhalb dieser Abgleichsgrenze
+und werden nicht stillschweigend zertifiziert.
 
-Diese Sequenzfelder sind Strings, um die Ganzzahlpräzision zu erhalten. Liegt die Grenze vor dem ersten verfolgten Eintrag, bedeutet dies, dass noch keine lückenlose Quittung nachgewiesen wurde. Zähler gelten jeweils für die angegebene Tracking-Epoche. Verluste bleiben selbst dann sichtbar, wenn die Queue leer wird; ein Neustart oder ein Retention-Durchlauf darf sie nicht löschen.
+Diese Sequenzfelder sind Strings, um die Ganzzahlgenauigkeit zu bewahren. Liegt die Grenze
+vor dem ersten erfassten Eintrag, wurde noch keine lückenlose Empfangsbestätigung nachgewiesen.
+Zähler gelten für die angegebene Tracking-Epoche. Verluste bleiben selbst dann sichtbar, wenn
+die Queue leer wird; ein Neustart oder ein Bereinigungslauf darf sie nicht löschen.
 
-Der Master persistiert das Ergebnis jeder Quittung in derselben Transaktion wie deren Daten. Eine verlorene Antwort und ein wiederholter Batch behalten dieses Ergebnis bei: Ein früherer Verwurf wird niemals zu einem festgeschriebenen Duplikat. Schlägt das Protokollieren eines Verwurfs fehl, belässt die Quelle diesen Eintrag als ausstehend. Ab Migration `015_persistent_metrics` werden Metriken in derselben Transaktion über den PostgreSQL-Adapter von Titan geschrieben. Erfolgreiche Quittungen belegen daher sowohl das Festschreiben des Payloads als auch des zugehörigen Ledger-Eintrags. Der ursprüngliche Messzeitstempel und der authentifizierte Quellknoten bleiben erhalten.
+Der Master persistiert das Ergebnis jeder Empfangsbestätigung in derselben Transaktion wie deren Daten.
+Eine verlorene Antwort und ein wiederholter Batch behalten dieses Ergebnis bei: Ein zuvor verworfener Eintrag
+wird niemals zu einem festgeschriebenen Duplikat. Schlägt das Erfassen einer Ablehnung fehl, belässt die Quelle
+diesen Eintrag im Status „ausstehend“. Ab Migration `015_persistent_metrics` werden Metriken in derselben
+Transaktion über den PostgreSQL-Adapter von Titan geschrieben. Erfolgreiche Empfangsbestätigungen
+belegen daher, dass sowohl der Payload als auch sein Ledger-Eintrag festgeschrieben wurden. Der
+ursprüngliche Messzeitpunkt und der authentifizierte Quell-Node bleiben erhalten.
 
-Auf aktualisierten Slave-Daemons schreibt der SQLite-Adapter von Titan den Diagrammverlauf und die Replikations-Outbox in einer einzigen Transaktion. Ein fehlgeschlagener Outbox-Schreibvorgang macht beides rückgängig; Wiederholungsversuche mit denselben Sample-IDs stellen keine Duplikate in die Queue. Dies ersetzt das Polling-Watermark, das verzögerte Samples überspringen konnte. Die Aufbewahrungsbereinigung von Diagrammdaten entfernt niemals noch nicht zugestellte Outbox-Einträge.
+Auf aktualisierten Slave-Daemons schreibt der SQLite-Adapter von Titan die Chart-Historie und die
+Replikations-Outbox in einer einzigen Transaktion. Ein fehlgeschlagener Schreibvorgang in die Outbox
+macht beides rückgängig; Wiederholungsversuche mit denselben Sample-IDs reihen keine Duplikate ein.
+Dies ersetzt das Polling-Watermark, bei dem verzögerte Samples übersprungen werden konnten. Die
+Aufbewahrungsbereinigung der Charts entfernt niemals unzugestellte Outbox-Einträge.
 
-Historische `unverifiedRows` werden durch ein Upgrade nicht automatisch hochgestuft. Ein älteres In-Memory-Ziel hat möglicherweise Werte empfangen, ohne deren ursprüngliche Samples zu persistieren. Ältere Knoten können sofort neue dauerhafte Quittungen empfangen, benötigen jedoch ein eigenes Backend-Update, um die atomare lokale Outbox zu erhalten. Pufferlimits und Zähler für bekannte Verluste gelten weiterhin; siehe [Diagnose der Metrik-Persistenz](./observability.md#metric-persistence-and-confirmation).
+Historische `unverifiedRows` werden durch ein Upgrade nicht automatisch hochgestuft. Ein älteres
+In-Memory-Ziel hat möglicherweise Werte empfangen, ohne deren ursprüngliche Samples zu persistieren.
+Ältere Nodes können sofort neue dauerhafte Empfangsbestätigungen erhalten, benötigen jedoch ein
+eigenes Backend-Update, um die atomare lokale Outbox zu nutzen. Pufferlimits und Zähler für bekannte
+Verluste gelten weiterhin; siehe [Diagnose der Metrik-Persistenz](./observability.md#metric-persistence-and-confirmation).
 
-### Historische Metrikquittungen abgleichen {#reconcile-historical-metric-receipts}
+### Historische Metrik-Empfangsbestätigungen abgleichen {#reconcile-historical-metric-receipts}
 
-Verwenden Sie `omnitron --json node reconcile <node>`, um vorgehaltene, freigegebene Metrikeinträge zu prüfen. Fügen Sie `--restore` hinzu, wenn die identifizierte Historie repariert werden soll. Seiten sind durch Eintragsanzahl und Bytes begrenzt, fixieren die Quellepoche/Grenze und geben einen Keyset-Cursor zurück. Die reguläre Erfassung und Replikation laufen unabhängig weiter.
+Verwenden Sie `omnitron --json node reconcile <node>`, um vorgehaltene, freigegebene Metrikeinträge
+zu prüfen. Fügen Sie `--restore` hinzu, wenn die erkannte Historie repariert werden soll.
+Seiten sind durch Eintragsanzahl und Bytes begrenzt, fixieren die Quell-Epoche/Grenze und geben
+einen Keyset-Cursor zurück. Die reguläre Erfassung und Replikation laufen unabhängig weiter.
 
-Ein Sample stimmt nur dann überein, wenn Metrikname, Anwendung, Quellknoten, Labels, ursprünglicher Zeitstempel und Wert übereinstimmen. Neu abgetastete (resampled) Diagramme sind keine exakten Quellsamples. Die Wiederverwendung einer Identität mit abweichendem Inhalt lässt die Transaktion fehlschlagen. Fehlende Verlaufsdaten werden mit derselben stabilen Sample-Identität und demselben Titan-PostgreSQL-Adapter wie bei der regulären Erfassung wiederhergestellt. Das Wiederherstellen eines alten Datenpunkts ersetzt nicht den aktuellen Gauge-Wert.
+Ein Sample stimmt nur dann überein, wenn Metrikname, Anwendung, Quell-Node, Labels,
+ursprünglicher Zeitstempel und Wert übereinstimmen. Neu gesampelte Charts sind keine exakten Quell-Samples.
+Die Wiederverwendung einer Identität mit abweichendem Inhalt lässt die Transaktion fehlschlagen. Fehlende Historie
+wird über dieselbe stabile Sample-Identität und denselben Titan-PostgreSQL-Adapter wie bei der
+regulären Erfassung wiederhergestellt. Das Wiederherstellen eines alten Messpunkts ersetzt nicht den neuesten Gauge-Wert.
 
-Das Journal `sync_reconciliations` des Masters protokolliert einen neuen `present`- oder `restored`-Nachweis, den Payload-Hash, die Sample-Identität, die Quellepoche, das ursprüngliche Ledger-Ergebnis, die Quittungs-ID und den Verifizierungszeitpunkt. Wiederhergestellte Samples, Nachweise und Summenzähler werden gemeinsam festgeschrieben. Die ursprüngliche `sync_ingested`-Angabe bleibt erhalten: Eine heutige Reparatur beweist nicht, dass der frühere Empfänger die Daten bereits bei der ursprünglichen Zustellung festgeschrieben hat.
+Das Journal `sync_reconciliations` des Masters erfasst einen neuen Nachweis vom Typ `present` oder `restored`,
+den Payload-Hash, die Sample-Identität, die Quell-Epoche, das ursprüngliche Ledger-Ergebnis,
+die Empfangsbestätigungs-ID und den Verifizierungszeitpunkt. Wiederhergestellte Samples, Nachweise und Summenzähler
+werden gemeinsam festgeschrieben. Die ursprüngliche Angabe `sync_ingested` bleibt erhalten: Eine heutige Reparatur
+beweist nicht, dass der Legacy-Empfänger die Daten bereits bei der ursprünglichen Zustellung festgeschrieben hat.
 
-Auf der Quelle muss der Nachweis mit dem noch vorgehaltenen, unveränderlichen Payload und der Epoche übereinstimmen. Ihr Journal, die Verringerung von `unverifiedRows` und die Erhöhung von `committedRows` werden in einer einzigen SQLite-WAL/FULL-Transaktion festgeschrieben. Die Bestätigung reserviert den SQLite-Writer vor dem Lesen des Quell-Snapshots, sodass eine gleichzeitige Live-Erfassung ein verzögertes Read-to-Write-Upgrade nicht ungültig machen kann. Die ursprünglichen Werte `syncOutcome` und `syncedAt` bleiben unverändert. Wiederholte Seiten und verlorene Antworten können einen Eintrag weder doppelt zählen noch doppelt wiederherstellen. Versuchen Sie denselben Cursor nach einem Fehler erneut; ein Zurücksetzen der Queue oder eine Datenbankwiederherstellung ist nicht erforderlich. Andere Kategorien, bereinigte Payloads, abgelehnte Einträge, widersprüchliche Inhalte und eine andere Epoche können über diesen Pfad zur Metrikwiederherstellung nicht zertifiziert werden.
+Auf der Quelle muss der Nachweis mit dem noch vorgehaltenen unveränderlichen Payload und der Epoche übereinstimmen.
+Ihr Journal, die Verringerung von `unverifiedRows` und die Erhöhung von `committedRows`
+werden in einer einzigen SQLite-WAL/FULL-Transaktion festgeschrieben. Die Bestätigung reserviert den
+SQLite-Writer vor dem Lesen des Quell-Snapshots, sodass eine gleichzeitige Live-Erfassung ein
+verzögertes Read-to-Write-Upgrade nicht ungültig machen kann. Die ursprünglichen Werte `syncOutcome` und `syncedAt`
+bleiben unverändert. Wiederholte Seiten und verlorene Antworten können einen Eintrag nicht doppelt zählen
+oder wiederherstellen. Wiederholen Sie nach einem Fehlschlag einfach denselben Cursor; ein Zurücksetzen der Queue oder eine Datenbankwiederherstellung ist nicht
+erforderlich. Andere Kategorien, bereinigte Payloads, abgelehnte Einträge, widersprüchliche Inhalte
+und eine andere Epoche können über diesen Metrik-Wiederherstellungspfad nicht zertifiziert werden.
 
-Das optionale Journal verfügt über eine eigene, mit Prüfsummen gesicherte `sync_reconciliation_migrations`-Historie, die den öffentlichen Migrations-Runner von Omnitron über Titan/Kysera nutzt. Es fügt zwei Tabellen hinzu und lässt die Kern-Registry unverändert. Ein geprüfter Worker, der mit demselben Code erstellt wurde, kann einen älteren Knoten parallel zu dessen laufendem Daemon abgleichen, ohne die Eigentümerschaft der Anwendung oder Service-Units zu ändern. Pinnen und verifizieren Sie den Worker, verwenden Sie die vorhandenen nativen Abhängigkeiten des Knotens und testen Sie zuerst das erneute Öffnen seiner Datenbank mit der älteren Runtime. Die reguläre CLI nutzt RPC und installiert niemals implizit einen Worker.
+Das optionale Journal verfügt über eine eigene prüfsummengesicherte `sync_reconciliation_migrations`-Historie
+und nutzt den öffentlichen Omnitron-Migrations-Runner über Titan/Kysera. Es fügt
+zwei Tabellen hinzu und lässt die Kern-Registry unverändert. Ein geprüfter, mit demselben
+Code gebauter Worker kann einen älteren Node parallel zu dessen laufendem Daemon abgleichen, ohne
+die Anwendungseigentümerschaft oder Service-Units zu ändern. Pinnen und verifizieren Sie den Worker, verwenden Sie
+die vorhandenen nativen Abhängigkeiten des Nodes und testen Sie zuerst das erneute Öffnen seiner Datenbank mit der
+älteren Runtime. Die reguläre CLI nutzt RPC und installiert niemals implizit einen Worker.
 
-Die Wiederherstellung respektiert `monitoring.metrics.historyMaxAge`; bereits festgeschriebene Daten, die nach Ablauf der Aufbewahrungsfrist fehlen, werden nicht stillschweigend wiederhergestellt. Ein Nachweis dokumentiert einen vergangenen Commit, nicht eine unbegrenzte Payload-Aufbewahrung oder die Verfügbarkeit von Replikaten bzw. Backups. Nachweisjournale speichern Hashes und Identitäten unabhängig von der Diagramm- und Queue-Aufbewahrung, ohne vollständige Payloads vorzuhalten. Solange eine ungelöste historische Lücke oder ein protokollierter Verlust besteht, bleibt die lückenlose Grenze konservativ und kann an ihrer bisherigen Position verharren. Sie rückt über diese Unsicherheit erst dann hinaus, wenn alle Lücken geklärt sind und kein bekannter Verlust mehr besteht. CLI und Console unterscheiden verifizierte/wiederhergestellte Zählerstände von einer ungeklärten Historie; ein unlesbares Nachweisjournal bleibt ein expliziter Diagnosefehler.
+Die Wiederherstellung respektiert `monitoring.metrics.historyMaxAge`; bereits festgeschriebene Daten, die nach Ablauf der Aufbewahrungsfrist
+fehlen, werden nicht stillschweigend wiederhergestellt. Ein Nachweis dokumentiert einen vergangenen Commit, keine
+unbegrenzte Payload-Aufbewahrung oder Replikat-/Backup-Verfügbarkeit. Nachweis-Journale bewahren
+Hashes und Identitäten unabhängig von der Chart- und Queue-Aufbewahrung ohne vollständige
+Payloads auf. Solange eine ungeklärte historische Lücke oder ein erfasster Verlust besteht, verhält sich die
+lückenlose Grenze konservativ und kann auf ihrem bisherigen Stand verbleiben. Sie rückt
+über diese Unsicherheit hinaus erst dann vor, wenn alle Lücken geklärt sind und kein bekannter Verlust
+mehr besteht. CLI und Console unterscheiden verifizierte/wiederhergestellte Zählerstände von ungeklärter
+Historie; ein unlesbares Nachweis-Journal bleibt ein expliziter Diagnosefehler.
 
-### Historie vor Zustellungsbelegen {#history-before-delivery-receipts}
+### Historie vor Zustellungsquittungen {#history-before-delivery-receipts}
 
-Daten vor `firstTrackedId` verfügen über keinen ursprünglichen dauerhaften Zustellungsnachweis. Der reguläre Befehl `node reconcile` bleibt bewusst innerhalb der nachverfolgten Grenze. Ein separates Audit der aufbewahrten Historie kann feststellen, was aktuell vorhanden ist, ohne die ursprünglichen Zusicherungen umzuschreiben oder diese Grenze nach hinten zu verschieben.
+Daten vor `firstTrackedId` besitzen keinen ursprünglichen dauerhaften Zustellungsnachweis. Der reguläre Befehl `node reconcile` bleibt bewusst innerhalb der nachverfolgten Grenze. Ein separates Audit der aufbewahrten Historie kann feststellen, was aktuell vorhanden ist, ohne die ursprünglichen Zusicherungen umzuschreiben oder diese Grenze nach hinten zu verschieben.
 
-Gehen Sie bei der Wiederherstellung älterer Historien in dieser Reihenfolge vor:
+Halten Sie bei der Wiederherstellung älterer Historie folgende Reihenfolge ein:
 
-1. Sichern Sie konsistente SQLite-Snapshots auf ihren Ursprungsknoten, bevor die Queue-Retention weitere Nachweise entfernt. Inventarisieren Sie ältere Snapshots und PostgreSQL-Backups; schließen Sie Validierungsdatenbanken sowie synthetische Smoke-Test-Datensätze aus.
-2. Überprüfen Sie überlappende Quellidentitäten anhand ihres vollständigen Inhalts. Führen Sie wiederholte Snapshots über die ursprüngliche Buffer-Sequenz oder Log-UUID zusammen. Dokumentieren Sie Quelldatei-Hashes, exakte Zeitgrenzen, Zeilenanzahlen und eventuelle fehlende Sequenzbereiche.
-3. Prüfen Sie abgegrenzte Seiten gegen das Zielsystem. Eine Metrik muss mit ihrem ursprünglichen Namen, Wert, Zeitstempel und normalisierten Labels übereinstimmen. Ein neu abgetasteter Gauge ist kein ursprünglicher Messwert. Alte SQLite-Logs haben Millisekunden statt ihrer übertragenen Mikrosekundensequenz gespeichert: Vergleichen Sie auf Ebene der aufbewahrten Präzision, einschließlich aller strukturierten Felder und der Anzahl gleicher Datensätze.
-4. Stellen Sie nur fehlende berechtigte Datensätze wieder her. `reconcileHistoryPage` verwendet den PostgreSQL-Transaktionsadapter von Titan; Payloads, Seitennachweise und Fortschrittszähler werden gemeinsam mit dauerhaften PostgreSQL-Einstellungen per Commit festgeschrieben. Halten Sie den authentifizierten Transport, die native Runtime und die Speicher-/Seitenbudgets im geprüften Maintenance-Worker explizit. Der Daemon installiert oder startet niemals implizit einen solchen Worker.
-5. Wiederholen Sie nach der Wiederherstellung einen schreibgeschützten Inhaltsvergleich. Bewahren Sie die Snapshots und den Auditbericht auf, einschließlich etwaiger ungelöster Bereiche oder Präzisionseinschränkungen.
+1. Sichern Sie konsistente SQLite-Snapshots auf ihren Ursprungsknoten, bevor die Queue-Aufbewahrung weitere Nachweise entfernt. Inventarisieren Sie ältere Snapshots und PostgreSQL-Backups; schließen Sie Validierungsdatenbanken und synthetische Smoke-Test-Datensätze aus.
+2. Prüfen Sie überlappende Quellidentitäten anhand ihres vollständigen Inhalts. Führen Sie wiederholte Snapshots über die ursprüngliche Puffersequenz oder Log-UUID zusammen. Erfassen Sie Quelldatei-Hashes, exakte Zeitgrenzen, Zeilenanzahlen sowie alle fehlenden Sequenzbereiche.
+3. Prüfen Sie begrenzte Seiten gegen das Ziel. Eine Metrik muss in ihrem ursprünglichen Namen, Wert, Zeitstempel und ihren normalisierten Labels übereinstimmen. Ein neu abgetasteter Gauge-Wert ist keine Originalmessung. Alte SQLite-Logs speicherten Millisekunden statt ihrer übertragenen Mikrosekunden-Sequenz: Vergleichen Sie mit der gespeicherten Präzision, einschließlich aller strukturierten Felder und der Anzahl gleicher Datensätze.
+4. Stellen Sie nur fehlende, berechtigte Datensätze wieder her. `reconcileHistoryPage` nutzt den PostgreSQL-Transaktionsadapter von Titan; Payloads, Seitennachweise und Fortschrittszähler werden gemeinsam mit dauerhaften PostgreSQL-Einstellungen committet. Halten Sie den authentifizierten Transport, die native Runtime sowie Speicher- und Seitenbudgets im geprüften Wartungs-Worker explizit. Der Daemon installiert oder startet einen solchen niemals implizit.
+5. Wiederholen Sie nach der Wiederherstellung einen schreibgeschützten Inhaltsvergleich. Bewahren Sie Snapshots und den Audit-Bericht auf, einschließlich aller ungelösten Bereichs- oder Präzisionseinschränkungen.
 
-Rohdateien können zusätzliche Events liefern, die in Datenbank-Snapshots fehlen. Bewahren Sie die Originaldateien auf ihrem Host auf, einschließlich eines festgelegten Bytebereichs bei aktiven Dateien. Importieren Sie nur Datensätze mit einem vertrauenswürdigen absoluten Zeitstempel und eindeutiger Event-Identität. Prüfen Sie vor dem Einfügen sowohl den vollständigen strukturierten Inhalt als auch Zeitstempel und Nachricht des vorhandenen Events: Eine Abweichung bei den Metadaten ist ein expliziter ungelöster Fall und keine Erlaubnis, ein Duplikat anzulegen oder die alte Zeile zu überschreiben. Archivieren Sie undatierte Zeilen und unvollständige mehrzeilige Datensätze; die Anzahl physischer Zeilen entspricht nicht der Anzahl verlorener Events.
+Rohdateien können zusätzliche Ereignisse liefern, die in Datenbank-Snapshots fehlen. Bewahren Sie die Originaldateien auf ihrem Host auf, einschließlich eines festen Bytebereichs für aktive Dateien. Importieren Sie nur Datensätze mit einem vertrauenswürdigen absoluten Zeitstempel und einer eindeutigen Ereignisidentität. Prüfen Sie vor dem Einfügen sowohl den vollständigen strukturierten Inhalt als auch Zeit und Meldung des vorhandenen Ereignisses: Eine Abweichung bei den Metadaten ist ein explizit ungelöster Fall und keine Erlaubnis, ein Duplikat hinzuzufügen oder die alte Zeile zu überschreiben. Archivieren Sie undatierte Zeilen und unvollständige mehrzeilige Datensätze; die Anzahl physischer Zeilen entspricht nicht der Anzahl verlorener Ereignisse.
 
-Eine Zeit-/Nachrichtenkollision lässt sich nur mithilfe zusätzlicher Identitätsnachweise auflösen. Beispielsweise können zwei benachbarte Lifecycle-Datensätze innerhalb derselben Millisekunde unterschiedliche `workerId`-Werte angeben. Vergleichen Sie die Originalzeilen, ihre Hashes und alle gespeicherten Felder, bevor Sie sie als zwei getrennte Events behandeln. Ein abweichender Metadatenwert allein beweist nicht, ob ein Event fehlt oder ob dasselbe Event transformiert wurde.
+Eine Zeit-/Meldungs-Kollision lässt sich nur mit zusätzlichen Identitätsnachweisen auflösen. Beispielsweise können zwei benachbarte Lifecycle-Datensätze innerhalb derselben Millisekunde unterschiedliche `workerId`-Werte nennen. Vergleichen Sie die Originalzeilen, ihre Hashes und alle gespeicherten Felder, bevor Sie sie als zwei separate Ereignisse behandeln. Ein abweichender Metadatenwert allein belegt weder, dass das Ereignis fehlt, noch, dass dasselbe Ereignis transformiert wurde.
 
-Erfassen Sie eine geprüfte Wiederherstellung als neues `HistoryManifest` mit `resolvesGap`: `sourceId`, `gapIndex`, `gapDigest` (aus `historyGapDigest`), `evidenceDigest` und einer prägnanten `explanation`. Die Referenz muss zu einer bereits verifizierten Quelle auf demselben Knoten und in derselben Kategorie passen, mit einer bekannten positiven Lückenanzahl, die der erwarteten Anzahl der neuen Quelle entspricht. Das ursprüngliche Manifest und die Seitennachweise bleiben unverändert. Unbekannte Anzahlen, geänderte Fingerprints, konkurrierende Wiederherstellungen und abgelaufene Datensätze können keine Lücke schließen. Erst die abschließende Transaktion mit jeder erwarteten Zeile und der korrekten Hash-Kette legt den separaten Wiederherstellungsnachweis offen. Es handelt sich hierbei um geprüfte Wartungsvorgänge und nicht um einen neuen RPC, der beliebige Auflösungs-Flags akzeptiert.
+Erfassen Sie eine geprüfte Wiederherstellung als neues `HistoryManifest` mit `resolvesGap`: `sourceId`, `gapIndex`, `gapDigest` (aus `historyGapDigest`), `evidenceDigest` und einer prägnanten `explanation`. Die Referenz muss zu einer bereits verifizierten Quelle auf demselben Knoten und in derselben Kategorie passen, mit einer bekannten positiven Lückenanzahl, die der erwarteten Anzahl der neuen Quelle entspricht. Das ursprüngliche Manifest und die Seitennachweise bleiben unverändert. Unbekannte Anzahlen, geänderte Fingerprints, konkurrierende Wiederherstellungen und abgelaufene Datensätze können eine Lücke nicht schließen. Erst die abschließende Transaktion mit jeder erwarteten Zeile und der korrekten Hash-Kette legt den separaten Wiederherstellungsnachweis offen. Hierbei handelt es sich um geprüfte Wartungsoperationen, nicht um ein neues RPC, das beliebige Auflösungs-Flags akzeptiert.
 
-`sync_history_sources` speichert unveränderliche Manifeste und den Fortschritt; `sync_history_pages` speichert geordnete Seiten-Hashes und Commit-Ergebnisse. Ihre separate, mit Prüfsummen versehene Migrationshistorie nutzt den Omnitron/Titan/Kysera-Runner. Die Seiten bilden eine Hash-Kette, deren abschließender Digest und Gesamtzeilenzahl mit dem Quellmanifest übereinstimmen müssen. Bei einer verlorenen Antwort kann dieselbe Seite erneut eingespielt werden; geänderte Daten, eine unterbrochene Kette oder eine widersprüchliche Identität lassen die Transaktion fehlschlagen. Ein Teilimport bleibt explizit partiell. Die reguläre Ingestion, Live-Gauges, Quellzähler und die Anwendungs-Ownership bleiben davon unberührt.
+`sync_history_sources` speichert unveränderliche Manifeste und den Fortschritt; `sync_history_pages` speichert geordnete Seiten-Hashes und Commit-Ergebnisse. Ihre separate, mit Prüfsummen versehene Migrationshistorie nutzt den Omnitron/Titan/Kysera-Runner. Seiten bilden eine Hash-Kette, deren abschließender Digest und Gesamtzeilenanzahl mit dem Quellmanifest übereinstimmen müssen. Bei einer verlorenen Antwort kann dieselbe Seite erneut abgespielt werden; geänderte Daten, eine unterbrochene Kette oder eine widersprüchliche Identität lassen die Transaktion fehlschlagen. Ein teilweiser Import bleibt explizit als teilweise gekennzeichnet. Reguläre Erfassung, Live-Gauges, Quellzähler und die Applikationseigentümerschaft bleiben unberührt.
 
-Prüfen Sie die Abdeckung mit `omnitron node check <node>` oder klappen Sie in der Knoten-Diagnose der Console **History before receipts · coverage and gaps** auf. Beide lesen dasselbe `history`-DTO: Zeitgrenzen der Quelle, geprüfte/erwartete Zeilen, vorhandene/wiederhergestellte Anzahlen, Verifizierungszeitpunkt, aufbewahrte Zeitstempelpräzision und explizite Lücken. Eine wiederhergestellte Lücke zeigt ihre Erklärung, den Verifizierungszeitpunkt und die separate Quell-ID unter `resolved` an; ungelöste Lücken bleiben sichtbar. Ein verifizierter Quellbereich zertifiziert keine frühere Historie. Eine unbekannte Anzahl fehlender Zeilen bleibt unbekannt; eine leere Queue kann sie nicht zu null machen.
+Prüfen Sie die Abdeckung mit `omnitron node check <node>` oder klappen Sie in der Knotendiagnose der Console **Historie vor Quittungen · Abdeckung und Lücken** auf. Beide lesen dasselbe `history`-DTO: Quellzeitgrenzen, geprüfte/erwartete Zeilen, vorhandene/wiederhergestellte Anzahlen, Verifizierungszeitpunkt, gespeicherte Zeitstempelpräzision und explizite Lücken. Eine wiederhergestellte Lücke zeigt ihre Erklärung, den Verifizierungszeitpunkt und eine separate Quell-ID unter `resolved` an; ungelöste Lücken bleiben sichtbar. Ein verifizierter Quellbereich zertifiziert keine frühere Historie. Eine unbekannte Anzahl fehlender Zeilen bleibt unbekannt; eine leere Queue kann sie nicht zu null machen.
 
-Beachten Sie während der Reparatur die konfigurierte Retention-Policy. Die Metrik-Wiederherstellung lehnt Punkte außerhalb ihres Historienhorizonts ab. Fehlende Logs außerhalb des gewählten Log-Horizonts werden als `expiredRows` gezählt und verbleiben in den aufbewahrten Quellarchiven; sie werden nicht erneut eingefügt, nur um sofort wieder bereinigt zu werden. Commit-Nachweise beschreiben ein Audit zu einem bestimmten Zeitpunkt, keine dauerhafte Aufbewahrung jeder Payload. Datenbank-Backups können vorhandene Log-UUIDs und deren vollständigen Inhalt unabhängig belegen, ohne eine zweite Kopie in der Live-Tabelle anzulegen.
+Beachten Sie während der Reparatur die konfigurierte Aufbewahrungsrichtlinie. Die Metrik-Wiederherstellung lehnt Punkte jenseits ihres Historienhorizonts ab. Fehlende Logs außerhalb des gewählten Log-Horizonts werden als `expiredRows` gezählt und verbleiben in den gesicherten Quellarchiven; sie werden nicht erneut eingefügt, nur um sofort wieder bereinigt zu werden. Commit-Nachweise beschreiben ein Audit zu einem bestimmten Zeitpunkt, nicht die dauerhafte Aufbewahrung jedes einzelnen Payloads. Datenbank-Backups können vorhandene Log-UUIDs und deren vollständigen Inhalt unabhängig nachweisen, ohne eine zweite Kopie in der Live-Tabelle anzulegen.
 
 ### Reproduzierbare native Node-Bundles {#reproducible-native-node-bundles}
 
-Bereiten Sie native Daemon-Updates parallel zur laufenden Version vor. Ein Bundle, das eine `package-lock.json` enthält, wird mit `npm ci --omit=dev` installiert; der Installer lehnt jede Änderung an diesem Lock vor der Veröffentlichung des Kandidatenverzeichnisses ab. Ältere Bundles ohne Lock behalten ihren Installationspfad bei, jedoch sind die Versionen ihrer transitiven Abhängigkeiten nicht eingefroren. Fügen Sie bei der Vorbereitung eines wiederholbaren Fleet-Rollouts ein Lock hinzu und validieren Sie es.
+Bereiten Sie native Daemon-Updates neben der laufenden Version vor. Ein Bundle, das `package-lock.json` enthält, wird mit `npm ci --omit=dev` installiert; der Installer lehnt jede Änderung an dieser Lock-Datei ab, bevor das Kandidatenverzeichnis veröffentlicht wird. Ältere Bundles ohne Lock-Datei behalten ihren Installationspfad bei, jedoch sind die Versionen ihrer transitiven Abhängigkeiten nicht eingefroren. Fügen Sie bei der Vorbereitung eines reproduzierbaren Fleet-Rollouts eine Lock-Datei bei und validieren Sie diese.
 
-Installation und Aktivierung erfolgen getrennt. Die Installation prüft den Archiv-Hash, installiert in ein neues Geschwisterverzeichnis, führt die CLI aus und protokolliert den resultierenden Abhängigkeitsbaum. Bei Wiederverwendung dieser Version wird der vollständige Installationsbeleg überprüft. Ein laufendes Release wird dabei nicht direkt vor Ort repariert. Native Abhängigkeiten müssen für das Betriebssystem, die Architektur und die Node-Runtime des Zielsystems erstellt und getestet werden; eine eingefrorene macOS-Runtime ist kein Linux-Bundle.
+Installation und Aktivierung sind getrennt. Die Installation verifiziert den Archiv-Hash, installiert in ein neues Parallelverzeichnis, führt die zugehörige CLI aus und protokolliert den resultierenden Abhängigkeitsbaum. Bei der Wiederverwendung dieser Version wird deren vollständige Installationsquittung geprüft. Ein laufendes Release wird dabei nicht an Ort und Stelle repariert. Native Abhängigkeiten müssen für Betriebssystem, Architektur und Node-Runtime des Zielsystems gebaut und getestet werden; eine eingefrorene macOS-Runtime ist kein Linux-Bundle.
 
-Ein Daemon, der weiterhin Anwendungsprozesse besitzt, benötigt für ein vollständiges Knoten-Update einen kontrollierten Neustart. Erfassen Sie zuerst das exakte Inventar laufender und gestoppter Anwendungen, die Projekt-Boot-Policy, die aktuelle Framework-Version, die Service-Unit, den privaten Zustand sowie die Replikations-Queue. Jede Anwendung muss deklarieren, ob ihre Abhängigkeiten eigenständig sind, oder einen reversiblen Framework-Binding-Vertrag bereitstellen. Verifizieren Sie vor der Wartung sowohl das Kandidaten-Binding als auch die Wiederherstellung des vorherigen Bindings anhand isolierter Kopien. Bewahren Sie Anwendungs-Releases, Zugangsdaten und Daten während eines Rollbacks auf; stellen Sie niemals eine alte Replikationsdatenbank über Einträge hinweg wieder her, die nach dem Backup erfasst wurden.
+Ein Daemon, der noch Applikationsprozesse besitzt, benötigt für ein vollständiges Node-Update einen kontrollierten Neustart. Erfassen Sie zunächst das genaue Inventar der laufenden und gestoppten Applikationen, die Projekt-Boot-Richtlinie, die aktuelle Framework-Version, die Service-Unit, den privaten Zustand sowie die Replikations-Queue. Jede Applikation muss angeben, ob ihre Abhängigkeiten eigenständig sind, oder einen reversiblen Framework-Binding-Vertrag bereitstellen. Verifizieren Sie vor der Wartung auf isolierten Kopien sowohl das Kandidaten-Binding als auch die Wiederherstellung des vorherigen Bindings. Bewahren Sie Applikations-Releases, Zugangsdaten und Daten während eines Rollbacks auf; stellen Sie niemals eine alte Replikationsdatenbank über Einträge hinweg wieder her, die nach dem Backup gesammelt wurden.
 
-Vor der Aktivierung liest Omnitron die auf dem Datenträger gespeicherten Bootstrap-Deklarationen zuvor aktiver Anwendungen mit dem isolierten Reader des Kandidaten, der ausführenden Node-Binärdatei, den Preload-Argumenten, dem Arbeitsverzeichnis und der privaten Umgebung aus. Ein fehlgeschlagener Lesevorgang lehnt den Übergang ab, bevor ein Prozess gestoppt oder eine Abhängigkeit neu gebunden wird; CLI und Console erhalten denselben Upgrade-Fehler. Die Umgebung verbleibt auf dem Knoten und wird nicht in Inventar- oder Wiederherstellungsbelege geschrieben. Identische Bootstrap-Pfade werden einmalig geprüft, Offline-Anwendungen werden nicht importiert, und klassische Anwendungen bleiben durch ihre Binding- und Health-Verträge abgedeckt. Für den Lesevorgang gilt ein Gesamtzeitlimit von zwei Minuten. Dies validiert den Loader gegen die aktuellen Anwendungs-Bindings, ersetzt jedoch nicht das Testen der Kandidaten-Bindings auf isolierten Kopien.
+Vor der Aktivierung liest Omnitron die auf dem Datenträger abgelegten Bootstrap-Deklarationen zuvor online gewesener Applikationen mit dem isolierten Reader des Kandidaten, der ausführenden Node-Binärdatei, den Preload-Argumenten, dem Arbeitsverzeichnis und der privaten Umgebung. Ein fehlgeschlagener Lesevorgang lehnt den Übergang ab, bevor ein Prozess gestoppt oder eine Abhängigkeit neu gebunden wird; CLI und Console erhalten denselben Upgrade-Fehler. Die Umgebung verbleibt auf dem Node und wird nicht in Inventar- oder Wiederherstellungsquittungen geschrieben. Identische Bootstrap-Pfade werden einmalig geprüft, Offline-Applikationen werden nicht importiert, und klassische Applikationen bleiben durch ihre Binding- und Health-Verträge abgedeckt. Der Lesevorgang hat ein Gesamtzeitlimit von zwei Minuten. Dies validiert den Loader gegen die aktuellen Applikations-Bindings; es ersetzt nicht das Testen der Kandidaten-Bindings auf isolierten Kopien.
 
-Ein Auslesen der Deklaration importiert nicht jedes Worker-Modul. Prüfen Sie vor dem Umschalten einer isolierten oder gepinnten Anwendungs-Runtime deren vollständigen physischen npm-Abhängigkeitsgraphen sowie Paket-Hashes und native Addons. Eine als `process`, `buffer` oder `events` deklarierte Abhängigkeit ist ein npm-Paket, auch wenn Node über ein Builtin mit demselben Namen verfügt; ein Manifest, das das Builtin einsetzt, kann eine Hash-Prüfung bestehen, aber bei einem Import wie `process/` fehlschlagen. Bewahren Sie den Verifier und den Abhängigkeits-Snapshot jeder Registrierung zusammen mit ihren Artefakten auf und weisen Sie unvollständige Snapshots zurück, bevor Anwendungen gestoppt werden.
+Das Einlesen einer Deklaration importiert nicht jedes Worker-Modul. Prüfen Sie vor dem Umschalten einer isolierten oder gepinnten Applikations-Runtime deren vollständigen physischen npm-Abhängigkeitsgraphen sowie Paket-Hashes und native Addons. Eine als `process`, `buffer` oder `events` deklarierte Abhängigkeit ist ein npm-Paket, auch wenn Node ein gleichnamiges Builtin besitzt; ein Manifest, das das Builtin substituiert, kann eine Hash-Prüfung bestehen und dennoch bei einem Import wie `process/` fehlschlagen. Bewahren Sie den Verifier und den Abhängigkeits-Snapshot jeder Registrierung bei ihren Artefakten auf und lehnen Sie unvollständige Snapshots ab, bevor Sie Applikationen stoppen.
 
-Aktualisieren Sie jeweils nur einen Knoten auf einmal. Verifizieren Sie die Health-Prüfung, die RPC-Authentifizierung und den Replikationsfortschritt jeder zuvor laufenden Anwendung, bevor Sie zum nächsten Knoten übergehen. Ein laufender Daemon allein genügt für diese Prüfung nicht. Der [Backend-Handoff-Workflow](./backend-handoff.md) steht erst nach einem separat vorbereiteten Übergang des residenten Owners zur Verfügung; ein reguläres Bundle-Upgrade ändert weder die Prozess-Ownership noch das Systemkonto stillschweigend.
+Aktualisieren Sie jeweils einen Node nach dem anderen. Prüfen Sie den Zustand, die RPC-Authentifizierung und den Replikationsfortschritt jeder zuvor laufenden Applikation, bevor Sie zum nächsten Node übergehen. Ein laufender Daemon allein erfüllt diese Prüfung nicht. Der [Backend-Handoff-Workflow](./backend-handoff.md) wird erst nach einem separat vorbereiteten Übergang auf einen residenten Eigentümer verfügbar; ein reguläres Bundle-Upgrade ändert weder stillschweigend die Prozesseigentümerschaft noch das Systemkonto.
 
 ### Rolling Upgrades und Datenbankaustausch {#rolling-upgrades-and-database-replacement}
 
-Aktualisieren Sie den Master und die Knoten unabhängig voneinander. Neue Master hängen einen versionierten Beleg mit `committedIds` und `discardedIds` an; alte Knoten ignorieren das zusätzliche Feld. Neue Knoten akzeptieren weiterhin alte Bestätigungen und erfassen sie als nicht verifiziert. Ein Worker, der ausschließlich an einen benutzerdefinierten Empfänger pusht, muss vor dem Upgrade seines Controllers authentifiziertes Pull unterstützen. Prüfen Sie vor dem Fortsetzen des Rollouts auf einen aktuellen Mesh-Status und einen neuen Beleg.
+Aktualisieren Sie den Master und die Nodes unabhängig voneinander. Neue Master fügen eine versionierte Quittung mit `committedIds` und `discardedIds` an; alte Nodes ignorieren das zusätzliche Feld. Neue Nodes akzeptieren weiterhin alte Bestätigungen und erfassen sie als unverifiziert. Ein Worker, der nur an einen benutzerdefinierten Empfänger pusht, muss vor dem Upgrade seines Controllers authentifiziertes Pull unterstützen. Prüfen Sie vor dem Fortsetzen des Rollouts, ob ein aktueller Mesh-Status und eine neue Quittung vorliegen.
 
-Bestehende ausstehende IDs bleiben während der SQLite-Migration unverändert. Neu angehängte Einträge verwenden bei der Übertragung eine persistente zufällige Buffer-Epoche und Sequenz. Eine neue lokale Datenbank kann daher im Master-Ledger nicht mit den IDs der vorherigen Datenbank kollidieren. Ein Beleg aus einer anderen Epoche wird abgelehnt. Das Wiederherstellen eines Datenbank-Snapshots ist nicht gleichbedeutend mit dem Anlegen einer neuen Datenbank: Stellen Sie den gesamten Zustand gemeinsam wieder her und stimmen Sie das Replay mit dem Master ab. Kopieren Sie keine Tabellen und setzen Sie Sequenzen nicht manuell zurück.
+Bestehende ausstehende IDs bleiben während der SQLite-Migration unverändert. Neu angehängte Einträge verwenden bei der Übertragung eine persistente zufällige Puffer-Epoche und Sequenz. Eine neue lokale Datenbank kann daher im Master-Ledger nicht mit den IDs der vorherigen Datenbank kollidieren. Eine Quittung aus einer anderen Epoche wird abgelehnt. Das Wiederherstellen eines Datenbank-Snapshots ist nicht gleichbedeutend mit dem Erstellen einer neuen Datenbank: Stellen Sie den gesamten Zustand gemeinsam wieder her und stimmen Sie das Replay mit dem Master ab. Kopieren Sie keine Tabellen und setzen Sie Sequenzen nicht manuell zurück.
 
-SQLite-Nachweise verwenden den öffentlichen Migrations-Runner von Omnitron auf Basis von Titan und Kysera. Schemaänderungen und Migrationshistorie werden gemeinsam per Commit festgeschrieben. Die Migration ist additiv und besitzt keinen destruktiven automatischen Rollback. Ältere Master können neue Knoten-Batches bestätigen, ihre Belege bleiben jedoch nicht verifiziert. Sobald ein Knoten epochenqualifizierte IDs ausgibt, erfordert ein Downgrade seines Binaries einen expliziten Kompatibilitätsplan: Ein älterer Producer würde zu numerischen IDs zurückkehren und könnte einen ausstehenden Eintrag unter einem anderen Ledger-Schlüssel erneut senden. Backend-Kompatibilitätsprüfungen decken sowohl Master- als auch lokale Knoten-Migrationsregister ab. Die Master-Migration `014_replication_receipts` markiert historische Ergebnisse als nicht verifiziert, da frühere Verwerfungen nicht zuverlässig abgeleitet werden können. Das Deduplizierungs-Ledger besitzt ein Aufbewahrungsfenster; es ist kein unbegrenztes Exactly-once-Archiv.
+SQLite-Nachweise nutzen den öffentlichen Omnitron-Migrations-Runner auf Basis von Titan und Kysera. Schemaänderungen und Migrationshistorie werden gemeinsam committet. Die Migration ist additiv und besitzt keinen destruktiven automatischen Rollback. Ältere Master können neue Node-Batches bestätigen, ihre Quittungen bleiben jedoch unverifiziert. Sobald ein Node beginnt, epochenqualifizierte IDs auszugeben, erfordert ein Downgrade seines Binaries einen expliziten Kompatibilitätsplan: Ein älterer Producer würde zu numerischen IDs zurückkehren und könnte einen ausstehenden Eintrag unter einem anderen Ledger-Schlüssel erneut senden. Backend-Kompatibilitätsprüfungen decken sowohl die Migrations-Registries des Masters als auch die der lokalen Nodes ab. Die Master-Migration `014_replication_receipts` markiert historische Ergebnisse als unverifiziert, da frühere Verwerfungen nicht zuverlässig abgeleitet werden können. Das Deduplizierungs-Ledger besitzt ein Aufbewahrungsfenster; es ist kein unbegrenztes Exactly-once-Archiv.
 
-## Linux-Systemupdate ausliefern {#linux-system-delivery}
+## Ein Linux-Systemupdate ausliefern {#linux-system-delivery}
 
-Ein registrierter Linux-Host kann einen qualifizierten Operator und einen Host-Plan erhalten, während seine aktuellen Dienste weiterlaufen. Behandeln Sie Auslieferung und Aktivierung als getrennte Freigaben. Verwenden Sie ein Administratorkonto und bewahren Sie die ursprünglichen Inbox-IDs, Manifest-Digests und Reviews für jeden Host auf.
+Ein registrierter Linux-Host kann einen qualifizierten Operator und einen Host-Plan empfangen, während seine aktuellen Dienste weiterlaufen. Behandeln Sie Auslieferung und Aktivierung als getrennte Freigaben. Verwenden Sie ein Administratorkonto und bewahren Sie die ursprünglichen Postfach-IDs, Manifest-Digests und Reviews für jeden Host auf.
 
 | Phase | Befehl | Aufzubewahrende Nachweise |
 | --- | --- | --- |
 | Host identifizieren | `omnitron fleet rollout delivery-recipient <node>` | Gepinnte administrative Registrierung. Dies liest den Controller-Datensatz, ohne den Node zu kontaktieren. |
-| Receiver-Archiv zulassen | `omnitron fleet rollout import-receiver-catalog <directory>` | Lokales Katalog-Review des Originalarchivs und unabhängiger Qualifikationsnachweis. |
-| Receiver binden | `omnitron fleet rollout import-receiver <binding>` | Lokale Inbox-ID und Manifest für den ausgewählten Empfänger. |
-| Receiver installieren | `omnitron fleet rollout receiver <operation> <inboxId>` | `review` gibt einen Digest zurück. `install` und `inspect` erfordern diesen Digest und das Original-Manifest. Volume-Budgets vor der Übertragung und nach dem Entpacken reservieren `runtimeReserveBytes` (1/64 der Kapazität, 1–8 GiB) zuzüglich Archiv, Verifier, Quelle, Kopie und Rundung auf `/root` und `/root/.omnitron-maintenance/runtime/releases` (sofern vollständige Volume-Messwerte vorliegen, fügen Defizit-Ablehnungen exakte Byte-Fehlbeträge pro Rolle an). Bestätigte Reserve-Ablehnungen vor dem Kopieren protokollieren `runtime-copy-refused` (`copy-refused.json`, Audit `refused-before-copy`); ein leerer Slot mit unbekanntem Ergebnis protokolliert `passive-receiver-vacancy` (`replayAuthorized: false`). Verwenden Sie `omnitron fleet rollout receiver-completion <review\|complete\|inspect> <inboxId> ...` mit einem unabhängigen installierten Inspector, um einen unaufgelösten passiven Receiver abzuschließen, ohne die ursprüngliche Installation erneut abzuspielen. Das Ausmustern eines passiven Receiver-Uploads protokolliert eine dauerhafte `upload-retired.json`-Empfangsbestätigung, sodass ein nachfolgendes Katalog-Staging `verify-tree` nur auf ausgemusterten Slots ausführt, bevor auf die reguläre Katalogübertragung zurückgegriffen wird. Die Installation lässt die Runtime-Auswahl unverändert. |
-| Operator oder Plan importieren | `omnitron fleet rollout delivery-import <binding>` | Eine separate lokale Inbox und ein separates Manifest für jede Auslieferung. |
-| Eingaben ausliefern | `omnitron fleet rollout delivery <operation> <inboxId>` | Bewahren Sie den Empfänger-Digest aus `review` auf. Verwenden Sie ihn für `operator` oder `plan` sowie für spätere `inbox-status`- oder `inspect`-Aufrufe. Das Kernel-Katalog-Staging (`stageCatalogRuntime`) verwendet das aufbewahrte `runtime.tgz` eines verifizierten passiven Receivers über stdin wieder, ohne identische Bytes erneut hochzuladen. |
-| Wechsel prüfen | `omnitron fleet rollout system-transition prepare <inboxId>` | Verwenden Sie die **Plan**-Inbox, ihr Manifest, das Empfänger-Review und die native Auswahl-Revision. Prüfen Sie vor der Freigabe die zurückgegebenen Stacks sowie die Anwendungs- und Container-Anzahlen. |
-| Direkten Wechsel beobachten, versiegeln oder revalidieren | `omnitron fleet rollout system-preview <inboxId>` / `system-transition observe-prepare\|observe\|observe-external\|status` / `system-seal <review\|seal\|observe> <inboxId>` / `system-revalidate <review\|apply\|observe> <inboxId>` | `system-preview` validiert aufbewahrte Runtime-Vorschauen und den gespeicherten Rollback-Boot (`coldStackAdmissionProtocol: 1`, `runtimeRestartProtocol: 1`); `observe-prepare` liefert bei einem Fehler eine begrenzte `refusal-<hostReview>-<uuid>.json`-Diagnose, ohne `prepare` zu wiederholen; `observe-external --review <sha256>` gleicht eine unabhängig abgeschlossene Direktinstallation auf einem noch nicht versuchten Schema-5-Plan mithilfe des akzeptierten `runtime update status --journal`-Quittungs-Digests des Hosts ab; `system-seal` (oder `xec update seal-deploy`) versiegelt eine unbestätigte direkte Vorbereitung über einen unabhängigen verifizierten Operator, ohne einen Austausch zu starten; `system-revalidate` (oder `xec update revalidate-deploy`) erneuert eine versiegelte Preserved-Stack-Startauswahl einmalig über einen unabhängigen Erneuerungs-Operator mit dauerhaften Attempt-/Ack-/Verification-Einträgen (`node.system-transition.revalidate.<op>`). |
-| Linux-User-Manager-Paar | `omnitron fleet rollout user-enrollment\|user-operator\|user-pair-prepare\|user-pair-import\|user-pair` | Schreibgeschütztes Enrollment (`user-enrollment`, `schema: 1`, `activationAuthorized: false`), Bereitstellen eines qualifizierten User-Manager-Operator-Archivs (`xec host-operator --user-pair`), Beobachten und Ausliefern eines `userDeploymentPolicy`-Schema-1-Plans sowie Ausführen oder Beobachten des freigegebenen residenten User-Pair-Befehls (`xec update deploy <policy>` mit `kind: 'user'`). |
+| Receiver-Archiv zulassen | `omnitron fleet rollout import-receiver-catalog <directory>` | Lokales Katalog-Review des ursprünglichen Archivs und unabhängiger Qualifizierungsnachweis. |
+| Receiver binden | `omnitron fleet rollout import-receiver <binding>` | Lokale Postfach-ID und Manifest für den ausgewählten Empfänger. |
+| Receiver installieren | `omnitron fleet rollout receiver <operation> <inboxId>` | `review` gibt einen Digest zurück. `install` und `inspect` erfordern diesen Digest und das ursprüngliche Manifest. Volume-Budgets vor der Übertragung und nach dem Entpacken reservieren `runtimeReserveBytes` (1/64 der Kapazität, 1–8 GiB) zuzüglich Archiv, Verifier, Quelle, Kopie und Rundung auf `/root` und `/root/.omnitron-maintenance/runtime/releases` (sofern vollständige Volume-Messwerte vorliegen, hängen Defizit-Ablehnungen die exakten fehlenden Bytes pro Rolle an). Bestätigte Reserve-Ablehnungen vor dem Kopieren zeichnen `runtime-copy-refused` (`copy-refused.json`, Audit `refused-before-copy`) auf; ein leerer Slot mit unbekanntem Ergebnis zeichnet `passive-receiver-vacancy` (`replayAuthorized: false`) auf. Verwenden Sie `omnitron fleet rollout receiver-completion <review\|complete\|inspect> <inboxId> ...` mit einem unabhängigen installierten Inspector, um einen ungeklärten passiven Receiver abzuschließen, ohne die ursprüngliche Installation erneut abzuspielen. Das Stilllegen eines passiven Receiver-Uploads zeichnet eine dauerhafte Quittung `upload-retired.json` auf, sodass nachfolgendes Katalog-Staging `verify-tree` nur auf stillgelegten Slots ausführt, bevor es auf die reguläre Katalogübertragung zurückfällt. Die Installation lässt die Runtime-Auswahl unverändert. |
+| Operator oder Plan importieren | `omnitron fleet rollout delivery-import <binding>` | Ein separates lokales Postfach und Manifest für jede Auslieferung. |
+| Eingaben ausliefern | `omnitron fleet rollout delivery <operation> <inboxId>` | Bewahren Sie den Empfänger-Digest aus `review` auf. Verwenden Sie ihn für `operator` oder `plan` sowie für spätere `inbox-status`- oder `inspect`-Aufrufe. Das Kernel-Katalog-Staging (`stageCatalogRuntime`) verwendet die beibehaltene `runtime.tgz` eines verifizierten passiven Receivers über stdin erneut, ohne identische Bytes erneut hochzuladen. |
+| Wechsel prüfen | `omnitron fleet rollout system-transition prepare <inboxId>` | Verwenden Sie das **Plan**-Postfach, dessen Manifest, das Empfänger-Review und die native Auswahl-Revision. Prüfen Sie die zurückgegebenen Stacks sowie die Anwendungs- und Container-Anzahlen vor der Freigabe. |
+| Direkten Wechsel beobachten, versiegeln oder neu validieren | `omnitron fleet rollout system-preview <inboxId>` / `system-transition observe-prepare\|observe\|observe-external\|status` / `system-seal <review\|seal\|observe> <inboxId>` / `system-revalidate <review\|apply\|observe> <inboxId>` | `system-preview` validiert beibehaltene Runtime-Vorschauen und den gespeicherten Rollback-Boot (`coldStackAdmissionProtocol: 1`, `runtimeRestartProtocol: 1`); `observe-prepare` liefert im Fehlerfall eine einzelne begrenzte Diagnose `refusal-<hostReview>-<uuid>.json`, ohne prepare zu wiederholen; `observe-external --review <sha256>` gleicht eine unabhängig abgeschlossene direkte Installation auf einem noch nicht versuchten Schema-5-Plan anhand des vom Host akzeptierten Quittungs-Digests aus `runtime update status --journal` ab; `system-seal` (oder `xec update seal-deploy`) versiegelt eine unbestätigte direkte Vorbereitung über einen unabhängigen verifizierten Operator, ohne einen Austausch zu starten; `system-revalidate` (oder `xec update revalidate-deploy`) erneuert eine versiegelte Preserved-Stack-Startauswahl einmalig über einen unabhängigen Erneuerungs-Operator mit dauerhaften Versuchs-/Bestätigungs-/Verifizierungseinträgen (`node.system-transition.revalidate.<op>`). |
+| Linux-User-Manager-Paar | `omnitron fleet rollout user-enrollment\|user-operator\|user-pair-prepare\|user-pair-import\|user-pair` | Schreibgeschützte Registrierung (`user-enrollment`, `schema: 1`, `activationAuthorized: false`), Platzieren eines qualifizierten User-Manager-Operator-Archivs (`xec host-operator --user-pair`), Beobachten und Ausliefern eines `userDeploymentPolicy`-Schema-1-Plans sowie Ausführen oder Beobachten des freigegebenen residenten User-Pair-Befehls (`xec update deploy <policy>` mit `kind: 'user'`). |
 
-Dies sind Befehlsnamen. Verwenden Sie `--help` der gepinnten CLI für die erforderlichen Eingaben.
-Nur `apply` der Transition kann den geprüften Wechsel anfordern. Sowohl `apply`
-als auch `recover` erfordern zusätzlich zum Empfänger-Digest in `--recipient-review`
-den ursprünglichen Vorbereitungs-Digest in `--review`.
+Dies sind Befehlsnamen. Verwenden Sie `--help` der gepinnten CLI für die erforderlichen Eingaben. Nur `apply` des Übergangs kann den geprüften Wechsel anfordern. Sowohl `apply` als auch `recover` erfordern zusätzlich zum Empfänger-Digest in `--recipient-review` den ursprünglichen Vorbereitungs-Digest in `--review`.
 
-#### Leeren Linux-Host als residenten Slave in Betrieb nehmen {#commission-empty-linux-slave}
+### Einen leeren Linux-Host als residenten Slave in Betrieb nehmen {#commission-empty-linux-slave}
 
-Für einen neuen Linux-Host ohne bislang installierte Omnitron-systemd-Dienste (sowohl der
-System- als auch der User-systemd-Manager melden `omnitron-owner.service` und
-`omnitron-daemon.service` als nicht vorhanden) nehmen Sie das gestoppte Unit-Paar in drei
-getrennten Schritten in Betrieb:
+Für einen sauberen **Debian- oder Ubuntu-x86-64**-systemd-Host mit einem registrierten `root`-SSH-Endpunkt (gepinnter Host-Key und Basis-Lease-Werkzeuge `flock`, `timeout`, `sync` — kein Node, globales npm oder Projekt-Checkout erforderlich) können Sie die verifizierte Linux-x64-`v24.10.0`-Distribution einmalig auf dem Controller veröffentlichen und über [Console → Nodes](./console.md#nodes) installieren:
 
-1. Prüfen und schreiben Sie unter dem dedizierten Nicht-Root-Dienstkonto (mit `OMNITRON_HOME`
-   gleich dessen `~/.omnitron`) ausschließlich die residente Slave-Richtlinie
-   (`config.json` mit `executionHost.enabled: true`, nachverfolgt durch
-   `runtime/initial-slave.json`):
-   `omnitron --json service initialize-system-slave --check`, gefolgt von
-   `omnitron --json service initialize-system-slave <review>`.
-2. Bereiten Sie unter demselben dedizierten Konto die System-Units mit
-   `omnitron service install --scope system --prepare` vor und veröffentlichen Sie anschließend
-   den ersten privaten Supervisionsdatensatz (`supervision.json` und `execution/`, nachverfolgt
-   durch `runtime/initial-supervision.json`):
-   `omnitron --json service publish-initial-system-plan --check`, gefolgt von
-   `omnitron --json service publish-initial-system-plan <review>`.
-3. Prüfen, installieren oder beobachten Sie als Host-Administrator (`root`, unter Verwendung
-   einer unabhängigen verifizierten Runtime in einer sauberen Umgebung mit `HOME=/root` und
-   ohne `OMNITRON_HOME`, `NODE_OPTIONS` oder `NODE_PATH`) das gestoppte `/etc/systemd/system`-
-   Unit-Paar (wobei Marker unter `/var/lib/omnitron-system-pair` geschrieben werden und bei
-   `partial` mit Exit-Code `1` beendet wird):
-   `omnitron --json service system-pair-initial <review|install|observe> --publication <base64url> [--review <digest>]`.
+1. Qualifizieren und veröffentlichen Sie auf dem Controller (ausgeführt unter der Node-Version eines unabhängig verifizierten nativen SDK unter `$OMNITRON_HOME/runtime/releases/<readerArtifact>`, mit dem gepinnten `@xec-sh/linux-fs`-`0.13.10`-Tarball) genau dieses Release nach `$OMNITRON_HOME/initial-node-catalog/<artifact>` (`inventory.json` und `verify-tree` mit Modus `0600` in einem `0700`-Verzeichnis; gibt `activationAuthorized: false` zurück und kontaktiert niemals ein Ziel):
 
-Für den unbeaufsichtigten direkten Kalt-Austausch A→C aller drei Rollen unter Linux-systemd
-(einschließlich systemd 249 unter Verwendung literaler `systemd-run`-Argumente) verwenden Sie
-`xec update deploy <policy>` oder `xec update host-auto <policy>`, wenn Kandidat C
-`directPairRestartProtocol: 1` ankündigt (qualifiziert auf Node `22.23.4` oder `24.10.0`
-mit zwei aufeinanderfolgenden nativen Build-Receipts `[A, C]`, inklusive Probelauf eines
-automatischen Rollbacks nach 3 fehlerhaften Checks über mindestens 30s). `xec update deploy`
-persistiert `acceptedUnits` (SHA-256-Fingerabdrücke der Owner-/Guardian-Units) in
-`operation.json` für das nächste Policy-Enrollment, unterstützt `releaseTrees` in der Richtlinie
-zur Verifizierung genehmigter Anwendungsbaum-Verschiebungen vor dem Staging, bei der Abnahme
-sowie beim Rollback und bereinigt nach dauerhafter Abnahme ausschließlich verifizierte doppelte
-Inbox-`runtime.tgz`-Dateien (während reguläre Nachfolge-Receiver-Installationen mit
-`receiverRetentionProtocol: 1` nur das doppelte `source/` und `runtime.tgz` des vorherigen
-Uploads unter einem Lease ausmustern, sofern ausreichend RPC-Budget verbleibt – niemals bei
-`inspect` – und der Controller nach bestätigten Linux-Kaltupdates im System- oder User-Scope
-automatisch aufeinanderfolgende akzeptierte Rollout-Kanten ableitet und ein separates
-Aufbewahrungs-Lease auslöst — `service system-transition retire --retention <hex>` oder
-`service user-pair-retention --request <hex>` —, wobei alle vier lokalen SQLite-Stores,
-aktive Prozesse sowie Current-/Rollback-/Bootstrap-Artefakte überprüft werden, bevor die
-abgelöste Runtime ausgehängt, entfernt und unter `node.runtime.retention` auditiert wird).
-Prüfen Sie vor dem Übertragen großer Artefakte die belegte Host-Festplattennutzung mit
-`pnpm exec xec host-usage --node-id <uuid> --fingerprint <pin> [--tree root|outside-service|outside-workers|producer|service-data|runtime|capacity]`
-(erzeugt eine schreibgeschützte Pipeline, die den SSH-Pin prüft, bevor begrenztes GNU `du`
-mit Idle-Priorität bzw. bei `--tree capacity` die `df`-Kapazität/-Inodes für `/` und `/home`
-ausgeführt wird). Bei Linux-User-Manager-Hosts (`kind: 'user'`) prüfen Sie den registrierten
-Host schreibgeschützt mit `omnitron --json fleet rollout user-enrollment <file>`, registrieren
-das verifizierte Operator-Archiv unter `$OMNITRON_HOME/user-pair-operators/<review>` mit
-`xec host-operator <commit> ... --user-pair [--native-archive <file>]` und führen
-`xec update deploy <policy>` für das Single-Review-Backend-Staging, das
-Release-/Empfänger-gepinnte Gateway-Hold/Verify/Release
-(`omnitron stack maintenance --user-hold <hex>`), die residente User-Pair-Übergabe
-(`verifyManagedBoot`) sowie die nachgelagerte Ausmusterung höchstens einer unveröffentlichten
-`.install-<token>`-Kopie eines zuvor ausgemusterten abgestürzten Installers aus. Verwenden Sie
-`xec update fetch <commit> ... [--baseline-catalog <file>] [--native-archive <file>]`, um
-Archiv-Downloads anhand einer geprüften `NATIVE.json` von Reader-Locks zu trennen oder eine
-private verifizierte GitHub-Actions-ZIP wiederzuverwenden,
-`xec update seal-deploy <node-id> <request-id> --pins <file> [--dry-run | --review <digest> [--observe]]`,
-um eine unbestätigte direkte Vorbereitung ohne erneute Ausführung zu versiegeln,
-`xec update revalidate-deploy <node-id> <request-id> --pins <file> --renewal <file> [--dry-run | --review <digest> [--observe]]`,
-um eine versiegelte Preserved-Stack-Startauswahl einmalig über einen unabhängigen
-Erneuerungs-Operator zu erneuern,
-`xec update supersede-deploy <node-id> <request-id> --accepted <file> [--relocation-evidence <file>]`,
-um einen veralteten `pending: 'prepare'`-Eintrag im lokalen Journal nach einer akzeptierten
-Direktinstallation oder verifizierten historischen Verschiebung (niemals bei einem unsicheren
-Apply) auszumustern, sowie `xec host-client`, um einen `0700`-Launcher zu erzeugen, der über
-`runuser` Root-Rechte für die ausgewählte CLI des Dienstkontos abgibt.
+   ```sh
+   # Qualify via CI, download (resumable with the same private 0700 --work dir), and publish:
+   pnpm exec xec publish-initial-runtime "$COMMIT" \
+     --previous "$PREVIOUS_COMMIT" --work "$PRIVATE_WORK_DIR" \
+     --reader-artifact "$READER_SHA256" --linux-fs "$LINUX_FS_TGZ"
 
-**Falls eine Antwort verloren geht**, behalten Sie dieselbe Inbox bei. Verwenden Sie bei einer Receiver-Installation
-`receiver inspect`. Vergleichen Sie bei einer passiven Zustellung `delivery inbox-status`
-mit `delivery inspect`. Prüfen Sie bei einer Transition `system-transition status` /
-`observe` sowie die ursprünglichen Instanz- und
-Operator-Quittungen, bevor Sie eine Wiederherstellung in Betracht ziehen. Das Senden einer weiteren Apply-Anfrage
-kann eine bereits laufende Umschaltung unterbrechen.
+   # Or publish an already-qualified sealed Linux x64 runtime directory:
+   pnpm exec xec publish-initial-runtime "$COMMIT" \
+     --source "$SEALED_LINUX_DIR" --artifact "$LINUX_ARTIFACT_SHA256" \
+     --reader-artifact "$READER_SHA256" --linux-fs "$LINUX_FS_TGZ"
+   ```
+
+2. Öffnen Sie **Console → Nodes → Install Omnitron** auf dem registrierten Node und bestätigen Sie. Unter einer verlängerbaren Xec-Deployment-Lease prüft der Controller Betriebssystem/Architektur/systemd/Speicherreserve sowie die Abwesenheit früherer Omnitron-Units, installiert fehlende Basispakete über `apt-get`, erstellt das gesperrte Konto `omnitron` mit dem `0700`-Home-Verzeichnis `/var/lib/omnitron-node` und systemd-Linger, überträgt und verifiziert die Runtime über `bootstrapReceiver`, führt die unten stehende 3-stufige initiale System-Pair-Sequenz aus, bestätigt alle drei Rollen-PIDs (`ownerPid`, `guardianPid`, `backendPid`) sowie den Daemon-Zustand, registriert `/root/.omnitron/bin/node` und `config.json` für verwaltete Updates, aktiviert `omnitron-owner.service` und `omnitron-daemon.service` für den Neustart und bereinigt das temporäre Staging, während der Verifier erhalten bleibt.
+
+Falls Rootless Docker bereits für das Dienstkonto läuft (`/run/user/<uid>/docker.sock`), pinnt die erste Systemvorbereitung dessen verifizierten `DOCKER_HOST` im privaten Supervisionsdatensatz; falls auf einem unberührten initialen Slave ohne Workloads überhaupt kein Docker installiert ist, meldet [`DockerHealthIndicator`](./observability.md#dockerhealthindicator) den Zustand `healthy` (`source: 'not-required'`), bis Docker oder ein Workload eingeführt wird.
+
+Wenn Sie einen leeren Linux-Host manuell in Betrieb nehmen (wobei sowohl der System- als auch der Benutzer-systemd-Manager `omnitron-owner.service` und `omnitron-daemon.service` als nicht vorhanden melden), führen Sie die drei getrennten Schritte direkt aus:
+
+1. Prüfen und schreiben Sie unter dem dedizierten Nicht-Root-Dienstkonto (mit `OMNITRON_HOME` gleich seinem `~/.omnitron`) ausschließlich die residente Slave-Richtlinie (`config.json` mit `executionHost.enabled: true`, verfolgt durch `runtime/initial-slave.json`): `omnitron --json service initialize-system-slave --check`, gefolgt von `omnitron --json service initialize-system-slave <review>`.
+2. Bereiten Sie unter demselben dedizierten Konto die System-Units mit `omnitron service install --scope system --prepare` vor und veröffentlichen Sie anschließend den ersten privaten Supervisionsdatensatz (`supervision.json` und `execution/`, verfolgt durch `runtime/initial-supervision.json`): `omnitron --json service publish-initial-system-plan --check`, gefolgt von `omnitron --json service publish-initial-system-plan <review>`.
+3. Als Host-Administrator (`root`, unter Verwendung einer unabhängigen verifizierten Runtime in einer sauberen Umgebung mit `HOME=/root` und ohne `OMNITRON_HOME`, `NODE_OPTIONS` oder `NODE_PATH`) prüfen, installieren oder beobachten Sie das gestoppte `/etc/systemd/system`-Unit-Paar (schreibt Markierungen unter `/var/lib/omnitron-system-pair` und beendet sich bei `partial` mit Exit-Code `1`): `omnitron --json service system-pair-initial <review|install|observe> --publication <base64url> [--review <digest>]`.
+
+Für den unbeaufsichtigten direkten Kalt-Austausch A→C aller drei Rollen unter Linux-systemd (einschließlich systemd 249, unter Verwendung literaler `systemd-run`-Argumente) verwenden Sie `xec update deploy <policy>` oder `xec update host-auto <policy>`, wenn Kandidat C `directPairRestartProtocol: 1` ankündigt (qualifiziert auf Node `22.23.4` oder `24.10.0` mit zwei aufeinanderfolgenden nativen Build-Quittungen `[A, C]`, wobei ein automatisches Rollback nach 3 fehlerhaften Prüfungen über mindestens 30 s geprobt wird). `xec update deploy` persistiert `acceptedUnits` (SHA-256-Fingerprints der Owner-/Guardian-Units) in `operation.json` für die nächste Policy-Registrierung, unterstützt `releaseTrees` in der Policy zur Überprüfung genehmigter Anwendungsbaum-Verschiebungen vor dem Staging, bei der Abnahme und beim Rollback und bereinigt nach dauerhafter Abnahme nur verifizierte doppelte `runtime.tgz`-Dateien im Postfach (während reguläre Nachfolge-Receiver-Installationen mit `receiverRetentionProtocol: 1` unter einer Lease nur das doppelte `source/` und `runtime.tgz` des vorherigen Uploads stilllegen, sofern ausreichend RPC-Budget verbleibt – niemals bei `inspect` – und der Controller nach bestätigten Linux-Kalt-Updates im System- oder Benutzerbereich automatisch aufeinanderfolgende akzeptierte Rollout-Kanten ableitet und eine separate Aufbewahrungs-Lease versendet — `service system-transition retire --retention <hex>` oder `service user-pair-retention --request <hex>` —, die alle vier lokalen SQLite-Stores, aktiven Prozesse sowie aktuellen/Rollback-/Bootstrap-Artefakte verifiziert, bevor die abgelöste Runtime ausgehängt, entfernt und `node.runtime.retention` auditiert wird). Prüfen Sie vor der Übertragung großer Artefakte den belegten Speicherplatz auf dem Host mit `pnpm exec xec host-usage --node-id <uuid> --fingerprint <pin> [--tree root|outside-service|outside-workers|producer|service-data|runtime|capacity]` (erzeugt eine schreibgeschützte Pipeline, die den SSH-Pin prüft, bevor begrenztes GNU `du` mit Idle-Priorität oder mit `--tree capacity` die `df`-Kapazität/Inodes für `/` und `/home` ausgeführt wird). Bei Linux-User-Manager-Hosts (`kind: 'user'`) prüfen Sie den registrierten Host schreibgeschützt mit `omnitron --json fleet rollout user-enrollment <file>`, registrieren das verifizierte Operator-Archiv unter `$OMNITRON_HOME/user-pair-operators/<review>` mit `xec host-operator <commit> ... --user-pair [--native-archive <file>]` und führen `xec update deploy <policy>` aus für ein Single-Review-Backend-Staging, Release-/Empfänger-gepinntes Gateway-Hold/Verify/Release (`omnitron stack maintenance --user-hold <hex>`), die residente User-Pair-Übergabe (`verifyManagedBoot`) sowie die Stilllegung nach der Abnahme von höchstens einer unveröffentlichten `.install-<token>`-Kopie eines zuvor stillgelegten, nicht mehr aktiven Installers. Verwenden Sie `xec update fetch <commit> ... [--baseline-catalog <file>] [--native-archive <file>]`, um Archiv-Downloads von Reader-Locks gegen eine geprüfte `NATIVE.json` zu trennen oder ein privates verifiziertes GitHub-Actions-ZIP wiederzuverwenden, `xec update seal-deploy <node-id> <request-id> --pins <file> [--dry-run | --review <digest> [--observe]]`, um eine unbestätigte direkte Vorbereitung zu versiegeln, ohne sie erneut abzuspielen, `xec update revalidate-deploy <node-id> <request-id> --pins <file> --renewal <file> [--dry-run | --review <digest> [--observe]]`, um eine versiegelte Preserved-Stack-Startauswahl einmalig über einen unabhängigen Erneuerungs-Operator zu erneuern, `xec update supersede-deploy <node-id> <request-id> --accepted <file> [--relocation-evidence <file>]`, um einen veralteten `pending: 'prepare'`-Eintrag im lokalen Journal nach einer akzeptierten direkten Installation oder verifizierten historischen Verschiebung stillzulegen (niemals bei einem unsicheren Apply), und `xec host-client`, um einen `0700`-Launcher zu erzeugen, der über `runuser` die Root-Rechte für die ausgewählte CLI des Dienstkontos abgibt.
+
+**Wenn eine Antwort verloren geht**, behalten Sie dasselbe Postfach bei. Verwenden Sie bei einer Receiver-Installation `receiver inspect`. Vergleichen Sie bei einer passiven Auslieferung `delivery inbox-status` mit `delivery inspect`. Prüfen Sie bei einem Übergang `system-transition status` / `observe` sowie die ursprünglichen Instanz- und Operator-Quittungen, bevor Sie eine Wiederherstellung in Betracht ziehen. Das Senden einer weiteren Apply-Anfrage kann einen bereits laufenden Wechsel unterbrechen.
 
 ### Wo der Host übernimmt {#linux-host-operations}
 
 Auf dem Empfänger prüft `omnitron service system-delivery` den registrierten
-Endpunkt, das Konto und die physische Instanz, bevor Dateien entgegengenommen werden;
+Endpunkt, das Konto und die physische Instanz vor dem Empfang von Dateien;
 `omnitron service receiver-completion` und `omnitron service receiver-retention`
-übernehmen den passiven Abschluss des Receivers sowie die Bereinigung vorheriger Uploads;
-`omnitron service system-preview` liest unter dem Dienstkonto sowohl aufbewahrte Runtime-Vorschauen
-als auch gespeicherte Rollback-Boot-Prüfungen; und
+übernehmen den passiven Empfängerabschluss und die Bereinigung früherer Uploads;
+`omnitron service system-preview` liest sowohl beibehaltene Runtime-Vorschauen als auch gespeicherte
+Rollback-Boot-Prüfungen unter dem Dienstkonto; und
 `omnitron service system-transition` (`prepare`, `apply`, `recover`,
 `observe-prepare`, `observe`, `reconcile`, `review-forward`, `resume-forward`,
-`verify-forward`, `retire` mit `--retention <hex>`) überwacht eine geprüfte
-systemd-Pair-Transition (wobei das versteckte `omnitron service system-seal`
+`verify-forward`, `retire` mit `--retention <hex>`) überwacht einen geprüften
+systemd-Paarübergang (wobei das versteckte `omnitron service system-seal`
 unbestätigte direkte Vorbereitungen versiegelt und das versteckte `omnitron service system-revalidate`
-eine versiegelte Startauswahl eines erhaltenen Stacks einmalig erneuert). Für die Inbetriebnahme
-eines leeren Hosts führt das dedizierte Konto `initialize-system-slave` und
+eine versiegelte Startauswahl für erhaltene Stacks einmalig erneuert). Für die Inbetriebnahme leerer Hosts
+führt das dedizierte Konto `initialize-system-slave` und
 `publish-initial-system-plan` aus, und der Root-Administrator führt
-`system-pair-initial` aus. Auf Linux-Hosts mit User-Manager übernehmen
+`system-pair-initial` aus. Für Linux-User-Manager-Hosts übernehmen
 `omnitron service user-enrollment` (schreibgeschützt), `omnitron service user-operator`,
 `user-pair-prepare`, `user-pair-import`, `user-pair` (`execute`, `observe`),
 der versteckte Worker `omnitron service user-pair-maintenance` und der versteckte
 Worker `omnitron service user-pair-retention` die schreibgeschützte Registrierung,
-die Lease-basierte Operator-Platzierung, die Plan-Bindung, Gateway-Holds, die einmalige Ausführung und
-die Ausmusterung abgelöster Runtimes. Eine hostseitige Abstimmung (Reconciliation) kann einen unterbrochenen Vorgang untersuchen.
-Ein Forward-Boot nach einem externen Austausch erfordert einen separaten `review-forward`-Digest.
-`omnitron service system-transition-worker` ist ein versteckter Worker,
-der von der Transitions-Maschinerie gestartet wird. Rufen Sie ihn nicht manuell auf.
+Lease-basierte Operator-Platzierung, Plan-Bindung, Gateway-Holds, einmalige Ausführung und
+Ausmusterung abgelöster Runtimes. Ein hostseitiger Abgleich kann einen unterbrochenen Vorgang untersuchen.
+Der Vorwärtsstart nach einem externen Austausch erfordert einen separaten `review-forward`-Digest.
+`omnitron service system-transition-worker` ist ein versteckter Worker, der
+von der Übergangsmaschinerie gestartet wird. Rufen Sie ihn nicht manuell auf.
 
-Informationen zu Qualifizierungseingaben, Zulassungsbedingungen, Replikat-Kapazitätsrichtlinien und Wiederherstellungsverfahren finden Sie im [Host-Upgrade-Leitfaden für 0.4.49](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/HOST-UPGRADES.md),
-im [Leitfaden zum Receiver-Abschluss](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/docs/receiver-completion.md),
-im [Deployment-Leitfaden](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/DEPLOYMENT.md) sowie
-im [Leitfaden zur Cluster-Kapazität](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/CLUSTER-CAPACITY.md).
+Siehe den [Leitfaden für Host-Upgrades 0.4.51](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/HOST-UPGRADES.md),
+den [Leitfaden zum Empfängerabschluss](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/docs/receiver-completion.md),
+den [Deployment-Leitfaden](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/DEPLOYMENT.md) und
+den [Leitfaden zur Cluster-Kapazität](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/CLUSTER-CAPACITY.md)
+für Qualifizierungseingaben, Zulassungsbedingungen, Replikat-Kapazitätsrichtlinien und Wiederherstellungsverfahren.
 
 ### Cluster-Kapazität und rollierende Zulassung {#cluster-capacity-and-rolling-admission}
 
 Deklarieren Sie optional `capacity` (`StackCapacity`) für einen Stack in `omnitron.config.ts`, um
-die erforderlichen Replikate (`serving + reserveNodes` aus Spitzenverbindungen,
-Spitzenanfragen pro Sekunde und Headroom) sowie optionale Mindest-Hostkosten zu berechnen. Rollierende Cluster-Deployments
+erforderliche Replikate (`serving + reserveNodes` aus Spitzenverbindungen, maximalen
+Anfragen pro Sekunde und Headroom) sowie optionale minimale Host-Kosten zu berechnen. Rollierende Cluster-Deployments
 pausieren automatisch, wenn weniger als `required - 1` andere bereite Hosts
-(mit Beobachtungen, die `<= 30s` alt sind) verbleiben, priorisieren den Migrations-Owner gefolgt von
-bestätigt leeren oder gestoppten Slots und legen die stackweite Redis-Datenbankzuweisung vor
-der Einzel-Node-Auswahl fest. Prüfen und stagen Sie Erweiterungen mit
-`omnitron topology capacity <project> <stack> [--draft]`.
+(mit Beobachtungen `<= 30s` alt) verbleiben, priorisieren den Migrations-Eigentümer gefolgt von
+bestätigten leeren oder gestoppten Slots und legen die stackweite Redis-Datenbankzuweisung vor
+der knotenweisen Auswahl fest. Prüfen und bereiten Sie Erweiterungen mit
+`omnitron topology capacity <project> <stack> [--draft]` vor.
 
 ## Multi-Region-Muster {#multi-region-patterns}
 
-Verwenden Sie pro unabhängiger Region eine eigene Cluster-ID und Authority-Datenbank. Eine
+Verwenden Sie pro unabhängiger Region eine eigene Cluster-ID und Autoritätsdatenbank. Eine
 einzelne regionsübergreifende Control Plane erfordert, dass jeder Teilnehmer denselben
-beschreibbaren Primary innerhalb seines Lease-Budgets erreicht. Unabhängig verwaltete Nodes können
+beschreibbaren Primary innerhalb seines Lease-Budgets erreicht. Unabhängig verwaltete Knoten können
 Fleet-Inventar und -Replikation nutzen, ohne einem Cluster beizutreten.
 
 ## Verbindungsverlust und Datenbank-Failover {#connectivity-loss-and-database-failover}
 
 Ein partitionierter Controller verliert seine nutzbare Autorität, wenn die Verlängerung fehlschlägt oder die
 lokale Frist abläuft. Ein Worker, der den autoritativen Primary nicht lesen kann,
-verweigert einen neuen Stopp-Effekt. Ein lesbares Standby kann keinen Stopp autorisieren.
-Vergleichen Sie nach einer Datenbankwiederherstellung den wiederhergestellten Lease-Verlauf mit den von den Empfängern
-akzeptierten Epochen. Eine ältere Epoche oder eine widersprüchliche Inkarnation in derselben
-Epoche erfordert eine Abstimmung (Reconciliation). Behalten Sie die bestehenden Anwendungs-Owner bei und prüfen Sie
-die Node-Quittungen, bevor Sie einen Teilvorgang erneut versuchen.
+lehnt einen neuen Stop-Effekt ab. Ein lesbares Standby kann keinen Stop autorisieren.
+Vergleichen Sie nach einer Datenbankwiederherstellung die wiederhergestellte Lease-Historie mit den von
+Empfängern akzeptierten Epochen. Eine ältere Epoche oder eine widersprüchliche Inkarnation in derselben
+Epoche erfordert einen Abgleich. Behalten Sie die bestehenden Anwendungseigentümer bei und prüfen Sie
+die Knotenquittungen, bevor Sie einen Teilvorgang erneut versuchen.
 
 ## Betrieb {#operations}
 
 | Ziel | Befehl |
-| ---- | ------- |
+| ---- | ------ |
 | Cluster-Status prüfen | `omnitron cluster status` |
-| Aktuelle Leadership freigeben (Administrator) | `omnitron cluster step-down` |
-| Node registrieren | `omnitron node add --name N --host H ...` |
-| Alle Nodes prüfen | `omnitron node check` |
+| Aktuelle Führungsrolle abgeben (Administrator) | `omnitron cluster step-down` |
+| Knoten registrieren | `omnitron node add --name N --host H ...` |
+| Alle Knoten prüfen | `omnitron node check` |
 | Fleet-Mitglieder & Holds auflisten | `omnitron fleet list` |
 | Platzierungs-Hold setzen (Drain) | `omnitron fleet drain <member-id> [--apply]` |
-| Entleertes Mitglied fortsetzen | `omnitron fleet resume <member-id> --revision <rev> [--apply]` |
-| Entleertes Offline-Mitglied freigeben (Admin) | `omnitron fleet release-offline <member-id> --revision <rev> [--apply]` |
-| Konnektivität pro Node | `omnitron node check <id>` |
+| Gedraintes Mitglied fortsetzen | `omnitron fleet resume <member-id> --revision <rev> [--apply]` |
+| Gedraintes Offline-Mitglied freigeben (Admin) | `omnitron fleet release-offline <member-id> --revision <rev> [--apply]` |
+| Konnektivität pro Knoten | `omnitron node check <id>` |
 | Übung zur Alarmzustellung | `omnitron node alert-drill <node> [--reconnect]` |
 | Worker-Metriken abgleichen | `omnitron node reconcile <node> [--restore] [--pages] [--after] [--through] [--epoch]` |
 | Fleet-Status | `omnitron fleet status` |
-| Fleet-Zustand (Health) | `omnitron fleet health` |
+| Fleet-Zustand | `omnitron fleet health` |
 | Fleet-Metriken | `omnitron fleet metrics` |
 
 ## Anti-Patterns {#anti-patterns}
 
 - **Einen beobachteten Leader als Autorisierung für einen späteren Effekt behandeln.** Verlangen Sie
-  bei der Datenbanktransaktion oder beim entfernten Empfänger eine aktuelle Epoche.
+  eine aktuelle Epoche bei der Datenbanktransaktion oder beim entfernten Empfänger.
 - **Unabhängige Datenbanken für Controller in einem Koordinations-Namespace.** Alle
-  Anwärter müssen eine einzige beschreibbare Authority verwenden, deren Wiederherstellung die Epochen erhält.
+  Anwärter müssen eine einzige beschreibbare Autorität nutzen, deren Wiederherstellung Epochen erhält.
 - **Legacy-Peer-Voting mit PostgreSQL-Leases mischen.** Überführen Sie alle aktivierten
-  Teilnehmer über einen geprüften Plan, bevor Sie koordinierte Aufgaben zulassen.
-- **Abgelaufene Lease-Zeilen löschen.** Dadurch werden Fencing-Epochen zurückgesetzt; geben Sie die Eigentümerschaft frei,
-  ohne ihren Verlauf zu löschen.
+  Teilnehmer über einen geprüften Plan, bevor Sie koordinierte Arbeit zulassen.
+- **Abgelaufene Lease-Zeilen löschen.** Dies setzt Fencing-Epochen zurück; geben Sie die Eigentümerschaft frei,
+  ohne deren Historie zu löschen.
 - **Unbegrenzte Pool-/Lock-Wartezeiten.** Konfigurieren Sie endliche Fristen für die Pool-Akquisition;
   Lease-Operationen begrenzen SQL-Anweisungen und Lock-Wartezeiten bereits.
-- **`OmnitronSync` als RPC mit niedriger Latenz behandeln.** Es handelt sich um eine Batch-Replikation
-  mit einer nominalen Master-Pull-Kadenz von 15 s. Verwenden Sie für eine daemonübergreifende
-  Echtzeit-Koordination direktes RPC an den jeweiligen Service.
-- **`data/daemon-state.db` eines Slaves bearbeiten und erwarten, dass sich dies verbreitet.**
-  Slaves sind der Master-Konfiguration nachgelagert. Änderungen werden bei der nächsten
-  Synchronisation überschrieben.
+- **`OmnitronSync` als Low-Latency-RPC behandeln.** Es handelt sich um Batch-Replikation
+  mit einer nominalen Master-Pull-Kadenz von 15 s. Für Echtzeit-Koordination
+  über Daemons hinweg verwenden Sie direktes RPC an den jeweiligen
+  Dienst.
+- **Die `data/daemon-state.db` eines Slaves bearbeiten und eine Propagierung erwarten.**
+  Slaves sind der Master-Konfiguration nachgelagert. Änderungen werden bei der
+  nächsten Synchronisierung überschrieben.
 
 ## Siehe auch {#see-also}
 
-- [Architektur](./architecture.md#cluster-subsystem) — wo der
-  Cluster eingeordnet ist
+- [Architektur](./architecture.md#cluster-subsystem) — wo sich
+  Cluster einfügt
 - [CLI](./cli.md#cluster-leader-election) — `omnitron cluster ...`
 - [Services-Referenz](./services-reference.md) — `OmnitronFleet`,
   `OmnitronSync`, `OmnitronNodes`, `OmnitronCluster`

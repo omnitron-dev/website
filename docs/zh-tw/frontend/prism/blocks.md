@@ -6,7 +6,7 @@ title: "區塊"
 description: "全頁複合元件 — 放入頁面、填入插槽，即可交付完整畫面。"
 locale: "zh-tw"
 canonicalId: "frontend/prism/blocks"
-canonicalSha256: "6d193e6911aed289"
+canonicalSha256: "3e1c42138d119f46"
 ---
 
 # 區塊 {#blocks}
@@ -287,7 +287,7 @@ interface DataGridToolbarConfig {
 }
 ```
 
-在預設情況下，所有工具列控制項（`quickFilter`、`columnVisibility`、`densitySelector`、`export.csv`、`export.print`）、`selection.enabled` 與 `disableRowSelectionOnClick` 皆預設為 `true`，而 `height` 預設為 `500`。`DataGridToolbarConfig` 為了向前相容而宣告了 `export.excel`、`export.fileName` 與 `columnVisibility.defaultModel`，但在 `v0.4.49` 中尚未串接至 MUI X `DataGrid`；若您需要自訂初始欄位顯示狀態或匯出選項，請直接在 `<DataGridBlock>` 上傳入 `columnVisibilityModel` 或 `slotProps`。其他 `<DataGridBlock>` props 還包含 `error`、`errorMessage`、`onRetry`、`density`、`autoHeight`、`height`、`hideFooter`、`rowHeight`、`onRowDoubleClick`、`selectionModel`、`slots`、`slotProps`，以及 `disableColumnMenu` / `disableColumnFilter` / `disableColumnSelector` / `disableVirtualization` 等開關。
+在預設情況下，所有工具列控制項（`quickFilter`、`columnVisibility`、`densitySelector`、`export.csv`、`export.print`）、`selection.enabled` 與 `disableRowSelectionOnClick` 皆預設為 `true`，而 `height` 預設為 `500`。`DataGridToolbarConfig` 為了向前相容而宣告了 `export.excel`、`export.fileName` 與 `columnVisibility.defaultModel`，但在 `v0.4.51` 中尚未串接至 MUI X `DataGrid`；若您需要自訂初始欄位顯示狀態或匯出選項，請直接在 `<DataGridBlock>` 上傳入 `columnVisibilityModel` 或 `slotProps`。其他 `<DataGridBlock>` props 還包含 `error`、`errorMessage`、`onRetry`、`density`、`autoHeight`、`height`、`hideFooter`、`rowHeight`、`onRowDoubleClick`、`selectionModel`、`slots`、`slotProps`，以及 `disableColumnMenu` / `disableColumnFilter` / `disableColumnSelector` / `disableVirtualization` 等開關。
 
 ### 伺服器端資料 — `useDataGridBlock` {#server-side-data--usedatagridblock}
 

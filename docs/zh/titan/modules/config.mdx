@@ -5,7 +5,7 @@ title: "ConfigModule 配置模块"
 description: "使用内置的 ConfigModule 加载配置源、校验配置值并管理配置变更。"
 locale: "zh"
 canonicalId: "titan/modules/config"
-canonicalSha256: "9db0b59f3432a8d7"
+canonicalSha256: "fe886a65e3e929bb"
 ---
 
 # ConfigModule 配置模块 {#configmodule}
@@ -129,8 +129,8 @@ class UsersService {
 
 ## 装饰器 {#decorators}
 
-:::warning{title="`v0.4.49` 中仅作元数据的装饰器"}
-请使用 `@Inject(CONFIG_SERVICE_TOKEN)` 或 `@InjectConfig()`（用于 `ConfigService` 的参数/属性注入）配合 `config.onChange(...)` 来实现实时读取与热重载订阅。`@Configuration`、`@ConfigWatch`、`@ConfigDefaults` 以及 `@ConfigProvider`（**方法**装饰器）在 `v0.4.49` 中仅记录 Reflect 元数据，目前没有运行时的 DI 或监听器消费者；同样，`@Config(path)` 读取的是 `this.__configService` / `Config:<path>` 令牌，而 `ConfigModule.forRoot` 并不会自动装配这些令牌（参见[配置 / 概览](../configuration/overview.md)）。
+:::warning{title="`v0.4.51` 中仅作元数据的装饰器"}
+请使用 `@Inject(CONFIG_SERVICE_TOKEN)` 或 `@InjectConfig()`（用于 `ConfigService` 的参数/属性注入）配合 `config.onChange(...)` 来实现实时读取与热重载订阅。`@Configuration`、`@ConfigWatch`、`@ConfigDefaults` 以及 `@ConfigProvider`（**方法**装饰器）在 `v0.4.51` 中仅记录 Reflect 元数据，目前没有运行时的 DI 或监听器消费者；同样，`@Config(path)` 读取的是 `this.__configService` / `Config:<path>` 令牌，而 `ConfigModule.forRoot` 并不会自动装配这些令牌（参见[配置 / 概览](../configuration/overview.md)）。
 :::
 
 ```typescript
@@ -140,7 +140,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| 装饰器                     | 目标类型     | 在 `v0.4.49` 中的效果                                   |
+| 装饰器                     | 目标类型     | 在 `v0.4.51` 中的效果                                   |
 | -------------------------- | ------------ | ------------------------------------------------------- |
 | `@InjectConfig()`          | 参数 / 属性  | 注入 `ConfigService`（`CONFIG_SERVICE_TOKEN`）          |
 | `@Config(path, default?)`  | 属性 / 参数  | 读取 `this.__configService` 的元数据/getter（未自动装配） |
@@ -308,7 +308,7 @@ interface ConfigValidationError {
 }
 ```
 
-为了在启动阶段提供对运维更友好的快速失败诊断信息，请在调用 `Application.create(AppModule)` 之后显式执行校验（在 `v0.4.49` 中，`initializeCoreModules()` 会捕获核心 `ConfigService.onInit()` 的错误并打印警告，而不是直接中止启动；而 `eagerlyInitialize()` 期间异步提供者的初始化错误会被包装为 `ErrorCode.INTERNAL_ERROR`；调用 `config.validate()` 或捕获 `config.reload()` 抛出的 `Errors.badRequest` 即可获取结构化的错误列表）：
+为了在启动阶段提供对运维更友好的快速失败诊断信息，请在调用 `Application.create(AppModule)` 之后显式执行校验（在 `v0.4.51` 中，`initializeCoreModules()` 会捕获核心 `ConfigService.onInit()` 的错误并打印警告，而不是直接中止启动；而 `eagerlyInitialize()` 期间异步提供者的初始化错误会被包装为 `ErrorCode.INTERNAL_ERROR`；调用 `config.validate()` 或捕获 `config.reload()` 抛出的 `Errors.badRequest` 即可获取结构化的错误列表）：
 
 ```typescript
 import { Application } from '@omnitron-dev/titan';
@@ -355,7 +355,7 @@ ConfigModule.forRoot({
 
 ## 严格模式 {#strict-mode}
 
-`strict?: boolean` 虽然已在 `IConfigModuleOptions` 中声明，但在 `v0.4.49` 中**尚未实现**——无论 `strict` 取何值，`get(path)` 在路径缺失时始终返回 `undefined`（或 `defaultValue`）。请使用 `schema` 配合 `config.validate()`（或 `config.getTyped(schema)`）来显式强制校验必填键。
+`strict?: boolean` 虽然已在 `IConfigModuleOptions` 中声明，但在 `v0.4.51` 中**尚未实现**——无论 `strict` 取何值，`get(path)` 在路径缺失时始终返回 `undefined`（或 `defaultValue`）。请使用 `schema` 配合 `config.validate()`（或 `config.getTyped(schema)`）来显式强制校验必填键。
 
 ## 约定目录布局 {#conventional-layout}
 
@@ -407,7 +407,7 @@ sequenceDiagram
 | `onStop`    | `watcher.unwatch()`                                         |
 | `onDestroy` | 再次执行 `watcher.unwatch()`（幂等操作）                    |
 
-在 `v0.4.49` 中，如果核心 `ConfigService.onInit()` 抛出异常，`initializeCoreModules()` 会捕获该异常并记录警告日志（而不会中止启动）；如果需要在配置无效时于启动阶段快速失败，请在 `Application.create()` 之后显式调用 `config.validate()`。
+在 `v0.4.51` 中，如果核心 `ConfigService.onInit()` 抛出异常，`initializeCoreModules()` 会捕获该异常并记录警告日志（而不会中止启动）；如果需要在配置无效时于启动阶段快速失败，请在 `Application.create()` 之后显式调用 `config.validate()`。
 
 ## 反模式 {#anti-patterns}
 

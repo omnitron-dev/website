@@ -6,7 +6,7 @@ title: "身分驗證與 RBAC"
 description: "身分驗證、工作階段、JWT、RBAC 角色與 RLS 上下文傳播。"
 locale: "zh-tw"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "78ae48de9c20d3e5"
+canonicalSha256: "9dd26c1a9e7b96ec"
 ---
 
 # 身分驗證與 RBAC {#auth-rbac}
@@ -378,7 +378,7 @@ Console 目前沒有 MFA 註冊或驗證流程。已儲存的 `totpEnabled` / `p
 4. **領取並套用：** 擁有者在應用程式來源輸入新密碼；應用程式呼叫 `claim` 以取得網域隔離的授權，並執行 `ApplicationOwnerRecovery@1.replaceOwnPassword`，在單一交易中更新密碼驗證器、推進工作階段撤銷紀元並寫入已簽署的收據。
 5. **確認／核對：** 應用程式將已簽署的收據傳送至 `OmnitronOwnerRecovery.acknowledge`。如果在 `claim` 之後回覆遺失，`OmnitronOwnerRecovery.status` 與 `cancel` 會傳回已簽署的 `receipt-query` / `fence` 授權，讓應用程式對自己的 `ApplicationOwnerRecovery@1` 服務執行（`cancel` 只會關閉尚未領取的操作；重試無法僅憑操作 ID 重新核發授權）。
 
-[應用程式整合](../titan/modules/auth.mdx#owner-recovery-protocol) · [啟用與復原通訊協定](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+[應用程式整合](../titan/modules/auth.mdx#owner-recovery-protocol) · [啟用與復原通訊協定](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## WebSocket 中的驗證 {#auth-in-websockets}
 

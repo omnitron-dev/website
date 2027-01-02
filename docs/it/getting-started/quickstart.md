@@ -6,7 +6,7 @@ title: "Guida rapida"
 description: "Compila un servizio Titan, associa un trasporto HTTP e chiamalo da un client tipizzato."
 locale: "it"
 canonicalId: "getting-started/quickstart"
-canonicalSha256: "0b42d063d8c813f4"
+canonicalSha256: "03104a87e26c2e54"
 ---
 
 # Il tuo primo servizio {#your-first-service}
@@ -21,7 +21,7 @@ Questo esempio viene eseguito senza database, Docker o un supervisor.
 
 Il client invia una richiesta `POST` a `/netron/invoke`. Entrambe le chiamate seguenti
 hanno raggiunto lo stesso server. Cambia versione per confrontare le risposte registrate dall'SDK
-0.4.49. Questa pagina non invia alcuna richiesta alla tua macchina.
+0.4.51. Questa pagina non invia alcuna richiesta alla tua macchina.
 
 <RequestTrace hydrate="visible" locale="it" />
 
@@ -38,7 +38,7 @@ cd signal-service
 npm init -y
 npm pkg set type=module
 npm config set registry=https://registry.omnitron.dev/ --location=project
-npm install --save-exact @omnitron-dev/titan@0.4.49 @omnitron-dev/netron-browser@0.4.49
+npm install --save-exact @omnitron-dev/titan@0.4.51 @omnitron-dev/netron-browser@0.4.51
 npm install -D --save-exact @typescript/typescript6@6.0.2 @types/node@26.6.6
 mkdir src
 ```

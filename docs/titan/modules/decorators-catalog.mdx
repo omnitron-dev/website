@@ -49,7 +49,7 @@ above.
 | Instrument a method with RPC counters + latency | `@Metrics(metricName?)` *(titan-metrics)*               |
 | Define a worker process class                 | `@Process()` *(titan-pm)*                                |
 | Define a supervised hierarchy                 | `@Supervisor()` + `@Child()` *(titan-pm)*                |
-| Inject `ConfigService` to read config values  | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(config built-in; `@Configuration`/`@Config` are metadata-only / not auto-wired in `v0.4.49`)* |
+| Inject `ConfigService` to read config values  | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(config built-in; `@Configuration`/`@Config` are metadata-only / not auto-wired in `v0.4.51`)* |
 | Apply RLS to a repository                     | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *(titan-database)* |
 | Soft-delete a repository's rows               | `@SoftDelete()` *(titan-database)*                       |
 | Auto-add `created_at`/`updated_at`            | `@Timestamps()` *(titan-database)*                       |
@@ -144,13 +144,13 @@ freely with other decorators.
 
 <span class="module-badge">built-in · @omnitron-dev/titan/module/config</span>
 
-In `v0.4.49`, `@InjectConfig()` injects `ConfigService`, while
+In `v0.4.51`, `@InjectConfig()` injects `ConfigService`, while
 `@Configuration`, `@ConfigSchema`, `@ConfigWatch`, `@ConfigDefaults`, and
 `@ConfigProvider` record metadata only (and `@Config` is not auto-wired by
 `ConfigModule.forRoot`); prefer `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()`
 and `config.onChange(...)`.
 
-| Decorator                  | Targets              | Effect in `v0.4.49`                                          |
+| Decorator                  | Targets              | Effect in `v0.4.51`                                          |
 | -------------------------- | -------------------- | ------------------------------------------------------------ |
 | `@InjectConfig()`          | param / property     | Inject the whole `ConfigService`                             |
 | `@Config(path, default?)`  | property / param     | Metadata / getter reading `this.__configService` (not auto-wired) |

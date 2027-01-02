@@ -6,7 +6,7 @@ title: "Pruebas multi-runtime"
 description: "Una única fuente de pruebas que se ejecuta sin cambios en Node, Bun y Deno."
 locale: "es"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "71cdd4f276796b97"
+canonicalSha256: "3766303dcf63630a"
 ---
 
 # Pruebas multi-runtime {#cross-runtime-testing}
@@ -269,7 +269,7 @@ Node gana en madurez del ecosistema; Deno gana en tiempo de arranque.
 
 ## Dónde usa esto la propia plataforma {#where-the-platform-itself-uses-this}
 
-En `v0.4.49`, los ejecutores de pruebas multi-runtime residen en `common`
+En `v0.4.51`, los ejecutores de pruebas multi-runtime residen en `common`
 (`test/runtime/{bun,deno}-all.test.ts`), `eventemitter`
 (`test/runtime/bun-all.test.ts` y `test/runtime/deno.test.ts`), `titan`
 (`test/runtime/{bun,deno}-all.test.ts`) y `msgpack` (Vitest + `bun test`, sin

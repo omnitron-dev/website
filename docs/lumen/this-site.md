@@ -10,7 +10,7 @@ This repository consumes Lumen's ordinary CLI. Its layout uses Lumen navigation 
 
 ## The build path
 
-1. The native Xec `build` task runs Lumen, then verifies emitted routes. `lumen.config.ts` declares document and page directories, the SSR layout, shared island registry and client entry.
+1. The native Xec `build` task runs Lumen, then verifies emitted routes. `lumen.config.ts` declares document and page directories, `titleTemplate: '{title} · {site}'` for consistent browser tab titles, `llmsFull: { mode: 'split', maxBytes: 1_048_576 }` for a per-language `llms-full.txt` catalog with 1 MiB parts across all 16 locales, the SSR layout, shared island registry and client entry.
 2. Lumen parses the corpus, resolves public routes and checks internal links and anchors.
 3. The public audience projection supplies HTML, search and Markdown exports.
 4. Registered React examples render with the page context during the build, including lazy modules. Vite bundles the declared client entry; `LumenShell` keeps the static preview visible until its interactive replacement commits.

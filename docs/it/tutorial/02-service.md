@@ -6,7 +6,7 @@ title: "2. Servizio con un database"
 description: "Sostituisci il servizio hello con uno reale basato su Postgres."
 locale: "it"
 canonicalId: "tutorial/service"
-canonicalSha256: "b711634b7c7d3ccc"
+canonicalSha256: "434e63d18f9689f9"
 ---
 
 # Passaggio 2 — Un servizio reale {#step-2-a-real-service}
@@ -18,7 +18,7 @@ Al termine: un `UsersService` con `findById` / `create` /
 
 ```bash
 cd apps/api
-pnpm add --save-exact @omnitron-dev/titan-database@0.4.49 @omnitron-dev/cuid@0.4.49 kysely@0.29.10 pg zod@4
+pnpm add --save-exact @omnitron-dev/titan-database@0.4.51 @omnitron-dev/cuid@0.4.51 kysely@0.29.10 pg zod@4
 cd ../..
 ```
 

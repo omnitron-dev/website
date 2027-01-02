@@ -6,7 +6,7 @@ title: "Khả năng quan sát"
 description: "Log, metric và trace — ba trụ cột quan sát hệ thống và cách sử dụng từng thành phần."
 locale: "vi"
 canonicalId: "titan/best-practices/observability"
-canonicalSha256: "fec1df0a1866c473"
+canonicalSha256: "5af01d4b42502ae1"
 ---
 
 # Khả năng quan sát {#observability}
@@ -86,7 +86,7 @@ return await withTrace(span, () => this.fetch());
 
 - Các lệnh gọi RPC / HTTP đi vào (kết nối `extractTraceparent(req.headers)` +
   `withTrace` trong middleware đầu vào của bạn — Netron không tự động trích xuất
-  `traceparent` ở phiên bản `v0.4.49`).
+  `traceparent` ở phiên bản `v0.4.51`).
 - Các lệnh gọi HTTP / DB / RPC đi ra (tiêm `formatTraceparent(currentTrace())`
   một cách tường minh).
 - Các đơn vị công việc dài có thể gặp lỗi.

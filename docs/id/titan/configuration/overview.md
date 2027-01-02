@@ -6,7 +6,7 @@ title: "Konfigurasi"
 description: "Konfigurasi berlapis, tervalidasi, dan mendukung hot-reload untuk aplikasi Titan."
 locale: "id"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "3d681d94217b6f27"
+canonicalSha256: "3a4e9c654f12c5be"
 ---
 
 # Konfigurasi {#configuration}
@@ -51,7 +51,7 @@ class AppModule {}
 `ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })`, dan
 untuk subtree fitur bertipe gunakan `ConfigModule.forFeature(name, schema)`.
 
-> **Tiga catatan penting `ConfigModule` di `v0.4.49`:**
+> **Tiga catatan penting `ConfigModule` di `v0.4.51`:**
 > - `defaults` **diabaikan kapan pun `sources` juga disertakan** — jika Anda meneruskan
 >   `sources`, tempatkan `{ type: 'object', data: defaults }` di urutan pertama dalam `sources`
 >   sebagai gantinya.
@@ -108,10 +108,10 @@ parameter untuk `@Inject(CONFIG_SERVICE_TOKEN)` — dekorator ini menginjeksikan
 `@omnitron-dev/titan/decorators` mengekspor dekorator `@InjectConfig(path)` terpisah
 yang didukung oleh penyimpanan konfigurasi internal Nexus.)
 
-:::warning{title="Dekorator konfigurasi khusus metadata di `v0.4.49`"}
+:::warning{title="Dekorator konfigurasi khusus metadata di `v0.4.51`"}
 `@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`,
 `@ConfigDefaults`, dan `@ConfigProvider` (dekorator metode) dari
-`@omnitron-dev/titan/module/config` adalah stub khusus metadata di `v0.4.49` dan
+`@omnitron-dev/titan/module/config` adalah stub khusus metadata di `v0.4.51` dan
 **tidak** terhubung ke `ConfigModule`, `ConfigService`, atau Nexus DI (`@Config`
 membaca `this.__configService`, yang tidak diatur oleh apa pun, sehingga selalu bernilai
 `undefined`). Selalu injeksikan `ConfigService` melalui `@Inject(CONFIG_SERVICE_TOKEN)`

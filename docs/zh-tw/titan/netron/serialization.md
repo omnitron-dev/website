@@ -6,7 +6,7 @@ title: "序列化"
 description: "以 msgpack 作為傳輸格式 — 型別、自訂編解碼器與覆寫時機。"
 locale: "zh-tw"
 canonicalId: "titan/netron/serialization"
-canonicalSha256: "4f10decb33a7ba83"
+canonicalSha256: "b6b74bf242bc5228"
 ---
 
 # 序列化 {#serialization}
@@ -64,7 +64,7 @@ Titan 傳輸層（`packages/titan/src/netron/packet/serializer.ts`）則註冊�
 | `Reference` | `108` | 服務參照（內部代理傳輸機制） |
 | `StreamReference` | `107` | 串流控制代碼（內部使用；請參閱[串流](./streaming.md)） |
 
-`TitanError`（代碼 `110`）讓具型別的錯誤能夠完整地透過網路傳輸。它刻意在常見型別**之前**註冊（`packages/titan/src/netron/packet/serializer.ts`），正因如此其處理器會優先於通用的 `Error` 處理器（`126`）被檢查 — `TitanError` 繼承自 `Error`，因此更具體的編解碼器必須優先匹配。在解碼時，它會重建一個基礎 `TitanError`，並攜帶原始的 `name`、`code`、`message`、追蹤欄位、`cause` 鏈結，以及自身可列舉的子類別欄位（`serviceId`、`requiredPermission`、`retryAfter` 等）— 子類別的 `instanceof` 原型不會跨網路還原，因此接收端應依據 `e.code`（或 `e.name`）進行分支判斷。堆疊追蹤**預設不會在傳輸時傳送**（`packages/titan/src/netron/packet/serializer.ts` 中的 `includeStackTraces`，安全性原則 T#38），以避免洩漏伺服器內部路徑。內部的 `getSerializerErrorOptions()` 與 `setSerializerErrorOptions({ includeStackTraces: true })` 輔助函式位於 `netron/packet/serializer.ts` 供內部診斷使用，在 `v0.4.49` 中並未從 `@omnitron-dev/titan/netron` 重新匯出。
+`TitanError`（代碼 `110`）讓具型別的錯誤能夠完整地透過網路傳輸。它刻意在常見型別**之前**註冊（`packages/titan/src/netron/packet/serializer.ts`），正因如此其處理器會優先於通用的 `Error` 處理器（`126`）被檢查 — `TitanError` 繼承自 `Error`，因此更具體的編解碼器必須優先匹配。在解碼時，它會重建一個基礎 `TitanError`，並攜帶原始的 `name`、`code`、`message`、追蹤欄位、`cause` 鏈結，以及自身可列舉的子類別欄位（`serviceId`、`requiredPermission`、`retryAfter` 等）— 子類別的 `instanceof` 原型不會跨網路還原，因此接收端應依據 `e.code`（或 `e.name`）進行分支判斷。堆疊追蹤**預設不會在傳輸時傳送**（`packages/titan/src/netron/packet/serializer.ts` 中的 `includeStackTraces`，安全性原則 T#38），以避免洩漏伺服器內部路徑。內部的 `getSerializerErrorOptions()` 與 `setSerializerErrorOptions({ includeStackTraces: true })` 輔助函式位於 `netron/packet/serializer.ts` 供內部診斷使用，在 `v0.4.51` 中並未從 `@omnitron-dev/titan/netron` 重新匯出。
 
 ## 自訂型別 {#custom-types}
 

@@ -5,7 +5,7 @@ title: "호환성 및 상태"
 description: "런타임 요구 사항, 패키지 경계, 버전 관리 및 구현된 API와 설계 제안 간의 구분을 설명합니다."
 locale: "ko"
 canonicalId: "reference/compatibility"
-canonicalSha256: "197194b997575c7c"
+canonicalSha256: "e6d620041b21f9e9"
 ---
 
 # 호환성 및 상태 {#compatibility-and-status}
@@ -29,7 +29,7 @@ canonicalSha256: "197194b997575c7c"
 
 ## 구현된 API와 설계 비교 {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room)와 [이벤트 플로우](../omnitron/flows.md)에는 0.4.15부터 제공되는 워크플로가 포함되어 있습니다(현재 릴리스: `0.4.49`). **Design proposal** 또는 **Design RFC**로 표시된 페이지는 추가적인 보장 사항이나 애플리케이션 수준의 동작을 설명합니다. [권한 부여 섹션](../auth/index.md)에는 이러한 설계가 포함되어 있으며, 완전한 권한 시스템을 한 번에 설치해 주는 스위치는 아닙니다.
+[Agent Studio](../omnitron/studio.md#team-room)와 [이벤트 플로우](../omnitron/flows.md)에는 0.4.15부터 제공되는 워크플로가 포함되어 있습니다(현재 릴리스: `0.4.51`). **Design proposal** 또는 **Design RFC**로 표시된 페이지는 추가적인 보장 사항이나 애플리케이션 수준의 동작을 설명합니다. [권한 부여 섹션](../auth/index.md)에는 이러한 설계가 포함되어 있으며, 완전한 권한 시스템을 한 번에 설치해 주는 스위치는 아닙니다.
 
 데몬은 `admin`, `operator`, `viewer` 운영자 역할을 정의합니다. 접근 권한은 각 메서드의 명시적 역할 목록을 기준으로 검사됩니다. 컨트롤 플레인 자격 증명에는 별도의 서비스 ID가 사용됩니다. 경계에 대한 자세한 내용은 [인증 및 RBAC](../omnitron/auth-rbac.md)를 참고하십시오. 애플리케이션은 자체 최종 사용자 역할을 정의합니다.
 

@@ -6,7 +6,7 @@ title: "整合模式"
 description: "真實的 Application、模擬的邊界——可擴展的測試配方。"
 locale: "zh-tw"
 canonicalId: "testing/integration"
-canonicalSha256: "9ff23f65c284854f"
+canonicalSha256: "fc0b6e3c334f3097"
 ---
 
 # 整合模式 {#integration-patterns}
@@ -155,7 +155,7 @@ const dbTesting = await app.container.resolveAsync(DATABASE_TESTING_SERVICE) as 
 await dbTesting.initialize();
 ```
 
-在測試掛鉤中呼叫 `await dbTesting.beforeEach()` 與 `await dbTesting.afterEach()` 來清理並在測試之間選擇性地重新植入資料表資料，並在清理階段呼叫 `await dbTesting.afterAll()`。若想在不截斷（truncate）整個資料庫的情況下實現交易層級隔離，請使用 `dbTesting.runInTransaction(async (trx) => ...)` 或 `dbTesting.runWithSavepoints(async (trx) => ...)` 包裹您的測試主體（請注意，在 `v0.4.49` 中，`createSavepoint` 與 `rollbackToSavepoint` 因為 `currentTransaction` 未設定而總是會擲出錯誤）。`assertDatabaseHas`、`assertDatabaseMissing` 與 `assertDatabaseCount` 會回傳 `Promise<boolean>`，且本身永遠不會擲出錯誤——請務必使用 `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)` 包裹它們。
+在測試掛鉤中呼叫 `await dbTesting.beforeEach()` 與 `await dbTesting.afterEach()` 來清理並在測試之間選擇性地重新植入資料表資料，並在清理階段呼叫 `await dbTesting.afterAll()`。若想在不截斷（truncate）整個資料庫的情況下實現交易層級隔離，請使用 `dbTesting.runInTransaction(async (trx) => ...)` 或 `dbTesting.runWithSavepoints(async (trx) => ...)` 包裹您的測試主體（請注意，在 `v0.4.51` 中，`createSavepoint` 與 `rollbackToSavepoint` 因為 `currentTransaction` 未設定而總是會擲出錯誤）。`assertDatabaseHas`、`assertDatabaseMissing` 與 `assertDatabaseCount` 會回傳 `Promise<boolean>`，且本身永遠不會擲出錯誤——請務必使用 `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)` 包裹它們。
 
 **注意事項**：交易範圍的隔離僅涵蓋同一條連線上的查詢；跨越多條連線的測試將無法看到跨交易尚未提交的寫入。請將這類測試移至 E2E，或 await `DatabaseTestingModule.createIsolatedModule()`，該方法會回傳 `Promise<{ module, service?, cleanup }>`。
 

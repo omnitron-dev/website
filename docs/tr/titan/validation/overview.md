@@ -6,7 +6,7 @@ title: "Doğrulama"
 description: "Servis sınırında şema odaklı girdi doğrulama."
 locale: "tr"
 canonicalId: "titan/validation/overview"
-canonicalSha256: "0e58df2772ad7829"
+canonicalSha256: "c5d25a1e05d06e9d"
 ---
 
 # Doğrulama {#validation}
@@ -80,7 +80,7 @@ alan ayrıntıları yalnızca `NODE_ENV === 'development'` olduğunda dahil edil
 `@Validate({ input?, output?, options? })`, `@ValidateInput(schema, options?)`
 ve `@ValidateOutput(schema, options?)` metot dekoratörleri metot üzerinde
 doğrulama üstverisi (metadata) kaydeder; ancak **Netron RPC yönlendirmesi
-`v0.4.49` sürümünde `ValidationMiddleware`'i otomatik olarak çağırmaz**.
+`v0.4.51` sürümünde `ValidationMiddleware`'i otomatik olarak çağırmaz**.
 `@Validate`, `@ValidateInput`, `@ValidateOutput` ya da sözleşme `output` /
 `stream` doğrulamasını zorunlu kılmak için (`ValidationError`, durum `422`
 fırlatır), `@omnitron-dev/titan/validation` içinden
@@ -190,7 +190,7 @@ Davranış, sözleşmenin `options` (`ValidationOptions`) alanıyla kontrol edil
 ```
 
 Diğer etkin `ValidationOptions` alanları arasında `abortEarly`, `coerce` ve
-`errorFormat` (`'simple' | 'detailed'`) bulunur. `v0.4.49` sürümünde
+`errorFormat` (`'simple' | 'detailed'`) bulunur. `v0.4.51` sürümünde
 `cacheValidators`, `lazyCompilation` ve çağrı başına `errorMap` tipte yer
 alır ancak çalışma zamanında etkisizdir (no-op) — derlenmiş doğrulayıcılar
 koşulsuz olarak önbelleğe alınır ve özel hata eşlemelerinin (error map)

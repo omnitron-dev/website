@@ -5,7 +5,7 @@ title: "Titan 이벤트 (titan-events)"
 description: "Titan 이벤트 버스를 사용하여 타입이 지정된 애플리케이션 이벤트를 발행하고 처리합니다."
 locale: "ko"
 canonicalId: "titan/modules/events"
-canonicalSha256: "be8123218e085943"
+canonicalSha256: "240105125fb2bcb8"
 ---
 
 # Titan 이벤트 (titan-events) {#titan-events}
@@ -78,11 +78,11 @@ class WelcomeMailer {
 | ------------------- | ----------------------------------------------------------------- | ------------- |
 | `wildcard`          | `boolean` — `*` / `**` 패턴 활성화 여부                           | `true`        |
 | `delimiter`         | `string` — 네임스페이스 구분자                                    | `'.'`         |
-| `maxListeners`      | `number` (옵션에 선언되어 있으나 `v0.4.49`에서 `EnhancedEventEmitter`가 `setMaxListeners`로 전달하지 않음) | `100` |
-| `verboseMemoryLeak` | `boolean` (`v0.4.49` 기준 `NOT IMPLEMENTED`)                                                              | —     |
+| `maxListeners`      | `number` (옵션에 선언되어 있으나 `v0.4.51`에서 `EnhancedEventEmitter`가 `setMaxListeners`로 전달하지 않음) | `100` |
+| `verboseMemoryLeak` | `boolean` (`v0.4.51` 기준 `NOT IMPLEMENTED`)                                                              | —     |
 | `history`           | `{ enabled, maxSize?, ttl?, metadataOnly? }`                      | `maxSize: 1_000` |
 | `metrics`           | `{ enabled, slowThreshold?, sampleRate? }`                        | `slowThreshold: 100ms`, `sampleRate: 1.0` |
-| `onError`           | `(error: Error) => void` (`v0.4.49`에서 `forRoot`/`forRootAsync`에 의해 연결되지 않음; 핸들러별 `@OnEvent({ onError })`를 사용하거나 서비스에 직접 등록해야 함) | —             |
+| `onError`           | `(error: Error) => void` (`v0.4.51`에서 `forRoot`/`forRootAsync`에 의해 연결되지 않음; 핸들러별 `@OnEvent({ onError })`를 사용하거나 서비스에 직접 등록해야 함) | —             |
 | `schemas`           | `Record<string, ZodSchema>` — 이벤트 페이로드 스키마              | —             |
 | `concurrency`       | `number` — 최대 동시 비동기 핸들러 수                             | `10`          |
 | `isGlobal`          | `boolean` (`forRoot` 전용; `forRootAsync`는 전역 모듈이 아님)     | `true`        |
@@ -256,7 +256,7 @@ async create(input: CreateInput) { /* … */ }
 
 ### `@ScheduleEvent(options)` {#scheduleeventoptions}
 
-> **`v0.4.49`에서는 메타데이터 전용:** `@ScheduleEvent`, `@OnModuleEvent`, `@EventEmitter`는 Reflect 메타데이터만 기록하며 `EventDiscoveryService`나 `EventSchedulerService`에 런타임 소비자가 없습니다. 따라서 해당 데코레이터를 적용한 메서드는 자동으로 스케줄링되거나 구독되지 않습니다. 지연/크론 스케줄링에는 `EventSchedulerService`(`EVENT_SCHEDULER_SERVICE_TOKEN`)를, 이벤트 구독에는 `@OnEvent`를 사용해야 합니다.
+> **`v0.4.51`에서는 메타데이터 전용:** `@ScheduleEvent`, `@OnModuleEvent`, `@EventEmitter`는 Reflect 메타데이터만 기록하며 `EventDiscoveryService`나 `EventSchedulerService`에 런타임 소비자가 없습니다. 따라서 해당 데코레이터를 적용한 메서드는 자동으로 스케줄링되거나 구독되지 않습니다. 지연/크론 스케줄링에는 `EventSchedulerService`(`EVENT_SCHEDULER_SERVICE_TOKEN`)를, 이벤트 구독에는 `@OnEvent`를 사용해야 합니다.
 
 `@ScheduleEvent`에 선언할 수 있는 옵션은 `event`(필수)와 함께 `delay`(ms), `cron`, `at`(`Date` 객체) 중 하나입니다.
 
@@ -264,9 +264,9 @@ async create(input: CreateInput) { /* … */ }
 
 여러 번의 발행을 하나로 묶어 전달하므로 촘촘한 반복문에서 동일한 이벤트가 수천 번 발행되는 상황을 방지할 때 유용합니다. 옵션인 `event`, `maxSize`, `maxWait`(ms)는 모두 필수입니다.
 
-### `@OnModuleEvent({ event, filter? })` — `v0.4.49`에서는 메타데이터 전용 {#onmoduleevent-event-filter---listen-to-framework-module-events}
+### `@OnModuleEvent({ event, filter? })` — `v0.4.51`에서는 메타데이터 전용 {#onmoduleevent-event-filter---listen-to-framework-module-events}
 
-### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — `v0.4.49`에서는 메타데이터 전용 {#eventemitternamespace--class-level-emitter-binding}
+### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — `v0.4.51`에서는 메타데이터 전용 {#eventemitternamespace--class-level-emitter-binding}
 
 ## 와일드카드 동작 방식 {#wildcard-semantics}
 

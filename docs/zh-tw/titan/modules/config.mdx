@@ -5,7 +5,7 @@ title: "ConfigModule 設定模組"
 description: "使用內建的 ConfigModule 載入設定來源、驗證設定值並管理變更。"
 locale: "zh-tw"
 canonicalId: "titan/modules/config"
-canonicalSha256: "9db0b59f3432a8d7"
+canonicalSha256: "fe886a65e3e929bb"
 ---
 
 # ConfigModule 設定模組 {#configmodule}
@@ -129,8 +129,8 @@ class UsersService {
 
 ## 裝飾器 {#decorators}
 
-:::warning{title="`v0.4.49` 中僅記錄中繼資料的裝飾器"}
-請使用 `@Inject(CONFIG_SERVICE_TOKEN)` 或 `@InjectConfig()`（用於 `ConfigService` 的參數／屬性注入）搭配 `config.onChange(...)` 來進行即時讀取與熱重載訂閱。`@Configuration`、`@ConfigWatch`、`@ConfigDefaults` 與 `@ConfigProvider`（一個**方法**裝飾器）僅會記錄 Reflect 中繼資料，在 `v0.4.49` 中並沒有執行時期的 DI 或監看器取用端；同樣地，`@Config(path)` 會讀取 `this.__configService` / `Config:<path>` token，但這些 token 並不會由 `ConfigModule.forRoot` 自動接線（請參閱[設定 / 概觀（Configuration / Overview）](../configuration/overview.md)）。
+:::warning{title="`v0.4.51` 中僅記錄中繼資料的裝飾器"}
+請使用 `@Inject(CONFIG_SERVICE_TOKEN)` 或 `@InjectConfig()`（用於 `ConfigService` 的參數／屬性注入）搭配 `config.onChange(...)` 來進行即時讀取與熱重載訂閱。`@Configuration`、`@ConfigWatch`、`@ConfigDefaults` 與 `@ConfigProvider`（一個**方法**裝飾器）僅會記錄 Reflect 中繼資料，在 `v0.4.51` 中並沒有執行時期的 DI 或監看器取用端；同樣地，`@Config(path)` 會讀取 `this.__configService` / `Config:<path>` token，但這些 token 並不會由 `ConfigModule.forRoot` 自動接線（請參閱[設定 / 概觀（Configuration / Overview）](../configuration/overview.md)）。
 :::
 
 ```typescript
@@ -140,7 +140,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| 裝飾器 | 目標 | 在 `v0.4.49` 中的效果 |
+| 裝飾器 | 目標 | 在 `v0.4.51` 中的效果 |
 | -------------------------- | -------- | ------------------------------------------------------- |
 | `@InjectConfig()` | 參數 / 屬性 | 注入 `ConfigService`（`CONFIG_SERVICE_TOKEN`） |
 | `@Config(path, default?)` | 屬性 / 參數 | 讀取 `this.__configService` 的中繼資料 / getter（不會自動接線） |
@@ -308,7 +308,7 @@ interface ConfigValidationError {
 }
 ```
 
-為了提供對維運人員友善的快速失敗啟動診斷，請在 `Application.create(AppModule)` 之後明確執行驗證（在 `v0.4.49` 中，`initializeCoreModules()` 會攔截核心 `ConfigService.onInit()` 錯誤並發出警告，而不會中止啟動；此外，`eagerlyInitialize()` 期間的非同步提供者初始化錯誤會被包裝為 `ErrorCode.INTERNAL_ERROR`。呼叫 `config.validate()` 或從 `config.reload()` 攔截 `Errors.badRequest` 即可取得結構化的錯誤清單）：
+為了提供對維運人員友善的快速失敗啟動診斷，請在 `Application.create(AppModule)` 之後明確執行驗證（在 `v0.4.51` 中，`initializeCoreModules()` 會攔截核心 `ConfigService.onInit()` 錯誤並發出警告，而不會中止啟動；此外，`eagerlyInitialize()` 期間的非同步提供者初始化錯誤會被包裝為 `ErrorCode.INTERNAL_ERROR`。呼叫 `config.validate()` 或從 `config.reload()` 攔截 `Errors.badRequest` 即可取得結構化的錯誤清單）：
 
 ```typescript
 import { Application } from '@omnitron-dev/titan';
@@ -355,7 +355,7 @@ ConfigModule.forRoot({
 
 ## 嚴格模式 {#strict-mode}
 
-`IConfigModuleOptions` 上雖然宣告了 `strict?: boolean`，但在 `v0.4.49` 中**`尚未實作（NOT IMPLEMENTED）`**——無論 `strict` 設定為何，當路徑不存在時 `get(path)` 一律回傳 `undefined`（或 `defaultValue`）。請使用 `schema` 搭配 `config.validate()`（或 `config.getTyped(schema)`）來明確強制驗證必要鍵。
+`IConfigModuleOptions` 上雖然宣告了 `strict?: boolean`，但在 `v0.4.51` 中**`尚未實作（NOT IMPLEMENTED）`**——無論 `strict` 設定為何，當路徑不存在時 `get(path)` 一律回傳 `undefined`（或 `defaultValue`）。請使用 `schema` 搭配 `config.validate()`（或 `config.getTyped(schema)`）來明確強制驗證必要鍵。
 
 ## 慣例目錄結構 {#conventional-layout}
 
@@ -407,7 +407,7 @@ sequenceDiagram
 | `onStop`    | `watcher.unwatch()`                                         |
 | `onDestroy` | 再次呼叫 `watcher.unwatch()`（具備冪等性）                  |
 
-在 `v0.4.49` 中，若核心的 `ConfigService.onInit()` 擲出例外，`initializeCoreModules()` 會攔截並記錄警告（而不會中止啟動）；若必須在設定無效時於啟動階段快速失敗，請在 `Application.create()` 之後明確呼叫 `config.validate()`。
+在 `v0.4.51` 中，若核心的 `ConfigService.onInit()` 擲出例外，`initializeCoreModules()` 會攔截並記錄警告（而不會中止啟動）；若必須在設定無效時於啟動階段快速失敗，請在 `Application.create()` 之後明確呼叫 `config.validate()`。
 
 ## 反模式 {#anti-patterns}
 

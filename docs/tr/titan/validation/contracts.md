@@ -6,7 +6,7 @@ title: "Sözleşmeler"
 description: "Metot sözleşmeleri — girdi + çıktı şemalarını tek bir bildirim olarak bağlayın."
 locale: "tr"
 canonicalId: "titan/validation/contracts"
-canonicalSha256: "1ea7a90c4225e2ad"
+canonicalSha256: "3c9150a5d77daef2"
 ---
 
 # Sözleşmeler {#contracts}
@@ -44,7 +44,7 @@ class UsersService {
 TypeScript sınıf dekoratörlerini aşağıdan yukarıya doğru yürütür ve `@Contract`, `'netron:service'` meta verisine yalnızca `'netron:service'` zaten mevcut olduğunda birleştirilir. `@Contract(...)` dekoratörünü `@Service(...)` **altına** yerleştirmek, `@Service`'in `'netron:service'` meta verisini `contract: undefined` ile üzerine yazmasına yol açar: HTTP, `'validation:contract'` değerine geri döner; ancak WebSocket, TCP ve Unix (`RemotePeer`) yalnızca `stub.definition.meta` alanını okur ve doğrulamayı sessizce atlar. `@Contract(...)` dekoratörünü her zaman `@Service(...)` **üstüne** yerleştirin veya `@Service({ name, version, contract })` şeklinde geçin.
 :::
 
-Her `MethodContract`; `input`, `output`, `errors` (bir `Record<httpStatus, ZodSchema>`), `stream`, `options` (`ValidationOptions`) ve bir `http` uzantısı (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`) bildirebilir. Çalışma zamanı uygulaması `v0.4.49` sürümünde iki katmana ayrılır:
+Her `MethodContract`; `input`, `output`, `errors` (bir `Record<httpStatus, ZodSchema>`), `stream`, `options` (`ValidationOptions`) ve bir `http` uzantısı (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`) bildirebilir. Çalışma zamanı uygulaması `v0.4.51` sürümünde iki katmana ayrılır:
 
 1. **Otomatik Netron RPC girdi doğrulaması (`validateMethodInput`).** Gelen her HTTP, WebSocket, TCP ve Unix RPC çağrısında Netron, işleyiciyi çağırmadan önce ilk argümanı metodun `input` şemasına göre ayrıştırır. Başarısızlık durumunda `ErrorCode.INVALID_ARGUMENT` koduna sahip `TitanError` fırlatılır (`400` durumu; `details.fields` yalnızca `NODE_ENV === 'development'` olduğunda dahil edilir). Netron, `output` veya `stream` doğrulamasını otomatik olarak **çalıştırmaz**.
 2. **Tam `ValidationMiddleware` uygulaması (`applyToInstance` / `wrapService`).** Bir servis örneğini `@omnitron-dev/titan/validation` paketinden `new ValidationMiddleware(new ValidationEngine()).applyToInstance(instance)` (veya `wrapService(instance, UsersContract)`) ile sarmalamak; `input`, `output` ve `stream` parça doğrulamasını zorunlu kılar (ayrıca `wrapMethod(instance, method, middleware.getMethodContract(instance, method))` metot düzeyindeki `@Validate` dekoratörlerini uygular) ve hata durumunda `ValidationError` (`422` durumu) fırlatır.
@@ -166,7 +166,7 @@ async create(input: CreateUser) {
 
 ## `@Validate` ve `@Contract` ne zaman kullanılmalı {#when-to-use-validate-vs-contract}
 
-Her iki dekoratör de **aynı `MethodContract` yapısını** taşır — `@Validate` tek bir `MethodContract`, `@Contract` ise bunların bir eşlemesini alır. Ancak `v0.4.49` sürümünde yalnızca sınıf düzeyindeki **`@Contract`**, Netron RPC yönlendirmesi tarafından otomatik olarak uygulanır (yalnızca `input` için); metot düzeyindeki **`@Validate`**, `@ValidateInput`, `@ValidateOutput` ve `output`/`stream` kontrolleri `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`) ile sarmalama gerektirir.
+Her iki dekoratör de **aynı `MethodContract` yapısını** taşır — `@Validate` tek bir `MethodContract`, `@Contract` ise bunların bir eşlemesini alır. Ancak `v0.4.51` sürümünde yalnızca sınıf düzeyindeki **`@Contract`**, Netron RPC yönlendirmesi tarafından otomatik olarak uygulanır (yalnızca `input` için); metot düzeyindeki **`@Validate`**, `@ValidateInput`, `@ValidateOutput` ve `output`/`stream` kontrolleri `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`) ile sarmalama gerektirir.
 
 | `@Validate(mc)` (metot) kullanım durumları …                | `@Contract(c)` (sınıf) kullanım durumları …              |
 | ----------------------------------------------------------- | -------------------------------------------------------- |

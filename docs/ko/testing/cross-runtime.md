@@ -6,7 +6,7 @@ title: "크로스 런타임 테스트"
 description: "수정 없이 Node, Bun, Deno에서 동일하게 실행되는 단일 테스트 소스."
 locale: "ko"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "71cdd4f276796b97"
+canonicalSha256: "3766303dcf63630a"
 ---
 
 # 크로스 런타임 테스트 {#cross-runtime-testing}
@@ -259,7 +259,7 @@ console.log(RUNTIME, {
 
 ## 플랫폼 자체에서의 활용 {#where-the-platform-itself-uses-this}
 
-`v0.4.49` 기준으로 크로스 런타임 테스트 러너는 `common`(`test/runtime/{bun,deno}-all.test.ts`), `eventemitter`(`test/runtime/bun-all.test.ts` 및 `test/runtime/deno.test.ts`), `titan`(`test/runtime/{bun,deno}-all.test.ts`), 그리고 `msgpack`(Vitest + `bun test`, Deno 스위트 없음)에 위치해 있습니다.
+`v0.4.51` 기준으로 크로스 런타임 테스트 러너는 `common`(`test/runtime/{bun,deno}-all.test.ts`), `eventemitter`(`test/runtime/bun-all.test.ts` 및 `test/runtime/deno.test.ts`), `titan`(`test/runtime/{bun,deno}-all.test.ts`), 그리고 `msgpack`(Vitest + `bun test`, Deno 스위트 없음)에 위치해 있습니다.
 
 Titan은 `engines`에 Node 22+ 및 Bun 1.2+를 선언하고 있으며(Bun 및 Deno 런타임 스위트 포함), Omnitron 데몬은 Node 전용입니다(Node의 `child_process`와 슈퍼비전 모델을 전제로 함).
 

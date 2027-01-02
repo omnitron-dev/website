@@ -6,7 +6,7 @@ title: "Blöcke"
 description: "Kompositionen für ganze Seiten — einfach einfügen, Slots befüllen, Bildschirm ausliefern."
 locale: "de"
 canonicalId: "frontend/prism/blocks"
-canonicalSha256: "6d193e6911aed289"
+canonicalSha256: "3e1c42138d119f46"
 ---
 
 # Blöcke {#blocks}
@@ -353,7 +353,7 @@ Standardmäßig sind alle Toolbar-Steuerelemente (`quickFilter`, `columnVisibili
 `densitySelector`, `export.csv`, `export.print`), `selection.enabled` sowie
 `disableRowSelectionOnClick` auf `true` gesetzt, und `height` beträgt standardmäßig `500`.
 `export.excel`, `export.fileName` und `columnVisibility.defaultModel` sind aus
-Gründen der Vorwärtskompatibilität auf `DataGridToolbarConfig` deklariert, in `v0.4.49`
+Gründen der Vorwärtskompatibilität auf `DataGridToolbarConfig` deklariert, in `v0.4.51`
 jedoch nicht mit MUI X `DataGrid` verdrahtet; übergeben Sie `columnVisibilityModel` oder
 `slotProps` direkt an `<DataGridBlock>`, wenn Sie eine eigene anfängliche Sichtbarkeit
 oder Exportoptionen benötigen. Weitere `<DataGridBlock>`-Props umfassen `error`,

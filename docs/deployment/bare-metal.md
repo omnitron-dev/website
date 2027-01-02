@@ -68,15 +68,26 @@ omnitron service install --scope user --prepare
 ```
 
 Check the runtime hashes, scope and instance identity. An independently selected
-owner must meet the backend's requirements. For an empty Linux host being
-commissioned as a dedicated-account resident system slave, initialize only the
+owner must meet the backend's requirements. For a clean Debian or Ubuntu x86-64
+host, you can publish a verified Linux x64 `v24.10.0` distribution on the
+controller with `pnpm exec xec publish-initial-runtime` and run
+**Nodes → Install Omnitron** in Console (which creates the locked `omnitron`
+account at `/var/lib/omnitron-node`, installs missing OS packages, enables
+systemd linger and both `/etc/systemd/system` units, verifies all three roles,
+and enrolls managed updates with no Node, npm or checkout required on the
+target). Alternatively, to commission an empty Linux host manually as a
+dedicated-account resident system slave, initialize only the
 resident slave policy (`omnitron service initialize-system-slave --check` then
 `<review>`), run `omnitron service install --scope system --prepare`, publish
 the first private supervision record (`omnitron service publish-initial-system-plan
 --check` then `<review>`), and have the root administrator review and install
 the stopped `/etc/systemd/system` unit pair with `omnitron service
 system-pair-initial review|install|observe --publication <base64url>` in a clean
-environment. See [service preparation and system
+environment. On an untouched initial system slave with no Docker and no
+workloads, `omnitron health` reports Docker as `not-required` until Docker or a
+workload is introduced; if rootless Docker already runs for the service account,
+first system preparation records its verified `DOCKER_HOST` socket. See
+[service preparation and system
 pairs](../omnitron/cli.md#omnitron-service-installuninstallstatus) and
 [Linux system delivery](../omnitron/cluster.md#linux-system-delivery) for the
 dedicated Linux account and administrator steps.

@@ -75,7 +75,7 @@ This repository adds source, import, route and browser checks to cover its own p
 
 ## One public projection, several outputs
 
-The default audience is anonymous. `projectDocumentAst`, `projectCorpusDocument` and `projectCorpus` apply access rules before deriving public outputs. The projected tree supplies content for HTML, search text, Markdown mirrors and agent exports. Public navigation and layout data must use the same projected corpus.
+The default audience is anonymous. `projectDocumentAst`, `projectCorpusDocument` and `projectCorpus` apply access rules before deriving public outputs, rebuilding `headers` from visible headings and re-deriving inferred titles from the first visible heading (or document ID) so restricted sections never leak into `<title>`, `og:title`, `llms.txt`, or `llms-full.txt`. The projected tree supplies content for HTML, search text, Markdown mirrors and agent exports (including split per-language `llms-full/<locale>/NNNN.txt` parts when `llmsFull: { mode: 'split', maxBytes }` is configured). Public navigation and layout data must use the same projected corpus.
 
 A static artifact has no request-time identity check. Anyone who receives a privileged build can read its files, including search shards and Markdown exports. Keep public and privileged artifacts in separate publication boundaries and inspect all output formats. Hiding a navigation item is not an access policy.
 
@@ -108,10 +108,8 @@ immutable Prism identity, `externalSsrStyles: true`, `cacheSsrThemes: true`
 CSS and line wrappers across pages. When `externalSsrStyles: true` is active,
 the client build keeps the SSR style handoff bootstrap and its static imports
 together in the initial chunk (`$initial`) so server-rendered styles are
-adopted before shared client caches initialize, while lazy interactive examples
-continue to split on demand. Programmatic consumers wrap corpus loading,
-checks and rendering in `withLumenProject(root, async ({ config, build }) => { ... })`.
-[Static renderer](https://github.com/omnitron-dev/omni/blob/v0.4.49/packages/lumen/src/ssg/ssg-engine.ts)
+adopted before shared client caches initialize, while lazy interactive examples continue to split on demand. Published generation proofs in `.lumen-generation.json` sort inventory paths deterministically regardless of concurrent render completion order. Programmatic consumers wrap corpus loading, checks and rendering in `withLumenProject(root, async ({ config, build }) => { ... })`.
+[Static renderer](https://github.com/omnitron-dev/omni/blob/v0.4.51/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Formats and runtime entry points
 

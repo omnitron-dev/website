@@ -70,3 +70,22 @@ export function formatApiResultUnit(locale: SiteLocale, count: number, singular:
   }
   return count === 1 ? singular : plural;
 }
+
+export const TABLE_SCROLL_LABEL: Record<SiteLocale, string> = {
+  en: 'Scrollable table',
+  ru: 'Прокручиваемая таблица',
+  uk: 'Таблиця з прокручуванням',
+  es: 'Tabla desplazable',
+  fr: 'Tableau défilant',
+  de: 'Scrollbare Tabelle',
+  ja: 'スクロール可能な表',
+  zh: '可滚动表格',
+  'pt-br': 'Tabela rolável',
+  ko: '스크롤 가능한 표',
+  'zh-tw': '可捲動表格',
+  pl: 'Przewijana tabela',
+  it: 'Tabella scorrevole',
+  tr: 'Kaydırılabilir tablo',
+  vi: 'Bảng có thể cuộn',
+  id: 'Tabel dapat digulir',
+};

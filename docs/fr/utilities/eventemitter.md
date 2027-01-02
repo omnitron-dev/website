@@ -6,7 +6,7 @@ title: "Émetteur d'événements (eventemitter)"
 description: "Émetteur d'événements asynchrone avec modèles parallèle, séquentiel et par réduction."
 locale: "fr"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "eed3481b70e18c44"
+canonicalSha256: "a7726bf76cc0b42d"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -210,7 +210,7 @@ souhaitez configurer l'historique manuellement. Définir `metadataOnly: true` su
 `EmitOptions.propagate`, `WildcardOptions.maxListeners`,
 `ListenerOptions.priority`, `ListenerOptions.circuit` et
 `ErrorHandlingOptions` sont déclarés dans les types comme `NOT IMPLEMENTED` dans
-la version `v0.4.49`.
+la version `v0.4.51`.
 
 ## Métriques {#metrics}
 

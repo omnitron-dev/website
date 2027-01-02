@@ -6,7 +6,7 @@ title: "Sobrescrituras de DI"
 description: "Reemplazo de proveedores para pruebas: fakes, stubs e implementaciones en memoria."
 locale: "es"
 canonicalId: "titan/testing/di-overrides"
-canonicalSha256: "8dbbb126dac65e87"
+canonicalSha256: "5f35420691cd7f9b"
 ---
 
 # Sobrescrituras de DI {#di-overrides}
@@ -239,7 +239,7 @@ Referencia de métodos (`TestModule`):
 | `resetMocks()` / `clearMocks()` / `restore()` | Control del ciclo de vida de los mocks. |
 | `cleanup()` | Limpia y restaura el contenedor de pruebas. |
 
-> **Advertencia (`v0.4.49`):** `TestModule.createApplication()` lanza un `TypeError`
+> **Advertencia (`v0.4.51`):** `TestModule.createApplication()` lanza un `TypeError`
 > porque asigna a la propiedad de solo lectura (getter-only) `Application.container`.
 > Usa `harness.get(token)` para pruebas a nivel de contenedor, o construye
 > `new Application({ processHandlers: false, disableGracefulShutdown: true })`

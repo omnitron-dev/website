@@ -6,7 +6,7 @@ title: "裝飾器目錄"
 description: "各模組匯出的所有裝飾器總覽——功能說明與匯入來源。"
 locale: "zh-tw"
 canonicalId: "titan/modules/decorators-catalog"
-canonicalSha256: "6d043308d5cf373c"
+canonicalSha256: "bb1a18b8bf2f0124"
 ---
 
 # 裝飾器目錄 {#decorators-catalog}
@@ -43,7 +43,7 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 | 為方法加上 RPC 計數器與延遲監測 | `@Metrics(metricName?)` *(titan-metrics)* |
 | 定義背景工作（worker）處理程序類別 | `@Process()` *(titan-pm)* |
 | 定義受監督的階層結構 | `@Supervisor()` + `@Child()` *(titan-pm)* |
-| 注入 `ConfigService` 以讀取組態值 | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(內建組態；`@Configuration`/`@Config` 在 `v0.4.49` 中僅為中繼資料／不會自動連線)* |
+| 注入 `ConfigService` 以讀取組態值 | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(內建組態；`@Configuration`/`@Config` 在 `v0.4.51` 中僅為中繼資料／不會自動連線)* |
 | 將 RLS 套用至儲存庫（repository） | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *(titan-database)* |
 | 軟刪除儲存庫的資料列 | `@SoftDelete()` *(titan-database)* |
 | 自動加入 `created_at`/`updated_at` | `@Timestamps()` *(titan-database)* |
@@ -120,9 +120,9 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 
 <span class="module-badge">內建 · @omnitron-dev/titan/module/config</span>
 
-在 `v0.4.49` 中，`@InjectConfig()` 會注入 `ConfigService`，而 `@Configuration`、`@ConfigSchema`、`@ConfigWatch`、`@ConfigDefaults` 與 `@ConfigProvider` 僅會記錄中繼資料（且 `@Config` 不會由 `ConfigModule.forRoot` 自動接線）；建議優先使用 `@Inject(CONFIG_SERVICE_TOKEN)` 搭配 `config.get()` 與 `config.onChange(...)`。
+在 `v0.4.51` 中，`@InjectConfig()` 會注入 `ConfigService`，而 `@Configuration`、`@ConfigSchema`、`@ConfigWatch`、`@ConfigDefaults` 與 `@ConfigProvider` 僅會記錄中繼資料（且 `@Config` 不會由 `ConfigModule.forRoot` 自動接線）；建議優先使用 `@Inject(CONFIG_SERVICE_TOKEN)` 搭配 `config.get()` 與 `config.onChange(...)`。
 
-| 裝飾器 | 目標 | `v0.4.49` 中的效果 |
+| 裝飾器 | 目標 | `v0.4.51` 中的效果 |
 | -------------------------- | -------------------- | ------------------------------------------------------------ |
 | `@InjectConfig()` | 參數 / 屬性 | 注入完整的 `ConfigService` |
 | `@Config(path, default?)` | 屬性 / 參數 | 中繼資料 / 讀取 `this.__configService` 的 getter（不會自動接線） |

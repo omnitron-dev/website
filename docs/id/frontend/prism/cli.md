@@ -5,7 +5,7 @@ title: "CLI Komponen"
 description: "Menginisialisasi, memeriksa, menyalin, dan memelihara komponen Prism dengan CLI bawaan."
 locale: "id"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "ab50b3e029e64760"
+canonicalSha256: "deda310676a3b8d8"
 ---
 
 # CLI Komponen {#component-cli}
@@ -45,7 +45,7 @@ Lakukan commit atau amankan modifikasi lokal Anda sebelum menjalankan `update` a
 - **`add`** menghasilkan file komponen/blok pemula di proyek Anda dan menolak untuk mengganti direktori yang sudah ada kecuali `-o, --overwrite` disertakan. Menyertakan `-i, --install` atau `-y, --yes` akan memasang dependensi npm dari item yang dipilih secara otomatis — tinjau diff paket dan lockfile bersama dengan kode sumber yang dihasilkan.
 - **`diff`** memeriksa versi yang tercatat di `prism.lock.json` serta file yang hilang atau berlebih di setiap direktori item (ini bukan diff patch baris demi baris).
 - **`update`** menghasilkan ulang item yang versi lockfile-nya berbeda dari registri CLI. Tanpa `--overwrite`, file yang ada disalin ke `.prism-backup/` terlebih dahulu; menyertakan `--overwrite` akan melewati pembuatan cadangan tersebut.
-- **`remove`** menghapus direktori item target tanpa syarat — bahkan tanpa `--force` atau `--yes`, perintah ini **tidak** meminta konfirmasi atau memeriksa suntingan lokal pada `v0.4.49`.
+- **`remove`** menghapus direktori item target tanpa syarat — bahkan tanpa `--force` atau `--yes`, perintah ini **tidak** meminta konfirmasi atau memeriksa suntingan lokal pada `v0.4.51`.
 
 ## Penggunaan terprogram {#programmatic-use}
 

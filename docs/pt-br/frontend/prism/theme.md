@@ -6,7 +6,7 @@ title: "Tema"
 description: "Paleta, tipografia, sombras, modo escuro e presets."
 locale: "pt-br"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "108ee2d5bb579cc7"
+canonicalSha256: "76ed7e63ad37d4d6"
 ---
 
 # Tema {#theme}
@@ -156,7 +156,7 @@ export function App() {
 
 O `PrismProvider` aceita uma prop `appearance` para formulários em que alguém deseja pré-visualizar mudanças na paleta de cores, no contraste, no preset ou no tamanho da fonte antes de escolher **Salvar**. Mantenha o rascunho no formulário. Passe apenas os campos que estão sendo pré-visualizados e passe `mode` separadamente ao pré-visualizar os modos claro ou escuro. **Cancelar** limpa o rascunho e restaura a aparência salva. Recarregar a página também descarta o rascunho.
 
-Para salvar uma preferência remota, aguarde o servidor aceitar o rascunho e então aplique os valores confirmados com `useSettingsStore.getState().updateSettings(values)`. Se o salvamento falhar, mantenha o rascunho disponível para nova tentativa. [Implementação do provider](https://github.com/omnitron-dev/omni/blob/v0.4.49/packages/prism/src/core/provider-root.tsx)
+Para salvar uma preferência remota, aguarde o servidor aceitar o rascunho e então aplique os valores confirmados com `useSettingsStore.getState().updateSettings(values)`. Se o salvamento falhar, mantenha o rascunho disponível para nova tentativa. [Implementação do provider](https://github.com/omnitron-dev/omni/blob/v0.4.51/packages/prism/src/core/provider-root.tsx)
 
 ### Provedor LTR fixo sem bundle RTL (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 

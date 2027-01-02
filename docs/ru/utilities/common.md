@@ -6,7 +6,7 @@ title: "Общие утилиты"
 description: "Предикаты типов, помощники для промисов, инструменты для объектов, структуры данных."
 locale: "ru"
 canonicalId: "utilities/common"
-canonicalSha256: "eb076101d7a1372f"
+canonicalSha256: "94eb8cfbb20ba4de"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -39,7 +39,7 @@ Bun и Deno.
 
 ## Предикаты типов {#type-predicates}
 
-Более 50 вспомогательных предикатов времени выполнения, возвращающих `boolean` (обратите внимание: в `v0.4.49` только `isBigInt`,
+Более 50 вспомогательных предикатов времени выполнения, возвращающих `boolean` (обратите внимание: в `v0.4.51` только `isBigInt`,
 `isAsyncGenerator` и `Array.isArray` объявляют сужение типа TypeScript через type-guard `is X`;
 остальные предикаты возвращают обычный `boolean`):
 

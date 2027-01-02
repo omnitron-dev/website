@@ -5,7 +5,7 @@ title: "Модуль titan-redis"
 description: "Настройка подключений к Redis и управление их жизненным циклом в приложении Titan."
 locale: "ru"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "72004c1cb056acdf"
+canonicalSha256: "d775b141a6b19b3a"
 ---
 
 # Модуль titan-redis {#titan-redis}
@@ -135,7 +135,7 @@ RedisModule.forRootAsync({
 | `onClientDestroyed` | `(namespace) => void`                                           |
 | `healthCheck`     | `{ enabled?, timeout?, interval? }`                               |
 | `scripts`         | `Array<{ name, path?, content? }>` — Lua-скрипты для предварительной загрузки |
-| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (объявлен/зарезервирован; не используется в `v0.4.49`) |
+| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (объявлен/зарезервирован; не используется в `v0.4.51`) |
 | `isGlobal`        | `boolean`                                                         |
 
 ## `IRedisClientOptions` {#iredisclientoptions}
@@ -166,7 +166,7 @@ RedisModule.forRootAsync({
 | `sentinelName`          | `string`                                                          | —             |
 | `tls`                   | `IRedisTlsOptions`                                                | —             |
 
-(Поле `protocol?: 2 | 3` объявлено в `IRedisClientOptions`, но в версии `v0.4.49` отмечено как `NOT IMPLEMENTED`.)
+(Поле `protocol?: 2 | 3` объявлено в `IRedisClientOptions`, но в версии `v0.4.51` отмечено как `NOT IMPLEMENTED`.)
 
 При передаче параметров отсутствующие поля опускаются (для совместимости с
 `exactOptionalPropertyTypes`), поэтому незаданные параметры никогда не перезаписывают

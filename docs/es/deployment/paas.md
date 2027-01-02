@@ -6,7 +6,7 @@ title: "Plataformas PaaS (Fly.io / Railway / Render)"
 description: "Despliegues en PaaS con configuración predefinida para una rápida puesta en producción."
 locale: "es"
 canonicalId: "deployment/paas"
-canonicalSha256: "b039aadc4d42e8af"
+canonicalSha256: "256b0bace93c7371"
 ---
 
 # PaaS {#paas}
@@ -46,7 +46,7 @@ primary_region = "fra"
   min_machines_running = 1
   # The app transport serves /health (JSON {status:"online"}); use that for the
   # HTTP check below. There is no /healthz on this port — the daemon's /healthz
-  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.49.
+  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.51.
   [[http_service.checks]]
     method   = "GET"
     path     = "/health"
@@ -201,7 +201,7 @@ Para realizar una comprobación contra el **puerto publicado de la aplicación**
 el transporte HTTP de Titan devuelve allí `200` `{"status":"online"}`.
 La ruta al estilo Prometheus `/healthz` (`200 ok` en texto plano) vive
 únicamente en el **puerto de métricas del daemon** (`9803`), que está fijado
-en el código a loopback (`127.0.0.1`) en `v0.4.49` y, por lo tanto, es inaccesible para
+en el código a loopback (`127.0.0.1`) en `v0.4.51` y, por lo tanto, es inaccesible para
 las comprobaciones externas de puerto del PaaS; apunta siempre a la ruta `/health` de la aplicación.
 Tampoco existe `/readyz` ni una ruta HTTP de preparación de forma
 predeterminada; consulta la [nota sobre k8s](./kubernetes.md#per-app-deployment) para

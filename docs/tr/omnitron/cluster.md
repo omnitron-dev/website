@@ -3,10 +3,10 @@ sidebar_position: 9
 id: "tr/omnitron/cluster"
 slug: "/tr/docs/omnitron/cluster"
 title: "Küme + Filo"
-description: "Çok düğümlü Omnitron — lider seçimi, durum çoğaltma, filo operasyonları."
+description: "Çok düğümlü Omnitron — lider seçimi, durum çoğaltma ve filo operasyonları."
 locale: "tr"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "75f3a77753550f1c"
+canonicalSha256: "0362ccdfa3733a05"
 ---
 
 # Küme + filo {#cluster-fleet}
@@ -15,52 +15,53 @@ Omnitron'u birden fazla düğümde çalıştırdığınızda koordinasyonu iki a
 
 Bu sayfa her ikisini de kapsar. Tek düğümlü operatörler bu bölümü atlayabilir — `cluster.enabled: true` ayarlanmadan veya filo düğümleri kaydedilmeden bunların hiçbiri çalışmaz.
 
-`apps/omnitron/src/cluster/` ve `apps/omnitron/src/services/{fleet,sync,node-manager}.rpc-service.ts` ile doğrulanmıştır.
+`apps/omnitron/src/cluster/` ve
+`apps/omnitron/src/services/{fleet,sync,node-manager}.rpc-service.ts` dosyalarına göre doğrulanmıştır.
 
-Owner, guardian, düğüm topolojisi ve Console terminolojisine görsel bir giriş için [mimari kılavuzu](./architecture.md) ile başlayın.
+Sahip (owner), koruyucu (guardian), düğüm topolojisi ve Console terminolojisine görsel bir giriş için [mimari kılavuzu](./architecture.md) ile başlayın.
 
 ## İki rol, iki katman {#two-roles-two-layers}
 
 | Katman | Kavram | Servis kimliği |
-| ------ | ------ | -------------- |
-| Küme | Küçük bir daemon kümesi arasında lider / takipçi | `OmnitronCluster` |
-| Filo | Düğüm envanteri, düğümler arası filo operasyonları | `OmnitronFleet`, `OmnitronNodes` |
+| ----- | ------- | ---------- |
+| Küme | Küçük bir daemon grubu arasında lider / takipçi | `OmnitronCluster` |
+| Filo | Düğüm envanteri, düğümler arası filo işlemleri | `OmnitronFleet`, `OmnitronNodes` |
 | Durum eşitleme | Daemon'dan daemon'a toplu çoğaltma | `OmnitronSync` |
 
-`role: master` rolündeki bir daemon kontrol düzlemidir. `role: slave` rolündeki bir daemon otonom olarak çalışır ve `OmnitronSync` üzerinden master'a geri senkronize olur. İsteğe bağlı küme koordinasyonu, `OmnitronCluster` aracılığıyla mevcut veritabanı kiralama (lease) sahibini gözlemler; uygulama sahipliğini otomatik olarak devretmez.
+`role: master` rolündeki bir daemon kontrol düzlemidir. `role: slave` rolündeki bir daemon otonom olarak çalışır ve `OmnitronSync` üzerinden master'a geri eşitleme yapar. İsteğe bağlı küme koordinasyonu, `OmnitronCluster` aracılığıyla mevcut veritabanı kira (lease) sahibini gözlemler; uygulama sahipliğini otomatik olarak devretmez.
 
-## Ne zaman hangisi kullanılmalı {#when-to-use-what}
+## Hangisini ne zaman kullanmalı {#when-to-use-what}
 
 | Kurulum | Kullanım |
-| ------- | -------- |
-| Tek makine, HA gerekmez | Hiçbiri — varsayılan `role: master`, küme yok |
-| Birden fazla makine, lider kavramı yok (her daemon bağımsız) | Filo — düğümleri kaydedin, aralarında sorgu çalıştırın |
-| Paylaşılan bir otorite gözlemi gerektiren birden fazla denetleyici | İsteğe bağlı PostgreSQL kiralama koordinasyonu; harici etkiler yine alıcı çitlemesi (fencing) gerektirir |
-| Merkezi bir master'a senkronize olan otonom uçlarla çok bölgeli kurulum | Filo + master-slave rol deseni (küme gerekmez) |
+| ----- | --- |
+| Tek makine, HA gerekmiyor | İkisi de değil — varsayılan `role: master`, küme yok |
+| Birden fazla makine, lider kavramı yok (her daemon bağımsız) | Filo — düğümleri kaydedin, üzerlerinde sorgu çalıştırın |
+| Paylaşılan bir yetki gözlemi gerektiren birden fazla denetleyici | İsteğe bağlı PostgreSQL kira koordinasyonu; harici etkiler yine alıcı çitlemesi (fencing) gerektirir |
+| Merkezi bir master'a eşitleme yapan otonom uç düğümlü çoklu bölge | Filo + master-slave rol deseni (küme gerekmez) |
 
-## PostgreSQL otoriteli koordinasyon {#postgresql-authoritative-coordination}
+## PostgreSQL yetkili koordinasyon {#postgresql-authoritative-coordination}
 
-`LeaderElection` artık isteğe bağlı `@omnitron-dev/titan-database/coordination` sağlayıcısını kullanır. `titan_database_leases` içindeki bir satır denetleyici kimliğini, her süreç ömrü için yeni bir enkarnasyonu (incarnation), kalıcı bir ondalık dönemi (epoch) ve PostgreSQL tarafından ölçülen süre sonunu kaydeder. `016_cluster_lease` migrasyonu bu tabloyu Omnitron'un migrasyon cephesi (facade) üzerinden oluşturur. Sağlayıcı başlangıç sırasında tablo oluşturmaz.
+`LeaderElection` artık isteğe bağlı `@omnitron-dev/titan-database/coordination` sağlayıcısını kullanır. `titan_database_leases` içindeki bir satır; denetleyici kimliğini, her süreç ömrü için yeni bir enkarnasyonu (incarnation), kalıcı bir ondalık dönemi (epoch) ve PostgreSQL tarafından ölçülen sona erme süresini kaydeder. `016_cluster_lease` geçişi (migration) bu tabloyu Omnitron'un geçiş cephesi (facade) aracılığıyla oluşturur. Sağlayıcı başlangıç sırasında tablo oluşturmaz.
 
-Bu, önceki eşler arası seçim (peer-election) uygulamasının yerini alır. `requestVote` ve `leaderHeartbeat` artık RPC metotları değildir. Uzaktaki bir çağrıcı kendini lider ilan edemez, bir dönemi değiştiremez veya seçimleri bastıramaz. Kalan tüm küme RPC metotları kimliği doğrulanmış otorite gerektirir.
+Bu yapı önceki eşler arası seçim (peer-election) uygulamasının yerini alır. `requestVote` ve `leaderHeartbeat` artık RPC metodu değildir. Uzaktaki bir çağırıcı kendini lider ilan edemez, bir dönemi (term) değiştiremez veya seçimleri bastıramaz. Kalan tüm küme RPC metotları kimliği doğrulanmış yetki gerektirir.
 
-Edinme ve yenileme eşzamanlı olarak işlenir. Adaylar aynı veritabanı satırı üzerinden sıraya girer; bir kiralamanın serbest bırakılması dönemi silmek yerine korur. Yeni bir sahip daha yüksek bir dönem alır. Süresi dolmuş bir yetki yenilenemez ve eski bir sahip kendisinden sonraki sahibin kiralamasını serbest bırakamaz. Ondalık dizeler, JavaScript'in güvenli tamsayı aralığının üzerindeki dönemleri korur.
+Kira edinme ve yenileme işlemleri eşzamanlı (senkron) olarak işlenir (commit). Adaylar aynı veritabanı satırı üzerinden sıraya dizilir; bir kirayı serbest bırakmak dönemi (epoch) silmek yerine korur. Yeni sahip daha yüksek bir dönem alır. Süresi dolmuş bir tahsis yenilenemez ve eski bir sahip kendisinden sonra gelenin kirasını serbest bırakamaz. Ondalık dizeler (decimal strings), JavaScript'in güvenli tam sayı aralığının üzerindeki dönem değerlerini korur.
 
-PostgreSQL, [çakışma duyarlı ekleme](https://www.postgresql.org/docs/current/sql-insert.html), [satır kilitleme](https://www.postgresql.org/docs/current/explicit-locking.html) ve [veritabanı saati](https://www.postgresql.org/docs/current/functions-datetime.html) sağlar. Tüm adaylar aynı yazılabilir veritabanını kullanmalıdır. Veritabanının kurtarma/yük devretme (failover) politikası işlenmiş dönemleri korumalıdır. Bu, bağımsız bir Raft çoğunluğu (quorum) veya çoğaltılmış bir Omnitron komut günlüğü değil, veritabanı destekli koordinasyondur.
+PostgreSQL, [çakışma farkında ekleme](https://www.postgresql.org/docs/current/sql-insert.html), [satır kilitleme](https://www.postgresql.org/docs/current/explicit-locking.html) ve [veritabanı saati](https://www.postgresql.org/docs/current/functions-datetime.html) sağlar. Tüm adaylar aynı yazılabilir veritabanını kullanmalıdır. Veritabanının kurtarma/devralma (recovery/failover) politikası işlenmiş (committed) dönemleri korumalıdır. Bu, bağımsız bir Raft çoğunluğu (quorum) veya çoğaltılmış bir Omnitron komut günlüğü değil, veritabanı destekli bir koordinasyondur.
 
-### Otorite ve etki çitlemesi {#authority-and-effect-fencing}
+### Yetki ve etki çitlemesi (fencing) {#authority-and-effect-fencing}
 
-Bir çalışan (worker), yönetilen bir yığın (stack) durdurma işlemini yalnızca denetleyicinin Ed25519 imzasını doğruladıktan ve yazılabilir PostgreSQL birincil sunucusundaki mevcut kiralamayı okuduktan sonra kabul eder. İmzalı plan; kayıtlı küme ve düğümü, kaynak proje ve yığını, owner revizyonunu, uygulama nesillerini, değişmez konteyner kimliklerini ve süre sonunu birbirine bağlar. Çalışan, kabul edilen en yüksek dönemi kalıcı durumunda tutar. Uygulama kapatma, altyapı emekliye ayırma ve konteyner kaldırma adımları arasında otoriteyi yeniden kontrol eder. Kaybedilen bir kiralama kısmi bir durdurmaya yol açabilir. Devam etmeden önce düğüm bazındaki sonucu inceleyin ve mevcut liderden yeni bir plan alın. Devirden önce kabul edilen işler tamamlanabilir. Ulaşılamayan bir düğüm onaylanmamış olarak kalır.
+Bir işçi (worker), yönetilen bir yığın (stack) durdurma işlemini yalnızca denetleyicinin Ed25519 imzasını doğruladıktan ve yazılabilir PostgreSQL birincil sunucusundaki geçerli kirayı okuduktan sonra kabul eder. İmzalı plan; kayıtlı küme ve düğümü, kaynak projeyi ve yığını, sahip revizyonunu, uygulama nesillerini, değişmez kapsayıcı (container) kimliklerini ve sona erme süresini birbirine bağlar. İşçi, kabul edilen en yüksek dönemi (epoch) kalıcı durumunda saklar. Uygulama kapatma, altyapıyı emekliye ayırma ve kapsayıcı kaldırma adımları arasında yetkiyi yeniden kontrol eder. Kaybedilen bir kira, kısmi bir durdurma durumuna yol açabilir. Devam etmeden önce düğüm bazlı sonucu inceleyin ve mevcut liderden yeni bir plan alın. Devir öncesinde kabul edilmiş işler tamamlanabilir. Erişilemeyen bir düğüm doğrulanmamış olarak kalır.
 
-Aynı PostgreSQL işlemi (transaction) içindeki etkiler için `PostgresLeaseStore.withLease` kullanın. Alıcı protokolü `stack.stop` ve `stack.resume-installed` işlemlerini destekler. Kurtarma; son düğüm durdurmasını, uygulama nesillerini, tutulan sürümü, başlatma yapılandırmasını ve yerleşimi yeni bir imzalı operasyona bağlar. Her düğüm, owner'ını açmadan önce ve her başlatmayı göndermeden önce canlı kiralamayı kontrol eder. Önceden kabul edilmiş bir başlatma, liderlik devri sırasında tamamlanabilir. Sonraki başlatmalar güncel otorite gerektirir. Bir kurtarma planının beş dakikalık bir kabul penceresi vardır. Yeni dağıtımlar ve altyapı sağlama (provisioning) için ayrı alıcı bağdaştırıcıları gerekir. Bkz. [Kurulu uygulamaları sürdürme](./projects.md#resume-installed-applications). Durum bilgili yük devretme (stateful failover) ayrıca veri servisi tarafından zorlanan bir çit (fence) gerektirir. Bkz. [teslimat kapıları](./release-readiness.md).
+Aynı PostgreSQL işlemi (transaction) içindeki etkiler için `PostgresLeaseStore.withLease` kullanın. Alıcı protokolü `stack.stop` ve `stack.resume-installed` işlemlerini destekler. Kurtarma işlemi; son düğüm durdurmasını, uygulama nesillerini, korunan sürümü (retained release), başlatma yapılandırmasını ve yerleşimi yeni bir imzalı işleme bağlar. Her düğüm, sahibini (owner) açmadan önce ve her başlatmayı göndermeden önce canlı kirayı kontrol eder. Halihazırda kabul edilmiş bir başlatma, liderlik devri sırasında tamamlanabilir. Sonraki başlatmalar güncel yetki gerektirir. Bir kurtarma planının beş dakikalık kabul penceresi vardır. Yeni dağıtımlar ve altyapı sağlama (provisioning) ayrı alıcı bağdaştırıcıları gerektirir. Bkz. [Kurulu uygulamaları sürdür](./projects.md#resume-installed-applications). Durumlu devralma (stateful failover) ayrıca veri servisi tarafından uygulanan bir çitleme (fence) gerektirir. Bkz. [teslimat kapıları](./release-readiness.md).
 
-Denetleyici, ana bilgisayarın askıya alınmasına karşı monotonik zaman ve duvar saati süre sonu koruması kullanarak (ve bir kiralamayı uzatmadan önce `NodeLease.authorizeRenewal` kontrolünü yaparak) yerel güncelliği veritabanı isteğinden **öncesinden** sınırlar. Gecikmiş bir yanıt yeni bir tam kullanım ömrü başlatamaz. Veritabanı arızası, kaybedilen yenileme veya süresi dolmuş onay, denetleyiciyi takipçi konumuna düşürür. Bekleyen istekler, kapatma veya operatör tarafından istenen bir görevden çekilme (step-down) sonrasında onu yeniden canlandıramaz.
+Denetleyici, ana bilgisayarın askıya alınmasına (suspension) karşı monotonik zaman ve duvar saati sona erme koruması kullanarak (ve bir kirayı uzatmadan önce `NodeLease.authorizeRenewal` kontrolü yaparak) yerel güncelliği veritabanı isteğinden **öncesinden** itibaren sınırlar. Geciken bir yanıt yeni ve tam bir ömür başlatamaz. Veritabanı arızası, yenilemenin kaybedilmesi veya süresi dolmuş onay denetleyiciyi takipçi konumuna düşürür. Bekleyen istekler, kapatma veya operatör tarafından istenen görevden çekilme (step-down) sonrasında onu yeniden canlandıramaz.
 
-### Denetleyici veya çalışan kaydetme {#enroll-a-controller-or-worker}
+### Denetleyici veya işçi kaydetme {#enroll-a-controller-or-worker}
 
-Paylaşılan otorite veritabanına `016_cluster_lease` Omnitron migrasyonunu uygulayın. Daemon servis ortamını `OMNITRON_CLUSTER_DATABASE_URL` ile yapılandırın. Denetleyicilere `titan_database_leases` üzerinde `SELECT`, `INSERT` ve `UPDATE` yetkisi verin. Çalışanlar yalnızca `SELECT` gerektirir. Uzak bağlantılar `sslmode=verify-full` gerektirir. Onaylanmış kiralama yazmalarını koruyan bir veritabanı yük devretme politikası kullanın.
+Paylaşılan yetki veritabanına `016_cluster_lease` Omnitron geçişini uygulayın. Daemon servis ortamını `OMNITRON_CLUSTER_DATABASE_URL` ile yapılandırın. Denetleyicilere `titan_database_leases` üzerinde `SELECT`, `INSERT` ve `UPDATE` yetkisi verin. İşçiler yalnızca `SELECT` gerektirir. Uzak bağlantılar `sslmode=verify-full` gerektirir. Onaylanmış kira yazmalarını koruyan bir veritabanı devralma politikası kullanın.
 
-Örneğin özel `$OMNITRON_HOME/config.json` dosyasında aşağıdaki alanları ayarlayın. Katılımcılar arasında aynı küme kimliğini ve her kurulum için benzersiz, kararlı bir alıcı kimliği (recipient ID) kullanın. Yığın topolojisinde her hedefin eşleşen `nodeId` değerini sabitleyin. Bir düğümün adresi, tahsisi kabul eden kimlikten bağımsız olarak değişebilir.
+Örneğin özel `$OMNITRON_HOME/config.json` dosyasında aşağıdaki alanları ayarlayın. Katılımcılar arasında aynı küme kimliğini ve her kurulum için benzersiz, kararlı bir alıcı kimliğini kullanın. Her hedefin eşleşen `nodeId` değerini yığın topolojisinde sabitleyin. Bir düğümün adresi, tahsisi kabul eden kimlikten bağımsız olarak değişebilir.
 
 ```json
 {
@@ -75,32 +76,33 @@ Paylaşılan otorite veritabanına `016_cluster_lease` Omnitron migrasyonunu uyg
 }
 ```
 
-İki zamanlama alanı isteğe bağlıdır. Her kiralama en az üç kalp atışı (heartbeat) aralığını kapsamalıdır. Denetleyiciler ayrıca seçim için yerel bir filo kimliğine ihtiyaç duyar. Bir çalışanın kalıcı kaydı, yeniden başlatmada eksik bir yapılandırmayı veya farklı bir kimliği reddeder. Sıradan tek denetleyicili filolar varsayılan devre dışı modu kullanabilir.
+İki zamanlama alanı isteğe bağlıdır. Her kira en az üç nabız (heartbeat) aralığını kapsamalıdır. Denetleyiciler ayrıca seçim için yerel bir filo kimliğine ihtiyaç duyar. Bir işçinin kalıcı kaydı, yeniden başlatmada eksik yapılandırmayı veya farklı bir kimliği reddeder. Sıradan tek denetleyicili filolar varsayılan devre dışı modu kullanabilir.
 
 ## `OmnitronCluster` RPC servisi {#omnitroncluster-rpc-service}
 
 | Metot | Yetki | Etki |
 | --- | --- | --- |
-| `getClusterState()` | viewer/operator/admin veya kontrol düzlemi servisi | Koordinasyon, otorite nedeni, dönem, gözlemlenen lider ve kiralama güncelliği |
-| `stepDown()` | administrator | Yerel olarak düşür, bu dönemi serbest bırak ve yeniden yarışmadan önce bir kiralama aralığı kadar bekle |
-| `isLeader()` | viewer/operator/admin veya kontrol düzlemi servisi | Bu denetleyicinin şu anda onaylanmış güncel bir yetkiye sahip olup olmadığı |
+| `getClusterState()` | viewer/operator/admin veya kontrol düzlemi servisi | Koordinasyon, yetki nedeni, dönem (epoch), gözlenen lider ve kira güncelliği |
+| `stepDown()` | administrator | Yerel olarak düşür, bu dönemi serbest bırak ve yeniden yarışmadan önce bir kira aralığı bekle |
+| `isLeader()` | viewer/operator/admin veya kontrol düzlemi servisi | Bu denetleyicinin şu anda doğrulanmış güncel bir tahsise sahip olup olmadığı |
 
 ```bash
 omnitron cluster status
 omnitron cluster step-down
 ```
 
-Durum çıktısı; `coordination: 'postgres-lease'`, `authority`, `reason`, `leaseExpiresAt`, `leaseRemainingMs`, `effectFencing: 'recipient-required'` alanlarını ve bu arka uç tarafından desteklenen alıcı operasyonlarını `fencedOperations` içinde içerir. Otomasyonda `omnitron --json cluster status` komutunu kullanın. `participant`; denetleyici, kayıtlı çalışan ve tekil (standalone) daemon ayrımını yapar. Çalışanlar kayıtlı kimliklerini bildirir. Tanılama servisi olmayan eski bir eş (legacy peer), bilinmeyen katılım ve sıfırdan farklı bir CLI çıkış kodu üretir. Kurtarma ön kontrolü, süreç sahibinin yeteneklerini ve tutulan kanıtları ayrı ayrı denetler. `term` ondalık bir dönem dizesidir veya hiçbir otorite gözlemlenmediğinde `null` olur. Süresi dolmuş bir gözlemin `leaderId` değeri yoktur. Eski `votedFor` alanı kaldırılmıştır. CLI, Console'un düğüm tanılamalarına döndürülen aynı otorite ve nedenleri bildirir.
+Durum çıktısı `coordination: 'postgres-lease'`, `authority`, `reason`, `leaseExpiresAt`, `leaseRemainingMs`, `effectFencing: 'recipient-required'` alanlarını ve bu arka uç tarafından desteklenen alıcı işlemlerini `fencedOperations` içinde içerir. Otomasyonda `omnitron --json cluster status` komutunu kullanın. `participant`; denetleyici, kayıtlı işçi ve bağımsız daemon arasında ayrım yapar. İşçiler kayıtlı kimliklerini bildirir. Tanılama (diagnostics) servisi olmayan eski bir eş (legacy peer), bilinmeyen katılım ve sıfırdan farklı bir CLI çıkış kodu döndürür. Kurtarma ön kontrolü (preflight), süreç sahibinin yeteneklerini ve korunan kanıtları ayrı ayrı denetler.
+`term`, ondalık bir dönem (epoch) dizesidir; herhangi bir yetki gözlenmediğinde ise `null` olur. Süresi dolmuş bir gözlemin `leaderId` değeri yoktur. Önceki `votedFor` alanı kaldırılmıştır. CLI, Console'un düğüm tanılamasına döndürülen aynı yetki ve nedenleri bildirir.
 
-Bir kiralama serbest bırakma işlemi onaylanamazsa, görevden çekilme (step-down) başarısızlık bildirir; yerel denetleyici düşürülmüş durumda kalır ve veritabanı kiralamasının süresi normal şekilde dolar. Asla başka bir denetleyicinin şimdiden devraldığını iddia etmez. Süreç kapatma da otoriteyi serbest bırakmadan önce bekleyen edinme/yenileme sonuçlarını geçersiz kılar.
+Bir kira serbest bırakma işlemi onaylanamazsa görevden çekilme (step-down) başarısızlık bildirir; yerel denetleyici düşürülmüş olarak kalır ve veritabanı kirası normal şekilde sona erer. Başka bir denetleyicinin halihazırda devraldığını asla iddia etmez. Süreç kapatma işlemi de yetkiyi serbest bırakmadan önce bekleyen edinme/yenileme sonuçlarını geçersiz kılar.
 
 ### Yükseltme sınırı {#upgrade-boundary}
 
-Bir arka ucu değiştirmeden önce eklemeli şema genişletmesini hazırlayın ve doğrulanmış bir geri alma (rollback) yapıtı saklayın. Mevcut master/slave süreçlerinin küme koordinasyonunun etkinleştirilmesine ihtiyacı yoktur. Etkinleştirilmiş bir kontrol düzleminde eski eşler arası seçim denetleyicileri ile kiralama denetleyicilerini karıştırmayın: yeni koordinasyon modunu kabul etmeden önce tüm katılımcılarda eski seçimi devre dışı bırakın. Bu değişiklik tek başına çalışan iş yüklerini aktarmaz ve durum bilgili yük devretmenin güvenli olduğunu kanıtlamaz.
+Bir arka ucu değiştirmeden önce eklemeli (additive) şema genişletmesini hazırlayın ve doğrulanmış bir geri alma (rollback) yapıtını (artifact) saklayın. Mevcut master/slave süreçlerinin küme koordinasyonunun etkinleştirilmesine ihtiyacı yoktur. Etkin bir kontrol düzleminde eski eşler arası seçim denetleyicileri ile kira denetleyicilerini karıştırmayın: yeni koordinasyon modunu kabul etmeden önce tüm katılımcılarda eski seçimi devre dışı bırakın. Bu değişiklik tek başına çalışan iş yüklerini devretmez ve durumlu bir devralmanın güvenli olduğunu kanıtlamaz.
 
 ## Yapılandırma eşitleme — `ConfigSyncService` {#config-sync--configsyncservice}
 
-Daemon, bir denetleyicide küme başlatması başarılı olduğunda bir yapılandırma karması (hash) izleyici oluşturur. İzleyici, karşılaştırma ve eşitleme yardımcıları sunar. Ekosistem dosyalarının denetleyiciler arasında otomatik dağıtımı daemon başlatmasına bağlı değildir. İncelenmiş bildirimleri her denetleyicide bağımsız olarak sağlayın.
+Bir denetleyicide küme başlatması başarılı olduğunda daemon bir yapılandırma özet (hash) izleyicisi oluşturur. İzleyici, karşılaştırma ve eşitleme yardımcılarını kullanıma sunar. Ekosistem dosyalarının denetleyiciler arasında otomatik dağıtımı daemon başlatmasına bağlı değildir. İncelenmiş bildirimleri her denetleyici üzerinde bağımsız olarak sağlayın.
 
 ## `OmnitronFleet` RPC servisi — düğüm envanteri {#omnitronfleet-rpc-service--node-inventory}
 
@@ -110,12 +112,12 @@ Kümelerden ayrıdır. Filo, kayıtlı düğümlerden oluşan herhangi bir küme
 | ------ | ---- | ------ |
 | `listNodes()` | viewer | Tüm kayıtlı filo düğümleri |
 | `getNode({nodeId})` | viewer | Kimliğe göre tek düğüm |
-| `getSummary()` | viewer | Toplu sağlık durumu, sayılar |
+| `getSummary()` | viewer | Toplu sağlık durumu, sayımlar |
 | `registerNode(registration)` | operator | Filoya bir düğüm ekle |
 | `removeNode({nodeId})` | operator | Kaldır |
 | `setRole({nodeId, role})` | operator | Yükselt / düşür |
-| `drainNode({nodeId})` | operator | Uç nokta yerleşim bekletmesi uygula (`{ success, drainRevision }`); çalışan süreçler ayakta kalır |
-| `resumeNode({nodeId, drainRevision})` | operator | Düğüm kalp atışı güncel (`<= 30s`) ve `drainRevision` eşleşiyorsa yerleşim bekletmesini temizle |
+| `drainNode({nodeId})` | operator | Uç nokta yerleşim bekletmesi koy (`{ success, drainRevision }`); çalışan süreçler açık kalır |
+| `resumeNode({nodeId, drainRevision})` | operator | Düğüm nabzı güncel olduğunda (`<= 30s`) ve `drainRevision` eşleştiğinde yerleşim bekletmesini temizle |
 | `releaseOfflineNode({nodeId, drainRevision})` | admin | Çevrimdışı bir düğümdeki yerleşim bekletmesini temizle ve çevrimdışı olarak işaretle |
 
 ### `FleetNode` {#fleetnode}
@@ -137,17 +139,17 @@ interface FleetNode {
 }
 ```
 
-`FleetSummary` ayrıca çevrimiçi/çevrimdışı sayıların yanında `drainingNodes` bilgisini de raporlar. Boşaltma (draining), tam olarak o uç noktaya (`host` büyük/küçük harf duyarsız + `port`) bir kabul bekletmesi koyar; böylece yeni yerleşimler burayı atlarken çalışan iş yükleri açıkça taşınana veya durdurulana kadar çevrimiçi kalır.
+`FleetSummary` ayrıca çevrimiçi/çevrimdışı sayımların yanında `drainingNodes` değerini de bildirir. Boşaltma (draining), tam olarak o uç noktaya (`host` büyük/küçük harf duyarsız + `port`) bir kabul bekletmesi koyar; böylece yeni yerleşimler burayı atlarken çalışan iş yükleri açıkça taşınana veya durdurulana kadar çevrimiçi kalır.
 
 ### Filo canlılığı {#fleet-liveness}
 
-Master zamanlayıcı, kendi kayıtlı satırını yapılandırılan sağlık kontrolü aralığında günceller. Uzak sağlık ve bağlantı bilgileri, kayıtlı düğümlere yapılan kontrollerden ve kimliği doğrulanmış ağ (mesh) gözlemlerinden gelir. Bir çağrıcı, yalnızca kimliğini vererek rastgele bir düğümün canlılığını güncelleyemez.
+Master zamanlayıcı, yapılandırılan sağlık denetimi aralığında kendi kayıtlı satırını günceller. Uzak sağlık ve bağlantı bilgileri, kayıtlı düğümlere yapılan denetimlerden ve kimliği doğrulanmış ağ (mesh) gözlemlerinden gelir. Bir çağırıcı, düğüm kimliğini vererek rastgele bir düğümün canlılığını güncelleyemez.
 
-Filonun çevrimdışı algılama eşiği `DEFAULT_DAEMON_CONFIG.healthMonitor.offlineTimeoutMs` (varsayılan `90_000 ms`) tarafından belirlenir.
+Filonun çevrimdışı algılama eşiği `DEFAULT_DAEMON_CONFIG.healthMonitor.offlineTimeoutMs` tarafından belirlenir (varsayılan `90_000 ms`).
 
 ## `OmnitronNodes` — genişletilmiş düğüm yönetimi {#omnitronnodes--extended-node-management}
 
-Filo servisi canlı kayıt defterini tutar; `OmnitronNodes` ise **kayıtlı envanteri** (bildirilen düğümler, SSH kimlik bilgileri, sağlık geçmişi) tutar. Kesişimleri olsa da farklı amaçlara hizmet ederler.
+Filo servisi canlı kayıt defterini tutar; `OmnitronNodes` ise **kayıtlı envanteri** (bildirilen düğümler, SSH kimlik bilgileri, sağlık geçmişi) tutar. Kesişirler ancak farklı amaçlara hizmet ederler.
 
 Temel metot kategorileri:
 
@@ -158,48 +160,48 @@ Temel metot kategorileri:
 - **Geçmiş**: `getCheckHistory`, `getUptimeBar`,
   `getNodeHealthSummaries`.
 - **SSH**: `listSshKeys`.
-- **Kontrol yapılandırması**: `getCheckConfig`, `setCheckConfig`
+- **Denetim yapılandırması**: `getCheckConfig`, `setCheckConfig`
   (ping/SSH/omnitron zaman aşımları).
-- **Linux dağıtım ve kayıt (admin)**: `inspectUserEnrollment`,
-  `completeSystemReceiver`, `sealSystemPreparation` ile birlikte teslimat,
-  önizleme, geçiş ve kullanıcı-çift operasyonları (toplam 56 herkese açık metot).
+- **Linux dağıtımı ve kayıt (admin)**: teslimat, önizleme, geçiş ve kullanıcı çifti
+  işlemlerinin yanında `inspectUserEnrollment`, `completeSystemReceiver`,
+  `sealSystemPreparation` (toplam 56 genel metot).
 
 ### Çalışma süresi çubukları {#uptime-bars}
 
-`getUptimeBar({nodeId, bucketCount?, intervalMs?})`, zaman dilimlerine ayrılmış geçmiş sağlık verilerini döndürür. Web uygulaması bunu yeşil/sarı/kırmızı erişilebilirlik çubukları için kullanır.
+`getUptimeBar({nodeId, bucketCount?, intervalMs?})`, zaman dilimlerine (bucket) ayrılmış geçmiş sağlık durumunu döndürür. Web uygulaması bunu yeşil/sarı/kırmızı erişilebilirlik çubukları için kullanır.
 
 | Parametre | Varsayılan (RPC metodu) |
-| --------- | ----------------------- |
+| ----- | -------------------- |
 | `bucketCount` | `60` |
 | `intervalMs` | `300_000` (dilim başına 5 dk) |
 
-Her dilim, ping / omnitron çalışma süresini `0.0–1.0` yüzdesi olarak raporlar. (Daemon'ın sağlık izleme çalışanı daha uzun bir saklama penceresi tutar — `retentionDays: 90`, `uptimeIntervalMs: 86_400_000` — ancak bunlar bu metodun varsayılan pencerelemesini değil, kontrol depolamasını yönetir.)
+Her dilim, ping / omnitron çalışma süresini `0.0–1.0` aralığında bir yüzde olarak bildirir. (Daemon'un sağlık izleme işçisi daha uzun bir saklama penceresi tutar — `retentionDays: 90`, `uptimeIntervalMs: 86_400_000` — ancak bunlar bu metodun varsayılan pencerelemesini değil, denetim depolamasını yönetir.)
 
 ## Durum senkronizasyonu — `OmnitronSync` servisi {#state-sync--omnitronsync-service}
 
-Master-slave replikasyon mekanizmasıdır. Slave düğümler metrikleri, günlükleri (log), izleri (trace) ve uyarı olaylarını yerel olarak toplar. Master, kimliği doğrulanmış Netron bağlantısı üzerinden her 15 saniyede bir yığınları (batch) çeker, bunları içeri alır ve ardından kabul edilen, yinelenen veya açıkça reddedilen (discarded) kimlikleri onaylar. Başarısız olan kayıtlar bekleyen (pending) durumda kalır.
+Master-slave replikasyon mekanizmasıdır. Slave düğümler metrikleri, günlükleri, izleri ve uyarı olaylarını yerel olarak toplar. Master düğüm her 15 saniyede bir kimliği doğrulanmış Netron bağlantısı üzerinden yığınları çeker, bunları içeri alır ve ardından kabul edilen, yinelenen veya açıkça reddedilen kimlikleri onaylar. Başarısız olan kayıtlar beklemede kalır.
 
 | Yöntem | Etki |
 | ------ | ------ |
-| `drainBuffer({limit?})` | Slave tarafında: periyodik senkronizasyonu beklemeden bekleyen verileri çeker |
-| `ackDrained({ids, receipt?})` | Kimlikleri atomik olarak serbest bırakır ve işlenmiş (committed), reddedilmiş veya doğrulanmamış (unverified) sonuçlarını kaydeder |
-| `getSyncStatus()` | Ölçülen kuyruk baytları/yaşı, kalıcı alındı geçmişi, kesintisiz ilerleme ve kaydedilen kayıplar |
+| `drainBuffer({limit?})` | Slave tarafı: periyodik senkronizasyonu beklemeden bekleyen verileri çeker |
+| `ackDrained({ids, receipt?})` | Kimlikleri atomik olarak serbest bırakır ve kesinleştirilmiş, reddedilmiş veya doğrulanmamış sonuçlarını kaydeder |
+| `getSyncStatus()` | Ölçülen kuyruk bayt/yaş değerleri, kalıcı alındı geçmişi, kesintisiz ilerleme ve kaydedilen kayıplar |
 
-Saklanan geçmiş için [denetleyici uzlaştırması](#reconcile-historical-metric-receipts) üzerinden `readUnverifiedMetrics` ve `acknowledgeReconciliation` yöntemlerini kullanın. Yalnızca makinelere yönelik `issueAlertDrill` ve `inspectAlertDrill` yöntemleri ise [uyarı teslimat tatbikatının](./observability.md#alert-drill) worker tarafını sağlar.
+Saklanan geçmiş veriler için [denetleyici mutabakatı](#reconcile-historical-metric-receipts) üzerinden `readUnverifiedMetrics` ve `acknowledgeReconciliation` yöntemlerini kullanın. Yalnızca makine kullanımına yönelik `issueAlertDrill` ve `inspectAlertDrill` yöntemleri ise [uyarı teslim tatbikatının](./observability.md#alert-drill) çalışan tarafını sağlar.
 
 ### Bağlantı kimlik bilgileri {#connection-credentials}
 
-Kayıtlı düğümler için denetleyici, daima daemon'a bir Xec SSH tüneli açar ve bearer belirtecini (token) yalnızca sayısal loopback dinleyicisine sunar. Tek başına erişilebilir bir genel TCP bağlantı noktası yalnızca canlılık (liveness) yoklamasına izin verir. Yerleşik mesh arayıcısı (dialer), her düğüm için beş dakikalık bir `service_role` kimlik bilgisi üretir. Bu kimlik bilgisini süresi dolmadan 30 saniye önce aynı Netron eş (peer) bağlantısı üzerinde yeniler; eşzamanlı çağrıları ve heartbeat okumalarını birleştirir. SSH tüneli ve çalışan işlemler yerinde kalır. Düğüm, her çağrıda imzalı kimliği ve süresinin dolup dolmadığını bağımsız olarak denetler.
+Kayıtlı düğümler için denetleyici her zaman arka plan servisine bir Xec SSH tüneli açar ve taşıyıcı belirtecini yalnızca sayısal loopback dinleyicisine sunar. Tek başına erişilebilir bir genel TCP bağlantı noktası yalnızca canlılık yoklamasına izin verir. Yerleşik örgü çeviricisi, her düğüm için beş dakikalık bir `service_role` kimlik bilgisi üretir. Bu kimlik bilgisini, süresi dolmadan 30 saniye önce aynı Netron eşinde yeniler; eşzamanlı çağrıları ve kalp atışı okumalarını birleştirir. SSH tüneli ve çalışan işlemler yerinde kalır. Düğüm, her çağrıda imzalı kimliği ve geçerlilik süresini bağımsız olarak denetler.
 
-Kimlik bilgisi yenilemesi için on saniyelik bir zaman sınırı vardır. Başarısızlık, bekleyen işlemin gönderilmesini engeller ve yeni bir kimlik bilgisiyle yeniden bağlanır; bir uygulama mutasyonunu (değişiklik işlemini) tekrarlamaz. Reddedilen bir imza önbelleğe alınmış düğüm imzalama gizli anahtarını temizlerken, bir aktarım (transport) zaman aşımı gizli anahtarın yanlış olduğunu iddia etmez. Mesh durumu, kimlik bilgisi materyalini açığa çıkarmadan `credentialExpiresAt`, `credentialRefreshedAt` ve `lastCredentialError` alanlarını sunar. CLI ve Console, süresi dolmuş bir kimliği sağlıklı ve kimliği doğrulanmış bir bağlantıdan ayırt eder.
+Kimlik bilgisi yenileme işleminin on saniyelik bir zaman aşımı sınırı vardır. Başarısızlık, bekleyen işlemin gönderilmesini engeller ve yeni bir kimlik bilgisiyle yeniden bağlanır; bir uygulama mutasyonunu tekrarlamaz. Reddedilen bir imza önbelleğe alınmış düğüm imzalama gizli anahtarını temizlerken, aktarım zaman aşımı gizli anahtarın hatalı olduğunu iddia etmez. Örgü durumu, kimlik bilgisi verilerini açığa çıkarmadan `credentialExpiresAt`, `credentialRefreshedAt` ve `lastCredentialError` alanlarını sunar. CLI ve Console, süresi dolmuş bir kimliği sağlıklı bir kimliği doğrulanmış bağlantıdan ayırt eder.
 
-Çağrı başına belirteç süre sonunu devreye alırken düğümlerden önce master'ı güncelleyin: daha eski master'lar, kabul edilmiş bir eşin kimliğini yenileyemez. Özel bir arayıcı `refreshCredential` ve `expiresAt` sağlayabilir; yenilenemeyen kimlik bilgileri süre dolduktan sonra yeni bir bağlantı gerektirir. Kimliği doğrulanmamış düz bir bağlantı canlılığı yoklayabilir ancak replikasyon yapamaz.
+Çağrı başına belirteç geçerlilik süresini devreye alırken düğümlerden önce master düğümü güncelleyin: eski master sürümleri kabul edilmiş bir eşin kimliğini yenileyemez. Özel bir çevirici `refreshCredential` ve `expiresAt` sağlayabilir; yenilenemeyen kimlik bilgileri süre dolduktan sonra yeni bir bağlantı gerektirir. Kimlik doğrulamasız düz bir bağlantı canlılığı yoklayabilir ancak replikasyon yapamaz.
 
-Mesh kimlik doğrulaması, uzak daemon'ın sonlu bir süreye sahip bir `service_role` sorumlusunu (principal) onaylamasını gerektirir. Bir ping erişilebilirliği kanıtlar. Kabul için bir sürüm (release) versiyonu okumak, bir giden kutusunu (outbox) yoklamak ve komut göndermek kimliği doğrulanmış bir eş gerektirir. Aynı daemon adresini işaret eden birden fazla kayıtlı düğüm kimliği, kayıt belirsizliği giderilene kadar o adresi kontrol için kullanılamaz durumda bırakır.
+Örgü kimlik doğrulaması, uzak arka plan servisinin sınırlı bir geçerlilik süresine sahip bir `service_role` sorumlusunu onaylamasını gerektirir. Ping erişilebilirliği kanıtlar. Kabul için sürüm numarasını okuma, bir giden kutusunu yoklama ve komut gönderme işlemlerinin tümü kimliği doğrulanmış eş gerektirir. Aynı arka plan servisi adresini işaret eden birden fazla kayıtlı düğüm kimliği, kayıt belirsizliği giderilene kadar o adresi kontrol için kullanılamaz durumda bırakır.
 
-Yığın (stack) dağıtımları, mesh ile aynı kayıtlı daemon ana bilgisayarını, bağlantı noktasını ve isteğe bağlı düğüm kimliğini kullanır. Bir kayıt defteri veya güven deposu (trust-store) hatası, SSH gönderiminden önce dağıtımı durdurur.
+Yığın dağıtımları, örgü ile aynı kayıtlı arka plan servisi ana bilgisayarını, bağlantı noktasını ve isteğe bağlı düğüm kimliğini kullanır. Bir kayıt defteri veya güven deposu hatası, dağıtımı SSH gönderiminden önce durdurur.
 
-SSH önyüklemesi (bootstrap) için, onaylamadan önce gözlemlenen ana bilgisayar parmak izini bağımsız olarak güvenilen bir kopyayla karşılaştırın. Otomasyon, tam olarak ilgili ana bilgisayar, SSH bağlantı noktası ve kullanıcı için kayıtlı sabitlemeyi (pin) kullanır. Bir sabitleme olmadığında Xec, denetleyici hesabının `known_hosts` dosyasında eşleşen mevcut bir girdi gerektirir. Yeni bir makine, kimlik bilgilerini alabilmeden önce açık bir güven kararı gerektirir. [Bağlanmadan önce ana bilgisayarı inceleyin ve onaylayın.](./terminal.md#verify-the-host-before-connecting)
+SSH önyüklemesi için, onaylamadan önce gözlemlenen ana bilgisayar parmak izini bağımsız olarak güvenilen bir kopyayla karşılaştırın. Otomasyon, tam ana bilgisayar, SSH bağlantı noktası ve kullanıcı için kayıtlı sabitlemeyi kullanır. Sabitleme olmadan Xec, denetleyici hesabının `known_hosts` dosyasında mevcut ve eşleşen bir kayıt gerektirir. Yeni bir makine, kimlik bilgilerini almadan önce açık bir güven kararına ihtiyaç duyar. [Bir ana bilgisayar anahtarını inceleyin ve onaylayın.](./terminal.md#verify-the-host-before-connecting)
 
 ### Senkronizasyon yapılandırması — `ISyncConfig` {#sync-config--isyncconfig}
 
@@ -212,12 +214,13 @@ interface ISyncConfig {
 }
 ```
 
-**Nihai tutarlılık (eventually consistent)** sağlayan replikasyon için tasarlanmıştır:
-- Slave düğümler, etkinleştirilmiş veri kategorilerini `synchronous=FULL` ayarıyla yerel SQLite WAL içinde tamponlar. Yapılandırılan bayt bütçesi, teslim edilmemiş en eski girdileri çıkarabilir (evict); bu kayıplar kaydedilir.
-- Master çekme işlemi, kimliği doğrulanmış yeniden bağlantı sonrasında kaldığı yerden devam eder; başarısız girdiler tamponda kalır.
-- Bağlantı yeniden denemeleri üstel geri çekilme (exponential backoff) kullanır; uygulama süreçleri bağımsız olarak çalışmaya devam eder.
-- Eşgüçlü (idempotent) yığınlar — yeniden denemek güvenlidir.
-- Çakışma çözümü: yapılandırma için master zaman damgası kazanır; slave verileri yalnızca eklenebilir (append-only) yapıdadır.
+**Nihai tutarlı** replikasyon için tasarlanmıştır:
+- Slave düğümler etkinleştirilmiş veri kategorilerini yerel SQLite WAL içinde `synchronous=FULL` ile arabelleğe alır. Yapılandırılan bayt bütçesi, teslim edilmemiş en eski kayıtları çıkarabilir; bu kayıplar kaydedilir.
+- Kimliği doğrulanmış yeniden bağlantı sonrasında master çekme işlemi devam eder; başarısız kayıtlar arabellekte kalır.
+- Bağlantı yeniden denemeleri üstel geri çekilme kullanır; uygulama süreçleri bağımsız olarak çalışmayı sürdürür.
+- İdempotent yığınlar — yeniden denenmesi güvenlidir.
+- Çakışma çözümü: yapılandırma için master zaman damgası kazanır; slave
+  verileri yalnızca eklenebilir yapıdadır.
 
 ### Senkronizasyon akışı {#sync-flow}
 
@@ -244,11 +247,11 @@ sequenceDiagram
   end
 ```
 
-Master çevrimdışıysa slave uygulamaları bağımsız olarak çalışmaya devam eder. Replikasyon, yapılandırılan tampon bütçesine kadar verileri saklar. Master geri döndüğünde, bekleyen veriler sonraki taramalarda boşaltılır; durum bilgisi ayrıca herhangi bir kayba dair kanıtları da korur.
+Master düğüm çevrimdışıysa slave uygulamaları bağımsız olarak çalışmaya devam eder. Replikasyon, verileri yapılandırılan arabellek bütçesine kadar saklar. Master geri döndüğünde bekleyen veriler sonraki taramalarda boşaltılır; durum bilgisi ayrıca varsa herhangi bir kaybın kanıtını da korur.
 
-### Bağlantıyı, birikmiş kuyruğu ve teslimatı ayrı okuma {#reading-connection-backlog-and-delivery-separately}
+### Bağlantı, birikmiş kuyruk ve teslimatı ayrı ayrı okuma {#reading-connection-backlog-and-delivery-separately}
 
-`omnitron node check <id>` ve Console düğüm ayrıntıları, tarayıcı güvenli `@omnitron-dev/omnitron/sync-reading` giriş noktası üzerinden aynı yorumlamayı kullanır:
+`omnitron node check <id>` komutu ve Console düğüm ayrıntıları, tarayıcı uyumlu `@omnitron-dev/omnitron/sync-reading` giriş noktası üzerinden aynı yorumlamayı kullanır:
 
 ```typescript
 import {
@@ -279,319 +282,242 @@ export function summarizeNodeSync(mesh: IMeshNodeStatus) {
 }
 ```
 
-Bağlı bir RPC kanalı replikasyonu değil, erişilebilirliği kanıtlar. Master'ın ilerleme bildirebilmesi için taze bir durum bilgisi gerekir. Boş bir kuyruk boşaltılmıştır; yakın tarihli bir onay ile genç bir kuyruk hızı yakalamaktadır. Eski bekleyen veriler yetişmeye çalışmaktadır ve yakın tarihli onayı olmayan bir kuyruk geride kalmıştır. Süreler kaynak düğümde ölçülür, böylece ana bilgisayar saat kayması (clock skew) yapay gecikme üretmez.
+Bağlı bir RPC kanalı replikasyonu değil, erişilebilirliği kanıtlar. Master düğümün ilerleme bildirebilmesi için güncel bir durum bilgisi gerekir. Boş bir kuyruk boşaltılmış demektir; yakın tarihli bir onay ile genç bir kuyruk ise yetişiyor demektir. Eski bekleyen veriler arayı kapatıyor olarak, yakın tarihli onayı olmayan bir kuyruk ise geride kalmış olarak değerlendirilir. Süreler kaynak düğüm üzerinde ölçülür; böylece ana bilgisayar saat sapması yapay bir gecikme üretmez.
 
-Yeni düğümler tam UTF-8 yük (payload) baytlarını bildirir. `bufferSize` bekleyen yükleri kapsar; `retainedBufferSize` ayrıca saklama süresini bekleyen serbest bırakılmış girdileri de içerir. Bunların hiçbiri SQLite'ın, dizinlerinin veya WAL'ın dosya sistemi boyutu değildir. İşlemsel (transactional) tetikleyiciler ve dizinli aramalar tarafından sürdürülen bir tekil (singleton) yapı, her yoklamada tüm kuyruğu taramadan durum bilgisi sağlar. Eski şemalar ölçüme dayalı bir yedek yöntem (fallback) kullanır.
+Yeni düğümler tam UTF-8 yük bayt değerlerini bildirir. `bufferSize` bekleyen yükleri kapsar; `retainedBufferSize` ayrıca saklama süresi dolmayı bekleyen serbest bırakılmış kayıtları da içerir. Bunların hiçbiri SQLite'ın, dizinlerinin veya WAL'ın dosya sistemi boyutu değildir. İşlemsel tetikleyiciler tarafından güncellenen tekil bir kayıt ve dizinli aramalar, her yoklamada tüm kuyruğu taramadan durum bilgisini sağlar. Eski şemalar ölçülen bir yedek yöntem kullanır.
 
-İsteğe bağlı `evidence` nesnesi daemon değişiminde ve normal saklama süreçlerinde varlığını korur:
+İsteğe bağlı `evidence` nesnesi, arka plan servisi değişiminden ve normal saklama temizliğinden etkilenmeden varlığını sürdürür:
 
-| Alan | Anlamı |
+| Alan | Anlam |
 | ----- | ------- |
-| `epoch`, `since`, `firstTrackedId` | Kaydedilen geçmişin kapsamı; daha önceki veriler için garanti verilmez |
-| `producedThrough` | Bu tamponda yerel olarak üretilen en yüksek sıra numarası |
-| `releasedThrough` | Artık beklemede olmayan kesintisiz sıra numarası; reddedilenleri veya çıkarılanları (eviction) içerebilir |
-| `committedThrough` | `firstTrackedId` değerinden itibaren kesintisiz kalıcı yük alındıları; bekleyen, doğrulanmamış veya kayıp bir girdide durur |
-| `committedRows` | İlk veritabanı işlemesi veya sonraki yüke bağlı mutabakat ile onaylanan girdiler |
-| `discardedRows` | Reddedilme kaydedildikten sonra serbest bırakılan, kalıcı olarak reddedilmiş girdiler |
-| `unverifiedRows` | Kalıcı yük kanıtı olmayan serbest bırakılmış girdiler |
-| `evictedRows` | Yerel tampon sınırları nedeniyle kaldırılan teslim edilmemiş girdiler |
-| `lastCommittedAt`, `lastLossAt` | Onaylanan işlemeler ve bilinen kayıplar için kalıcı zaman damgaları |
+| `epoch`, `since`, `firstTrackedId` | Kaydedilen geçmişin kapsamı; daha önceki veriler için bir garanti çıkarılmaz |
+| `producedThrough` | Bu arabellekte üretilen en yüksek yerel sıra numarası |
+| `releasedThrough` | Artık beklemede olmayan kesintisiz sıra numarası; reddetmeleri veya çıkarmaları içerebilir |
+| `committedThrough` | `firstTrackedId` değerinden itibaren kesintisiz kalıcı yük alındıları; bekleyen, doğrulanmamış veya kayıp bir kayıtta durur |
+| `committedRows` | İlk veritabanı kesinleştirmesi veya sonraki yüke bağlı mutabakat ile onaylanan kayıtlar |
+| `discardedRows` | Reddetme kaydedildikten sonra serbest bırakılan, kalıcı olarak reddedilmiş kayıtlar |
+| `unverifiedRows` | Kalıcı yük kanıtı olmayan serbest bırakılmış kayıtlar |
+| `evictedRows` | Yerel arabellek sınırları nedeniyle kaldırılan teslim edilmemiş kayıtlar |
+| `lastCommittedAt`, `lastLossAt` | Onaylanmış kesinleştirmeler ve bilinen kayıplar için kalıcı olarak saklanan zaman damgaları |
 | `reconciliation` | Sonraki `verifiedRows`, `restoredRows`, `lastReconciledAt` ve kanıt kapsamı (`master` veya `source`) |
 
-Sıfır `unverifiedRows` sayısı, `firstTrackedId` değerinden itibaren bu kaydedilen dönemi (epoch) kapsar. Daha eski tamponlanmış satırlar, alıcıları alındı muhasebesinden önceki bir sürüme ait olduğu için `syncOutcome = NULL` değerine sahip olabilir. Bu yokluk ne kalıcılığı ne de kaybı kanıtlar; bu satırlar bu mutabakat sınırının dışındadır ve sessizce onaylanmış sayılmaz.
+Sıfır değerindeki bir `unverifiedRows` sayısı, `firstTrackedId` değerinden itibaren bu kaydedilen dönemi kapsar. Daha eski arabelleğe alınmış satırlar `syncOutcome = NULL` değerine sahip olabilir; çünkü bunların alıcısı alındı muhasebesinden önceki döneme aittir. Bu eksiklik ne kalıcılığı ne de kaybı kanıtlar; bu satırlar bu mutabakat sınırının dışındadır ve sessizce onaylanmaz.
 
-Bu sıra alanları tam sayı hassasiyetini korumak için dize (string) türündedir. İlk izlenen girdiden önceki sınır, henüz kesintisiz bir alındının kanıtlanmadığı anlamına gelir. Sayaçlar belirtilen izleme dönemi (epoch) için geçerlidir. Kayıplar, kuyruk boşaldığında bile görünür kalır; bir yeniden başlatma veya saklama geçişi bunları silmemelidir.
+Bu sıra alanları, tamsayı duyarlılığını korumak amacıyla dize türündedir. İzlenen ilk kayıttan önceki sınır, henüz kesintisiz bir alındının kanıtlanmadığı anlamına gelir. Sayaçlar belirtilen izleme dönemi için geçerlidir. Kayıplar, kuyruk boşalsa bile görünür kalır; bir yeniden başlatma veya saklama temizliği geçişi bunları silmemelidir.
 
-Master, her alındının sonucunu verisiyle aynı işlem (transaction) içinde kalıcı hale getirir. Kaybolan bir yanıt ve tekrarlanan bir yığın bu sonucu korur: önceki bir reddetme asla işlenmiş bir yinelemeye dönüşmez. Bir reddetmeyi kaydetme başarısız olursa, kaynak o girdiyi bekleyen durumda tutar. `015_persistent_metrics` geçişinden (migration) başlayarak metrikler, aynı işlem içinde Titan'ın PostgreSQL bağdaştırıcısı üzerinden yazılır. Dolayısıyla başarılı alındılar hem yükün hem de defter (ledger) girdisinin işlendiğini kanıtlar. Orijinal ölçüm zaman damgası ve kimliği doğrulanmış kaynak düğüm korunur.
+Master düğüm, her alındının sonucunu verisiyle aynı işlem içinde kalıcı hale getirir. Kaybolan bir yanıt ve tekrarlanan bir yığın bu sonucu korur: önceki bir reddetme hiçbir zaman kesinleştirilmiş bir kopyaya dönüşmez. Bir reddetmeyi kaydetme başarısız olursa kaynak, söz konusu kaydı beklemede tutar. `015_persistent_metrics` geçişinden başlayarak metrikler aynı işlem içinde Titan'ın PostgreSQL bağdaştırıcısı aracılığıyla yazılır. Bu nedenle başarılı alındılar hem yükün hem de defter kaydının kesinleştirildiğini kanıtlar. Özgün ölçüm zaman damgası ve kimliği doğrulanmış kaynak düğüm korunur.
 
-Güncellenmiş slave daemon'larında Titan'ın SQLite bağdaştırıcısı, grafik geçmişini ve replikasyon giden kutusunu tek bir işlemde yazar. Başarısız bir giden kutusu yazımı her ikisini de geri alır; aynı örnek kimlikleriyle yapılan yeniden denemeler kuyruğa yineleme eklemez. Bu, gecikmiş örnekleri atlayabilen yoklama filigranının (watermark) yerini alır. Grafik saklama işlemi, teslim edilmemiş giden kutusu girdilerini asla kaldırmaz.
+Güncellenmiş slave arka plan servislerinde, Titan'ın SQLite bağdaştırıcısı grafik geçmişini ve replikasyon giden kutusunu tek bir işlemde yazar. Başarısız bir giden kutusu yazımı her ikisini de geri alır; aynı örnek kimlikleriyle yapılan yeniden denemeler kuyruğa yinelenen kayıt eklemez. Bu yaklaşım, gecikmiş örnekleri atlayabilen yoklama filigranının yerini alır. Grafik saklama temizliği teslim edilmemiş giden kutusu kayıtlarını hiçbir zaman silmez.
 
-Geçmişe dönük `unverifiedRows` kayıtları, bir yükseltmeyle otomatik olarak terfi ettirilmez. Eski bir bellek içi hedef, orijinal örneklerini kalıcı hale getirmeden değerleri almış olabilir. Eski düğümler yeni kalıcı alındıları hemen alabilir, ancak atomik yerel giden kutusuna kavuşmak için kendi backend güncellemelerine ihtiyaç duyar. Tampon sınırları ve bilinen kayıp sayaçları geçerli olmaya devam eder; bkz. [metrik kalıcılığı tanılamaları](./observability.md#metric-persistence-and-confirmation).
+Geçmişe dönük `unverifiedRows` kayıtları bir sürüm yükseltmesiyle otomatik olarak yükseltilmez. Bellek içi çalışan eski bir hedef, özgün örneklerini kalıcı olarak kaydetmeden değerleri almış olabilir. Eski düğümler yeni kalıcı alındıları hemen alabilir, ancak atomik yerel giden kutusuna kavuşmak için kendi arka uç güncellemelerine ihtiyaç duyar. Arabellek sınırları ve bilinen kayıp sayaçları geçerli olmaya devam eder; bkz. [metrik kalıcılığı tanılama](./observability.md#metric-persistence-and-confirmation).
 
 ### Geçmiş metrik alındılarının mutabakatı {#reconcile-historical-metric-receipts}
 
-Saklanan, serbest bırakılmış metrik girdilerini incelemek için `omnitron --json node reconcile <node>` komutunu kullanın. Tespit edilen geçmişin onarılması amaçlandığında `--restore` bayrağını ekleyin. Sayfalar girdi ve bayt cinsinden sınırlandırılmıştır, kaynak dönemini/sınırını sabitler ve bir anahtar kümesi imleci (keyset cursor) döndürür. Normal toplama ve replikasyon bağımsız olarak devam eder.
+Saklanan, serbest bırakılmış metrik kayıtlarını incelemek için `omnitron --json node reconcile <node>` komutunu kullanın. Tespit edilen geçmişi onarmak istediğinizde `--restore` seçeneğini ekleyin. Sayfalar kayıt sayısı ve bayt miktarıyla sınırlıdır, kaynak dönemini/sınırını sabitler ve bir anahtar kümesi imleci döndürür. Normal veri toplama ve replikasyon bağımsız olarak devam eder.
 
-Bir örnek yalnızca metrik adı, uygulama, kaynak düğüm, etiketler, orijinal zaman damgası ve değer eşleştiğinde eşleşmiş sayılır. Yeniden örneklenmiş grafikler birebir kaynak örnekler değildir. Bir kimliği farklı içerikle yeniden kullanmak işlemi başarısız kılar. Eksik geçmiş, normal veri alımıyla aynı kararlı örnek kimliği ve Titan PostgreSQL bağdaştırıcısı kullanılarak geri yüklenir. Eski bir noktayı geri yüklemek en son gösterge (gauge) değerini değiştirmez.
+Bir örnek yalnızca metrik adı, uygulaması, kaynak düğümü, etiketleri, özgün zaman damgası ve değeri eşleştiğinde eşleşmiş sayılır. Yeniden örneklenmiş grafikler birebir kaynak örnekleri değildir. Bir kimliği farklı içerikle yeniden kullanmak işlemi başarısız kılar. Eksik geçmiş, normal veri alımıyla aynı kararlı örnek kimliği ve Titan PostgreSQL bağdaştırıcısı kullanılarak geri yüklenir. Eski bir noktanın geri yüklenmesi en son gauge değerinin üzerine yazmaz.
 
-Master'ın `sync_reconciliations` günlüğü yeni bir `present` veya `restored` kanıtını, yük özetini (hash), örnek kimliğini, kaynak dönemini, orijinal defter sonucunu, alındı kimliğini ve doğrulama zamanını kaydeder. Geri yüklenen örnekler, kanıtlar ve özet sayaçlar birlikte işlenir. Orijinal `sync_ingested` iddiası korunur: bugünkü bir onarım, eski alıcının veriyi orijinal teslimatında işlediğini kanıtlamaz.
+Master düğümün `sync_reconciliations` günlüğü yeni bir `present` veya `restored` kanıtı, yük karması, örnek kimliği, kaynak dönemi, özgün defter sonucu, alındı kimliği ve doğrulama zamanını kaydeder. Geri yüklenen örnekler, kanıtlar ve özet sayaçlar birlikte kesinleştirilir. Özgün `sync_ingested` iddiası korunur: bugün yapılan bir onarım, eski alıcının veriyi ilk teslimat sırasında kesinleştirdiğini kanıtlamaz.
 
-Kaynakta kanıt, hâlâ saklanan değişmez yük ve dönemle eşleşmelidir. Kaynağın günlüğü, `unverifiedRows` azaltımı ve `committedRows` artışı tek bir SQLite WAL/FULL işleminde işlenir. Onay, kaynak anlık görüntüsünü okumadan önce SQLite yazıcısını rezerve eder; böylece eşzamanlı canlı veri alımı, ertelenmiş bir okumadan-yazmaya yükseltmeyi geçersiz kılamaz. Orijinal `syncOutcome` ve `syncedAt` değerleri değiştirilmez. Tekrarlanan sayfalar ve kaybolan yanıtlar bir girdiyi iki kez sayamaz veya geri yükleyemez. Başarısızlık sonrasında aynı imleçle yeniden deneyin; kuyruk sıfırlaması veya veritabanı geri yüklemesi gerekmez. Diğer kategoriler, budanmış yükler, reddedilen girdiler, çakışan içerikler ve başka bir dönem bu metrik kurtarma yolu tarafından onaylanamaz.
+Kaynak tarafında kanıt, hâlâ saklanmakta olan değişmez yük ve dönemle eşleşmelidir. Günlüğü, `unverifiedRows` değerinin azaltılması ve `committedRows` değerinin artırılması tek bir SQLite WAL/FULL işleminde kesinleştirilir. Onay işlemi, kaynak anlık görüntüsünü okumadan önce SQLite yazıcısını ayırır; böylece eşzamanlı canlı veri alımı, ertelenmiş bir okumadan yazmaya yükseltmeyi geçersiz kılamaz. Özgün `syncOutcome` ve `syncedAt` değerleri değişmez. Tekrarlanan sayfalar ve kaybolan yanıtlar bir kaydı iki kez sayamaz veya geri yükleyemez. Hata sonrasında aynı imleçle yeniden deneyin; kuyruk sıfırlaması veya veritabanı geri yüklemesi gerekmez. Diğer kategoriler, budanmış yükler, reddedilen kayıtlar, çakışan içerikler ve farklı bir dönem bu metrik kurtarma yoluyla onaylanamaz.
 
-İsteğe bağlı günlük, Titan/Kysera üzerinden genel Omnitron geçiş çalıştırıcısını kullanan kendi sağlama toplamlı `sync_reconciliation_migrations` geçmişine sahiptir. İki tablo ekler ve çekirdek kayıt defterini değiştirmeden bırakır. Aynı kodla derlenmiş ve incelenmiş bir worker, uygulama sahipliğini veya servis birimlerini değiştirmeden çalışan daemon'ının yanında daha eski bir düğümün mutabakatını yapabilir. Worker'ı sabitleyin ve doğrulayın, düğümün mevcut yerel bağımlılıklarını kullanın ve önce veritabanını eski çalışma zamanıyla yeniden açmayı test edin. Normal CLI, RPC kullanır ve asla örtük olarak bir worker kurmaz.
+İsteğe bağlı günlük, Titan/Kysera aracılığıyla genel Omnitron geçiş çalıştırıcısını kullanarak kendi sağlama toplamlı `sync_reconciliation_migrations` geçmişine sahiptir. İki tablo ekler ve çekirdek kayıt defterini değiştirmeden bırakır. Aynı kodla derlenmiş, incelenmiş bir çalışan, uygulama sahipliğini veya servis birimlerini değiştirmeden çalışan arka plan servisinin yanında eski bir düğümün mutabakatını yapabilir. Çalışanı sabitleyip doğrulayın, düğümün mevcut yerel bağımlılıklarını kullanın ve önce veritabanını eski çalışma zamanıyla yeniden açmayı test edin. Normal CLI, RPC kullanır ve hiçbir zaman örtük olarak bir çalışan yüklemez.
 
-Geri yükleme `monitoring.metrics.historyMaxAge` ayarına uyar; saklama süresinden sonra eksik olan ve önceden işlenmiş veriler sessizce diriltilmez. Bir kanıt, süresiz yük saklamayı veya replika/yedek erişilebilirliğini değil, geçmişte yapılan bir işlemeyi kaydeder. Kanıt günlükleri, tam yükler olmadan grafik ve kuyruk saklama süreçlerinden bağımsız olarak özetleri ve kimlikleri korur. Çözülmemiş herhangi bir geçmiş boşluğu veya kaydedilmiş kayıp kaldığı sürece, kesintisiz sınır muhafazakâr davranır ve önceki sınırında kalabilir. Bu belirsizliğin ötesine yalnızca tüm boşluklar çözüldüğünde ve bilinen hiçbir kayıp kalmadığında ilerler. CLI ve Console, doğrulanan/geri yüklenen sayıları çözülmemiş geçmişten ayırt eder; okunamayan bir kanıt günlüğü ise açık bir tanılama hatası olarak kalır.
+Geri yükleme `monitoring.metrics.historyMaxAge` ayarına uyar; saklama temizliğinden sonra eksik olan, zaten kesinleştirilmiş veriler sessizce diriltilmez. Bir kanıt, süresiz yük saklamasını veya replika/yedek erişilebilirliğini değil, geçmişte gerçekleşmiş bir kesinleştirmeyi kaydeder. Kanıt günlükleri, tam yükler olmadan grafik ve kuyruk saklama temizliğinden bağımsız olarak karmaları ve kimlikleri saklar. Çözülmemiş herhangi bir geçmiş boşluk veya kaydedilmiş kayıp kaldığı sürece kesintisiz sınır ihtiyatlı davranır ve eski sınırında kalabilir. Bu belirsizliğin ötesine yalnızca tüm boşluklar giderildiğinde ve bilinen hiçbir kayıp kalmadığında ilerler. CLI ve Console, doğrulanmış/geri yüklenmiş sayıları çözülmemiş geçmişten ayırt eder; okunamayan bir kanıt günlüğü açık bir tanılama hatası olarak kalır.
 
 ### Teslimat makbuzlarından önceki geçmiş {#history-before-delivery-receipts}
 
-`firstTrackedId` öncesindeki verilerin özgün ve kalıcı bir teslimat kanıtı yoktur. Standart `node reconcile` komutu kasıtlı olarak izlenen sınırın içinde kalır. Ayrı bir saklanan geçmiş denetimi, özgün iddiaları yeniden yazmadan veya bu sınırı geriye çekmeden şu anda nelerin mevcut olduğunu tespit edebilir.
+`firstTrackedId` öncesindeki verilerin orijinal kalıcı teslimat kanıtı yoktur. Standart `node reconcile` komutu kasıtlı olarak izlenen sınır içinde kalır. Ayrı bir saklanan-geçmiş denetimi, orijinal iddiaları yeniden yazmadan veya bu sınırı geriye çekmeden şu anda nelerin mevcut olduğunu tespit edebilir.
 
 Eski geçmişi kurtarırken şu sırayı izleyin:
 
-1. Kuyruk saklama politikası daha fazla kanıtı silmeden önce, tutarlı SQLite anlık görüntülerini kaynak düğümlerinde koruma altına alın. Eski anlık görüntülerin ve PostgreSQL yedeklerinin envanterini çıkarın; doğrulama veritabanlarını ve sentetik duman testi (smoke-test) kayıtlarını hariç tutun.
-2. Çakışan kaynak kimliklerini eksiksiz içeriklerine göre doğrulayın. Tekrarlanan anlık görüntüleri özgün arabellek sırasına veya günlük UUID'sine göre birleştirin. Kaynak dosya özetlerini (hash), kesin zaman sınırlarını, satır sayılarını ve varsa eksik sıra aralıklarını kaydedin.
-3. Sınırlı sayfaları hedefle karşılaştırarak inceleyin. Bir metrik; özgün adı, değeri, zaman damgası ve normalleştirilmiş etiketleriyle eşleşmelidir. Yeniden örneklenmiş bir gösterge (gauge) özgün bir ölçüm değildir. Eski SQLite günlükleri iletilen mikrosaniye dizisi yerine milisaniyeleri saklıyordu: tüm yapılandırılmış alanlar ve eşit kayıtların sayısı dahil olmak üzere saklanan hassasiyet düzeyinde karşılaştırma yapın.
-4. Yalnızca eksik ve uygun kayıtları geri yükleyin. `reconcileHistoryPage`, Titan'ın PostgreSQL işlem (transaction) bağdaştırıcısını kullanır; yükler, sayfa kanıtları ve ilerleme sayaçları kalıcı PostgreSQL ayarlarıyla birlikte işlenir (commit). Kimliği doğrulanmış aktarımı, yerel çalışma zamanını ve bellek/sayfa bütçelerini gözden geçirilmiş bakım çalışanında açıkça belirtin. Arka plan servisi (daemon) hiçbir zaman bunlardan birini örtük olarak kurmaz veya çalıştırmaz.
-5. Kurtarma sonrasında salt okunur içerik karşılaştırmasını tekrarlayın. Çözümlenmemiş aralıklar veya hassasiyet sınırlamaları dahil olmak üzere anlık görüntüleri ve denetim raporunu saklayın.
+1. Kuyruk saklama politikası daha fazla kanıtı silmeden önce, kaynak düğümlerdeki tutarlı SQLite anlık görüntülerini koruyun. Eski anlık görüntülerin ve PostgreSQL yedeklerinin envanterini çıkarın; doğrulama veritabanlarını ve sentetik duman testi kayıtlarını hariç tutun.
+2. Örtüşen kaynak kimliklerini eksiksiz içeriklerine göre doğrulayın. Tekrarlanan anlık görüntüleri orijinal arabellek sırasına veya günlük UUID'sine göre birleştirin. Kaynak dosya özetlerini (hash), kesin zaman sınırlarını, satır sayılarını ve eksik sıra aralıklarını kaydedin.
+3. Sınırlandırılmış sayfaları hedefe göre inceleyin. Bir metrik; orijinal adı, değeri, zaman damgası ve normalize edilmiş etiketleriyle eşleşmelidir. Yeniden örneklenmiş bir gösterge (gauge) orijinal bir ölçüm değildir. Eski SQLite günlükleri iletilen mikrosaniye sırası yerine milisaniyeyi saklıyordu: tüm yapılandırılmış alanlar ve eşit kayıt sayısı dahil olmak üzere saklanan hassasiyette karşılaştırma yapın.
+4. Yalnızca eksik uygun kayıtları geri yükleyin. `reconcileHistoryPage`, Titan'ın PostgreSQL işlem bağdaştırıcısını kullanır; yükler (payload), sayfa kanıtları ve ilerleme sayaçları kalıcı PostgreSQL ayarlarıyla birlikte işlenir (commit). Kimliği doğrulanmış aktarımı, yerel çalışma zamanını ve bellek/sayfa bütçelerini incelenen bakım çalışanında (maintenance worker) açıkça belirtin. Arka plan servisi (daemon) bunları asla örtük olarak kurmaz veya çalıştırmaz.
+5. Kurtarma sonrasında salt okunur içerik karşılaştırmasını tekrarlayın. Çözülmemiş aralık veya hassasiyet sınırlamaları dahil olmak üzere anlık görüntüleri ve denetim raporunu saklayın.
 
-Ham dosyalar, veritabanı anlık görüntülerinde bulunmayan ek olaylar sağlayabilir. Etkin dosyalar için sabit bir bayt aralığı dahil olmak üzere özgün dosyaları kendi ana bilgisayarlarında koruyun. Yalnızca güvenilir bir mutlak zaman damgasına ve net bir olay kimliğine sahip kayıtları içe aktarın. Ekleme yapmadan önce hem tam yapılandırılmış içeriği hem de mevcut olayın zamanını ve mesajını kontrol edin: bir üstveri (metadata) uyuşmazlığı, yinelenen kayıt ekleme veya eski satırın üzerine yazma izni değil, açıkça çözümlenmemiş bir durumdur. Tarihsiz satırları ve eksik çok satırlı kayıtları arşivlenmiş halde tutun; fiziksel satır sayısı kayıp olay sayısı değildir.
+Ham dosyalar, veritabanı anlık görüntülerinde bulunmayan ek olaylar sağlayabilir. Aktif dosyalar için sabit bir bayt aralığı da dahil olmak üzere orijinal dosyaları kendi ana bilgisayarlarında koruyun. Yalnızca güvenilir bir mutlak zaman damgasına ve net bir olay kimliğine sahip kayıtları içe aktarın. Eklemeden önce hem tam yapılandırılmış içeriği hem de mevcut olayın zamanını ve mesajını kontrol edin: bir üst veri (metadata) uyuşmazlığı, yinelenen bir kayıt ekleme veya eski satırın üzerine yazma izni değil, açık bir çözülmemiş durumdur. Tarihsiz satırları ve eksik çok satırlı kayıtları arşivlenmiş halde tutun; fiziksel satır sayısı kayıp olay sayısı değildir.
 
-Zaman/mesaj çakışması yalnızca ek kimlik kanıtlarıyla çözülebilir. Örneğin, bitişik iki yaşam döngüsü kaydı aynı milisaniyede farklı `workerId` değerleri içerebilir. Bunları iki ayrı olay olarak ele almadan önce özgün satırları, özetlerini ve saklanan tüm alanları karşılaştırın. Tek başına farklı bir üstveri değeri, olayın eksik mi olduğunu yoksa aynı olayın mı dönüştürüldüğünü kanıtlamaz.
+Bir zaman/mesaj çakışması yalnızca ek kimlik kanıtıyla çözülebilir. Örneğin, iki bitişik yaşam döngüsü kaydı aynı milisaniyede farklı `workerId` değerlerini adlandırabilir. Bunları iki ayrı olay olarak ele almadan önce orijinal satırları, özetlerini ve saklanan tüm alanları karşılaştırın. Tek başına farklı bir üst veri değeri, olayın eksik olup olmadığını veya aynı olayın dönüştürülüp dönüştürülmediğini kanıtlamaz.
 
-Gözden geçirilmiş bir kurtarmayı `resolvesGap` içeren yeni bir `HistoryManifest` olarak kaydedin: `sourceId`, `gapIndex`, `gapDigest` (`historyGapDigest` üzerinden), `evidenceDigest` ve özlü bir `explanation`. Başvuru, aynı düğüm ve kategorideki önceden doğrulanmış bir kaynakla eşleşmeli ve yeni kaynağın beklenen sayısına eşit, bilinen pozitif bir boşluk sayısına sahip olmalıdır. Özgün bildirim (manifest) ve sayfa kanıtları değişmeden kalır. Bilinmeyen sayılar, değişmiş parmak izleri, çakışan kurtarmalar ve süresi dolmuş kayıtlar bir boşluğu kapatamaz. Yalnızca beklenen tüm satırları ve doğru özet zincirini içeren son işlem, ayrı kurtarma kanıtını ortaya çıkarır. Bunlar, keyfi çözümleme bayrakları kabul eden yeni bir RPC değil, gözden geçirilmiş bakım işlemleridir.
+İncelenmiş bir kurtarmayı `resolvesGap` içeren yeni bir `HistoryManifest` olarak kaydedin: `sourceId`, `gapIndex`, `gapDigest` (`historyGapDigest` kaynağından), `evidenceDigest` ve kısa bir `explanation`. Başvuru, aynı düğüm ve kategoride halihazırda doğrulanmış, yeni kaynağın beklenen sayısına eşit bilinen pozitif bir boşluk (gap) sayısına sahip bir kaynakla eşleşmelidir. Orijinal bildirim (manifest) ve sayfa kanıtları değişmeden kalır. Bilinmeyen sayılar, değişmiş parmak izleri, rekabet eden kurtarmalar ve süresi dolmuş kayıtlar bir boşluğu kapatamaz. Yalnızca beklenen her satırı ve doğru özet zincirini (hash chain) içeren son işlem ayrı kurtarma kanıtını ortaya çıkarır. Bunlar, rastgele çözüm bayrakları kabul eden yeni bir RPC değil, incelenmiş bakım işlemleridir.
 
-`sync_history_sources` değişmez bildirimleri ve ilerlemeyi saklar; `sync_history_pages` ise sıralı sayfa özetlerini ve işleme sonuçlarını saklar. Sağlama toplamlı ayrı geçiş (migration) geçmişleri Omnitron/Titan/Kysera çalıştırıcısını kullanır. Sayfalar, son özeti (digest) ve toplam satır sayısı kaynak bildirimle eşleşmesi gereken bir özet zinciri oluşturur. Kaybolan bir yanıt aynı sayfayı yeniden oynatabilir; değişen veriler, kopuk bir zincir veya çakışan bir kimlik işlemin başarısız olmasına yol açar. Kısmi bir içe aktarma açıkça kısmi olarak kalır. Normal veri alımı, canlı göstergeler, kaynak sayaçları ve uygulama sahipliği bundan etkilenmez.
+`sync_history_sources` değişmez bildirimleri ve ilerlemeyi; `sync_history_pages` ise sıralı sayfa özetlerini ve işleme (commit) sonuçlarını saklar. Bunların ayrı sağlama toplamlı (checksummed) geçiş (migration) geçmişi Omnitron/Titan/Kysera çalıştırıcısını kullanır. Sayfalar, son özeti (digest) ve toplam satır sayısı kaynak bildirimle eşleşmesi gereken bir özet zinciri oluşturur. Kaybolan bir yanıt aynı sayfayı yeniden oynatabilir; değişen veri, kırık bir zincir veya çakışan bir kimlik işlemin başarısız olmasına yol açar. Kısmi bir içe aktarma açıkça kısmi olarak kalır. Normal veri alımı (ingestion), canlı göstergeler, kaynak sayaçları ve uygulama sahipliği etkilenmez.
 
-Kapsamı `omnitron node check <node>` ile inceleyin veya Console düğüm tanılama ekranında **Makbuzlardan önceki geçmiş · kapsam ve boşluklar** bölümünü genişletin. Her ikisi de aynı `history` DTO'sunu okur: kaynak zaman sınırları, denetlenen/beklenen satırlar, mevcut/geri yüklenen sayılar, doğrulama zamanı, saklanan zaman damgası hassasiyeti ve açık boşluklar. Kurtarılan bir boşluk `resolved` altında açıklamasını, doğrulama zamanını ve ayrı kaynak kimliğini gösterir; çözümlenmemiş boşluklar görünür kalır. Doğrulanmış bir kaynak aralığı daha önceki geçmişi doğrulamaz. Eksik satırların bilinmeyen sayısı bilinmeyen olarak kalır; boş bir kuyruk bunu sıfıra dönüştüremez.
+Kapsamı `omnitron node check <node>` ile inceleyin veya Console düğüm tanılama ekranında **Makbuzlardan önceki geçmiş · kapsam ve boşluklar** bölümünü genişletin. Her ikisi de aynı `history` DTO'sunu okur: kaynak zaman sınırları, kontrol edilen/beklenen satırlar, mevcut/geri yüklenen sayılar, doğrulama zamanı, saklanan zaman damgası hassasiyeti ve açık boşluklar. Kurtarılan bir boşluk; açıklamasını, doğrulama zamanını ve ayrı kaynak kimliğini `resolved` altında görüntüler; çözülmemiş boşluklar görünür kalır. Doğrulanmış bir kaynak aralığı daha önceki geçmişi onaylamaz. Bilinmeyen sayıda eksik satır bilinmeyen olarak kalır; boş bir kuyruk bunu sıfıra dönüştüremez.
 
-Onarım sırasında yapılandırılmış saklama politikasına uyun. Metrik kurtarma, geçmiş ufkunun ötesindeki noktaları reddeder. Seçilen günlük ufkunun dışındaki eksik günlükler `expiredRows` olarak sayılır ve korunan kaynak arşivlerinde kalır; yalnızca tekrar budanmak üzere yeniden eklenmezler. İşleme kanıtları, her yükün kalıcı olarak saklanmasını değil, belirli bir zamandaki denetimi tanımlar. Veritabanı yedekleri, canlı tabloda ikinci bir kopya oluşturmadan mevcut günlük UUID'lerini ve tam içeriklerini bağımsız olarak kanıtlayabilir.
+Onarım sırasında yapılandırılmış saklama politikasına uyun. Metrik kurtarma, geçmiş ufkunun (horizon) ötesindeki noktaları reddeder. Seçilen günlük ufkunun dışındaki eksik günlükler `expiredRows` olarak sayılır ve korunan kaynak arşivlerinde kalır; yalnızca tekrar budanmak üzere yeniden eklenmezler. İşleme (commit) kanıtları her yükün kalıcı olarak saklanmasını değil, belirli bir zamandaki denetimi tanımlar. Veritabanı yedekleri, canlı tabloda ikinci bir kopya oluşturmadan mevcut günlük UUID'lerini ve tam içeriklerini bağımsız olarak kanıtlayabilir.
 
-### Tekrarlanabilir yerel düğüm paketleri {#reproducible-native-node-bundles}
+### Yeniden üretilebilir yerel düğüm paketleri {#reproducible-native-node-bundles}
 
-Yerel arka plan servisi (daemon) güncellemelerini çalışan sürümün yanında hazırlayın. `package-lock.json` içeren bir paket `npm ci --omit=dev` ile kurulur; yükleyici, aday dizini yayımlamadan önce bu kilit dosyasındaki herhangi bir değişikliği reddeder. Kilit dosyası olmayan eski paketler kurulum yollarını korur, ancak geçişli (transitive) bağımlılık sürümleri dondurulmamıştır. Tekrarlanabilir bir filo dağıtımı hazırlarken bir kilit dosyası ekleyin ve bunu doğrulayın.
+Yerel arka plan servisi (daemon) güncellemelerini çalışan sürümün yanında hazırlayın. `package-lock.json` içeren bir paket `npm ci --omit=dev` ile kurulur; yükleyici, aday dizini yayınlamadan önce bu kilit dosyasında yapılacak herhangi bir değişikliği reddeder. Kilit dosyası olmayan eski paketler kurulum yollarını korur, ancak geçişli (transitive) bağımlılık sürümleri dondurulmaz. Tekrarlanabilir bir filo dağıtımı hazırlarken bir kilit dosyası ekleyin ve doğrulayın.
 
-Kurulum ve etkinleştirme ayrı süreçlerdir. Kurulum; arşiv özetini doğrular, yeni bir kardeş dizine kurulum yapar, CLI'ını çalıştırır ve ortaya çıkan bağımlılık ağacını kaydeder. Bu sürümün yeniden kullanılması, tam kurulum makbuzunu doğrular. Çalışan bir sürümü yerinde onarmaz. Yerel bağımlılıklar hedefin işletim sistemi, mimarisi ve Node çalışma zamanına göre derlenmeli ve test edilmelidir; macOS üzerinde dondurulmuş bir çalışma zamanı bir Linux paketi değildir.
+Kurulum ve etkinleştirme ayrıdır. Kurulum; arşiv özetini (hash) doğrular, yeni bir kardeş dizine kurar, CLI'ını çalıştırır ve ortaya çıkan bağımlılık ağacını kaydeder. Bu sürümün yeniden kullanılması, tam kurulum makbuzunu doğrular. Çalışan bir sürümü yerinde onarmaz. Yerel bağımlılıklar hedefin işletim sistemine, mimarisine ve Node çalışma zamanına göre derlenmeli ve test edilmelidir; macOS'ta dondurulmuş bir çalışma zamanı bir Linux paketi değildir.
 
-Hâlâ uygulama süreçlerinin sahibi olan bir arka plan servisi, tam bir düğüm güncellemesi için kontrollü bir yeniden başlatmaya ihtiyaç duyar. Önce çalışan ve durdurulmuş uygulama envanterini, proje önyükleme politikasını, mevcut framework sürümünü, servis birimini, özel durumu ve çoğaltma (replication) kuyruğunu eksiksiz şekilde yakalayın. Her uygulama, bağımlılıklarının bağımsız olup olmadığını bildirmeli veya geri döndürülebilir bir framework bağlama sözleşmesi sağlamalıdır. Bakımdan önce yalıtılmış kopyalar üzerinde hem aday bağlamayı hem de önceki bağlamanın geri yüklenmesini doğrulayın. Geri alma (rollback) sırasında uygulama sürümlerini, kimlik bilgilerini ve verileri koruyun; yedekten sonra toplanan girdilerin üzerine hiçbir zaman eski bir çoğaltma veritabanını geri yüklemeyin.
+Hâlâ uygulama süreçlerinin sahibi olan bir arka plan servisi (daemon), tam bir düğüm güncellemesi için kontrollü bir yeniden başlatma gerektirir. Önce tam olarak çalışan ve durdurulmuş uygulama envanterini, proje önyükleme politikasını, mevcut çerçeve (framework) sürümünü, servis birimini, özel durumu ve çoğaltma kuyruğunu yakalayın. Her uygulama, bağımlılıklarının bağımsız olup olmadığını bildirmeli veya geri döndürülebilir bir çerçeve bağlama (framework-binding) sözleşmesi sağlamalıdır. Bakımdan önce yalıtılmış kopyalar üzerinde hem aday bağlamayı hem de önceki bağlamanın geri yüklenmesini doğrulayın. Geri alma (rollback) sırasında uygulama sürümlerini, kimlik bilgilerini ve verileri koruyun; yedekten sonra toplanan girdilerin üzerine asla eski bir çoğaltma veritabanını geri yüklemeyin.
 
-Etkinleştirmeden önce Omnitron; adayın yalıtılmış okuyucusu, hizmet veren Node yürütülebilir dosyası, önyükleme (preload) argümanları, çalışma dizini ve özel ortam ile daha önce çevrimiçi olan uygulamaların diskteki önyükleme bildirimlerini okur. Başarısız bir okuma, herhangi bir süreç durdurulmadan veya bağımlılık yeniden bağlanmadan önce geçişi reddeder; CLI ve Console aynı yükseltme hatasını alır. Ortam değişkenleri düğümde kalır ve envanter veya kurtarma makbuzlarına yazılmaz. Aynı önyükleme yolları bir kez kontrol edilir, çevrimdışı uygulamalar içe aktarılmaz ve klasik uygulamalar kendi bağlama ve sağlık sözleşmeleri kapsamında kalır. Okuma işleminin toplam iki dakikalık bir zaman sınırı vardır. Bu işlem, yükleyiciyi mevcut uygulama bağlamalarına karşı doğrular; ancak aday bağlamaların yalıtılmış kopyalar üzerinde test edilmesinin yerini almaz.
+Etkinleştirmeden önce Omnitron; daha önce çevrimiçi olan uygulamaların disk üzerindeki önyükleme (bootstrap) bildirimlerini, adayın yalıtılmış okuyucusu, hizmet veren Node çalıştırılabilir dosyası, ön yükleme (preload) argümanları, çalışma dizini ve özel ortamı ile okur. Başarısız bir okuma, herhangi bir süreç durdurulmadan veya bağımlılık yeniden bağlanmadan geçişi reddeder; CLI ve Console aynı yükseltme hatasını alır. Ortam düğüm üzerinde kalır ve envanter veya kurtarma makbuzlarına yazılmaz. Aynı önyükleme yolları bir kez kontrol edilir, çevrimdışı uygulamalar içe aktarılmaz ve klasik uygulamalar bağlama ve sağlık sözleşmeleri kapsamında kalır. Okumanın toplam iki dakikalık bir zaman aşımı süresi vardır. Bu işlem yükleyiciyi mevcut uygulama bağlamalarına karşı doğrular; aday bağlamaların yalıtılmış kopyalar üzerinde test edilmesinin yerini almaz.
 
-Bir bildirim okuması her çalışan (worker) modülünü içe aktarmaz. Yalıtılmış veya sabitlenmiş bir uygulama çalışma zamanını değiştirmeden önce, paket özetleri ve yerel eklentilerin yanı sıra tam fiziksel npm bağımlılık grafiğini de doğrulayın. `process`, `buffer` veya `events` olarak bildirilen bir bağımlılık, Node'un aynı ada sahip yerleşik bir modülü olmasına rağmen bir npm paketidir; yerleşik modülü bunun yerine koyan bir bildirim özet kontrolünden geçebilir ancak `process/` gibi bir içe aktarmada başarısız olur. Her kaydın doğrulayıcısını ve bağımlılık anlık görüntüsünü yapıtlarıyla (artifacts) birlikte saklayın ve uygulamaları durdurmadan önce eksik anlık görüntüleri reddedin.
+Bir bildirim okuması her çalışan (worker) modülünü içe aktarmaz. Yalıtılmış veya sabitlenmiş (pinned) bir uygulama çalışma zamanını değiştirmeden önce, paket özetleri ve yerel eklentilerin (native addon) yanı sıra eksiksiz fiziksel npm bağımlılık grafiğini de doğrulayın. `process`, `buffer` veya `events` olarak bildirilen bir bağımlılık, Node aynı ada sahip yerleşik bir modüle sahip olsa bile bir npm paketidir; yerleşik modülü onun yerine koyan bir bildirim özet kontrolünden geçebilirken `process/` gibi bir içe aktarmada başarısız olabilir. Her kaydın doğrulayıcısını ve bağımlılık anlık görüntüsünü yapıtlarıyla (artifact) birlikte saklayın ve uygulamaları durdurmadan önce eksik anlık görüntüleri reddedin.
 
-Düğümleri birer birer güncelleyin. Bir sonraki düğüme geçmeden önce daha önce çalışan her uygulamanın sağlığını, RPC kimlik doğrulamasını ve çoğaltma ilerlemesini doğrulayın. Tek başına çalışan bir arka plan servisi bu kontrolü karşılamaz. [Arka uç devir iş akışı](./backend-handoff.md) yalnızca ayrıca hazırlanmış bir yerleşik sahip (resident-owner) geçişinden sonra kullanılabilir hale gelir; normal bir paket yükseltmesi süreç sahipliğini veya sistem hesabını sessizce değiştirmez.
+Her seferinde bir düğümü güncelleyin. Bir sonraki düğüme geçmeden önce, daha önce çalışan her uygulamanın sağlığını, RPC kimlik doğrulamasını ve çoğaltma ilerlemesini doğrulayın. Tek başına çalışan bir arka plan servisi (daemon) bu kontrolü karşılamaz. [Arka uç devir iş akışı](./backend-handoff.md) yalnızca ayrı olarak hazırlanmış bir yerleşik sahip (resident-owner) geçişinden sonra kullanılabilir hale gelir; normal bir paket yükseltmesi süreç sahipliğini veya sistem hesabını sessizce değiştirmez.
 
 ### Kademeli yükseltmeler ve veritabanı değiştirme {#rolling-upgrades-and-database-replacement}
 
-Ana düğümü (master) ve diğer düğümleri bağımsız olarak yükseltin. Yeni ana düğümler, `committedIds` ve `discardedIds` içeren sürümlendirilmiş bir makbuz ekler; eski düğümler bu ek alanı yok sayar. Yeni düğümler hâlâ eski onayları kabul eder ve bunları doğrulanmamış olarak kaydeder. Yalnızca özel bir alıcıya gönderim (push) yapan bir çalışan, denetleyicisi yükseltilmeden önce kimliği doğrulanmış çekmeyi (pull) desteklemelidir. Dağıtımı ilerletmeden önce güncel bir ağ (mesh) durumu ve yeni bir makbuz olup olmadığını kontrol edin.
+Ana düğümü (master) ve düğümleri bağımsız olarak yükseltin. Yeni ana düğümler `committedIds` ve `discardedIds` içeren sürümlenmiş bir makbuz ekler; eski düğümler bu fazladan alanı yoksayar. Yeni düğümler eski onayları (acknowledgement) kabul etmeye devam eder ve bunları doğrulanmamış olarak kaydeder. Yalnızca özel bir alıcıya gönderim (push) yapan bir çalışanın (worker), denetleyicisini yükseltmeden önce kimliği doğrulanmış çekmeyi (pull) desteklemesi gerekir. Dağıtımı ilerletmeden önce güncel bir ağ (mesh) durumu ve yeni bir makbuz olup olmadığını kontrol edin.
 
-SQLite geçişi sırasında bekleyen mevcut kimlikler değişmeden kalır. Yeni eklenen girdiler hat üzerinde kalıcı bir rastgele arabellek dönemi (epoch) ve sırası kullanır. Bu nedenle yeni bir yerel veritabanı, ana defterdeki önceki veritabanının kimlikleriyle çakışamaz. Başka bir dönemden gelen bir makbuz reddedilir. Bir veritabanı anlık görüntüsünü geri yüklemek yeni bir veritabanı oluşturmakla eşdeğer değildir: tüm durumunu bir bütün olarak geri yükleyin ve yeniden oynatmayı ana düğümle koordine edin. Tabloları kopyalamayın veya sıraları manuel olarak sıfırlamayın.
+SQLite geçişi (migration) sırasında mevcut bekleyen kimlikler değişmeden kalır. Yeni eklenen girdiler ağ üzerinde kalıcı, rastgele bir arabellek dönemi (buffer epoch) ve sırası kullanır. Bu nedenle yeni bir yerel veritabanı, ana defterdeki (master ledger) önceki veritabanının kimlikleriyle çakışamaz. Başka bir dönemden gelen bir makbuz reddedilir. Bir veritabanı anlık görüntüsünü geri yüklemek yeni bir veritabanı oluşturmaya eşdeğer değildir: tüm durumunu birlikte geri yükleyin ve yeniden oynatmayı (replay) ana düğümle koordine edin. Tabloları kopyalamayın veya sıraları manuel olarak sıfırlamayın.
 
-SQLite kanıtları, Titan ve Kysera tarafından desteklenen herkese açık Omnitron geçiş çalıştırıcısını kullanır. Şema değişiklikleri ve geçiş geçmişi birlikte işlenir. Geçiş eklemelidir ve yıkıcı bir otomatik geri alma içermez. Eski ana düğümler yeni düğüm gruplarını onaylayabilir, ancak makbuzları doğrulanmamış kalır. Bir düğüm dönem nitelikli kimlikler üretmeye başladıktan sonra ikili dosyasının sürümünü düşürmek açık bir uyumluluk planı gerektirir: daha eski bir üretici sayısal kimliklere geri döner ve bekleyen bir girdiyi farklı bir defter anahtarı altında yeniden gönderebilir. Arka uç uyumluluk kontrolleri hem ana düğüm hem de yerel düğüm geçiş kayıt defterlerini kapsar. `014_replication_receipts` ana geçişi, önceki iptaller güvenilir bir şekilde çıkarılamadığı için geçmiş sonuçları doğrulanmamış olarak işaretler. Tekilleştirme defterinin bir saklama penceresi vardır; sınırsız bir tam olarak bir kez (exactly-once) arşivi değildir.
+SQLite kanıtları, Titan ve Kysera tarafından desteklenen herkese açık Omnitron geçiş çalıştırıcısını (migration runner) kullanır. Şema değişiklikleri ve geçiş geçmişi birlikte işlenir (commit). Geçiş eklemelidir ve yıkıcı otomatik bir geri alması yoktur. Eski ana düğümler yeni düğüm gruplarını (batch) onaylayabilir, ancak makbuzları doğrulanmamış kalır. Bir düğüm dönem-nitelikli (epoch-qualified) kimlikler üretmeye başladıktan sonra ikili dosyasını eski sürüme düşürmek açık bir uyumluluk planı gerektirir: eski bir üretici sayısal kimliklere geri döner ve bekleyen bir girdiyi farklı bir defter anahtarı altında yeniden gönderebilir. Arka uç uyumluluk kontrolleri hem ana düğüm hem de yerel düğüm geçiş kayıtlarını kapsar. `014_replication_receipts` ana düğüm geçişi, önceki atmalar (discard) güvenilir bir şekilde çıkarılamadığı için geçmiş sonuçları doğrulanmamış olarak işaretler. Tekilleştirme (deduplication) defterinin bir saklama penceresi vardır; sınırsız bir tam olarak bir kez (exactly-once) arşivi değildir.
 
-## Bir Linux sistem güncellemesi teslim edin {#linux-system-delivery}
+## Linux sistem güncellemesi teslim etme {#linux-system-delivery}
 
-Kayıtlı bir Linux ana bilgisayarı, mevcut servisleri çalışmaya devam ederken
-nitelikli bir operatör ve bir ana bilgisayar planı alabilir. Teslimatı ve
-etkinleştirmeyi ayrı onay adımları olarak ele alın. Bir yönetici hesabı kullanın
-ve her ana bilgisayar için özgün gelen kutusu kimliklerini, manifest özetlerini
-ve incelemelerini saklayın.
+Kayıtlı bir Linux ana bilgisayarı, mevcut servisleri çalışmaya devam ederken kalifiye bir operatör ve bir ana bilgisayar planı alabilir. Teslimat ve etkinleştirmeyi ayrı onaylar olarak ele alın. Bir yönetici hesabı kullanın ve her ana bilgisayar için orijinal gelen kutusu (inbox) kimliklerini, manifest özetlerini ve incelemelerini (review) saklayın.
 
 | Aşama | Komut | Saklanacak kanıt |
 | --- | --- | --- |
-| Ana bilgisayarı belirleme | `omnitron fleet rollout delivery-recipient <node>` | Sabitlenmiş yönetici kaydı. Bu komut, düğümle iletişim kurmadan denetleyici kaydını okur. |
-| Alıcı arşivini kabul etme | `omnitron fleet rollout import-receiver-catalog <directory>` | Özgün arşivin yerel katalog incelemesi ve bağımsız nitelik doğrulama kanıtı. |
-| Alıcıyı bağlama | `omnitron fleet rollout import-receiver <binding>` | Seçilen alıcı için yerel gelen kutusu kimliği ve manifest. |
-| Alıcıyı kurma | `omnitron fleet rollout receiver <operation> <inboxId>` | `review` bir özet (digest) döndürür. `install` ve `inspect` bu özeti ve özgün manifesti gerektirir. Aktarım öncesi ve paket açma sonrası birim bütçeleri, `/root` ve `/root/.omnitron-maintenance/runtime/releases` üzerinde `runtimeReserveBytes` (kapasitenin 1/64'ü, 1–8 GiB) ile birlikte arşiv, doğrulayıcı, kaynak, kopya ve yuvarlama paylarını ayırır (tam birim ölçümleri mevcut olduğunda, yetersizlik nedeniyle reddedilmelerde rol başına kesin bayt açıkları eklenir). Doğrulanmış kopyalama öncesi rezerv retleri `runtime-copy-refused` (`copy-refused.json`, denetim `refused-before-copy`) olarak kaydedilir; sonucu bilinmeyen boş bir yuva ise `passive-receiver-vacancy` (`replayAuthorized: false`) olarak kaydedilir. Özgün kurulumu yeniden oynatmadan çözümlenmemiş bir pasif alıcıyı tamamlamak için, bağımsız ve kurulu bir denetleyici (inspector) ile `omnitron fleet rollout receiver-completion <review\|complete\|inspect> <inboxId> ...` komutunu kullanın. Bir pasif alıcı yüklemesini kullanımdan kaldırmak, kalıcı bir `upload-retired.json` alındısı kaydeder; böylece sonraki katalog hazırlama (staging) işlemleri, olağan katalog aktarımına geri dönmeden önce yalnızca kullanımdan kaldırılmış yuvalar üzerinde `verify-tree` çalıştırır. Kurulum, çalışma zamanı seçimini değiştirmez. |
-| Bir operatör veya plan içe aktarma | `omnitron fleet rollout delivery-import <binding>` | Her teslimat için ayrı bir yerel gelen kutusu ve manifest. |
-| Girdileri teslim etme | `omnitron fleet rollout delivery <operation> <inboxId>` | `review` adımından elde edilen alıcı özetini saklayın. Bunu `operator` veya `plan` için ve sonraki `inbox-status` veya `inspect` işlemleri için kullanın. Çekirdek katalog hazırlama (`stageCatalogRuntime`), doğrulanmış bir pasif alıcının saklanan `runtime.tgz` dosyasını aynı baytları yeniden yüklemeden stdin üzerinden yeniden kullanır. |
-| Geçişi inceleme | `omnitron fleet rollout system-transition prepare <inboxId>` | **plan** gelen kutusunu, manifestini, alıcı incelemesini ve yerel (native) seçim revizyonunu kullanın. Onaylamadan önce döndürülen yığınları (stack), uygulama ve konteyner sayılarını kontrol edin. |
-| Doğrudan geçişi gözlemleme, mühürleme veya yeniden doğrulama | `omnitron fleet rollout system-preview <inboxId>` / `system-transition observe-prepare\|observe\|observe-external\|status` / `system-seal <review\|seal\|observe> <inboxId>` / `system-revalidate <review\|apply\|observe> <inboxId>` | `system-preview` saklanan çalışma zamanı önizlemelerini ve kaydedilmiş geri alma (rollback) önyüklemesini doğrular (`coldStackAdmissionProtocol: 1`, `runtimeRestartProtocol: 1`); `observe-prepare` başarısızlık durumunda prepare işlemini tekrarlamadan sınırlı bir `refusal-<hostReview>-<uuid>.json` tanılama kaydı sunar; `observe-external --review <sha256>` ana bilgisayarın kabul edilmiş `runtime update status --journal` alındı özetini kullanarak henüz denenmemiş bir schema-5 planı üzerinde bağımsız olarak tamamlanmış doğrudan kurulumu mutabık kılar; `system-seal` (veya `xec update seal-deploy`) bir değiştirme işlemi başlatmadan doğrulanmamış doğrudan hazırlığı bağımsız ve doğrulanmış bir operatör aracılığıyla mühürler; `system-revalidate` (veya `xec update revalidate-deploy`) mühürlenmiş bir korunmuş-yığın (preserved-stack) başlatma seçimini kalıcı deneme/onay/doğrulama girdileriyle (`node.system-transition.revalidate.<op>`) bağımsız bir yenileme operatörü üzerinden bir kez yeniler. |
-| Linux kullanıcı-yöneticisi çifti | `omnitron fleet rollout user-enrollment\|user-operator\|user-pair-prepare\|user-pair-import\|user-pair` | Salt okunur kayıt (`user-enrollment`, `schema: 1`, `activationAuthorized: false`), nitelikli bir kullanıcı-yöneticisi operatör arşivinin yerleştirilmesi (`xec host-operator --user-pair`), bir `userDeploymentPolicy` schema-1 planının gözlemlenmesi ve teslim edilmesi ve onaylı yerleşik kullanıcı-çifti komutunun (`kind: 'user'` ile `xec update deploy <policy>`) yürütülmesi veya gözlemlenmesi. |
+| Ana bilgisayarı tanımla | `omnitron fleet rollout delivery-recipient <node>` | Sabitlenmiş yönetici kaydı. Bu komut, düğümle iletişime geçmeden denetleyici kaydını okur. |
+| Alıcı arşivini kabul et | `omnitron fleet rollout import-receiver-catalog <directory>` | Orijinal arşivin yerel katalog incelemesi ve bağımsız kalifikasyon kanıtı. |
+| Alıcıyı bağla | `omnitron fleet rollout import-receiver <binding>` | Seçilen alıcı için yerel gelen kutusu kimliği ve manifest. |
+| Alıcıyı kur | `omnitron fleet rollout receiver <operation> <inboxId>` | `review` bir özet (digest) döndürür. `install` ve `inspect` bu özeti ve orijinal manifesti gerektirir. Aktarım öncesi ve açma sonrası birim (volume) bütçeleri, `/root` ve `/root/.omnitron-maintenance/runtime/releases` üzerinde `runtimeReserveBytes` (kapasitenin 1/64'ü, 1–8 GiB) ile birlikte arşiv, doğrulayıcı, kaynak, kopya ve yuvarlama paylarını ayırır (tam birim okumaları mevcut olduğunda, yetersizlik retleri rol başına kesin bayt açıklarını ekler). Doğrulanmış kopyalama öncesi rezerv retleri `runtime-copy-refused` (`copy-refused.json`, denetim kaydı `refused-before-copy`) kaydeder; sonucu bilinmeyen boş bir yuva ise `passive-receiver-vacancy` (`replayAuthorized: false`) kaydeder. Orijinal kurulumu yeniden oynatmadan çözümlenmemiş bir pasif alıcıyı tamamlamak için bağımsız olarak kurulmuş bir denetleyiciyle `omnitron fleet rollout receiver-completion <review\|complete\|inspect> <inboxId> ...` kullanın. Pasif bir alıcı yüklemesini emekliye ayırmak kalıcı bir `upload-retired.json` makbuzu kaydeder; böylece sonraki katalog hazırlama (staging) işlemleri olağan katalog aktarımına geri dönmeden önce yalnızca emekliye ayrılmış yuvalar üzerinde `verify-tree` çalıştırır. Kurulum, çalışma zamanı seçimini değiştirmez. |
+| Bir operatör veya plan içe aktar | `omnitron fleet rollout delivery-import <binding>` | Her teslimat için ayrı bir yerel gelen kutusu ve manifest. |
+| Girdileri teslim et | `omnitron fleet rollout delivery <operation> <inboxId>` | `review` adımından alınan alıcı özetini saklayın. Bunu `operator` veya `plan` için ve sonraki `inbox-status` veya `inspect` işlemleri için kullanın. Çekirdek katalog hazırlaması (`stageCatalogRuntime`), doğrulanmış bir pasif alıcının sakladığı `runtime.tgz` dosyasını aynı baytları yeniden yüklemeden stdin üzerinden yeniden kullanır. |
+| Geçişi incele | `omnitron fleet rollout system-transition prepare <inboxId>` | **plan** gelen kutusunu, manifestini, alıcı incelemesini ve yerel (native) seçim revizyonunu kullanın. Onaylamadan önce döndürülen yığınları (stack) ve uygulama ile konteyner sayılarını kontrol edin. |
+| Doğrudan geçişi gözlemle, mühürle veya yeniden doğrula | `omnitron fleet rollout system-preview <inboxId>` / `system-transition observe-prepare\|observe\|observe-external\|status` / `system-seal <review\|seal\|observe> <inboxId>` / `system-revalidate <review\|apply\|observe> <inboxId>` | `system-preview`, saklanan çalışma zamanı önizlemelerini ve kaydedilmiş geri alma (rollback) önyüklemesini (`coldStackAdmissionProtocol: 1`, `runtimeRestartProtocol: 1`) doğrular; `observe-prepare`, hazırlamayı tekrarlamadan hata durumunda tek bir sınırlı `refusal-<hostReview>-<uuid>.json` tanılama çıktısı sunar; `observe-external --review <sha256>`, ana bilgisayarın kabul edilmiş `runtime update status --journal` makbuz özetini kullanarak henüz denenmemiş bir schema-5 planı üzerinde bağımsız olarak tamamlanmış doğrudan kurulumu mutabık kılar; `system-seal` (veya `xec update seal-deploy`), bir değiştirme başlatmadan bağımsız doğrulanmış bir operatör aracılığıyla onaylanmamış doğrudan hazırlığı mühürler; `system-revalidate` (veya `xec update revalidate-deploy`), mühürlenmiş bir korunmuş-yığın başlatma seçimini kalıcı deneme/onay/doğrulama girdileriyle (`node.system-transition.revalidate.<op>`) bağımsız bir yenileme operatörü üzerinden bir kez yeniler. |
+| Linux kullanıcı yöneticisi çifti | `omnitron fleet rollout user-enrollment\|user-operator\|user-pair-prepare\|user-pair-import\|user-pair` | Salt okunur kayıt (`user-enrollment`, `schema: 1`, `activationAuthorized: false`), kalifiye bir kullanıcı yöneticisi operatör arşivi yerleştirme (`xec host-operator --user-pair`), bir `userDeploymentPolicy` schema-1 planını gözlemleme ve teslim etme ile onaylanmış yerleşik kullanıcı-çifti (user-pair) komutunu (`kind: 'user'` ile `xec update deploy <policy>`) yürütme veya gözlemleme. |
 
-Bunlar komut adlarıdır. Gerekli girdiler için sabitlenmiş CLI'ın `--help`
-çıktısını kullanın. Yalnızca geçişin `apply` adımı incelenen geçişi talep
-edebilir. Hem `apply` hem de `recover`, `--recipient-review` içindeki alıcı
-özetine ek olarak `--review` içinde özgün hazırlık özetini gerektirir.
+Bunlar komut adlarıdır. Gerekli girdiler için sabitlenmiş CLI'ın `--help` çıktısını kullanın. Yalnızca geçişin `apply` komutu incelenen geçişi talep edebilir. Hem `apply` hem de `recover`, `--recipient-review` içindeki alıcı özetine ek olarak `--review` içinde orijinal hazırlık özetini gerektirir.
 
-#### Boş bir Linux ana bilgisayarını yerleşik slave olarak devreye alın {#commission-empty-linux-slave}
+### Boş bir Linux ana bilgisayarını yerleşik ikincil düğüm (resident slave) olarak devreye alma {#commission-empty-linux-slave}
 
-Henüz kurulu Omnitron systemd servisi bulunmayan yeni bir Linux ana bilgisayarı
-için (hem sistem hem de kullanıcı systemd yöneticileri `omnitron-owner.service`
-ve `omnitron-daemon.service` birimlerinin mevcut olmadığını bildirir),
-durdurulmuş birim çiftini üç ayrı adımda devreye alın:
+Kayıtlı bir `root` SSH uç noktasına sahip temiz bir **Debian veya Ubuntu x86-64** systemd ana bilgisayarı için (sabitlenmiş ana bilgisayar anahtarı ve temel kiralama/kilit araçları `flock`, `timeout`, `sync` — Node, global npm veya proje deposu klonlaması gerekmez), doğrulanmış Linux x64 `v24.10.0` dağıtımını denetleyicide bir kez yayımlayabilir ve [Console → Düğümler](./console.md#nodes) üzerinden kurulum yapabilirsiniz:
 
-1. Özel, root olmayan servis hesabı altında (`OMNITRON_HOME` değeri kendi
-   `~/.omnitron` dizinine eşit olacak şekilde), yalnızca yerleşik slave
-   ilkesini (`executionHost.enabled: true` içeren ve
-   `runtime/initial-slave.json` tarafından izlenen `config.json`) inceleyin ve
-   yazın:
-   `omnitron --json service initialize-system-slave --check` komutunu ve
-   ardından `omnitron --json service initialize-system-slave <review>` komutunu
-   çalıştırın.
-2. Aynı özel hesap altında, `omnitron service install --scope system --prepare`
-   ile sistem birimlerini hazırlayın, ardından ilk özel gözetim kaydını
-   (`supervision.json` ve `execution/`, `runtime/initial-supervision.json`
-   tarafından izlenir) yayımlayın:
-   `omnitron --json service publish-initial-system-plan --check` komutunu ve
-   ardından `omnitron --json service publish-initial-system-plan <review>`
-   komutunu çalıştırın.
-3. Ana bilgisayar yöneticisi (`root`) olarak (`HOME=/root` ayarlı ve
-   `OMNITRON_HOME`, `NODE_OPTIONS` veya `NODE_PATH` bulunmayan temiz bir ortamda
-   bağımsız, doğrulanmış bir çalışma zamanı kullanarak), durdurulmuş
-   `/etc/systemd/system` birim çiftini inceleyin, kurun veya gözlemleyin
-   (`/var/lib/omnitron-system-pair` altına işaretçiler yazar ve `partial`
-   durumunda `1` ile çıkar):
-   `omnitron --json service system-pair-initial <review|install|observe> --publication <base64url> [--review <digest>]`.
+1. Denetleyicide (`$OMNITRON_HOME/runtime/releases/<readerArtifact>` konumundaki bağımsız olarak doğrulanmış yerel bir SDK'nın Node sürümü altında çalışan, sabitlenmiş `@xec-sh/linux-fs` `0.13.10` tarball paketiyle), tam sürümü kalifiye edin ve `$OMNITRON_HOME/initial-node-catalog/<artifact>` dizinine yayımlayın (`0700` dizini içinde `0600` modlu `inventory.json` ve `verify-tree`; `activationAuthorized: false` döndürür ve hiçbir zaman bir hedefle iletişim kurmaz):
 
-Linux systemd üzerinde (birebir `systemd-run` argümanları kullanılarak systemd
-249 dahil) her üç rolün gözetimsiz doğrudan soğuk A→C değişimi için, aday C
-`directPairRestartProtocol: 1` bildirdiğinde (`[A, C]` şeklinde ardışık iki
-yerel derleme alındısıyla Node `22.23.4` veya `24.10.0` üzerinde nitelendirilmiş
-ve en az 30s boyunca 3 sağlıksız kontrolden sonra otomatik geri alma provası
-yapmış olarak) `xec update deploy <policy>` veya `xec update host-auto <policy>`
-komutunu kullanın. `xec update deploy`, bir sonraki ilke kaydı için
-`operation.json` içinde `acceptedUnits` (owner/guardian birimi SHA-256 parmak
-izleri) bilgisini kalıcı hale getirir, hazırlama (staging) öncesinde, kabul
-anında ve geri almada onaylı uygulama ağacı yer değiştirmelerini doğrulamak
-için ilkede `releaseTrees` alanını destekler ve kalıcı kabul sonrasında
-yalnızca doğrulanmış yinelenen gelen kutusu `runtime.tgz` dosyalarını temizler
-(buna karşın `receiverRetentionProtocol: 1` destekli olağan ardıl alıcı
-kurulumları, yeterli RPC bütçesi kaldığında yalnızca önceki yüklemenin
-yinelenen `source/` ve `runtime.tgz` dosyalarını kiralama (lease) altında
-kullanımdan kaldırır — `inspect` sırasında asla yapmaz — ve onaylanmış Linux
-sistem veya kullanıcı kapsamlı soğuk güncellemelerden sonra denetleyici
-otomatik olarak ardışık kabul edilmiş dağıtım kenarlarını türetir ve ayrı bir
-saklama kiralaması — `service system-transition retire --retention <hex>` veya
-`service user-pair-retention --request <hex>` — göndererek yerine geçilen
-çalışma zamanını ayırıp kaldırmadan önce dört yerel SQLite deposunun tümünü,
-etkin süreçleri ve mevcut/geri alma/önyükleme yapılarını doğrular ve
-`node.runtime.retention` denetim kaydını tutar). Büyük yapıları aktarmadan
-önce, ayrılmış ana bilgisayar disk kullanımını
-`pnpm exec xec host-usage --node-id <uuid> --fingerprint <pin> [--tree root|outside-service|outside-workers|producer|service-data|runtime|capacity]`
-ile inceleyin (boşta öncelikli sınırlı GNU `du` veya `--tree capacity` ile `/`
-ve `/home` için `df` kapasite/inode sorgusunu çalıştırmadan önce SSH parmak izini
-kontrol eden salt okunur bir Pipeline oluşturur). Linux kullanıcı-yöneticisi
-ana bilgisayarları (`kind: 'user'`) için, kayıtlı ana bilgisayarı
-`omnitron --json fleet rollout user-enrollment <file>` ile salt okunur olarak
-inceleyin, doğrulanmış operatör arşivini
-`xec host-operator <commit> ... --user-pair [--native-archive <file>]` ile
-`$OMNITRON_HOME/user-pair-operators/<review>` altına kaydedin ve tek incelemeli
-arka uç hazırlama, sürüm/alıcı sabitlenmiş ağ geçidi bekletme/doğrulama/serbest
-bırakma (`omnitron stack maintenance --user-hold <hex>`), yerleşik kullanıcı-çifti
-devri (`verifyManagedBoot`) ve önceden kullanımdan kaldırılmış ölü bir
-yükleyicinin yayımlanmamış en fazla bir `.install-<token>` kopyasının kabul
-sonrası kullanımdan kaldırılması için `xec update deploy <policy>` komutunu
-çalıştırın. İncelenmiş bir `NATIVE.json` karşısında arşiv indirmelerini okuyucu
-kilitlerinden ayırmak veya özel, doğrulanmış bir GitHub Actions ZIP dosyasını
-yeniden kullanmak için
-`xec update fetch <commit> ... [--baseline-catalog <file>] [--native-archive <file>]`
-komutunu; doğrulanmamış bir doğrudan hazırlığı yeniden oynatmadan mühürlemek
-için
-`xec update seal-deploy <node-id> <request-id> --pins <file> [--dry-run | --review <digest> [--observe]]`
-komutunu; mühürlenmiş bir korunmuş-yığın başlatma seçimini bağımsız bir
-yenileme operatörü üzerinden bir kez yenilemek için
-`xec update revalidate-deploy <node-id> <request-id> --pins <file> --renewal <file> [--dry-run | --review <digest> [--observe]]`
-komutunu; kabul edilmiş bir doğrudan kurulum veya doğrulanmış geçmiş bir yer
-değiştirme sonrasında yerel günlükteki bayatlamış bir `pending: 'prepare'`
-girdisini kullanımdan kaldırmak için (belirsiz bir apply durumunda asla
-kullanmayın)
-`xec update supersede-deploy <node-id> <request-id> --accepted <file> [--relocation-evidence <file>]`
-komutunu; ve servis hesabının seçilen CLI'ı için `runuser` aracılığıyla root
-yetkisini bırakan bir `0700` başlatıcı oluşturmak için `xec host-client`
-komutunu kullanın.
+   ```sh
+   # Qualify via CI, download (resumable with the same private 0700 --work dir), and publish:
+   pnpm exec xec publish-initial-runtime "$COMMIT" \
+     --previous "$PREVIOUS_COMMIT" --work "$PRIVATE_WORK_DIR" \
+     --reader-artifact "$READER_SHA256" --linux-fs "$LINUX_FS_TGZ"
 
-**Bir yanıt kaybolursa**, aynı gelen kutusunu koruyun. Alıcı kurulumu için
-`receiver inspect` kullanın. Pasif teslimat için `delivery inbox-status` ile
-`delivery inspect` çıktılarını karşılaştırın. Bir geçiş için, kurtarmayı düşünmeden
-önce `system-transition status` / `observe` komutlarını ve özgün örnek ile
-operatör makbuzlarını kontrol edin. Başka bir apply isteği göndermek, halihazırda
-devam eden bir geçişi kesintiye uğratabilir.
+   # Or publish an already-qualified sealed Linux x64 runtime directory:
+   pnpm exec xec publish-initial-runtime "$COMMIT" \
+     --source "$SEALED_LINUX_DIR" --artifact "$LINUX_ARTIFACT_SHA256" \
+     --reader-artifact "$READER_SHA256" --linux-fs "$LINUX_FS_TGZ"
+   ```
 
-### Ana makinenin devraldığı noktalar {#linux-host-operations}
+2. Kayıtlı düğümde **Console → Düğümler → Omnitron'u Kur** yolunu açın ve onaylayın. Yenilenebilir tek bir Xec dağıtım kirası (lease) altında denetleyici; işletim sistemi/mimari/systemd/disk rezervini ve önceki Omnitron birimlerinin bulunmadığını doğrular, eksik temel paketleri `apt-get` aracılığıyla kurar, `0700` izinli `/var/lib/omnitron-node` ev dizinine ve systemd linger ayarına sahip kilitli `omnitron` hesabını oluşturur, çalışma zamanını `bootstrapReceiver` üzerinden aktarıp doğrular, aşağıdaki 3 adımlı ilk sistem-çifti (system-pair) dizisini yürütür, üç rol PID'sinin tümünü (`ownerPid`, `guardianPid`, `backendPid`) ve daemon sağlığını onaylar, yönetilen güncellemeler için `/root/.omnitron/bin/node` ve `config.json` dosyalarını kaydeder, yeniden başlatma için `omnitron-owner.service` ve `omnitron-daemon.service` birimlerini etkinleştirir ve doğrulayıcıyı korurken geçici hazırlama dosyalarını temizler.
 
-Alıcı tarafta `omnitron service system-delivery`, dosyaları almadan önce kayıtlı
-uç noktayı, hesabı ve fiziksel örneği kontrol eder;
+Servis hesabı için köksüz (rootless) Docker halihazırda çalışıyorsa (`/run/user/<uid>/docker.sock`), ilk sistem hazırlığı bunun doğrulanmış `DOCKER_HOST` değerini özel denetim kaydı içine sabitler; iş yükü olmayan dokunulmamış bir ilk ikincil düğümde Docker hiç kurulu değilse, Docker veya bir iş yükü eklenene kadar [`DockerHealthIndicator`](./observability.md#dockerhealthindicator) `healthy` (`source: 'not-required'`) durumunu bildirir.
+
+Boş bir Linux ana bilgisayarını manuel olarak devreye alırken (hem sistem hem de kullanıcı systemd yöneticileri `omnitron-owner.service` ve `omnitron-daemon.service` birimlerinin mevcut olmadığını bildirirken), ayrılmış üç adımı doğrudan çalıştırın:
+
+1. Adanmış root olmayan servis hesabı altında (`OMNITRON_HOME` değeri hesabın `~/.omnitron` dizinine eşit olacak şekilde), yalnızca yerleşik ikincil düğüm ilkesini (`runtime/initial-slave.json` tarafından izlenen, `executionHost.enabled: true` ayarlı `config.json`) inceleyin ve yazın: `omnitron --json service initialize-system-slave --check` ardından `omnitron --json service initialize-system-slave <review>`.
+2. Aynı adanmış hesap altında, `omnitron service install --scope system --prepare` ile sistem birimlerini hazırlayın, ardından ilk özel denetim kaydını (`runtime/initial-supervision.json` tarafından izlenen `supervision.json` ve `execution/`) yayımlayın: `omnitron --json service publish-initial-system-plan --check` ardından `omnitron --json service publish-initial-system-plan <review>`.
+3. Ana bilgisayar yöneticisi (`root`) olarak (`HOME=/root` içeren ve `OMNITRON_HOME`, `NODE_OPTIONS` veya `NODE_PATH` içermeyen temiz bir ortamda bağımsız doğrulanmış bir çalışma zamanı kullanarak), durdurulmuş `/etc/systemd/system` birim çiftini inceleyin, kurun veya gözlemleyin (`/var/lib/omnitron-system-pair` altına işaretçiler yazar ve `partial` durumunda `1` çıkış koduyla sonlanır): `omnitron --json service system-pair-initial <review|install|observe> --publication <base64url> [--review <digest>]`.
+
+Linux systemd üzerinde (birebir `systemd-run` argümanları kullanılarak systemd 249 dahil) her üç rolün de katılımsız doğrudan soğuk A→C değişimi için, aday C `directPairRestartProtocol: 1` bildirdiğinde (en az 30 saniye boyunca 3 sağlıksız kontrolden sonra otomatik geri almayı prova eden, iki ardışık yerel derleme makbuzu `[A, C]` ile Node `22.23.4` veya `24.10.0` üzerinde kalifiye edilmiş) `xec update deploy <policy>` veya `xec update host-auto <policy>` kullanın. `xec update deploy`, bir sonraki ilke kaydı için `acceptedUnits` değerini (owner/guardian birim SHA-256 parmak izleri) `operation.json` içinde kalıcı hale getirir; hazırlama (staging) öncesinde, kabul sırasında ve geri almada onaylanmış uygulama ağacı yer değiştirmelerini doğrulamak için ilkede `releaseTrees` alanını destekler ve kalıcı kabulden sonra yalnızca doğrulanmış yinelenen gelen kutusu `runtime.tgz` dosyalarını temizler (buna karşın `receiverRetentionProtocol: 1` desteğine sahip olağan ardıl alıcı kurulumları, yeterli RPC bütçesi kaldığında yalnızca önceki yüklemenin yinelenen `source/` ve `runtime.tgz` öğelerini kira altında emekliye ayırır — `inspect` sırasında bunu asla yapmaz — ve onaylanmış Linux sistem veya kullanıcı kapsamlı soğuk güncellemelerden sonra denetleyici otomatik olarak ardışık kabul edilmiş dağıtım kenarlarını türetir ve ayrı bir saklama kirası gönderir — `service system-transition retire --retention <hex>` veya `service user-pair-retention --request <hex>` — geçersiz kılınan çalışma zamanını ayırıp kaldırmadan ve `node.runtime.retention` denetim kaydını oluşturmadan önce dört yerel SQLite deposunun tamamını, etkin süreçleri ve mevcut/geri alma/önyükleme yapıtlarını doğrular). Büyük yapıtları aktarmadan önce `pnpm exec xec host-usage --node-id <uuid> --fingerprint <pin> [--tree root|outside-service|outside-workers|producer|service-data|runtime|capacity]` ile ayrılmış ana bilgisayar disk kullanımını inceleyin (sınırlı boşta-öncelikli GNU `du` veya `--tree capacity` ile `/` ve `/home` için `df` kapasite/inode bilgilerini çalıştırmadan önce SSH sabitini kontrol eden salt okunur bir Pipeline oluşturur). Linux kullanıcı yöneticisi ana bilgisayarları (`kind: 'user'`) için, kayıtlı ana bilgisayarı `omnitron --json fleet rollout user-enrollment <file>` ile salt okunur olarak inceleyin, doğrulanan operatör arşivini `xec host-operator <commit> ... --user-pair [--native-archive <file>]` ile `$OMNITRON_HOME/user-pair-operators/<review>` altına kaydedin ve tek incelemeli arka uç hazırlaması, sürüm/alıcı sabitlenmiş ağ geçidi bekletme/doğrulama/bırakma (`omnitron stack maintenance --user-hold <hex>`), yerleşik kullanıcı-çifti devri (`verifyManagedBoot`) ve daha önce emekliye ayrılmış ölü bir yükleyicinin yayımlanmamış en fazla bir `.install-<token>` kopyasının kabul sonrası emekliye ayrılması için `xec update deploy <policy>` çalıştırın. İncelenmiş bir `NATIVE.json` dosyasına karşı arşiv indirmelerini okuyucu kilitlerinden ayırmak veya özel olarak doğrulanmış bir GitHub Actions ZIP dosyasını yeniden kullanmak için `xec update fetch <commit> ... [--baseline-catalog <file>] [--native-archive <file>]`, onaylanmamış bir doğrudan hazırlamayı yeniden oynatmadan mühürlemek için `xec update seal-deploy <node-id> <request-id> --pins <file> [--dry-run | --review <digest> [--observe]]`, mühürlenmiş bir korunmuş-yığın başlatma seçimini bağımsız bir yenileme operatörü üzerinden bir kez yenilemek için `xec update revalidate-deploy <node-id> <request-id> --pins <file> --renewal <file> [--dry-run | --review <digest> [--observe]]`, kabul edilmiş bir doğrudan kurulum veya doğrulanmış geçmiş yer değiştirme sonrasında yerel günlükteki bayatlamış bir `pending: 'prepare'` girdisini emekliye ayırmak için (asla belirsiz bir `apply` için değil) `xec update supersede-deploy <node-id> <request-id> --accepted <file> [--relocation-evidence <file>]` ve servis hesabının seçtiği CLI için `runuser` aracılığıyla root yetkisini bırakan `0700` izinli bir başlatıcı oluşturmak için `xec host-client` kullanın.
+
+**Bir yanıt kaybolursa**, aynı gelen kutusunu koruyun. Alıcı kurulumu için `receiver inspect` kullanın. Pasif teslimat için `delivery inbox-status` ile `delivery inspect` çıktılarını karşılaştırın. Bir geçiş için, kurtarma (recovery) seçeneğini değerlendirmeden önce `system-transition status` / `observe` komutlarını ve orijinal örnek (instance) ile operatör makbuzlarını kontrol edin. Başka bir apply isteği göndermek, halihazırda devam eden bir geçişi kesintiye uğratabilir.
+
+### Ana makinenin devraldığı nokta {#linux-host-operations}
+
+Alıcı tarafta `omnitron service system-delivery`, dosyaları almadan önce kayıtlı uç noktayı, hesabı ve fiziksel örneği kontrol eder;
 `omnitron service receiver-completion` ve `omnitron service receiver-retention`
-pasif alıcı tamamlama ve önceki yüklemelerin temizliği işlemlerini yürütür;
-`omnitron service system-preview`, servis hesabı altında hem korunan çalışma zamanı
-önizlemelerini hem de kaydedilmiş geri alma (rollback) önyükleme kontrollerini okur; ve
-`omnitron service system-transition` (`--retention <hex>` ile `prepare`, `apply`, `recover`,
+pasif alıcı tamamlama ve önceki yükleme temizliğini yönetir;
+`omnitron service system-preview`, hizmet hesabı altında hem saklanan çalışma zamanı önizlemelerini hem de
+kaydedilmiş geri alma önyükleme kontrollerini okur; ve
+`omnitron service system-transition` (`prepare`, `apply`, `recover`,
 `observe-prepare`, `observe`, `reconcile`, `review-forward`, `resume-forward`,
-`verify-forward`, `retire`) gözden geçirilmiş bir systemd çifti geçişini denetler
-(onaylanmamış doğrudan hazırlıkları mühürleyen gizli `omnitron service system-seal` ve
-mühürlenmiş bir korunan yığın başlatma seçimini bir kez yenileyen gizli
-`omnitron service system-revalidate` ile birlikte). Boş ana makine devreye alma için
-özel hesap `initialize-system-slave` ve `publish-initial-system-plan` komutlarını,
-root yöneticisi ise `system-pair-initial` komutunu çalıştırır. Linux kullanıcı yöneticisi
-ana makineleri için `omnitron service user-enrollment` (salt okunur), `omnitron service user-operator`,
+`verify-forward`, `--retention <hex>` ile `retire`) gözden geçirilmiş bir
+systemd çifti geçişini denetler (onaylanmamış doğrudan hazırlıkları mühürleyen gizli `omnitron service system-seal` ve mühürlenmiş, korunmuş yığın başlatma seçimini bir kez yenileyen gizli `omnitron service system-revalidate` ile birlikte). Boş ana makine
+kurulumunda, ayrılmış hesap `initialize-system-slave` ve
+`publish-initial-system-plan` komutlarını, root yöneticisi ise
+`system-pair-initial` komutunu çalıştırır. Linux kullanıcı yöneticisi (user-manager) ana makineleri için
+`omnitron service user-enrollment` (salt okunur), `omnitron service user-operator`,
 `user-pair-prepare`, `user-pair-import`, `user-pair` (`execute`, `observe`),
 gizli `omnitron service user-pair-maintenance` çalışanı ve gizli
 `omnitron service user-pair-retention` çalışanı; salt okunur kaydı,
-kiralanan operatör yerleşimini, plan bağlamayı, ağ geçidi bekletmelerini, tek kullanımlık
-yürütmeyi ve yerini yenisine bırakan çalışma zamanlarının emekliye ayrılmasını yönetir.
-Ana makine tarafındaki mutabakat, kesintiye uğramış bir işlemi inceleyebilir.
-Harici değiştirme sonrası ileri yönlü önyükleme, ayrı bir `review-forward` özeti
-gerektirir. `omnitron service system-transition-worker`, geçiş mekanizması tarafından
-başlatılan gizli bir çalışandır. Bunu manuel olarak çağırmayın.
+kiralanmış operatör yerleşimini, plan bağlamayı, ağ geçidi bekletmelerini, tek kullanımlık yürütmeyi ve
+yerini yeni sürüme bırakan çalışma zamanının emekliye ayrılmasını yönetir. Ana makine tarafındaki mutabakat, kesintiye uğramış bir işlemi inceleyebilir.
+Harici değiştirme sonrasında ileri önyükleme ayrı bir `review-forward`
+özeti gerektirir. `omnitron service system-transition-worker`, geçiş mekanizması tarafından
+başlatılan gizli bir çalışandır. Manuel olarak çağırmayın.
 
-Kalifikasyon girdileri, kabul koşulları, replika kapasite politikaları ve kurtarma
-prosedürleri için [0.4.49 ana makine yükseltme rehberine](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/HOST-UPGRADES.md),
-[alıcı tamamlama rehberine](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/docs/receiver-completion.md),
-[dağıtım rehberine](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/DEPLOYMENT.md) ve
-[küme kapasitesi rehberine](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/CLUSTER-CAPACITY.md)
+Yeterlilik girdileri, kabul koşulları, replika kapasite politikaları ve kurtarma prosedürleri için [0.4.51 ana makine yükseltme kılavuzuna](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/HOST-UPGRADES.md),
+[alıcı tamamlama kılavuzuna](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/docs/receiver-completion.md),
+[dağıtım kılavuzuna](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/DEPLOYMENT.md) ve
+[küme kapasitesi kılavuzuna](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/CLUSTER-CAPACITY.md)
 bakın.
 
-### Küme kapasitesi ve aşamalı kabul {#cluster-capacity-and-rolling-admission}
+### Küme kapasitesi ve kademeli kabul {#cluster-capacity-and-rolling-admission}
 
-Gerekli replikaları (en yüksek bağlantı sayısı, saniyedeki en yüksek istek sayısı ve
-yedek kapasite payından hesaplanan `serving + reserveNodes`) ve isteğe bağlı minimum
-ana makine maliyetini hesaplamak için `omnitron.config.ts` içinde bir yığın üzerinde
-isteğe bağlı `capacity` (`StackCapacity`) tanımlayın. Aşamalı küme dağıtımları,
-(gözlemleri `<= 30s` yaşında olan) `required - 1` adetten daha az diğer hazır ana
-makine kalırsa otomatik olarak duraklar, önce taşıma sahibine, ardından onaylanmış boş
-veya durdurulmuş yuvalara öncelik verir ve düğüm bazlı seçimden önce yığın genelinde
-Redis veritabanı tahsisini sabitler. Eklemeleri
+Gerekli replikaları (en yüksek bağlantı sayısı, saniyedeki en yüksek istek sayısı ve güvenlik payından `serving + reserveNodes`) ve isteğe bağlı minimum ana makine maliyetini hesaplamak için `omnitron.config.ts` içindeki bir yığında isteğe bağlı `capacity` (`StackCapacity`) alanını bildirin. Kademeli küme
+dağıtımları, `required - 1` adetten daha az diğer hazır ana makine
+(`<= 30s` veya daha yeni gözlemlere sahip) kalırsa otomatik olarak duraklatılır; önce geçiş sahibine, ardından
+onaylanmış boş veya durdurulmuş yuvalara öncelik verir ve düğüm bazlı seçimden önce yığın genelindeki Redis veritabanı tahsisini sabitler. Eklemeleri
 `omnitron topology capacity <project> <stack> [--draft]` ile inceleyin ve hazırlayın.
 
-## Çoklu bölge desenleri {#multi-region-patterns}
+## Çok bölgeli desenler {#multi-region-patterns}
 
-Her bağımsız bölge için ayrı bir küme kimliği ve otorite veritabanı kullanın. Tek bir
-bölgeler arası kontrol düzlemi, her katılımcının kendi kira (lease) bütçesi içinde
-aynı yazılabilir birincile ulaşmasını gerektirir. Bağımsız olarak yönetilen düğümler,
-bir kümeye kaydolmadan filo envanteri ve replikasyon kullanabilir.
+Bağımsız her bölge için ayrı bir küme kimliği ve yetki veritabanı kullanın. Tek bir
+bölgeler arası kontrol düzlemi, her katılımcının kendi kira süresi bütçesi içinde aynı
+yazılabilir birincil sunucuya ulaşmasını gerektirir. Bağımsız olarak yönetilen düğümler, bir kümeye kaydolmadan
+filo envanterini ve replikasyonu kullanabilir.
 
 ## Bağlantı kaybı ve veritabanı yük devretme {#connectivity-loss-and-database-failover}
 
-Ağ bölünmesine uğrayan bir denetleyici, yenileme başarısız olduğunda veya yerel son
-süre geçtiğinde kullanılabilir otoritesini kaybeder. Otoriter birincili okuyamayan bir
-çalışan, yeni bir durdurma etkisini reddeder. Okunabilir bir yedek (standby), durdurma
-yetkisi veremez. Bir veritabanı kurtarmasının ardından, geri yüklenen kira geçmişini
-alıcıların kabul ettiği dönemlerle (epoch) karşılaştırın. Daha eski bir dönem veya
-aynı dönemdeki çakışan bir enkarnasyon, mutabakat gerektirir. Kısmi bir işlemi yeniden
-denemeden önce mevcut uygulama sahiplerini koruyun ve düğüm makbuzlarını inceleyin.
+Bölünmüş bir denetleyici, yenileme başarısız olduğunda veya yerel son süre dolduğunda kullanılabilir yetkisini kaybeder. Yetkili birincil sunucuyu okuyamayan bir çalışan
+yeni bir durdurma etkisini reddeder. Okunabilir bir yedek sunucu durdurmaya yetki veremez.
+Bir veritabanı kurtarmasından sonra, geri yüklenen kira geçmişini alıcılar tarafından kabul edilen dönemlerle (epoch) karşılaştırın. Daha eski bir dönem veya aynı dönemdeki çakışan bir örnekleme
+mutabakat gerektirir. Kısmi bir işlemi yeniden denemeden önce mevcut uygulama sahiplerini koruyun ve
+düğüm alındılarını inceleyin.
 
 ## İşlemler {#operations}
 
-| Amaç | Komut |
-| ---- | ----- |
+| Hedef | Komut |
+| ----- | ----- |
 | Küme durumunu kontrol et | `omnitron cluster status` |
 | Mevcut liderliği bırak (yönetici) | `omnitron cluster step-down` |
 | Bir düğüm kaydet | `omnitron node add --name N --host H ...` |
 | Tüm düğümleri kontrol et | `omnitron node check` |
 | Filo üyelerini ve bekletmeleri listele | `omnitron fleet list` |
-| Yerleşim bekletmesi uygula (boşalt / drain) | `omnitron fleet drain <member-id> [--apply]` |
+| Bir yerleşim bekletmesi koy (boşaltma) | `omnitron fleet drain <member-id> [--apply]` |
 | Boşaltılmış bir üyeyi sürdür | `omnitron fleet resume <member-id> --revision <rev> [--apply]` |
-| Çevrimdışı boşaltılmış bir üyeyi serbest bırak (yönetici) | `omnitron fleet release-offline <member-id> --revision <rev> [--apply]` |
-| Düğüm bazında bağlantı kontrolü | `omnitron node check <id>` |
-| Uyarı teslimatı tatbikatı | `omnitron node alert-drill <node> [--reconnect]` |
+| Çevrimdışı ve boşaltılmış bir üyeyi serbest bırak (yönetici) | `omnitron fleet release-offline <member-id> --revision <rev> [--apply]` |
+| Düğüm bazlı bağlantı kontrolü | `omnitron node check <id>` |
+| Uyarı iletimi tatbikatı | `omnitron node alert-drill <node> [--reconnect]` |
 | Çalışan metriklerini uzlaştır | `omnitron node reconcile <node> [--restore] [--pages] [--after] [--through] [--epoch]` |
 | Filo durumu | `omnitron fleet status` |
 | Filo sağlığı | `omnitron fleet health` |
 | Filo metrikleri | `omnitron fleet metrics` |
 
-## Anti-desenler {#anti-patterns}
+## Kaçınılması gereken desenler {#anti-patterns}
 
-- **Gözlemlenen bir lideri daha sonraki bir etki için yetkilendirme olarak görmek.**
-  Veritabanı işleminde veya uzak alıcıda güncel bir dönem (epoch) zorunlu kılın.
-- **Tek bir koordinasyon ad alanındaki denetleyiciler için bağımsız veritabanları kullanmak.**
-  Tüm adaylar, kurtarma sürecinde dönemleri koruyan tek bir yazılabilir otoriteyi kullanmalıdır.
-- **Eski eşler arası oylamayı PostgreSQL kiralarıyla karıştırmak.** Koordineli işi
-  kabul etmeden önce tüm etkin katılımcıları gözden geçirilmiş bir plan üzerinden geçirin.
-- **Süresi dolmuş kira satırlarını silmek.** Bu işlem çitleme (fencing) dönemlerini
-  sıfırlar; geçmişini silmeden sahipliği serbest bırakın.
+- **Gözlemlenen bir lideri daha sonraki bir etki için yetki olarak kabul etmek.** Veritabanı işleminde veya uzak alıcıda
+  güncel bir dönem (epoch) zorunlu kılın.
+- **Tek bir koordinasyon ad alanındaki denetleyiciler için bağımsız veritabanları kullanmak.** Tüm
+  adaylar, kurtarması dönemleri koruyan tek bir yazılabilir yetki kullanmalıdır.
+- **Eski eş oylamasını PostgreSQL kiralarıyla karıştırmak.** Koordineli işi kabul etmeden önce tüm etkin
+  katılımcıları gözden geçirilmiş bir plan üzerinden geçirin.
+- **Süresi dolmuş kira satırlarını silmek.** Bu, çitleme (fencing) dönemlerini sıfırlar; geçmişini silmeden
+  sahipliği serbest bırakın.
 - **Sınırsız havuz/kilit beklemeleri.** Sonlu havuz edinme son süreleri yapılandırın;
-  kira işlemleri SQL ifadelerini ve kilit beklemelerini zaten sınırlar.
-- **`OmnitronSync`'i düşük gecikmeli RPC olarak görmek.** Bu, nominal 15 saniyelik bir
-  ana (master) çekme temposuna sahip toplu replikasyondur. Gerçek zamanlı daemon'lar
-  arası koordinasyon için ilgili servise doğrudan RPC kullanın.
-- **Bir slave'in `data/daemon-state.db` dosyasını düzenleyip yayılmasını beklemek.**
-  Slave'ler, master yapılandırmasının alt akışındadır (downstream). Yapılan düzenlemeler
-  bir sonraki senkronizasyonda üzerine yazılır.
+  kira işlemleri zaten SQL ifadelerini ve kilit beklemelerini sınırlar.
+- **`OmnitronSync` hizmetini düşük gecikmeli RPC olarak görmek.** Nominal 15 saniyelik ana çekme temposuna sahip toplu (batch)
+  replikasyondur. Gerçek zamanlı
+  süreçler arası koordinasyon için ilgili hizmete doğrudan RPC
+  kullanın.
+- **Bir ikincil düğümün `data/daemon-state.db` dosyasını düzenleyip yayılmasını beklemek.**
+  İkincil düğümler, ana yapılandırmanın alt akışıdır. Düzenlemelerin üzerine bir sonraki senkronizasyonda
+  yazılır.
 
 ## Ayrıca bakınız {#see-also}
 
-- [Mimari](./architecture.md#cluster-subsystem) — kümenin nereye oturduğu
+- [Mimari](./architecture.md#cluster-subsystem) — kümenin
+  uyduğu yer
 - [CLI](./cli.md#cluster-leader-election) — `omnitron cluster ...`
-- [Servisler referansı](./services-reference.md) — `OmnitronFleet`,
+- [Hizmetler referansı](./services-reference.md) — `OmnitronFleet`,
   `OmnitronSync`, `OmnitronNodes`, `OmnitronCluster`
-- [Daemon](./daemon.md#daemon-configuration) — küme yapılandırma alanları
+- [Arka plan hizmeti](./daemon.md#daemon-configuration) — küme yapılandırma alanları

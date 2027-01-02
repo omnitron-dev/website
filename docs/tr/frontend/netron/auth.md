@@ -6,7 +6,7 @@ title: "Kimlik doğrulama istemcisi"
 description: "AuthenticationClient — token depolama, otomatik yenileme, sekmeler arası senkronizasyon ve hareketsizlik zaman aşımı."
 locale: "tr"
 canonicalId: "frontend/netron/auth"
-canonicalSha256: "0444dc99cf668f0d"
+canonicalSha256: "ac2e09d3fc88d51f"
 ---
 
 # Kimlik doğrulama istemcisi {#auth-client}
@@ -144,7 +144,7 @@ const auth = new AuthenticationClient({
 ```
 
 :::warning{title="Çerez modunda yenileme ve çıkış uyarısı"}
-`v0.4.49` sürümünde, `AuthenticationClient`'ın yerleşik `refreshConfig` ve
+`v0.4.51` sürümünde, `AuthenticationClient`'ın yerleşik `refreshConfig` ve
 `logoutConfig` `fetch()` çağrıları `transport`'un `credentials: 'include'`
 ayarını **iletmez** ve istemci tarafında tutulan bir `refreshToken` mevcut
 olmadığında (`NoopTokenStorage` kullanımında bu her zaman geçerlidir)

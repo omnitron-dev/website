@@ -5,7 +5,7 @@ title: "Кэширование titan-cache"
 description: "Выберите хранилище кэша и изучите истечение срока действия ключей, вытеснение и инвалидацию в Titan."
 locale: "ru"
 canonicalId: "titan/modules/cache"
-canonicalSha256: "8d743a98ea75d09e"
+canonicalSha256: "c22181672c21a734"
 ---
 
 # titan-cache {#titan-cache}
@@ -110,7 +110,7 @@ TitanCacheModule.forRootAsync({
 | `maxSize`               | `number` (должно быть `> 0`; иначе `LRUCache`/`LFUCache` выбрасывают `RangeError`)  | `1_000`      |
 | `evictionPolicy`        | реализованы `'lru' \| 'lfu'`; остальные объявленные значения выбирают LRU           | `'lru'`      |
 | `enableStats`           | `boolean`                                                                           | `true`       |
-| `statsInterval`         | `number` (мс — объявлено как `NOT IMPLEMENTED` в `v0.4.49`)                         | —            |
+| `statsInterval`         | `number` (мс — объявлено как `NOT IMPLEMENTED` в `v0.4.51`)                         | —            |
 | `partitions`            | `ICachePartition[]` — объявленный параметр; не используется модулем (используйте `cache.partition(name)` во время выполнения) | — |
 | `warmingStrategies`     | `ICacheWarmingStrategy[]` — объявленный параметр; автоматически не запускается      | —            |
 | `useWeakRef`            | `boolean`                                                                           | `false`      |

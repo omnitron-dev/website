@@ -6,7 +6,7 @@ title: "Layanan Daemon"
 description: "Supervisor yang berjalan terus-menerus — siklus hidup, state, dan permukaan RPC-nya."
 locale: "id"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "4537fab483c2e221"
+canonicalSha256: "760cb12c992f2e35"
 ---
 
 # Layanan Daemon {#daemon}
@@ -262,7 +262,7 @@ Gateway Console menimpa `X-Forwarded-For` dan `X-Real-IP` pada HTTP dan WebSocke
 
 Daemon mendaftarkan `@Service({ name: 'OmnitronDaemon' })` pada
 bus Netron. Diverifikasi dari
-[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/src/daemon/daemon.rpc-service.ts).
+[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/src/daemon/daemon.rpc-service.ts).
 
 Daemon memeriksa peran berikut untuk setiap permintaan.
 

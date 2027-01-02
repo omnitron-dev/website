@@ -1,5 +1,5 @@
 {
-  "revision": "bf7c625a535b310377aa13171a6739e5e6cf481f",
+  "revision": "f1549fcccec2f69bf9c3b30713cd279396138e8f",
   "packages": [
     "@omnitron-dev/access",
     "@omnitron-dev/common",
@@ -4286,7 +4286,7 @@
       "name": "buildHtmlPage",
       "package": "@omnitron-dev/lumen",
       "kind": "function",
-      "source": "packages/lumen/src/ssg/assemble-html.ts#L48",
+      "source": "packages/lumen/src/ssg/assemble-html.ts#L71",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -4538,7 +4538,7 @@
       "name": "defineLumenConfig",
       "package": "@omnitron-dev/lumen",
       "kind": "function",
-      "source": "packages/lumen/src/config/define.ts#L4",
+      "source": "packages/lumen/src/config/define.ts#L5",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -4562,7 +4562,7 @@
       "name": "escapeHtml",
       "package": "@omnitron-dev/lumen",
       "kind": "function",
-      "source": "packages/lumen/src/ssg/assemble-html.ts#L4",
+      "source": "packages/lumen/src/ssg/assemble-html.ts#L6",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -4586,7 +4586,7 @@
       "name": "extractAstPlainText",
       "package": "@omnitron-dev/lumen",
       "kind": "function",
-      "source": "packages/lumen/src/corpus/projection.ts#L145",
+      "source": "packages/lumen/src/corpus/projection.ts#L149",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -4610,7 +4610,7 @@
       "name": "extractFirstParagraphSummary",
       "package": "@omnitron-dev/lumen",
       "kind": "function",
-      "source": "packages/lumen/src/corpus/projection.ts#L158",
+      "source": "packages/lumen/src/corpus/projection.ts#L162",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -4679,10 +4679,22 @@
       ]
     },
     {
+      "name": "generateLlmsFullFiles",
+      "package": "@omnitron-dev/lumen",
+      "kind": "function",
+      "source": "packages/lumen/src/ai/llms-full.ts#L21",
+      "imports": [
+        {
+          "path": "@omnitron-dev/lumen",
+          "guide": "/docs/lumen/overview"
+        }
+      ]
+    },
+    {
       "name": "generateLlmsFullTxt",
       "package": "@omnitron-dev/lumen",
       "kind": "function",
-      "source": "packages/lumen/src/ai/llms-full.ts#L6",
+      "source": "packages/lumen/src/ai/llms-full.ts#L30",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -4730,7 +4742,7 @@
       "name": "HtmlPageOptions",
       "package": "@omnitron-dev/lumen",
       "kind": "interface",
-      "source": "packages/lumen/src/ssg/assemble-html.ts#L13",
+      "source": "packages/lumen/src/ssg/assemble-html.ts#L15",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -4787,6 +4799,18 @@
       ]
     },
     {
+      "name": "LlmsFullFiles",
+      "package": "@omnitron-dev/lumen",
+      "kind": "interface",
+      "source": "packages/lumen/src/ai/llms-full.ts#L14",
+      "imports": [
+        {
+          "path": "@omnitron-dev/lumen",
+          "guide": "/docs/lumen/overview"
+        }
+      ]
+    },
+    {
       "name": "loadCorpusFromDirectory",
       "package": "@omnitron-dev/lumen",
       "kind": "function",
@@ -4806,7 +4830,7 @@
       "name": "LumenConfig",
       "package": "@omnitron-dev/lumen",
       "kind": "interface",
-      "source": "packages/lumen/src/config/schema.ts#L126",
+      "source": "packages/lumen/src/config/schema.ts#L139",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -4831,6 +4855,30 @@
       "package": "@omnitron-dev/lumen",
       "kind": "interface",
       "source": "packages/lumen/src/gates/types.ts#L5",
+      "imports": [
+        {
+          "path": "@omnitron-dev/lumen",
+          "guide": "/docs/lumen/overview"
+        }
+      ]
+    },
+    {
+      "name": "LumenLlmsFullConfig",
+      "package": "@omnitron-dev/lumen",
+      "kind": "type",
+      "source": "packages/lumen/src/config/schema.ts#L94",
+      "imports": [
+        {
+          "path": "@omnitron-dev/lumen",
+          "guide": "/docs/lumen/overview"
+        }
+      ]
+    },
+    {
+      "name": "LumenLlmsFullConfigSchema",
+      "package": "@omnitron-dev/lumen",
+      "kind": "value",
+      "source": "packages/lumen/src/config/schema.ts#L90",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -4962,7 +5010,7 @@
       "name": "LumenUserConfig",
       "package": "@omnitron-dev/lumen",
       "kind": "type",
-      "source": "packages/lumen/src/config/schema.ts#L124",
+      "source": "packages/lumen/src/config/schema.ts#L137",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -4974,7 +5022,7 @@
       "name": "LumenUserConfigSchema",
       "package": "@omnitron-dev/lumen",
       "kind": "value",
-      "source": "packages/lumen/src/config/schema.ts#L90",
+      "source": "packages/lumen/src/config/schema.ts#L101",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -5022,7 +5070,7 @@
       "name": "projectCorpus",
       "package": "@omnitron-dev/lumen",
       "kind": "function",
-      "source": "packages/lumen/src/corpus/projection.ts#L115",
+      "source": "packages/lumen/src/corpus/projection.ts#L119",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -5034,7 +5082,7 @@
       "name": "projectCorpusDocument",
       "package": "@omnitron-dev/lumen",
       "kind": "function",
-      "source": "packages/lumen/src/corpus/projection.ts#L74",
+      "source": "packages/lumen/src/corpus/projection.ts#L75",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -5703,6 +5751,18 @@
       ]
     },
     {
+      "name": "htmlHeadTitles",
+      "package": "@omnitron-dev/lumen-ast",
+      "kind": "function",
+      "source": "packages/lumen-ast/src/transformers/to-html-ssr.ts#L173",
+      "imports": [
+        {
+          "path": "@omnitron-dev/lumen-ast",
+          "guide": "/docs/lumen/authoring"
+        }
+      ]
+    },
+    {
       "name": "HydrationTrigger",
       "package": "@omnitron-dev/lumen-ast",
       "kind": "type",
@@ -6030,7 +6090,7 @@
       "name": "LumenFrontmatter",
       "package": "@omnitron-dev/lumen-ast",
       "kind": "type",
-      "source": "packages/lumen-ast/src/ast/frontmatter.ts#L44",
+      "source": "packages/lumen-ast/src/ast/frontmatter.ts#L45",
       "imports": [
         {
           "path": "@omnitron-dev/lumen-ast",
@@ -6618,7 +6678,7 @@
       "name": "parseSafeFrontmatter",
       "package": "@omnitron-dev/lumen-ast",
       "kind": "function",
-      "source": "packages/lumen-ast/src/ast/frontmatter.ts#L166",
+      "source": "packages/lumen-ast/src/ast/frontmatter.ts#L167",
       "imports": [
         {
           "path": "@omnitron-dev/lumen-ast",
@@ -6846,7 +6906,7 @@
       "name": "renderNodesToHtml",
       "package": "@omnitron-dev/lumen-ast",
       "kind": "function",
-      "source": "packages/lumen-ast/src/transformers/to-html-ssr.ts#L168",
+      "source": "packages/lumen-ast/src/transformers/to-html-ssr.ts#L182",
       "imports": [
         {
           "path": "@omnitron-dev/lumen-ast",
@@ -6906,7 +6966,7 @@
       "name": "SafeFrontmatterResult",
       "package": "@omnitron-dev/lumen-ast",
       "kind": "interface",
-      "source": "packages/lumen-ast/src/ast/frontmatter.ts#L46",
+      "source": "packages/lumen-ast/src/ast/frontmatter.ts#L47",
       "imports": [
         {
           "path": "@omnitron-dev/lumen-ast",
@@ -7050,7 +7110,7 @@
       "name": "toHtmlSsr",
       "package": "@omnitron-dev/lumen-ast",
       "kind": "function",
-      "source": "packages/lumen-ast/src/transformers/to-html-ssr.ts#L163",
+      "source": "packages/lumen-ast/src/transformers/to-html-ssr.ts#L167",
       "imports": [
         {
           "path": "@omnitron-dev/lumen-ast",
@@ -7150,7 +7210,7 @@
       "name": "validateFrontmatter",
       "package": "@omnitron-dev/lumen-ast",
       "kind": "function",
-      "source": "packages/lumen-ast/src/ast/frontmatter.ts#L92",
+      "source": "packages/lumen-ast/src/ast/frontmatter.ts#L93",
       "imports": [
         {
           "path": "@omnitron-dev/lumen-ast",
@@ -17626,7 +17686,7 @@
       "name": "AttestStored",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1126",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1131",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -17674,7 +17734,7 @@
       "name": "bindStorageJob",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L166",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L183",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -20362,7 +20422,7 @@
       "name": "IOmnitronAuditService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L836",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L839",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20398,7 +20458,7 @@
       "name": "IOmnitronBackupsService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L781",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L784",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20422,7 +20482,7 @@
       "name": "IOmnitronDiscoveryService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L824",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L827",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20458,7 +20518,7 @@
       "name": "IOmnitronFleetService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L720",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L723",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20482,7 +20542,7 @@
       "name": "IOmnitronHealthService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L816",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L819",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20506,7 +20566,7 @@
       "name": "IOmnitronKubernetesService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L803",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L806",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20530,7 +20590,7 @@
       "name": "IOmnitronMetricsService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1032",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1037",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20542,7 +20602,7 @@
       "name": "IOmnitronNodesService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L867",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L870",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20570,7 +20630,7 @@
       "name": "IOmnitronPipelinesService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L738",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L741",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20586,7 +20646,7 @@
       "name": "IOmnitronReleaseService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1133",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1138",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20598,7 +20658,7 @@
       "name": "IOmnitronSecretsService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L843",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L846",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20626,7 +20686,7 @@
       "name": "IOmnitronSystemInfoService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L766",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L769",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20638,7 +20698,7 @@
       "name": "IOmnitronTerminalService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1166",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1171",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20650,7 +20710,7 @@
       "name": "IOmnitronTracesService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L757",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L760",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -22522,7 +22582,7 @@
       "name": "openStorageJournal",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/storage-journal.ts#L196",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L212",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -24026,7 +24086,7 @@
       "name": "ReleaseDeploymentDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1076",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1081",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -24122,7 +24182,7 @@
       "name": "ReleasePreflightDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1053",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1058",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -24134,7 +24194,7 @@
       "name": "ReleasePruneAnswer",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1102",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1107",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -24410,7 +24470,7 @@
       "name": "runStorageBatch",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L55",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L61",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25266,7 +25326,7 @@
       "name": "StorageActivity",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L110",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L146",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25302,7 +25362,7 @@
       "name": "StorageBatchResult",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L19",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L23",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25323,43 +25383,7 @@
       ]
     },
     {
-      "name": "StorageDecision",
-      "package": "@omnitron-dev/omnitron",
-      "kind": "type",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L105",
-      "imports": [
-        {
-          "path": "@omnitron-dev/omnitron/dto/services",
-          "guide": "/docs/omnitron/services-reference"
-        }
-      ]
-    },
-    {
-      "name": "StorageDeclineGuard",
-      "package": "@omnitron-dev/omnitron",
-      "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L119",
-      "imports": [
-        {
-          "path": "@omnitron-dev/omnitron/storage-batch",
-          "guide": "/docs/omnitron/infrastructure"
-        }
-      ]
-    },
-    {
-      "name": "StorageDeclineGuardRequest",
-      "package": "@omnitron-dev/omnitron",
-      "kind": "type",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L139",
-      "imports": [
-        {
-          "path": "@omnitron-dev/omnitron/storage-batch",
-          "guide": "/docs/omnitron/infrastructure"
-        }
-      ]
-    },
-    {
-      "name": "StorageDeclineOptions",
+      "name": "StorageCommitReadOptions",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
       "source": "apps/omnitron/src/shared/storage-journal.ts#L79",
@@ -25371,10 +25395,70 @@
       ]
     },
     {
+      "name": "StorageCommitReceipt",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L83",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
+      "name": "StorageDecision",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "type",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L141",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/dto/services",
+          "guide": "/docs/omnitron/services-reference"
+        }
+      ]
+    },
+    {
+      "name": "StorageDeclineGuard",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L155",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
+      "name": "StorageDeclineGuardRequest",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "type",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L175",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
+      "name": "StorageDeclineOptions",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L86",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
       "name": "StorageDeclineRelease",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L135",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L171",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25410,7 +25494,7 @@
       "name": "StorageJobEntry",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L123",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L136",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25422,7 +25506,7 @@
       "name": "StorageJobJournal",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L134",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L147",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25434,7 +25518,7 @@
       "name": "StorageJobKey",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L70",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L76",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25446,7 +25530,7 @@
       "name": "StorageJobPolicy",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L117",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L128",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25458,7 +25542,7 @@
       "name": "StorageJobReceipt",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L130",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L143",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25554,7 +25638,7 @@
       "name": "StoragePressure",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L98",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L134",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25566,7 +25650,31 @@
       "name": "StorageRecovery",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L78",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L92",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
+      "name": "storageRecoveryDigest",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "function",
+      "source": "apps/omnitron/src/shared/storage-job-policy.ts#L36",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
+      "name": "StorageRecoveryGuardRequest",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "type",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L112",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25578,7 +25686,31 @@
       "name": "StorageRecoveryOptions",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-journal.ts#L88",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L95",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
+      "name": "StorageRecoveryPermit",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L100",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
+      "name": "StorageRecoveryReceipt",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "type",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L115",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25590,7 +25722,7 @@
       "name": "StorageReservation",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L63",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L69",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25602,7 +25734,7 @@
       "name": "StorageScope",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L52",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L54",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25614,7 +25746,7 @@
       "name": "StorageSnapshot",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L164",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L205",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25626,7 +25758,7 @@
       "name": "StorageStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L143",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L179",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25638,7 +25770,7 @@
       "name": "storageSuccessor",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/storage-job-policy.ts#L35",
+      "source": "apps/omnitron/src/shared/storage-job-policy.ts#L52",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -25650,7 +25782,7 @@
       "name": "StorageTicket",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L59",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L65",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25662,7 +25794,7 @@
       "name": "storageTopology",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/storage-job-policy.ts#L6",
+      "source": "apps/omnitron/src/shared/storage-job-policy.ts#L7",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -26654,7 +26786,7 @@
       "name": "TrustedJournal",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/storage-journal.ts#L92",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L101",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
@@ -27086,7 +27218,7 @@
       "name": "AdminDataTable",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L322",
+      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L321",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -27110,7 +27242,7 @@
       "name": "AdminDataTableProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L58",
+      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L57",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -30238,7 +30370,7 @@
       "name": "ColumnDef",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L41",
+      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L40",
       "imports": [
         {
           "path": "@omnitron-dev/prism",

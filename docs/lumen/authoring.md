@@ -30,12 +30,20 @@ Use explicit heading IDs when other pages or external readers depend on a link. 
 
 `LumenFrontmatterSchema` (`@omnitron-dev/lumen-ast`, with hard bounds
 `MAX_DOCUMENT_BYTES` = `10 MiB` and `MAX_FRONTMATTER_BYTES` = `64 KiB`)
-validates `id`, `title`, `description`, `status`, `version`, `tags`,
+validates `id`, `title`, `titleTemplate` (`false` to opt a page out of the
+site's `titleTemplate`), `description`, `status`, `version`, `tags`,
 `relations` (`dependsOn`, `proves`, `seeAlso`, `relatesTo`), `access`
 (`'public' | 'internal' | 'confidential'`), `sidebar_position`,
 `sidebar_label`, `paper`, `authors`, `abstract`, `keywords`,
 `hide_table_of_contents`, `slug`, and `custom_edit_url` (with `.passthrough()`,
 through which additional keys such as `locale` pass to the corpus loader).
+`toHtmlSsr` and `toHtmlTree` emit `data-status` / `properties.dataStatus` on
+`<article class="lumen-doc">` **only** when a nonblank `status` is declared in
+frontmatter (omitting the attribute otherwise; declare `status: draft` and
+target `article[data-status="draft"]` to style drafts). When a page omits
+frontmatter `title`, Lumen derives its public title from the first **visible**
+heading after access projection (falling back to the document ID so restricted
+headings never leak).
 
 Access projection uses `defaultDocRoleHierarchy` (`anonymous` `0` < `staff` `10`
 < `security_officer` `20` < `admin` `30`) and `defaultRoleGrants`
@@ -283,7 +291,7 @@ CRLF/surrogate pair.
 
 | Entry point | Key exports |
 | --- | --- |
-| `@omnitron-dev/lumen-ast` | `parseDocument`, `parseDocumentSync`, `parseSafeFrontmatter`, `toHtmlSsr`, `toHtmlTree`, `toCleanMarkdown`, `toTypst`, `projectTextRange`, `projectDocumentAccess`, `buildTableOfContents`, `computeTocFromNodes`, `slugifyHeading`, `validateFrontmatter`, `createDocumentAccessPredicate`, `renderKaTeX`, `parseTwoslashAnnotations`, `renderCodeBlockHtml`, `sanitizeUrl`, `sanitizeTypstPaperSize`, `escapeTypst`, `LumenMacroRegistry`, `LumenHighlighter`, `getShikiHighlighter`, `defaultHighlighter`, and AST type guards (`isHeading`, `isParagraph`, `isText`, `isCodeBlock`, `isAdmonition`, `isTabs`, `isJsxWidget`, `isMathInline`, `isMathBlock`, `isMathEnvironment`, `isDiagram`, `isSmartRef`, `isFormalMathEnv`) |
+| `@omnitron-dev/lumen-ast` | `parseDocument`, `parseDocumentSync`, `parseSafeFrontmatter`, `toHtmlSsr`, `toHtmlTree`, `htmlHeadTitles`, `toCleanMarkdown`, `toTypst`, `projectTextRange`, `projectDocumentAccess`, `buildTableOfContents`, `computeTocFromNodes`, `slugifyHeading`, `validateFrontmatter`, `createDocumentAccessPredicate`, `renderKaTeX`, `parseTwoslashAnnotations`, `renderCodeBlockHtml`, `sanitizeUrl`, `sanitizeTypstPaperSize`, `escapeTypst`, `LumenMacroRegistry`, `LumenHighlighter`, `getShikiHighlighter`, `defaultHighlighter`, and AST type guards (`isHeading`, `isParagraph`, `isText`, `isCodeBlock`, `isAdmonition`, `isTabs`, `isJsxWidget`, `isMathInline`, `isMathBlock`, `isMathEnvironment`, `isDiagram`, `isSmartRef`, `isFormalMathEnv`) |
 | `@omnitron-dev/lumen-ast/execution` & `./execution/limits` | `evaluatePlayground`, `PLAYGROUND_LIMITS` (`codeBytes: 65_536`, `resultBytes: 65_536`, `memoryBytes: 16 MiB`, `timeoutMs: 1850`, `maxTimeoutMs: 5000`) |
 | `@omnitron-dev/lumen-ast/typst` | `compileTypst`, `PdfOptions` |
 | `@omnitron-dev/lumen-ast/islands` | `serializeIslandProps`, `parseIslandProps`, `parseHydrationTrigger`, `MAX_ISLAND_PROPS_BYTES`, `HydrationTrigger` |

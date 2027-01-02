@@ -6,7 +6,7 @@ title: "Śledzenie"
 description: "Propagacja kontekstu śledzenia zgodna z W3C, bez żadnych zależności."
 locale: "pl"
 canonicalId: "titan/tracing"
-canonicalSha256: "936331cb8f91b894"
+canonicalSha256: "e869e14c9f8a9f2f"
 ---
 
 # Śledzenie {#tracing}
@@ -115,7 +115,7 @@ const trace = parseTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba9
 const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
-W wersji `v0.4.49` moduł `@omnitron-dev/titan/tracing` jest samodzielnym prymitywem propagacji — Netron **nie** wyodrębnia ani nie wstrzykuje automatycznie nagłówków `traceparent` w wywołaniach RPC. Podłącz `extractTraceparent(req.headers)` oraz `withTrace` w swoim middleware HTTP i dołączaj `formatTraceparent(currentTrace())` do wywołań wychodzących, gdy propagujesz śledzenie między granicami procesów.
+W wersji `v0.4.51` moduł `@omnitron-dev/titan/tracing` jest samodzielnym prymitywem propagacji — Netron **nie** wyodrębnia ani nie wstrzykuje automatycznie nagłówków `traceparent` w wywołaniach RPC. Podłącz `extractTraceparent(req.headers)` oraz `withTrace` w swoim middleware HTTP i dołączaj `formatTraceparent(currentTrace())` do wywołań wychodzących, gdy propagujesz śledzenie między granicami procesów.
 
 ## Ręczna propagacja {#manual-propagation}
 

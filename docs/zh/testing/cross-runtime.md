@@ -6,7 +6,7 @@ title: "跨运行时测试"
 description: "同一份测试源码无需修改即可在 Node、Bun 和 Deno 上运行。"
 locale: "zh"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "71cdd4f276796b97"
+canonicalSha256: "3766303dcf63630a"
 ---
 
 # 跨运行时测试 {#cross-runtime-testing}
@@ -259,7 +259,7 @@ console.log(RUNTIME, {
 
 ## 平台自身的应用位置 {#where-the-platform-itself-uses-this}
 
-在 `v0.4.49` 中，跨运行时测试运行器位于 `common`（`test/runtime/{bun,deno}-all.test.ts`）、`eventemitter`（`test/runtime/bun-all.test.ts` 和 `test/runtime/deno.test.ts`）、`titan`（`test/runtime/{bun,deno}-all.test.ts`）以及 `msgpack`（Vitest + `bun test`，无 Deno 测试套件）。
+在 `v0.4.51` 中，跨运行时测试运行器位于 `common`（`test/runtime/{bun,deno}-all.test.ts`）、`eventemitter`（`test/runtime/bun-all.test.ts` 和 `test/runtime/deno.test.ts`）、`titan`（`test/runtime/{bun,deno}-all.test.ts`）以及 `msgpack`（Vitest + `bun test`，无 Deno 测试套件）。
 
 Titan 声明了支持 Node 22+ 和 Bun 1.2+ 的 `engines`（并配有 Bun 和 Deno 运行时测试套件），而 Omnitron 守护进程则仅限 Node 运行（它依赖 Node 的 `child_process` 和进程监管模型）。
 

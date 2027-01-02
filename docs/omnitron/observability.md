@@ -614,6 +614,15 @@ infrastructure health context, its `check()` actively queries Docker via
 `unhealthy` if Docker does not respond, and evaluates managed containers
 against local stack intent (required, intentionally inactive, retired or
 unresolved — see [Container state and stack intent](./diagnostics.md#container-state-and-stack-intent)).
+On an untouched initial Linux system slave (`runtime/initial-slave.json` and
+matching `runtime/initial-supervision.json` with no configured apps, stacks,
+projects, infrastructure or gateway, no `DOCKER_*` variables, no rootless
+socket and no Docker installation on the host), `check()` reports `unhealthy`
+(`'Waiting for the resident owner to confirm the workload inventory'`) until
+the resident owner confirms an empty workload inventory, then reports `healthy`
+with `{ source: 'not-required', total: 0, running: 0, services: [] }`. Once
+Docker or any workload is ever observed, `dockerRequired` latches permanently
+so a later Docker outage always surfaces as `unhealthy`.
 
 ### `OmnitronHealth` RPC {#omnitronhealth-rpc}
 

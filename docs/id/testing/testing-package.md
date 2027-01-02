@@ -6,7 +6,7 @@ title: "Paket @omnitron-dev/testing"
 description: "Utilitas pengujian lintas-runtime — helper asinkron, adaptor runtime, dan tipe mock."
 locale: "id"
 canonicalId: "testing/testing-package"
-canonicalSha256: "89e81b9f1d970243"
+canonicalSha256: "fda1b588551c96f8"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -57,7 +57,7 @@ module mocking tetap khusus untuk Node/Vitest.)
 
 **Catatan penting fake timer:** `adapter.fakeTimers` / `adapter.vi` berfungsi di
 Node/Vitest dan Deno (`FakeTime`), tetapi di **Bun** ini didelegasikan ke `timerUtils`
-dan bertindak sebagai no-op diam-diam pada `v0.4.49`. Perhatikan juga bahwa `supportsFakeTimers()`
+dan bertindak sebagai no-op diam-diam pada `v0.4.51`. Perhatikan juga bahwa `supportsFakeTimers()`
 / `skipIfNoFakeTimers()` dan helper root `timerUtils`, `setupFakeTimers`,
 `teardownFakeTimers`, `advanceTimersByTime`, dan `clearAllTimers` hanya
 mendeteksi/beroperasi di Node/Vitest (mengembalikan `false`/`true`/no-op baik di Bun maupun
@@ -249,7 +249,7 @@ await assertRejects(service.load('missing'), Error);
 
 Selalu teruskan string, RegExp, atau `ErrorConstructor` standar yang diharapkan
 (`typeof Error`, mis. `Error`, `TypeError`) sebagai argumen kedua (mengabaikan
-`expectedError` memiliki bug di `v0.4.49` di mana error asersi dari promise yang resolve
+`expectedError` memiliki bug di `v0.4.51` di mana error asersi dari promise yang resolve
 tertangkap dan tertelan; untuk subkelas `Error` kustom dengan parameter konstruktor
 non-standar seperti `NotFoundError`, gunakan
 `await expect(...).rejects.toBeInstanceOf(NotFoundError)`).
@@ -327,7 +327,7 @@ describe('users service', () => {
 `override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
 `resetMocks()`, `clearMocks()`, dan `restore()`.
 
-:::warning{title="`createTestModule` dan `TestModule.createApplication()` pada `v0.4.49`"}
+:::warning{title="`createTestModule` dan `TestModule.createApplication()` pada `v0.4.51`"}
 - `createTestModule({ modules })` memanggil `Container.loadModule` secara langsung, yang
   hanya membaca properti `module.name` / `module.providers` / `module.imports` milik sendiri
   dan mengabaikan metadata dekorator `@Module(...)`. Memberikan `new AppModule()` untuk
@@ -339,7 +339,7 @@ describe('users service', () => {
   `Application.create({ modules: [...], processHandlers: false, disableGracefulShutdown: true })`
   (atau `new Application(...)` + `app.registerModule(...)` + `app.register(..., { override: true })`).
 - `TestModule.createApplication()` **tidak** menjalankan aplikasi, dan pada
-  `v0.4.49` metode ini mencoba menetapkan ulang properti `container` milik `Application` yang hanya memiliki getter
+  `v0.4.51` metode ini mencoba menetapkan ulang properti `container` milik `Application` yang hanya memiliki getter
   (`TypeError` dalam mode ketat ESM). Gunakan `createTestModule` khusus untuk
   pengujian tingkat kontainer melalui `mod.getContainer()`.
 :::
@@ -371,7 +371,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Perhatikan dua catatan pada `v0.4.49` terkait `TestApplication`: `bootstrap()` meneruskan
+Perhatikan dua catatan pada `v0.4.51` terkait `TestApplication`: `bootstrap()` meneruskan
 `gracefulShutdown: false` (yang diabaikan `Application` dan digantikan dengan
 `disableGracefulShutdown` / `processHandlers`), dan `override()` menyentuh map
 `container.bindings` yang tidak ada (`TypeError`); untuk menimpa provider modul

@@ -5,7 +5,7 @@ title: "Планировщик titan-scheduler"
 description: "Планирование cron-задач, интервальных и разовых задач, а также контроль их выполнения и остановки."
 locale: "ru"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "5143ed763d1fcde6"
+canonicalSha256: "177397ea27217b1c"
 ---
 
 # titan-scheduler {#titan-scheduler}
@@ -118,12 +118,12 @@ SchedulerModule.forRootAsync({
 | `queueTimeout`      | `number` (мс)                                                                 | `60_000`      |
 | `observerTimeout`   | `number` (мс) — общий таймаут на фазу для слушателей задач и `onSuccess`/`onError` (`1..2_147_483_647`, иначе выбрасывает `BadRequest`) | `5_000` |
 | `maxPendingObservers` | `number` — макс. число незавершённых асинхронных коллбэков наблюдателей на исполнитель (положительное безопасное целое число, иначе выбрасывает `BadRequest`; внутренний `SchedulerExecutor` отслеживает количество через метод экземпляра `getPendingObserverCount()`) | `100` |
-| `debug`             | `boolean` (`NOT IMPLEMENTED` — не используется в `v0.4.49`)                   | `false`       |
+| `debug`             | `boolean` (`NOT IMPLEMENTED` — не используется в `v0.4.51`)                   | `false`       |
 | `shutdownTimeout`   | `number` (мс) — окно корректного завершения                                   | `30_000`      |
-| `healthCheck`       | `{ enabled, path? }` (`NOT IMPLEMENTED` — объявлено/не используется в `v0.4.49`; регистрируйте `SchedulerHealthIndicator` явно) | `{ enabled: true, path: '/health/scheduler' }` |
+| `healthCheck`       | `{ enabled, path? }` (`NOT IMPLEMENTED` — объявлено/не используется в `v0.4.51`; регистрируйте `SchedulerHealthIndicator` явно) | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — глобальные слушатели                                       | —             |
 | `lockProvider`      | `ISchedulerLockProvider` — обязателен при `distributed.enabled` (SC-1)        | —             |
-| `persistenceProvider` / `metricsProvider` (`executor` имеет статус `NOT IMPLEMENTED` в `v0.4.49`) | `InjectionToken` — переопределение встроенных провайдеров хранения или метрик | —             |
+| `persistenceProvider` / `metricsProvider` (`executor` имеет статус `NOT IMPLEMENTED` в `v0.4.51`) | `InjectionToken` — переопределение встроенных провайдеров хранения или метрик | —             |
 
 При завершении работы планировщик перестаёт выдавать тики и отправляет сигнал
 выполняющимся задачам. Задачи в очереди и ожидающие повторные попытки
@@ -398,7 +398,7 @@ SchedulerModule.forRoot({ listeners: [auditListener] });
   отменённые) учитываются в лимите `maxPendingObservers` (по умолчанию `100`;
   отслеживается внутренне через `SchedulerExecutor#getPendingObserverCount()`, хотя
   `SchedulerExecutor` и `SCHEDULER_EXECUTOR_TOKEN` являются внутренними и не
-  экспортируются в `v0.4.49`). При достижении таймаута или лимита оставшиеся колбэки
+  экспортируются в `v0.4.51`). При достижении таймаута или лимита оставшиеся колбэки
   в этой фазе пропускаются, и генерируется событие `scheduler:error` с полезной нагрузкой
   `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` (исключения из колбэка
   `onError` по-прежнему генерируют `{ scope: 'onError-handler', ... }`).

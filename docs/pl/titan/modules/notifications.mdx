@@ -5,7 +5,7 @@ title: "Powiadomienia (titan-notifications)"
 description: "Wybieraj kanały powiadomień, wysyłaj wiadomości i sprawdzaj wynik dostarczenia."
 locale: "pl"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "15a3b24a58ecbba4"
+canonicalSha256: "d39807698f970ef7"
 ---
 
 # titan-notifications {#titan-notifications}
@@ -349,7 +349,7 @@ jak `exactlyOnce` odnoszą się do polityki deduplikacji warstwy transportowej, 
 do jednokrotnego (exactly-once) wywoływania zewnętrznych efektów ubocznych. Zwróć uwagę,
 że `SubscribeOptions.autoAck` oraz `prefetchCount` mają status `NOT IMPLEMENTED` (są
 ignorowane przez `RotifTransport.subscribe`), a konfiguracja `DigestConfig` i preferencje
-użytkownika `digest` w wersji `v0.4.49` służą wyłącznie do przechowywania danych
+użytkownika `digest` w wersji `v0.4.51` służą wyłącznie do przechowywania danych
 (utrwalane przez `RedisPreferenceStore` bez wbudowanego harmonogramu podsumowań).
 
 ## Wskaźnik kondycji {#health-indicator}

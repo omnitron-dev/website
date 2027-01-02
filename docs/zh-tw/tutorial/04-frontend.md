@@ -6,7 +6,7 @@ title: "4. 前端應用"
 description: "使用 Vite + React + Prism + netron-react 打造具備端對端型別的應用。"
 locale: "zh-tw"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "f8e19a59773af08c"
+canonicalSha256: "e51350e06dfd1365"
 ---
 
 # 步驟 4 — 前端應用 {#step-4-frontend}
@@ -25,7 +25,7 @@ pnpm install
 `apps/web/package.json` — 新增相依套件（請注意 `@omnitron-dev/prism` 需要 React 19 作為 peer dependency）：
 
 ```bash
-pnpm add --save-exact @omnitron-dev/netron-browser@0.4.49 @omnitron-dev/netron-react@0.4.49 @omnitron-dev/prism@0.4.49 react-router-dom@7
+pnpm add --save-exact @omnitron-dev/netron-browser@0.4.51 @omnitron-dev/netron-react@0.4.51 @omnitron-dev/prism@0.4.51 react-router-dom@7
 cd ../..
 ```
 

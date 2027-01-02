@@ -6,7 +6,7 @@ title: "知識庫"
 description: "知識庫框架 — 程式碼智慧分析與語意搜尋。"
 locale: "zh-tw"
 canonicalId: "utilities/kb"
-canonicalSha256: "6285db4021eb5376"
+canonicalSha256: "8d7d19d59cb7d934"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -84,7 +84,7 @@ export default defineKnowledge({
 });
 ```
 
-`defineKnowledge` 會填入合理的預設值（`symbols: true`、標準裝飾器集合、`entryPoints: ['src/index.ts']`、`specs: './specs'`）。（`relationships` 存在於設定型別上，但在 `v0.4.49` 中探索與索引器尚未讀取該欄位。）探索流程會遍歷工作區中的所有 `kb/kb.config.ts`，並由索引器將結果合併至中央儲存區。
+`defineKnowledge` 會填入合理的預設值（`symbols: true`、標準裝飾器集合、`entryPoints: ['src/index.ts']`、`specs: './specs'`）。（`relationships` 存在於設定型別上，但在 `v0.4.51` 中探索與索引器尚未讀取該欄位。）探索流程會遍歷工作區中的所有 `kb/kb.config.ts`，並由索引器將結果合併至中央儲存區。
 
 ## CLI {#cli}
 
@@ -103,7 +103,7 @@ omnitron kb query "how do I expose a service over Netron with auth"
 omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
-*(註：CLI 選項解析支援 `--watch` 且型別上也定義了 `IKbModuleConfig.watchMode`，但監看模式在 `v0.4.49` 中尚未實作 — `omnitron kb index` 只會執行單次重建索引後結束。)*
+*(註：CLI 選項解析支援 `--watch` 且型別上也定義了 `IKbModuleConfig.watchMode`，但監看模式在 `v0.4.51` 中尚未實作 — `omnitron kb index` 只會執行單次重建索引後結束。)*
 
 → [Omnitron MCP 頁面](../omnitron/mcp.md) 完整涵蓋代理整合的詳細說明。
 
@@ -139,7 +139,7 @@ const stats      = await kb.status();
 await kb.close();
 ```
 
-`KnowledgeBaseConfig` 亦接受 `builtinSpecs` 與 `usePrebuilt`。請注意，`IQueryOptions.includeScores`、`IQueryResult.scores`、`IKbModuleConfig.watchMode` 與 `IKbModuleConfig.additionalSpecs` 雖已宣告於型別上，但在 `v0.4.49` 中標記為 `NOT IMPLEMENTED`。套件根目錄匯出也包含 `SpecsManager` 與 `SpecsParser`。
+`KnowledgeBaseConfig` 亦接受 `builtinSpecs` 與 `usePrebuilt`。請注意，`IQueryOptions.includeScores`、`IQueryResult.scores`、`IKbModuleConfig.watchMode` 與 `IKbModuleConfig.additionalSpecs` 雖已宣告於型別上，但在 `v0.4.51` 中標記為 `NOT IMPLEMENTED`。套件根目錄匯出也包含 `SpecsManager` 與 `SpecsParser`。
 
 回傳結構與 MCP 工具回應一致 — 請參閱 [Omnitron MCP](../omnitron/mcp.md#kb-tools)。
 
@@ -203,7 +203,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="`v0.4.49` 中的 `KnowledgeBaseModule.forRoot` 相容性"}
+:::note{title="`v0.4.51` 中的 `KnowledgeBaseModule.forRoot` 相容性"}
 `@omnitron-dev/kb/titan` 亦匯出 `KnowledgeBaseModule.forRoot(...)`，該方法會將 `module` 設為 `'KnowledgeBaseModule'`（字串）而非類別建構子。由於 Titan 的 `ModuleRegistry` 要求 `DynamicModule.module` 必須為類別建構子（不過 Nexus 支援 `{ provide, useValue }` 提供者物件），因此請如上方所示，直接使用 `[TOKEN, { useValue }]` 註冊 `KnowledgeBase` / `SurrealKbStore`。
 :::
 
@@ -229,7 +229,7 @@ export class KbAppModule {}
 | **子字串篩選** | 對 `spec`、`symbol`、`gotcha`、`pattern` 執行 `string::contains` | 不區分大小寫的關鍵字與精確／部分符號比對 |
 | **語意嵌入** | 對 `spec` 執行選用的 HNSW 餘弦 KNN（需在 `SurrealKbStore` 上設定 `embeddingDimension`） | 開放式問題、同義改寫查詢 |
 
-預設情況下，`query()` 會跨 `spec`、`symbol`、`gotcha` 與 `pattern`（不含 `chunk`）執行不區分大小寫的子字串比對，然後視需要附加來自 `spec` 且經去重的 HNSW 餘弦相似度比對結果，而不進行合併分數重新排序（`v0.4.49` 中尚無 BM25 全文索引）。純關鍵字查詢無須嵌入即可運作；語意比對則需同時提供嵌入提供者並在 `SurrealKbStore` 上設定相符的 `embeddingDimension`。
+預設情況下，`query()` 會跨 `spec`、`symbol`、`gotcha` 與 `pattern`（不含 `chunk`）執行不區分大小寫的子字串比對，然後視需要附加來自 `spec` 且經去重的 HNSW 餘弦相似度比對結果，而不進行合併分數重新排序（`v0.4.51` 中尚無 BM25 全文索引）。純關鍵字查詢無須嵌入即可運作；語意比對則需同時提供嵌入提供者並在 `SurrealKbStore` 上設定相符的 `embeddingDimension`。
 
 ### 嵌入模型設定 {#embedding-model-setup}
 

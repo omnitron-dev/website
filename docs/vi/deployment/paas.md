@@ -6,7 +6,7 @@ title: "Triển khai trên PaaS (Fly.io / Railway / Render)"
 description: "Triển khai trên PaaS theo cấu hình chuẩn giúp đưa ứng dụng lên production nhanh chóng."
 locale: "vi"
 canonicalId: "deployment/paas"
-canonicalSha256: "b039aadc4d42e8af"
+canonicalSha256: "256b0bace93c7371"
 ---
 
 # Nền tảng PaaS {#paas}
@@ -46,7 +46,7 @@ primary_region = "fra"
   min_machines_running = 1
   # The app transport serves /health (JSON {status:"online"}); use that for the
   # HTTP check below. There is no /healthz on this port — the daemon's /healthz
-  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.49.
+  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.51.
   [[http_service.checks]]
     method   = "GET"
     path     = "/health"
@@ -200,7 +200,7 @@ ngăn việc thoát khi chạy lần đầu trong môi trường non-TTY trên m
 Titan HTTP transport trả về `200` `{"status":"online"}`
 tại đó. Route `/healthz` kiểu Prometheus (văn bản thuần `200 ok`) chỉ
 tồn tại trên **cổng metrics của daemon** (`9803`), vốn được gán cứng
-vào địa chỉ loopback (`127.0.0.1`) trong `v0.4.49` và do đó các bước kiểm tra cổng từ bên ngoài của PaaS
+vào địa chỉ loopback (`127.0.0.1`) trong `v0.4.51` và do đó các bước kiểm tra cổng từ bên ngoài của PaaS
 không thể truy cập tới — luôn nhắm tới route `/health` của ứng dụng.
 Mặc định không có sẵn `/readyz` hay route kiểm tra sẵn sàng HTTP nào —
 hãy xem [ghi chú về k8s](./kubernetes.md#per-app-deployment) để

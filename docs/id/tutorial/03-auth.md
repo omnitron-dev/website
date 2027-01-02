@@ -6,7 +6,7 @@ title: "3. Autentikasi"
 description: "Terbitkan token akses berumur pendek, ikat ke sesi basis data, dan terapkan peran pada panggilan Netron."
 locale: "id"
 canonicalId: "tutorial/auth"
-canonicalSha256: "ef174885f7d2c830"
+canonicalSha256: "2496c49354a0a3db"
 ---
 
 # Langkah 3 — Masuk dan otorisasi permintaan {#step-3-sign-in-and-authorize-requests}
@@ -18,7 +18,7 @@ Pengguna masuk satu kali dan menyertakan bearer token pada permintaan berikutnya
 Dari root workspace, instal verifier, password hasher, dan penerbit token pada aplikasi API.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.49 argon2 jose
+pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.51 argon2 jose
 export JWT_SECRET="$(openssl rand -hex 32)"
 ```
 

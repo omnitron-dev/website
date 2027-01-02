@@ -286,7 +286,7 @@ repairs the schema automatically.
 | ----------------------- | -------------------------------------------------------------------- |
 | `connection`            | `DatabaseConnection` — single connection                             |
 | `connections`           | `Record<string, DatabaseConnection>` — multiple named                |
-| `kysera`                | `{ core?, repository?, plugins? }` — Kysera integration config (`kysera.repository` is `NOT IMPLEMENTED` in `v0.4.49`) |
+| `kysera`                | `{ core?, repository?, plugins? }` — Kysera integration config (`kysera.repository` is `NOT IMPLEMENTED` in `v0.4.51`) |
 | `plugins`               | `PluginsConfiguration` — global soft-delete / timestamps / audit     |
 | `isGlobal`              | `boolean` — register module globally                                 |
 | `rls`                   | `{ enabled, activation?, maxBulkRowChecks? }` — Row-Level Security integration |
@@ -297,13 +297,13 @@ repairs the schema automatically.
 | `defaultSchema`         | `string` — default schema prefix                                     |
 | `circuitBreaker` / `healthCheck` / `logger` | Optional resilience, health and logger hooks       |
 
-:::note{title="Declared but unimplemented options in `v0.4.49`"}
+:::note{title="Declared but unimplemented options in `v0.4.51`"}
 `migrations`, `autoMigrate`, `failOnMigrationError`, `queryTimeout`,
 `statementTimeout`, all `transactionOptions` fields except
 `defaultIsolationLevel`, and `PoolConfig` fields other than `max`,
 `idleTimeoutMillis` and `acquireTimeoutMillis` (mapped to PostgreSQL
 `connectionTimeoutMillis`) are declared on the TypeScript interfaces as
-`NOT IMPLEMENTED` and have no runtime effect in `v0.4.49`.
+`NOT IMPLEMENTED` and have no runtime effect in `v0.4.51`.
 :::
 
 ## `DatabaseConnection` {#databaseconnection}
@@ -434,12 +434,16 @@ exported from `@omnitron-dev/titan-database`; `DatabaseMetrics` extends
   as an error). Pool acquisition wait, raw pool calls bypassing Kysely, and
   query compilation are excluded; SQL text, parameter values, rows, and error
   details are never recorded.
-- **Health probe separation:** startup, periodic, manual
+- **Health probe separation & reconnect logging:** startup, periodic, manual
   `checkConnectionHealth`, and `DatabaseHealthIndicator` (`check()` /
   `kyseraHealthCheck()`) probes run inside an `AsyncLocalStorage` context and
   accumulate in `healthQueries` separately from top-level application counters
   (identical application SQL still counts as application work, and concurrent
-  deduplicated probes count once).
+  deduplicated probes count once). When the health-check loop attempts automatic
+  recovery and reconnection fails, `DatabaseManager` logs the connection name
+  (without echoing raw driver errors) and distinguishes permanent failures
+  (`'Permanent connection failure. The health check loop will not retry'`) from
+  transient disconnects (`'Connection is still down. The health check loop will retry'`).
 - **Availability and generations:** `available` is `true` only when the
   contributing pool is connected and instrumented (in
   `DatabaseHealthIndicator.check().metrics`, only when at least one pool is
@@ -504,7 +508,7 @@ import { Repository, SoftDelete, Timestamps, Audit, Migration }
 
 | Decorator                              | Effect                                                     |
 | -------------------------------------- | ---------------------------------------------------------- |
-| `@Repository(table \| config)`         | Mark a class as a repository; config: `{ table, connection?, softDelete?, timestamps?, audit? }` (`schema?`, `createSchema?`, `updateSchema?`, `validate?`, `plugins?`, and `mapRow?` are declared as `NOT IMPLEMENTED` in `v0.4.49`; RLS is configured separately via `@Policy`) |
+| `@Repository(table \| config)`         | Mark a class as a repository; config: `{ table, connection?, softDelete?, timestamps?, audit? }` (`schema?`, `createSchema?`, `updateSchema?`, `validate?`, `plugins?`, and `mapRow?` are declared as `NOT IMPLEMENTED` in `v0.4.51`; RLS is configured separately via `@Policy`) |
 | `@SoftDelete({ column?, includeDeleted?, tables? })` | Soft-delete behaviour — column defaults to `'deletedAt'` |
 | `@Timestamps({ createdAt?, updatedAt? })` | Auto-managed timestamp columns                          |
 | `@Audit({ table?, captureOldValues?, captureNewValues? })` | Row-level audit logging                  |

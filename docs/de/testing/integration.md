@@ -6,7 +6,7 @@ title: "Integrationsmuster"
 description: "Echte Application, simulierte Systemgrenzen — die Rezepte, die skalieren."
 locale: "de"
 canonicalId: "testing/integration"
-canonicalSha256: "9ff23f65c284854f"
+canonicalSha256: "fc0b6e3c334f3097"
 ---
 
 # Integrationsmuster {#integration-patterns}
@@ -169,7 +169,7 @@ zu seeden, und rufen Sie `await dbTesting.afterAll()` im Teardown auf. Für eine
 transaktionale Isolation ohne das Leeren der gesamten Datenbank umschließen Sie
 Ihren Test-Body mit `dbTesting.runInTransaction(async (trx) => ...)` oder
 `dbTesting.runWithSavepoints(async (trx) => ...)` (beachten Sie, dass
-`createSavepoint` und `rollbackToSavepoint` in `v0.4.49` immer einen Fehler
+`createSavepoint` und `rollbackToSavepoint` in `v0.4.51` immer einen Fehler
 werfen, da `currentTransaction` nicht gesetzt ist). `assertDatabaseHas`,
 `assertDatabaseMissing` und `assertDatabaseCount` geben ein `Promise<boolean>`
 zurück und werfen von sich aus niemals Fehler — umschließen Sie sie immer mit

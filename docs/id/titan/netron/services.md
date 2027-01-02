@@ -6,7 +6,7 @@ title: "Layanan"
 description: "@Service, @Public, deskriptor layanan, dan peer."
 locale: "id"
 canonicalId: "titan/netron/services"
-canonicalSha256: "75099e8b96e03074"
+canonicalSha256: "057a6905ff1fb17d"
 ---
 
 # Layanan {#services}
@@ -174,7 +174,7 @@ Hal ini disengaja. Menggabungkan metode yang tidak berkaitan ke dalam satu layan
 
 `@Service` menemukan field instance `@Public()` dari metadata prototipe (`netron:public-fields`) tanpa membuat instance kelas saat waktu impor, dan subkelas mewarisi serta dapat menimpa metadata field tanpa memodifikasi kelas induknya. Tugas wire inti Netron (`CORE_TASK_*`) didaftarkan dengan nama wire eksplisit (`TaskManager.addTask(fn, wireName)`), sehingga minifikasi tidak pernah merusak perutean.
 
-`@Auth(...)` adalah **dekorator khusus tingkat metode** di `v0.4.49` — dekorator ini tidak dapat dikompilasi pada deklarasi kelas, dan otorisator metode Netron tidak pernah membaca metadata `@Auth` tingkat kelas (atau `AuthConfig.inherit` / `override`). Deklarasikan `@Auth(...)` (atau `@Public({ auth: ... })`) pada setiap metode `@Public()` yang diekspos:
+`@Auth(...)` adalah **dekorator khusus tingkat metode** di `v0.4.51` — dekorator ini tidak dapat dikompilasi pada deklarasi kelas, dan otorisator metode Netron tidak pernah membaca metadata `@Auth` tingkat kelas (atau `AuthConfig.inherit` / `override`). Deklarasikan `@Auth(...)` (atau `@Public({ auth: ... })`) pada setiap metode `@Public()` yang diekspos:
 
 ```typescript
 import { Service, Public, Auth } from '@omnitron-dev/titan/decorators';

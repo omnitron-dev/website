@@ -5,7 +5,7 @@ title: "Modulo titan-pm"
 description: "Supervisiona i worker applicativi, comunica tra processi e gestisce il ciclo di vita dei worker."
 locale: "it"
 canonicalId: "titan/modules/pm"
-canonicalSha256: "21aeb1dcb9b24edf"
+canonicalSha256: "339dfdf6f90325b8"
 ---
 
 # titan-pm {#titan-pm}
@@ -275,7 +275,7 @@ Il ricco set di decoratori è ciò che rende i processi simili a servizi locali.
 
 ### A livello di metodo — osservabilità (solo metadati) {#method-level--observability}
 
-:::warning{title="Decoratori solo metadati in `v0.4.49`"}
+:::warning{title="Decoratori solo metadati in `v0.4.51`"}
 `@Trace()`, `@Metric()`, `@Validate()`, `@Cache()`, `@RateLimit()` e
 `@Actor()` in `@omnitron-dev/titan-pm` registrano solo metadati (`NOT IMPLEMENTED`
 nel runtime del worker — il worker legge soltanto `@Public`, `@HealthCheck` e

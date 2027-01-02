@@ -6,7 +6,7 @@ title: "컨트랙트"
 description: "메서드 컨트랙트 — 입력과 출력 스키마를 하나의 선언으로 결합합니다."
 locale: "ko"
 canonicalId: "titan/validation/contracts"
-canonicalSha256: "1ea7a90c4225e2ad"
+canonicalSha256: "3c9150a5d77daef2"
 ---
 
 # 컨트랙트 {#contracts}
@@ -54,7 +54,7 @@ TypeScript는 클래스 데코레이터를 아래에서 위로 실행하며, `@C
 각 `MethodContract`는 `input`, `output`, `errors`(`Record<httpStatus, ZodSchema>`),
 `stream`, `options`(`ValidationOptions`), 그리고 `http` 확장
 (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`)을 선언할 수
-있습니다. `v0.4.49`에서 런타임 적용은 두 계층으로 나뉩니다:
+있습니다. `v0.4.51`에서 런타임 적용은 두 계층으로 나뉩니다:
 
 1. **자동 Netron RPC 입력 검증 (`validateMethodInput`).** 들어오는 모든
    HTTP, WebSocket, TCP 및 Unix RPC 호출에서 Netron은 핸들러를 호출하기 전에
@@ -224,7 +224,7 @@ async create(input: CreateUser) {
 
 두 데코레이터 모두 **동일한 `MethodContract` 형태**를 가집니다. `@Validate`는
 하나의 `MethodContract`를 받고 `@Contract`는 그 맵을 받습니다. 하지만
-`v0.4.49`에서는 클래스 수준의 **`@Contract`**만 Netron RPC 디스패치에 의해
+`v0.4.51`에서는 클래스 수준의 **`@Contract`**만 Netron RPC 디스패치에 의해
 자동으로 적용됩니다(`input`에 대해서만). 메서드 수준의 **`@Validate`**,
 `@ValidateInput`, `@ValidateOutput` 및 `output`/`stream` 검사는
 `new ValidationMiddleware(new ValidationEngine())`(`applyToInstance` /

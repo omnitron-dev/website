@@ -6,7 +6,7 @@ title: "Danh mục decorator"
 description: "Mọi decorator được xuất từ từng module — chức năng của nó và nơi cung cấp."
 locale: "vi"
 canonicalId: "titan/modules/decorators-catalog"
-canonicalSha256: "6d043308d5cf373c"
+canonicalSha256: "bb1a18b8bf2f0124"
 ---
 
 # Danh mục decorator {#decorators-catalog}
@@ -51,7 +51,7 @@ nếu tập hợp mà root re-export không còn đúng chín decorator được
 | Đo lường phương thức với bộ đếm RPC + độ trễ  | `@Metrics(metricName?)` *(titan-metrics)*               |
 | Định nghĩa một class worker process           | `@Process()` *(titan-pm)*                                |
 | Định nghĩa một cây phân cấp có giám sát       | `@Supervisor()` + `@Child()` *(titan-pm)*                |
-| Tiêm `ConfigService` để đọc giá trị cấu hình  | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(config tích hợp sẵn; `@Configuration`/`@Config` chỉ là metadata / không tự động kết nối trong `v0.4.49`)* |
+| Tiêm `ConfigService` để đọc giá trị cấu hình  | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(config tích hợp sẵn; `@Configuration`/`@Config` chỉ là metadata / không tự động kết nối trong `v0.4.51`)* |
 | Áp dụng RLS cho một repository                | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *(titan-database)* |
 | Xóa mềm các dòng của repository               | `@SoftDelete()` *(titan-database)*                       |
 | Tự động thêm `created_at`/`updated_at`        | `@Timestamps()` *(titan-database)*                       |
@@ -146,13 +146,13 @@ tự do với các decorator khác.
 
 <span class="module-badge">tích hợp sẵn · @omnitron-dev/titan/module/config</span>
 
-Trong `v0.4.49`, `@InjectConfig()` thực hiện inject `ConfigService`, trong khi
+Trong `v0.4.51`, `@InjectConfig()` thực hiện inject `ConfigService`, trong khi
 `@Configuration`, `@ConfigSchema`, `@ConfigWatch`, `@ConfigDefaults` và
 `@ConfigProvider` chỉ ghi nhận metadata (và `@Config` không được
 `ConfigModule.forRoot` tự động kết nối); hãy ưu tiên `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()`
 và `config.onChange(...)`.
 
-| Decorator                  | Đối tượng áp dụng    | Tác dụng trong `v0.4.49`                                     |
+| Decorator                  | Đối tượng áp dụng    | Tác dụng trong `v0.4.51`                                     |
 | -------------------------- | -------------------- | ------------------------------------------------------------ |
 | `@InjectConfig()`          | tham số / thuộc tính | Inject toàn bộ `ConfigService`                               |
 | `@Config(path, default?)`  | thuộc tính / tham số | Metadata / getter đọc `this.__configService` (không tự động kết nối) |

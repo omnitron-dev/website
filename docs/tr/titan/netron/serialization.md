@@ -6,7 +6,7 @@ title: "Serileştirme"
 description: "İletim biçimi olarak msgpack — türler, özel kodekler ve ne zaman geçersiz kılınacağı."
 locale: "tr"
 canonicalId: "titan/netron/serialization"
-canonicalSha256: "4f10decb33a7ba83"
+canonicalSha256: "b6b74bf242bc5228"
 ---
 
 # Serileştirme {#serialization}
@@ -87,7 +87,7 @@ hariç tutulur** (`packages/titan/src/netron/packet/serializer.ts` içinde
 `includeStackTraces`, güvenlik ilkesi T#38). Dahili tanılama için
 `netron/packet/serializer.ts` içinde dahili `getSerializerErrorOptions()` ve
 `setSerializerErrorOptions({ includeStackTraces: true })` yardımcıları bulunur
-ve bunlar `v0.4.49` sürümünde `@omnitron-dev/titan/netron` üzerinden yeniden
+ve bunlar `v0.4.51` sürümünde `@omnitron-dev/titan/netron` üzerinden yeniden
 dışa aktarılmaz.
 
 ## Özel türler {#custom-types}

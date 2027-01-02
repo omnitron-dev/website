@@ -5,7 +5,7 @@ title: "Tính tương thích và trạng thái"
 description: "Yêu cầu runtime, ranh giới gói, quy tắc đánh phiên bản và sự khác biệt giữa các API đã triển khai với các đề xuất thiết kế."
 locale: "vi"
 canonicalId: "reference/compatibility"
-canonicalSha256: "197194b997575c7c"
+canonicalSha256: "e6d620041b21f9e9"
 ---
 
 # Tính tương thích và trạng thái {#compatibility-and-status}
@@ -29,7 +29,7 @@ canonicalSha256: "197194b997575c7c"
 
 ## API đã triển khai so với thiết kế {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) và [Luồng sự kiện](../omnitron/flows.md) bao gồm các quy trình làm việc đã có từ phiên bản 0.4.15 (bản phát hành hiện tại: `0.4.49`). Các trang được gắn nhãn **Design proposal** hoặc **Design RFC** mô tả những đảm bảo bổ sung hoặc hành vi ở cấp độ ứng dụng. [Phần phân quyền](../auth/index.md) cũng bao gồm các thiết kế như vậy; đây không phải là một công tắc để cài đặt sẵn toàn bộ hệ thống phân quyền.
+[Agent Studio](../omnitron/studio.md#team-room) và [Luồng sự kiện](../omnitron/flows.md) bao gồm các quy trình làm việc đã có từ phiên bản 0.4.15 (bản phát hành hiện tại: `0.4.51`). Các trang được gắn nhãn **Design proposal** hoặc **Design RFC** mô tả những đảm bảo bổ sung hoặc hành vi ở cấp độ ứng dụng. [Phần phân quyền](../auth/index.md) cũng bao gồm các thiết kế như vậy; đây không phải là một công tắc để cài đặt sẵn toàn bộ hệ thống phân quyền.
 
 Daemon định nghĩa các vai trò vận hành gồm `admin`, `operator` và `viewer`. Quyền truy cập được kiểm tra dựa trên danh sách vai trò tường minh của từng phương thức. Thông tin xác thực của control-plane sử dụng một danh tính dịch vụ riêng biệt. Xem [Xác thực & RBAC](../omnitron/auth-rbac.md) để nắm rõ các ranh giới; từng ứng dụng sẽ tự định nghĩa vai trò cho người dùng cuối của mình.
 

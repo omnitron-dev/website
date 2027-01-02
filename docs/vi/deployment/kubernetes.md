@@ -6,7 +6,7 @@ title: "Triển khai trên Kubernetes"
 description: "Các mô hình triển khai Kubernetes chuẩn production."
 locale: "vi"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "e0d6d218c1c5372d"
+canonicalSha256: "e2ee0eae19b1df6f"
 ---
 
 # Triển khai trên Kubernetes {#kubernetes}
@@ -421,7 +421,7 @@ admin khởi tạo sẵn).
 - **Logs** → stdout → trình thu thập log của cụm (Loki / Datadog /
   ELK).
 - **Metrics** → endpoint Prometheus của **daemon** trên cổng `9803`
-  (`/metrics`) tổng hợp các gauge theo từng ứng dụng, nhưng trong phiên bản `v0.4.49` nó được
+  (`/metrics`) tổng hợp các gauge theo từng ứng dụng, nhưng trong phiên bản `v0.4.51` nó được
   hardcode gắn với loopback (`127.0.0.1`) và không có tùy chọn bind-host hay
   bearer-token. Để scrape từ Prometheus của cụm, hãy chạy một
   sidecar scrape/proxy trong cùng pod (hoặc truy vấn `OmnitronMetrics` qua

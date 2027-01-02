@@ -6,7 +6,7 @@ title: "Emissor de eventos"
 description: "Emissor de eventos assíncrono com padrões paralelo/serial/reduce."
 locale: "pt-br"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "eed3481b70e18c44"
+canonicalSha256: "a7726bf76cc0b42d"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -213,7 +213,7 @@ entradas armazenadas (chamar `replay()` então lança
 `EmitOptions.propagate`, `WildcardOptions.maxListeners`,
 `ListenerOptions.priority`, `ListenerOptions.circuit` e
 `ErrorHandlingOptions` são declarados nos tipos como `NOT IMPLEMENTED`
-em `v0.4.49`.
+em `v0.4.51`.
 
 ## Métricas {#metrics}
 

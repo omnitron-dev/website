@@ -5,7 +5,7 @@ title: "titan-scheduler（スケジューラ）"
 description: "cron、インターバル、単発ジョブをスケジュールし、実行と停止の動作を確認します。"
 locale: "ja"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "5143ed763d1fcde6"
+canonicalSha256: "177397ea27217b1c"
 ---
 
 # titan-scheduler {#titan-scheduler}
@@ -109,12 +109,12 @@ SchedulerModule.forRootAsync({
 | `queueTimeout` | `number` (ms) | `60_000` |
 | `observerTimeout` | `number` (ms) — ジョブリスナーおよび `onSuccess`/`onError` のフェーズごとの共通デッドライン（`1..2_147_483_647`、範囲外の場合は `BadRequest` をスローします） | `5_000` |
 | `maxPendingObservers` | `number` — エグゼキュータあたりの未解決の非同期オブザーバーコールバックの最大数（正の安全整数、範囲外の場合は `BadRequest` をスローします。内部の `SchedulerExecutor` はインスタンスメソッド `getPendingObserverCount()` を通じて数を追跡します） | `100` |
-| `debug` | `boolean`（`NOT IMPLEMENTED` — `v0.4.49` ではこれを読み取る処理はありません） | `false` |
+| `debug` | `boolean`（`NOT IMPLEMENTED` — `v0.4.51` ではこれを読み取る処理はありません） | `false` |
 | `shutdownTimeout` | `number` (ms) — 猶予期間 | `30_000` |
-| `healthCheck` | `{ enabled, path? }`（`NOT IMPLEMENTED` — `v0.4.49` では宣言のみで未使用です。`SchedulerHealthIndicator` を明示的に登録してください） | `{ enabled: true, path: '/health/scheduler' }` |
+| `healthCheck` | `{ enabled, path? }`（`NOT IMPLEMENTED` — `v0.4.51` では宣言のみで未使用です。`SchedulerHealthIndicator` を明示的に登録してください） | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners` | `IJobListener[]` — グローバルリスナー | — |
 | `lockProvider` | `ISchedulerLockProvider` — `distributed.enabled` が有効な場合に必須です（SC-1） | — |
-| `persistenceProvider` / `metricsProvider`（`v0.4.49` では `executor` は `NOT IMPLEMENTED`） | `InjectionToken` — 組み込みの永続化プロバイダまたはメトリクスプロバイダを上書きします | — |
+| `persistenceProvider` / `metricsProvider`（`v0.4.51` では `executor` は `NOT IMPLEMENTED`） | `InjectionToken` — 組み込みの永続化プロバイダまたはメトリクスプロバイダを上書きします | — |
 
 シャットダウン中、スケジューラはティックの発行を停止し、実行中のジョブにキャンセルシグナルを送ります。キューに入っているジョブや保留中のリトライは、新しいハンドラを開始せずに完了処理を行います。後処理（アンワインド）が必要なハンドラには `shutdownTimeout` の残り時間が与えられます。即座に終了させたい場合は `0` を指定してください。キャンセルを無視するハンドラは、このデッドラインが切れた時点でも実行を続けている場合があります。`maxConcurrent` と `queueSize` の両方が受け入れ数を制限しており、キューが満杯の場合は新しい作業が拒否されます。ハンドラがタイムアウトまたはキャンセルされると、その `signal` がアボートされ（タイムアウト時には `signal.reason` にタイムアウトエラーが格納されます）、すでに副作用がコミットされている可能性があるため自動リトライはスキップされ、ハンドラが実際に完了するまで `maxConcurrent`（および `preventOverlap`）のスロットを保持し続けます。通常のハンドラエラーでは引き続き `retry` に従います。
 
@@ -319,7 +319,7 @@ SchedulerModule.forRoot({ listeners: [auditListener] });
 オブザーバーの実行はジョブの結果から分離されており、ライフサイクルフェーズごとに制限されています。
 
 - 各フェーズ（`onJobStart`、`onJobComplete` + `onSuccess`、`onJobError` + `onError`、`onJobRetry`、`onJobCancelled`）は、設定された `IJobListener` とジョブコールバック全体で 1 つの `observerTimeout` 期限（デフォルト `5_000` ms）を共有します。ハンドラ自身の `timeout` は `onJobStart` の**後**に開始されます。
-- 未解決の非同期オブザーバーコールバック（タイムアウトまたはキャンセルされたものを含む）は `maxPendingObservers`（デフォルト `100`、`SchedulerExecutor#getPendingObserverCount()` によって内部的に追跡されますが、`SchedulerExecutor` と `SCHEDULER_EXECUTOR_TOKEN` は `v0.4.49` 時点で内部用でありエクスポートされていません）に対してカウントされます。タイムアウトまたは上限に達すると、そのフェーズ内の残りのコールバックはスキップされ、`{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` とともに `scheduler:error` が発行されます（`onError` コールバックでの例外スローは引き続き `{ scope: 'onError-handler', ... }` を発行します）。
+- 未解決の非同期オブザーバーコールバック（タイムアウトまたはキャンセルされたものを含む）は `maxPendingObservers`（デフォルト `100`、`SchedulerExecutor#getPendingObserverCount()` によって内部的に追跡されますが、`SchedulerExecutor` と `SCHEDULER_EXECUTOR_TOKEN` は `v0.4.51` 時点で内部用でありエクスポートされていません）に対してカウントされます。タイムアウトまたは上限に達すると、そのフェーズ内の残りのコールバックはスキップされ、`{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` とともに `scheduler:error` が発行されます（`onError` コールバックでの例外スローは引き続き `{ scope: 'onError-handler', ... }` を発行します）。
 - 内部エグゼキュータのイベントサブスクライバーは同期的に実行されます。拒否された Promise はキャッチされ、ジョブのステータスやリトライに影響を与えることなく（また `scheduler:error` リスナーのエラーで再帰することなく）`scheduler:error`（`scope: 'job-observer'`）で報告されます。
 
 ## ステータス / 優先度列挙型 {#status--priority-enums}

@@ -32,13 +32,16 @@ for (const width of [1440, 390]) {
     await card.getByRole('button', { name: 'Queue build' }).click();
     await expect(card.getByText('4', { exact: true })).toBeVisible();
 
-    // The same stylesheet must still format ordinary Markdown tables.
+    // The same stylesheet must still format ordinary Markdown tables with native table semantics inside a focusable scroll region.
     await page.goto('/docs/frontend/prism/state');
-    const proseTable = page.locator('article > table').first();
+    const proseScroll = page.locator('article .doc-table-scroll').first();
+    await expect(proseScroll).toHaveAttribute('tabindex', '0');
+    await expect(proseScroll).toHaveAttribute('role', 'region');
+    await expect(proseScroll).toHaveCSS('overflow-x', 'auto');
+    const proseTable = proseScroll.locator('> table');
     await expect(proseTable.getByRole('columnheader').first()).toHaveAttribute('scope', 'col');
     await expect(proseTable.locator('tbody tr').first().getByRole('cell').first()).toBeVisible();
-    await expect(proseTable).toHaveCSS('display', 'block');
-    await expect(proseTable).toHaveCSS('overflow-x', 'auto');
+    await expect(proseTable).toHaveCSS('display', 'table');
     await page.goto('/docs/reference/packages');
     const coreTable = page.getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'Required?', exact: true }) });
     await expect(coreTable.getByRole('columnheader', { name: 'Required?', exact: true })).toHaveCSS('text-align', 'center');

@@ -5,7 +5,7 @@ title: "Veritabanı migrasyonları"
 description: "Paylaşılan Omnitron API'si ve CLI üzerinden veritabanı migrasyonlarını tanımlayın, inceleyin ve çalıştırın."
 locale: "tr"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "6a498271297cea00"
+canonicalSha256: "99f600798d795dd6"
 ---
 
 # Veritabanı migrasyonları {#database-migrations}
@@ -224,7 +224,7 @@ Aynı `@omnitron-dev/omnitron/recovery-review` giriş noktası, çevrimdışı y
 - `verifyRecoveryTranscript(input)` kaydedilmiş bir kurtarma transkriptini
   beklenen yeterlilik sonuçlarına (`RecoveryQualificationExpected`) göre doğrular.
 
-Başarılı bir kaynak incelemesi yine de veri uyumluluğu sorusunu açıkta bırakır. Yalıtılmış QA ortamında kurtarma yeterliliği Pipeline'ını çalıştırın, yeni yazma işlemlerini test edin ve geri dönüş sürümünü bu satırlara karşı kontrol edin. Başarılı çalıştırma kimliğini (run ID) ve yoklama commit'ini saklayın (`probeCommit`, hem Console hem de `reviewedDeploymentRecovery` içinde tam küçük harfli 40 karakterli SHA-1 veya 64 karakterli SHA-256 Git OID'lerini kabul eder). Ayrıntılar için [sürüm kanıt gereksinimleri](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/README.md#check-three-issued-releases-offline) belgesine bakın.
+Başarılı bir kaynak incelemesi yine de veri uyumluluğu sorusunu açıkta bırakır. Yalıtılmış QA ortamında kurtarma yeterliliği Pipeline'ını çalıştırın, yeni yazma işlemlerini test edin ve geri dönüş sürümünü bu satırlara karşı kontrol edin. Başarılı çalıştırma kimliğini (run ID) ve yoklama commit'ini saklayın (`probeCommit`, hem Console hem de `reviewedDeploymentRecovery` içinde tam küçük harfli 40 karakterli SHA-1 veya 64 karakterli SHA-256 Git OID'lerini kabul eder). Ayrıntılar için [sürüm kanıt gereksinimleri](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/README.md#check-three-issued-releases-offline) belgesine bakın.
 
 ## İncelenmiş eklemeli PostgreSQL migrasyonları ve veri sahibi {#reviewed-additive-postgres-migrations}
 
@@ -280,7 +280,7 @@ Sıradan `preserve` ve `seamless` dağıtım denetimleri, migrasyon geçmişine 
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | İncelenmiş korunan migrasyon geçişlerini yürütür ve kanonik SHA-256 inceleme özetlerini (digest) hesaplar |
 | `reviewRegistryCliRelease` | Geçmişte kayıt defteri (registry) tarafından yayımlanmış migrasyon programlarını kaynak, SDK ve kilit dosyası sabitlemelerine (`RegistryCliReleaseRequest`) karşı doğrular |
 
-Hata modları, uzlaştırma kuralları ve kurtarma sınırları için [kurulu veri sahibi sözleşmesi](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/PRESERVED-MIGRATIONS.md) belgesine bakın.
+Hata modları, uzlaştırma kuralları ve kurtarma sınırları için [kurulu veri sahibi sözleşmesi](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/PRESERVED-MIGRATIONS.md) belgesine bakın.
 
 ## Programatik kullanım ve sorumluluk sınırları {#programmatic-use-and-responsibility-boundaries}
 

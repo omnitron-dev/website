@@ -82,7 +82,7 @@ the wire, so receivers should branch on `e.code` (or `e.name`). Stack traces are
 server-internal paths. The internal `getSerializerErrorOptions()` and
 `setSerializerErrorOptions({ includeStackTraces: true })` helpers exist in
 `netron/packet/serializer.ts` for internal diagnostics, and are not re-exported
-from `@omnitron-dev/titan/netron` in `v0.4.49`.
+from `@omnitron-dev/titan/netron` in `v0.4.51`.
 
 ## Custom types {#custom-types}
 

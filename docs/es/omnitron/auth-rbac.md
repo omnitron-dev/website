@@ -6,7 +6,7 @@ title: "Autenticación y RBAC"
 description: "Autenticación, sesiones, JWT, roles RBAC y propagación de contexto RLS."
 locale: "es"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "78ae48de9c20d3e5"
+canonicalSha256: "9dd26c1a9e7b96ec"
 ---
 
 # Autenticación y RBAC {#auth-rbac}
@@ -497,7 +497,7 @@ socket Unix local por sí solos no pueden establecer esta identidad.
    `ApplicationOwnerRecovery@1` (`cancel` solo cierra operaciones no reclamadas;
    reintentar no puede volver a emitir autoridad únicamente a partir de un ID de operación).
 
-[Integración de aplicaciones](../titan/modules/auth.mdx#owner-recovery-protocol) · [Protocolo de puesta en marcha y recuperación](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+[Integración de aplicaciones](../titan/modules/auth.mdx#owner-recovery-protocol) · [Protocolo de puesta en marcha y recuperación](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Autenticación en WebSockets {#auth-in-websockets}
 

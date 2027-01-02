@@ -169,7 +169,7 @@ test hooks to clean and optionally re-seed tables between tests, and call
 truncating the whole database, wrap your test body with
 `dbTesting.runInTransaction(async (trx) => ...)` or
 `dbTesting.runWithSavepoints(async (trx) => ...)` (note that `createSavepoint`
-and `rollbackToSavepoint` always throw in `v0.4.49` because `currentTransaction`
+and `rollbackToSavepoint` always throw in `v0.4.51` because `currentTransaction`
 is unset). `assertDatabaseHas`, `assertDatabaseMissing`,
 and `assertDatabaseCount` return `Promise<boolean>` and never throw on their
 own — always wrap them in `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)`.

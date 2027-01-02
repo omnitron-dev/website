@@ -5,7 +5,7 @@ title: "Planificador titan-scheduler"
 description: "Programa trabajos cron, de intervalo y de única ejecución e inspecciona cómo se ejecutan y se detienen."
 locale: "es"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "5143ed763d1fcde6"
+canonicalSha256: "177397ea27217b1c"
 ---
 
 # titan-scheduler {#titan-scheduler}
@@ -122,12 +122,12 @@ consulta [Coordinación distribuida](#distributed-coordination) más abajo.
 | `queueTimeout`      | `number` (ms)                                                                 | `60_000`      |
 | `observerTimeout`   | `number` (ms) — límite de tiempo compartido por fase para los listeners de trabajos y `onSuccess`/`onError` (`1..2_147_483_647`; lanza `BadRequest` en caso contrario) | `5_000` |
 | `maxPendingObservers` | `number` — máximo de callbacks de observador asíncronos sin resolver por ejecutor (entero seguro positivo; lanza `BadRequest` en caso contrario; el `SchedulerExecutor` interno realiza el seguimiento mediante el método de instancia `getPendingObserverCount()`) | `100` |
-| `debug`             | `boolean` (`NOT IMPLEMENTED` — nada lee esta opción en `v0.4.49`)             | `false`       |
+| `debug`             | `boolean` (`NOT IMPLEMENTED` — nada lee esta opción en `v0.4.51`)             | `false`       |
 | `shutdownTimeout`   | `number` (ms) — ventana de gracia                                             | `30_000`      |
-| `healthCheck`       | `{ enabled, path? }` (`NOT IMPLEMENTED` — declarada pero sin uso en `v0.4.49`; registra `SchedulerHealthIndicator` explícitamente) | `{ enabled: true, path: '/health/scheduler' }` |
+| `healthCheck`       | `{ enabled, path? }` (`NOT IMPLEMENTED` — declarada pero sin uso en `v0.4.51`; registra `SchedulerHealthIndicator` explícitamente) | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — listeners globales                                         | —             |
 | `lockProvider`      | `ISchedulerLockProvider` — obligatorio cuando `distributed.enabled` está activo (SC-1) | —             |
-| `persistenceProvider` / `metricsProvider` (`executor` es `NOT IMPLEMENTED` en `v0.4.49`) | `InjectionToken` — sobrescribe los proveedores de persistencia o métricas integrados | —             |
+| `persistenceProvider` / `metricsProvider` (`executor` es `NOT IMPLEMENTED` en `v0.4.51`) | `InjectionToken` — sobrescribe los proveedores de persistencia o métricas integrados | —             |
 
 Durante el apagado, el planificador deja de emitir ticks y envía una señal a los
 trabajos en curso. Los trabajos en cola y los reintentos pendientes se resuelven
@@ -375,7 +375,7 @@ La ejecución de observadores está aislada de los resultados de las tareas y ac
   tiempo o fueron cancelados) cuentan contra `maxPendingObservers` (por defecto `100`;
   rastreado internamente por `SchedulerExecutor#getPendingObserverCount()`, aunque
   `SchedulerExecutor` y `SCHEDULER_EXECUTOR_TOKEN` son internos y no se exportan en
-  `v0.4.49`). Al alcanzar el límite de tiempo o de capacidad se omiten los callbacks
+  `v0.4.51`). Al alcanzar el límite de tiempo o de capacidad se omiten los callbacks
   restantes de esa fase y se emite `scheduler:error` con
   `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` (los errores lanzados
   por el callback `onError` siguen emitiendo `{ scope: 'onError-handler', ... }`).

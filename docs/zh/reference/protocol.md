@@ -5,7 +5,7 @@ title: "协议与 HTTP 原语"
 description: "服务端与浏览器客户端共用的传输契约与 HTTP 机制。"
 locale: "zh"
 canonicalId: "reference/protocol"
-canonicalSha256: "6dfa8bfe430381a2"
+canonicalSha256: "50882cacf7f5ad0e"
 ---
 
 # 协议与 HTTP 原语 {#protocol-and-http-primitives}
@@ -68,7 +68,7 @@ export const decoded = decodeHttpError(404, { code: 404, message: 'Not found' })
 | `HttpRequestContext`, `HttpRequestHints`, `HttpRequestMessage` | 供各类适配器共享的请求类型 |
 | `HttpCoreLogger` | 最小化日志契约 |
 
-配套类型包括 `CacheOptions`、`CacheStats`、`RetryOptions`、`RetryStats`、`CircuitBreakerOptions` 和 `QueryOptions`（注意 `QueryOptions.customMiddleware` 虽已在该类型上声明，但在 `v0.4.49` 中尚未在运行时实现）。此入口点不导出 `RequestBatcher`。
+配套类型包括 `CacheOptions`、`CacheStats`、`RetryOptions`、`RetryStats`、`CircuitBreakerOptions` 和 `QueryOptions`（注意 `QueryOptions.customMiddleware` 虽已在该类型上声明，但在 `v0.4.51` 中尚未在运行时实现）。此入口点不导出 `RequestBatcher`。
 
 除非你正在实现自定义执行器，否则请优先使用[浏览器客户端的 HTTP 接口](../frontend/netron/browser.md)。请明确缓存失效、请求取消与资源释放的归属权。仅当操作的幂等性契约允许时，才对带有副作用的请求进行重试。
 

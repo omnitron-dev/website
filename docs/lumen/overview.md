@@ -70,11 +70,16 @@ lumen types --outDir <dir> [--root <dir>]   # emits lumen-corpus.d.ts (LumenDocu
 lumen mcp   --stdio [--root <dir>]
 ```
 
-Key `lumen.config.ts` options (`LumenUserConfigSchema`): `title`, `tagline`,
-`url`, `baseUrl`, `trailingSlash`, `srcDir`, `outDir`, `pagesDir`, `publicDir`,
-`onBrokenLinks`, `onBrokenAnchors`, `clientEntry`, `documentIndex`, `islands`, `examples` (`sources`, `language`,
-`labels`), `stylesheets`, `sidebars` (`doc`/`link`/`category` with `collapsed`/
-`href`), `katexMacros`, `locales`, `defaultLocale`, `theme` (`defaultMode`,
+Key `lumen.config.ts` options (`LumenUserConfigSchema`): `title`, `titleTemplate`
+(browser tab format containing one `{title}` and at most one `{site}`, e.g.
+`'{title} · {site}'`, without changing `<h1>`, `og:title` or Markdown mirrors),
+`tagline`, `url`, `baseUrl`, `trailingSlash`, `srcDir`, `outDir`, `pagesDir`,
+`publicDir`, `onBrokenLinks`, `onBrokenAnchors`, `clientEntry`, `documentIndex`,
+`islands`, `examples` (`sources`, `language`, `labels`), `stylesheets`,
+`sidebars` (`doc`/`link`/`category` with `collapsed`/`href`), `katexMacros`,
+`locales`, `defaultLocale`, `llmsFull` (`{ mode: 'single' }` default, or
+`{ mode: 'split', maxBytes }` to emit a per-language `llms-full.txt` catalog
+with bounded `llms-full/<locale>/NNNN.txt` parts), `theme` (`defaultMode`,
 `layout`), `gates`, `renderConcurrency`, `externalSsrStyles`,
 `singleClientStylesheet`, `compactCodeLines`, `cacheSsrThemes`, and
 `pdf: { paperSections }`.
@@ -85,7 +90,7 @@ Key `lumen.config.ts` options (`LumenUserConfigSchema`): `title`, `tagline`,
 
 Every public document has a Markdown mirror. [This page as Markdown](/docs/lumen/overview.md), the [agent index](https://omnitron.dev/llms.txt) and [complete public corpus](https://omnitron.dev/llms-full.txt) are produced from the same public projection as the site.
 
-Open the Markdown mirror beside the HTML page and compare the headings. The agent index links to individual documents. The complete corpus combines them for clients that need one download.
+Open the Markdown mirror beside the HTML page and compare the headings. The agent index links to individual documents (and to the `llms-full.txt` catalog when split mode is enabled). By default, `llms-full.txt` combines all visible documents into one file; with `llmsFull: { mode: 'split', maxBytes }`, `llms-full.txt` becomes a per-language Markdown catalog linking to size-bounded `llms-full/<locale>/0001.txt` parts while keeping each document whole.
 
 The default static audience is anonymous. Restricted documents and sections are projected out before HTML, search or agent exports are produced. Do not put secrets in public content or client props.
 
@@ -146,7 +151,7 @@ verification gates, static builder and CLI runner programmatically:
 
 | Entry point | Key exports |
 | --- | --- |
-| `@omnitron-dev/lumen` | `defineLumenConfig`, `withLumenProject`, `resolveConfigFile`, `expandEnvVariables`, `buildStaticSite`, `buildHtmlPage`, `renderDocumentHtml`, `extractCriticalEmotionCss`, `carryPreviousBuildForward`, `computeContentHash`, `computeSriHash`, `escapeHtml`, `extractAstPlainText`, `extractFirstParagraphSummary`, `isAccessAllowedForRoles`, `isDocumentAllowed`, `AssetManifestSchema`, `AssetManifestEntrySchema`, `LumenThemeConfigSchema`, `LumenPdfConfigSchema`, `LumenLocalesConfigSchema`, `LumenSidebarItemSchema`, `BASE_LUMEN_THEME_CSS`, `CorpusGraph`, `projectCorpus`, `projectCorpusDocument`, `defineCorpusGate`, `runCorpusGates`, `linksGate`, `anchorsGate`, `codeExamplesGate`, `codeDefaultsGate`, `mathKernelGate`, `undocumentedExportsGate`, `generateLlmsTxt`, `generateLlmsFullTxt`, `generateRouteMirrors`, `buildSearchIndex`, `generateSearchIndex`, `tokenizeMultilingual`, `generateAssetManifest`, `runLumenMcpServer` |
+| `@omnitron-dev/lumen` | `defineLumenConfig`, `withLumenProject`, `resolveConfigFile`, `expandEnvVariables`, `buildStaticSite`, `buildHtmlPage`, `renderDocumentHtml`, `extractCriticalEmotionCss`, `carryPreviousBuildForward`, `computeContentHash`, `computeSriHash`, `escapeHtml`, `extractAstPlainText`, `extractFirstParagraphSummary`, `isAccessAllowedForRoles`, `isDocumentAllowed`, `AssetManifestSchema`, `AssetManifestEntrySchema`, `LumenThemeConfigSchema`, `LumenPdfConfigSchema`, `LumenLocalesConfigSchema`, `LumenLlmsFullConfigSchema`, `LumenLlmsFullConfig`, `LumenSidebarItemSchema`, `BASE_LUMEN_THEME_CSS`, `CorpusGraph`, `projectCorpus`, `projectCorpusDocument`, `defineCorpusGate`, `runCorpusGates`, `linksGate`, `anchorsGate`, `codeExamplesGate`, `codeDefaultsGate`, `mathKernelGate`, `undocumentedExportsGate`, `generateLlmsTxt`, `generateLlmsFullTxt`, `generateLlmsFullFiles`, `LlmsFullFiles`, `generateRouteMirrors`, `buildSearchIndex`, `generateSearchIndex`, `tokenizeMultilingual`, `generateAssetManifest`, `runLumenMcpServer` |
 | `@omnitron-dev/lumen/cli` | `runLumenCli`, `loadCorpusFromDirectory` |
 | `@omnitron-dev/lumen-ast/mcp` | `createLumenMcpServer`, `registerLumenMcp`, `MCP_RESOURCE_URI_PREFIX`, `LumenMcpCorpus`, `LumenMcpSearchResult` |
 

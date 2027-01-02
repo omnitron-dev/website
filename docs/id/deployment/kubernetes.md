@@ -6,7 +6,7 @@ title: "Penerapan Kubernetes"
 description: "Pola deployment Kubernetes tingkat produksi."
 locale: "id"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "e0d6d218c1c5372d"
+canonicalSha256: "e2ee0eae19b1df6f"
 ---
 
 # Kubernetes {#kubernetes}
@@ -381,7 +381,7 @@ Konfigurasi ini meniru apa yang dilakukan `omnitron webapp` pada satu host tungg
 ## Observabilitas {#observability}
 
 - **Log** → stdout → agregator log klaster (Loki / Datadog / ELK).
-- **Metrik** → endpoint Prometheus milik **daemon** pada port `9803` (`/metrics`) menggabungkan gauge per aplikasi, namun pada `v0.4.49` endpoint ini di-hardcode ke loopback (`127.0.0.1`) tanpa opsi bind-host ataupun bearer-token. Untuk melakukan scrape dari Prometheus klaster, jalankan sidecar scrape/proxy di pod yang sama (atau lakukan query `OmnitronMetrics` melalui Netron RPC yang terautentikasi). Port transport HTTP per aplikasi (misalnya `3001`) juga memiliki rute `/metrics`, tetapi rute tersebut mengembalikan **statistik transport JSON dan dilindungi oleh bearer-token** — bukan format teks eksposisi Prometheus, sehingga jangan mengarahkan konfigurasi scrape ke sana.
+- **Metrik** → endpoint Prometheus milik **daemon** pada port `9803` (`/metrics`) menggabungkan gauge per aplikasi, namun pada `v0.4.51` endpoint ini di-hardcode ke loopback (`127.0.0.1`) tanpa opsi bind-host ataupun bearer-token. Untuk melakukan scrape dari Prometheus klaster, jalankan sidecar scrape/proxy di pod yang sama (atau lakukan query `OmnitronMetrics` melalui Netron RPC yang terautentikasi). Port transport HTTP per aplikasi (misalnya `3001`) juga memiliki rute `/metrics`, tetapi rute tersebut mengembalikan **statistik transport JSON dan dilindungi oleh bearer-token** — bukan format teks eksposisi Prometheus, sehingga jangan mengarahkan konfigurasi scrape ke sana.
 - **Trace** → kolektor OTel sebagai DaemonSet; aplikasi mengekspor span melalui SDK/exporter OpenTelemetry (untuk log, metrik, event, health, dan alert, gunakan `titan-telemetry-relay`).
 - **Alert** → `OmnitronAlerts` + PrometheusRules.
 

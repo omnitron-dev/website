@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('site-wide WCAG 2.2 AA, SEO and Prism 0.4.49 quality standards', () => {
-  test('key routes expose exactly one top-level <main>, zero aria-label on generic elements, and named progressbars', async ({ page }) => {
+test.describe('site-wide WCAG 2.2 AA, SEO and Prism/Lumen 0.4.51 quality standards', () => {
+  test('key routes expose one <main>, one <h1>, zero aria-label on generic elements, named progressbars, and no draft status', async ({ page }) => {
     const routes = [
       '/',
       '/docs/intro',
       '/docs/getting-started/quickstart',
       '/docs/omnitron/architecture',
+      '/docs/omnitron/cluster',
       '/docs/frontend/prism/components',
       '/docs/frontend/prism/layouts',
     ];
@@ -15,9 +16,9 @@ test.describe('site-wide WCAG 2.2 AA, SEO and Prism 0.4.49 quality standards', (
       const audit = await page.evaluate(() => {
         const mains = Array.from(document.querySelectorAll('main'));
         const nestedMain = mains.some((el) => el.parentElement?.closest('main'));
+        const h1s = Array.from(document.querySelectorAll('h1'));
         const badAria = [];
         for (const el of document.querySelectorAll('[aria-label]')) {
-          if (el.closest('[data-example="country"]')) continue;
           const tag = el.tagName.toLowerCase();
           const role = el.getAttribute('role');
           if ((tag === 'span' || tag === 'div' || tag === 'pre') && !role) {
@@ -29,13 +30,65 @@ test.describe('site-wide WCAG 2.2 AA, SEO and Prism 0.4.49 quality standards', (
           const hasName = Boolean(el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.getAttribute('title'));
           if (!hasName) unnamedProgress.push(el.outerHTML.slice(0, 120));
         }
-        return { mainCount: mains.length, nestedMain, badAria, unnamedProgress };
+        const draftArticles = document.querySelectorAll('article[data-status="draft"]').length;
+        return { mainCount: mains.length, nestedMain, h1Count: h1s.length, badAria, unnamedProgress, draftArticles, title: document.title };
       });
       expect(audit.mainCount, `${route}: expected exactly one <main>`).toBe(1);
       expect(audit.nestedMain, `${route}: nested <main>`).toBe(false);
+      expect(audit.h1Count, `${route}: expected exactly one <h1>`).toBe(1);
       expect(audit.badAria, `${route}: prohibited aria-label on generic elements`).toEqual([]);
       expect(audit.unnamedProgress, `${route}: unnamed progressbar`).toEqual([]);
+      expect(audit.draftArticles, `${route}: unexpected data-status="draft"`).toBe(0);
+      expect(audit.title, `${route}: title must include Omnitron brand`).toContain('Omnitron');
     }
+
+    // Verify zero heading-level skips on docs/omnitron/cluster (e.g. h2 -> h4)
+    await page.goto('/docs/omnitron/cluster');
+    const skips = await page.evaluate(() => {
+      const levels = Array.from(document.querySelectorAll('article.lumen-doc :is(h1,h2,h3,h4,h5,h6)')).map(
+        (h) => Number(h.tagName.slice(1)),
+      );
+      const found = [];
+      for (let i = 1; i < levels.length; i++) {
+        if (levels[i] > levels[i - 1] + 1) found.push(`h${levels[i - 1]}->h${levels[i]}`);
+      }
+      return found;
+    });
+    expect(skips, '/docs/omnitron/cluster: heading level skips').toEqual([]);
+  });
+
+  test('Shiki light-mode code tokens satisfy WCAG AA (>= 4.5:1) contrast on docs pages', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('omnitron-theme', 'light'));
+    await page.goto('/docs/getting-started/quickstart');
+    await expect(page.locator('html')).toHaveAttribute('data-prism-color-scheme', 'light');
+    const lowContrast = await page.evaluate(() => {
+      function parseRgb(str) {
+        const m = str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        return m ? [+m[1], +m[2], +m[3]] : null;
+      }
+      function lum([r, g, b]) {
+        const [lr, lg, lb] = [r, g, b].map((v) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+      }
+      function ratio(c1, c2) {
+        const l1 = lum(c1), l2 = lum(c2);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      }
+      const bg = parseRgb(getComputedStyle(document.querySelector('.lumen-doc pre.lumen-code-block')).backgroundColor) || [255, 255, 255];
+      const bad = [];
+      for (const span of document.querySelectorAll('.lumen-doc pre.lumen-code-block span')) {
+        if (!span.textContent?.trim()) continue;
+        const fg = parseRgb(getComputedStyle(span).color);
+        if (!fg) continue;
+        const r = ratio(fg, bg);
+        if (r < 4.5) bad.push({ text: span.textContent.slice(0, 20), color: getComputedStyle(span).color, ratio: Number(r.toFixed(2)) });
+      }
+      return bad;
+    });
+    expect(lowContrast, 'light-mode Shiki token contrast < 4.5:1').toEqual([]);
   });
 
   test('200% browser text-size preserves heading hierarchy and prevents overflow at 320px and 1280px', async ({ page }) => {
@@ -113,13 +166,17 @@ test.describe('site-wide WCAG 2.2 AA, SEO and Prism 0.4.49 quality standards', (
     await expect(disk).not.toContainText('Disk space is low');
   });
 
-  test('SEO endpoints, social cards, JSON-LD and noindex contracts are served cleanly', async ({ page, request }) => {
+  test('SEO endpoints, split llms-full catalog, RSS feed, social cards, JSON-LD, /search?q= and noindex contracts work cleanly', async ({ page, request }) => {
     for (const [path, expectedType] of [
       ['/robots.txt', 'text/plain'],
       ['/sitemap.xml', 'xml'],
+      ['/blog/rss.xml', 'xml'],
+      ['/llms-full.txt', 'text/plain'],
+      ['/llms-full/en/0001.txt', 'text/plain'],
       ['/favicon.ico', 'icon'],
       ['/manifest.webmanifest', 'json'],
       ['/img/og-default.png', 'image/png'],
+      ['/img/icon-192.png', 'image/png'],
     ]) {
       const res = await request.get(path);
       expect(res.status(), path).toBe(200);
@@ -132,6 +189,14 @@ test.describe('site-wide WCAG 2.2 AA, SEO and Prism 0.4.49 quality standards', (
         expect(xml).toContain('https://omnitron.dev/');
         expect(xml).toContain('xhtml:link');
         expect(xml).not.toMatch(/<loc>[^<]*\/(?:404|search)<\/loc>/);
+      } else if (path === '/blog/rss.xml') {
+        const xml = await res.text();
+        expect(xml).toContain('<rss version="2.0"');
+        expect(xml).toContain('/blog/welcome');
+      } else if (path === '/llms-full.txt') {
+        const text = await res.text();
+        expect(text).toContain('# Full text index by language and part');
+        expect(text).toContain('llms-full/en/0001.txt');
       } else if (expectedType === 'image/png') {
         expect(ct).toContain('image/png');
       }
@@ -140,11 +205,27 @@ test.describe('site-wide WCAG 2.2 AA, SEO and Prism 0.4.49 quality standards', (
     await page.goto('/');
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/img\/og-default\.png$/);
     await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
-    await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
+    await expect(page.locator('meta[name="referrer"]')).toHaveAttribute('content', 'strict-origin-when-cross-origin');
+    await expect(page.locator('link[rel="alternate"][type="application/rss+xml"]')).toHaveCount(1);
+    const homeLd = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+    expect(homeLd['@graph'].map((n) => n['@type'])).toEqual(expect.arrayContaining(['Organization', 'WebSite', 'SoftwareApplication']));
+
+    await page.goto('/docs/getting-started/quickstart');
+    const docLd = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+    expect(docLd['@graph'].map((n) => n['@type'])).toEqual(expect.arrayContaining(['BreadcrumbList', 'TechArticle']));
+
+    await page.goto('/blog/welcome');
+    const blogLd = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+    expect(blogLd['@graph'].map((n) => n['@type'])).toEqual(expect.arrayContaining(['BreadcrumbList', 'BlogPosting']));
 
     await page.goto('/404');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, follow');
-    await page.goto('/search');
+    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'website');
+
+    await page.goto('/search?q=netron');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, follow');
+    const searchDialog = page.getByRole('dialog');
+    await expect(searchDialog).toBeVisible();
+    await expect(searchDialog.locator('input')).toHaveValue('netron');
   });
 });

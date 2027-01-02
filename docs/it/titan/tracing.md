@@ -6,7 +6,7 @@ title: "Tracciamento"
 description: "Propagazione del contesto di traccia compatibile con W3C, zero dipendenze."
 locale: "it"
 canonicalId: "titan/tracing"
-canonicalSha256: "936331cb8f91b894"
+canonicalSha256: "e869e14c9f8a9f2f"
 ---
 
 # Tracciamento {#tracing}
@@ -135,7 +135,7 @@ const trace = parseTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba9
 const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
-Nella versione `v0.4.49`, `@omnitron-dev/titan/tracing` è una primitiva di propagazione
+Nella versione `v0.4.51`, `@omnitron-dev/titan/tracing` è una primitiva di propagazione
 autonoma — Netron **non** estrae né inietta automaticamente le intestazioni `traceparent`
 attraverso le chiamate RPC. Collega `extractTraceparent(req.headers)` + `withTrace`
 nel tuo middleware HTTP e allega `formatTraceparent(currentTrace())` sulle

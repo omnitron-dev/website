@@ -131,7 +131,7 @@ selected named client tokens with `TitanRedisModule.forFeature(['cache', 'queue'
 | `onClientDestroyed` | `(namespace) => void`                                           |
 | `healthCheck`     | `{ enabled?, timeout?, interval? }`                               |
 | `scripts`         | `Array<{ name, path?, content? }>` — Lua scripts to preload       |
-| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (declared/reserved; unused in `v0.4.49`) |
+| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (declared/reserved; unused in `v0.4.51`) |
 | `isGlobal`        | `boolean`                                                         |
 
 ## `IRedisClientOptions` {#iredisclientoptions}
@@ -162,7 +162,7 @@ selected named client tokens with `TitanRedisModule.forFeature(['cache', 'queue'
 | `sentinelName`          | `string`                                                          | —             |
 | `tls`                   | `IRedisTlsOptions`                                                | —             |
 
-(`protocol?: 2 | 3` is declared on `IRedisClientOptions` but is marked `NOT IMPLEMENTED` in `v0.4.49`.)
+(`protocol?: 2 | 3` is declared on `IRedisClientOptions` but is marked `NOT IMPLEMENTED` in `v0.4.51`.)
 
 Option forwarding omits absent fields (compatible with `exactOptionalPropertyTypes`)
 so omitted options never overwrite `commonOptions` or driver defaults, while

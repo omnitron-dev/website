@@ -5,7 +5,7 @@ title: "Datenbankmigrationen"
 description: "Datenbankmigrationen über die gemeinsame Omnitron-API und -CLI definieren, prüfen und ausführen."
 locale: "de"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "6a498271297cea00"
+canonicalSha256: "99f600798d795dd6"
 ---
 
 # Datenbankmigrationen {#database-migrations}
@@ -249,7 +249,7 @@ prüfen Sie das Rückkehr-Release gegen diese Zeilen. Bewahren Sie die
 erfolgreiche Run-ID und den Probe-Commit auf (`probeCommit` akzeptiert
 vollständige 40-stellige SHA-1- oder 64-stellige SHA-256-Git-OIDs in
 Kleinbuchstaben sowohl in der Console als auch in `reviewedDeploymentRecovery`).
-Weitere Informationen finden Sie in den [Anforderungen an Release-Nachweise](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/README.md#check-three-issued-releases-offline).
+Weitere Informationen finden Sie in den [Anforderungen an Release-Nachweise](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Geprüfte additive PostgreSQL-Migrationen und Data Owner {#reviewed-additive-postgres-migrations}
 
@@ -322,7 +322,7 @@ unter `$OMNITRON_HOME/migration-owner/owner.sock`):
 | `reviewRegistryCliRelease` | Verifiziert historische über die Registry veröffentlichte Migrationsprogramme anhand von Source-, SDK- und Lockfile-Pins (`RegistryCliReleaseRequest`) |
 
 Weitere Informationen zu Fehlerszenarien, Abstimmungsregeln und
-Wiederherstellungsgrenzen finden Sie im [Vertrag für installierte Data Owner](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/PRESERVED-MIGRATIONS.md).
+Wiederherstellungsgrenzen finden Sie im [Vertrag für installierte Data Owner](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/PRESERVED-MIGRATIONS.md).
 
 ## Programmatische Nutzung und Zuständigkeitsgrenzen {#programmatic-use-and-responsibility-boundaries}
 

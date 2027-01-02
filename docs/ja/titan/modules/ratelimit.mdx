@@ -5,7 +5,7 @@ title: "titan-ratelimit モジュール"
 description: "レート制限のポリシーとストアを選択し、判定結果の検査や上限到達時の処理を行います。"
 locale: "ja"
 canonicalId: "titan/modules/ratelimit"
-canonicalSha256: "b926543624c48f70"
+canonicalSha256: "e8acfeacc32666c1"
 ---
 
 # titan-ratelimit モジュール {#titan-ratelimit}
@@ -236,7 +236,7 @@ import {
 const algo = createAlgorithm('sliding-window');
 ```
 
-`createRateLimitMiddleware` は `globalLimit`、`whitelist`（CIDR/glob）、`onRateLimited`、および `getTier` をサポートしています。なお、`v0.4.49` では、`RateLimitMiddlewareOptions` 上の `skipSuccessfulRequests` および `skipFailedRequests`（ならびに別個の `IRateLimitHttpOptions` インターフェース上の `globalMaxRequests` — `RateLimitMiddlewareOptions` は `globalLimit` を使用します）は宣言されていますが未実装（no-op）である点にご注意ください。
+`createRateLimitMiddleware` は `globalLimit`、`whitelist`（CIDR/glob）、`onRateLimited`、および `getTier` をサポートしています。なお、`v0.4.51` では、`RateLimitMiddlewareOptions` 上の `skipSuccessfulRequests` および `skipFailedRequests`（ならびに別個の `IRateLimitHttpOptions` インターフェース上の `globalMaxRequests` — `RateLimitMiddlewareOptions` は `globalLimit` を使用します）は宣言されていますが未実装（no-op）である点にご注意ください。
 
 ### `@Throttle(rps, options?)` — 簡易デコレーター {#throttlerps--convenience}
 

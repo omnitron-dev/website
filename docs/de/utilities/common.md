@@ -6,7 +6,7 @@ title: "Allgemeine Hilfsfunktionen"
 description: "Typ-Prädikate, Promise-Hilfsfunktionen, Objekt-Werkzeuge, Datenstrukturen."
 locale: "de"
 canonicalId: "utilities/common"
-canonicalSha256: "eb076101d7a1372f"
+canonicalSha256: "94eb8cfbb20ba4de"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -40,7 +40,7 @@ Verifiziert gegen `packages/common/src/`.
 ## Typ-Prädikate {#type-predicates}
 
 Über 50 Runtime-Prädikathilfsfunktionen, die `boolean` zurückgeben (Hinweis: nur `isBigInt`,
-`isAsyncGenerator` und `Array.isArray` deklarieren in `v0.4.49` ein TypeScript-Type-Guard-Narrowing
+`isAsyncGenerator` und `Array.isArray` deklarieren in `v0.4.51` ein TypeScript-Type-Guard-Narrowing
 mit `is X`; die übrigen Prädikate geben ein einfaches `boolean` zurück):
 
 ```typescript

@@ -5,7 +5,7 @@ title: "Moduł titan-events"
 description: "Publikuj i obsługuj typowane zdarzenia aplikacji za pomocą magistrali zdarzeń Titan."
 locale: "pl"
 canonicalId: "titan/modules/events"
-canonicalSha256: "be8123218e085943"
+canonicalSha256: "240105125fb2bcb8"
 ---
 
 # titan-events {#titan-events}
@@ -84,11 +84,11 @@ class WelcomeMailer {
 | ------------------- | ----------------------------------------------------------------- | ---------------- |
 | `wildcard`          | `boolean` — włącz wzorce `*` / `**`                               | `true`           |
 | `delimiter`         | `string` — separator przestrzeni nazw                             | `'.'`            |
-| `maxListeners`      | `number` (zadeklarowane w opcjach; nieprzekazywane do `setMaxListeners` przez `EnhancedEventEmitter` w `v0.4.49`) | `100` |
-| `verboseMemoryLeak` | `boolean` (`NOT IMPLEMENTED` w `v0.4.49`)                                                                         | —     |
+| `maxListeners`      | `number` (zadeklarowane w opcjach; nieprzekazywane do `setMaxListeners` przez `EnhancedEventEmitter` w `v0.4.51`) | `100` |
+| `verboseMemoryLeak` | `boolean` (`NOT IMPLEMENTED` w `v0.4.51`)                                                                         | —     |
 | `history`           | `{ enabled, maxSize?, ttl?, metadataOnly? }`                      | `maxSize: 1_000` |
 | `metrics`           | `{ enabled, slowThreshold?, sampleRate? }`                        | `slowThreshold: 100ms`, `sampleRate: 1.0` |
-| `onError`           | `(error: Error) => void` (niepodpięte przez `forRoot`/`forRootAsync` w `v0.4.49`; użyj dekoratora `@OnEvent({ onError })` dla pojedynczej procedury obsługi lub zarejestruj bezpośrednio w serwisie) | —                |
+| `onError`           | `(error: Error) => void` (niepodpięte przez `forRoot`/`forRootAsync` w `v0.4.51`; użyj dekoratora `@OnEvent({ onError })` dla pojedynczej procedury obsługi lub zarejestruj bezpośrednio w serwisie) | —                |
 | `schemas`           | `Record<string, ZodSchema>` — schematy ładunku zdarzeń            | —                |
 | `concurrency`       | `number` — maksymalna liczba współbieżnych asynchronicznych procedur obsługi | `10`    |
 | `isGlobal`          | `boolean` (tylko `forRoot`; `forRootAsync` nie jest globalny)     | `true`           |
@@ -302,7 +302,7 @@ tego dekoratora. Udostępnij go jako `eventEmitter` lub `__eventEmitter__`; nazw
 
 ### `@ScheduleEvent(options)` {#scheduleeventoptions}
 
-> **Wyłącznie metadane w `v0.4.49`:** `@ScheduleEvent`, `@OnModuleEvent` oraz
+> **Wyłącznie metadane w `v0.4.51`:** `@ScheduleEvent`, `@OnModuleEvent` oraz
 > `@EventEmitter` zapisują jedynie metadane Reflect i nie mają konsumenta w czasie wykonania w
 > `EventDiscoveryService` ani `EventSchedulerService` — udekorowane metody nie będą
 > automatycznie planowane ani subskrybowane. Użyj `EventSchedulerService`
@@ -318,9 +318,9 @@ Opcje deklarowane w `@ScheduleEvent`: `event` (wymagana) oraz jedna z opcji: `de
 w przeciwnym razie wyzwoliłaby tysiące identycznych zdarzeń. Wszystkie opcje: `event`,
 `maxSize` oraz `maxWait` (ms) są wymagane.
 
-### `@OnModuleEvent({ event, filter? })` — wyłącznie metadane w `v0.4.49` {#onmoduleevent-event-filter---listen-to-framework-module-events}
+### `@OnModuleEvent({ event, filter? })` — wyłącznie metadane w `v0.4.51` {#onmoduleevent-event-filter---listen-to-framework-module-events}
 
-### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — wyłącznie metadane w `v0.4.49` {#eventemitternamespace--class-level-emitter-binding}
+### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — wyłącznie metadane w `v0.4.51` {#eventemitternamespace--class-level-emitter-binding}
 
 ## Semantyka masek wieloznacznych {#wildcard-semantics}
 

@@ -1005,7 +1005,7 @@ the verified predecessor under `retainedIngress`. A full `stack stop` can now
 finish removing the original project after its routes have been withdrawn,
 verifying the later serving generation, active host proxy and retired
 predecessor identity while blocking automatic recreation during an incomplete
-stop. See [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/HOST-INGRESS.md).
+stop. See [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/HOST-INGRESS.md).
 
 ## Storage roots and batch reservations {#storage-roots-and-batch-reservations}
 
@@ -1025,15 +1025,20 @@ attachment helpers:
 
 - **`@omnitron-dev/omnitron/storage-batch`** (`runStorageBatch`,
   `bindStorageJob`, `openStorageJournal`, `readStorageHeadroom`,
-  `storageTopology`, `storageSuccessor`, `StorageJournalFullError`, plus types
+  `storageTopology`, `storageSuccessor`, `storageRecoveryDigest`,
+  `StorageJournalFullError`, plus types
   `StorageHeadroom`, `StoragePeak`, `StoragePeakHeadroom`,
   `StorageDeclineGuard`, `StorageDeclineGuardRequest`, `StorageDeclineRelease`,
   `StorageUnapprovedDecline`, `StorageDeclineOptions`, `StorageRecoveryOptions`,
+  `StorageRecoveryPermit`, `StorageRecoveryReceipt`, `StorageRecoveryGuardRequest`,
+  `StorageCommitReceipt`, `StorageCommitReadOptions`,
   `StorageJobKey`, `StorageRecovery`, `StorageObligation`) — reserves
   peak growth across shared devices, per-mount limits and VM/backing/scratch
   roots (accounting for `2x` growth on `minio-data`), submits each batch against
   a fresh observation (`OmnitronInfra.observeStorage`, `storageStatus`,
-  `guardStorageDecline`, `reserveStorage`, `submitStorage`, `settleStorage`),
+  `guardStorageDecline`, `guardStorageRecovery`, `readStorageRecovery`,
+  `reserveStorage`, `submitStorage`, `settleStorage`,
+  `acknowledgeStorageCommit`),
   and keeps outstanding tickets across controller restarts. Pass
   `observedSettlement: true` on `StorageBatch` to require exact deep ticket
   equality (`isDeepStrictEqual`) on `submitStorage`/`settleStorage`, full
@@ -1065,7 +1070,8 @@ attachment helpers:
   `declineReady` verifies withdrawal and advances the revision.
   Before runtime restart preparation, rollback hold, or backend handoff,
   `OmnitronDaemon` calls `StorageAdmission.assertDrained()` and refuses handoff
-  while any storage hold or active decline guard remains unsettled. After a lost
+  while any storage hold, active decline or recovery guard, or unacknowledged
+  `retainCommit` settlement (`commits.pending`) remains unsettled. After a lost
   reply, reconcile via `OmnitronInfra.storageStatus` before settling or
   submitting again.
 - **`@omnitron-dev/omnitron/runtime-space`** (`runtimeReserveBytes`,
@@ -1100,7 +1106,7 @@ attachment helpers:
 For trusted schedulers that must survive worker crashes without double-executing
 or releasing reserved capacity prematurely, pair `openStorageJournal` with
 `bindStorageJob` (see
-[storage-jobs.md](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/docs/storage-jobs.md)):
+[storage-jobs.md](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/docs/storage-jobs.md)):
 
 - **Policy pinning (`StorageJobPolicy`) & coverage preflight (`doctor --storage-job`)**:
   pins `project`, `stack`, `job`, `expectedOwner`, up to `32` unique
@@ -1178,14 +1184,47 @@ or releasing reserved capacity prematurely, pair `openStorageJournal` with
     and returns `true` only after confirming the controller recorded `declined`
     at `revision + 1` with no application receipt (`StorageJobJournal.withdrawalDigest?`
     supplies the proof digest). A missing acknowledgement keeps the obligation open.
-  - **`store.recoverCommitted(options: StorageRecoveryOptions)`**: emergency
+  - **`store.recoverCommitted(options: StorageRecoveryOptions)` & exclusive recovery session assignment (`guardStorageRecovery` / `readStorageRecovery`)**: emergency
     single-attempt settlement for a proven committed, expired, submitted,
     versioned job after an unexpected owner loss under a strictly newer
     `successor` execution grant (higher epoch and identical root policy digest).
     Requires `readFence(key)` returning a `StorageRecovery`
-    (`outcome: 'committed'`, `successor`, 64-hex `fenceDigest`), two fresh
+    (`outcome: 'committed'`, `successor`, 64-hex `fenceDigest`, plus
+    `permitDigest` when a recovery session was assigned), two fresh
     observations after ticket expiry under `successor`, unchanged storage
-    topology, and records a durable `minimumEpoch` floor in the ledger.
+    topology, and records a durable `minimumEpoch` floor in the ledger. When the
+    receiving session is created during recovery, persist a fresh UUIDv4 and
+    full `StorageRecoveryPermit` (including lowercase SHA-256 `effectDigest` and
+    full-precision `sessionDigest`) before calling
+    `OmnitronInfra.guardStorageRecovery({ action: 'acquire', permit })`, confirm
+    `state: 'assigned'` and `storageRecoveryDigest(permit)` via
+    `readStorageRecovery(permit)`, bind `permitDigest` in `readFence(key)` and
+    pass `permit` to `store.recoverCommitted` (requiring an observation strictly
+    later than `recoveryAcquiredMs`), confirm `state: 'settled'`, persist at the
+    receiver, and then release with `{ action: 'release', permit, recovery,
+    snapshot }` using a fresh post-settlement observation until
+    `readStorageRecovery(permit)` reports `state: 'released'`. While a recovery
+    guard is active, admission, decline guards, `declineReady` (`declineCheck`
+    is withheld) and owner handoff stay blocked, and concurrent recovery readers
+    stay passive.
+  - **Retained commit receipts (`retainCommit: true`, `store.readCommitted`, `acknowledgeStorageCommit`)**:
+    opt in on a **new** journal by setting `retainCommit: true` on both
+    `StorageJobPolicy` and `openStorageJournal` (changes the policy seal and job
+    version; requires `snapshot.commitReceipts === true` and
+    `StorageApproval.evidence` with `proofSha256` + `review`). The controller
+    reserves 1 of **256** shared commit slots across in-flight retained holds
+    and unacknowledged settlements (`paused_capacity` with `reason: 'busy'`,
+    `resource: 'commit limit'` when full, without eviction; rollback or
+    cancellation frees the slot while an ordinary commit replaces it atomically
+    with the settlement digest and blocks `assertDrained()` until acknowledged).
+    Even after a later batch starts or after an owner crash (with an explicit
+    `successor` grant), `store.readCommitted({ key, approval, authority,
+    successor? })` performs two passive exact-key `storageStatus` checks (without
+    mutating the latest capacity sample) plus two independent `readReceipt`
+    checks and returns `{ key, outcome: 'committed', settledRevision,
+    successor?, proofSha256, review }`. Commit the local application transaction
+    first, then call `authority.acknowledgeStorageCommit(receipt)` serially
+    (repeating only the last exact ACK per scope after a lost reply).
 
 ```ts
 import { createHash } from 'node:crypto';

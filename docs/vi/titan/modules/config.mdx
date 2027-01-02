@@ -5,7 +5,7 @@ title: "Mô-đun ConfigModule"
 description: "Tải các nguồn cấu hình, xác thực giá trị và quản lý thay đổi với ConfigModule tích hợp sẵn."
 locale: "vi"
 canonicalId: "titan/modules/config"
-canonicalSha256: "9db0b59f3432a8d7"
+canonicalSha256: "fe886a65e3e929bb"
 ---
 
 # Mô-đun ConfigModule {#configmodule}
@@ -129,8 +129,8 @@ class UsersService {
 
 ## Các Decorator {#decorators}
 
-:::warning{title="Các decorator chỉ lưu metadata trong `v0.4.49`"}
-Hãy sử dụng `@Inject(CONFIG_SERVICE_TOKEN)` hoặc `@InjectConfig()` (tiêm tham số/thuộc tính của `ConfigService`) kết hợp với `config.onChange(...)` để đọc giá trị trực tiếp và đăng ký theo dõi nạp lại nóng. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` và `@ConfigProvider` (một decorator cấp **phương thức**) chỉ ghi nhận metadata Reflect và không có thành phần DI/watcher xử lý ở runtime trong `v0.4.49`; tương tự, `@Config(path)` đọc các token `this.__configService` / `Config:<path>` vốn không được tự động nối kết bởi `ConfigModule.forRoot` (xem [Cấu hình / Tổng quan](../configuration/overview.md)).
+:::warning{title="Các decorator chỉ lưu metadata trong `v0.4.51`"}
+Hãy sử dụng `@Inject(CONFIG_SERVICE_TOKEN)` hoặc `@InjectConfig()` (tiêm tham số/thuộc tính của `ConfigService`) kết hợp với `config.onChange(...)` để đọc giá trị trực tiếp và đăng ký theo dõi nạp lại nóng. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` và `@ConfigProvider` (một decorator cấp **phương thức**) chỉ ghi nhận metadata Reflect và không có thành phần DI/watcher xử lý ở runtime trong `v0.4.51`; tương tự, `@Config(path)` đọc các token `this.__configService` / `Config:<path>` vốn không được tự động nối kết bởi `ConfigModule.forRoot` (xem [Cấu hình / Tổng quan](../configuration/overview.md)).
 :::
 
 ```typescript
@@ -140,7 +140,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| Decorator                  | Đối tượng áp dụng    | Tác dụng trong `v0.4.49`                                                                 |
+| Decorator                  | Đối tượng áp dụng    | Tác dụng trong `v0.4.51`                                                                 |
 | -------------------------- | -------------------- | ---------------------------------------------------------------------------------------- |
 | `@InjectConfig()`          | tham số / thuộc tính | Tiêm `ConfigService` (`CONFIG_SERVICE_TOKEN`)                                            |
 | `@Config(path, default?)`  | thuộc tính / tham số | Metadata / getter đọc `this.__configService` (không tự động nối kết)                     |
@@ -308,7 +308,7 @@ interface ConfigValidationError {
 }
 ```
 
-Để có chẩn đoán lỗi khởi động nhanh chóng và thân thiện với người vận hành, hãy xác thực tường minh sau `Application.create(AppModule)` (trong `v0.4.49`, `initializeCoreModules()` bắt và cảnh báo các lỗi từ `ConfigService.onInit()` lõi thay vì hủy quá trình khởi động, và các lỗi khởi tạo provider bất đồng bộ trong `eagerlyInitialize()` được bọc thành `ErrorCode.INTERNAL_ERROR`; việc gọi `config.validate()` hoặc bắt `Errors.badRequest` từ `config.reload()` sẽ trả về danh sách lỗi có cấu trúc):
+Để có chẩn đoán lỗi khởi động nhanh chóng và thân thiện với người vận hành, hãy xác thực tường minh sau `Application.create(AppModule)` (trong `v0.4.51`, `initializeCoreModules()` bắt và cảnh báo các lỗi từ `ConfigService.onInit()` lõi thay vì hủy quá trình khởi động, và các lỗi khởi tạo provider bất đồng bộ trong `eagerlyInitialize()` được bọc thành `ErrorCode.INTERNAL_ERROR`; việc gọi `config.validate()` hoặc bắt `Errors.badRequest` từ `config.reload()` sẽ trả về danh sách lỗi có cấu trúc):
 
 ```typescript
 import { Application } from '@omnitron-dev/titan';
@@ -355,7 +355,7 @@ Khi được bật, kết quả của `get(path)` được lưu vào cache trong
 
 ## Chế độ nghiêm ngặt (Strict mode) {#strict-mode}
 
-`strict?: boolean` được khai báo trên `IConfigModuleOptions` nhưng **`CHƯA ĐƯỢC TRIỂN KHAI`** trong `v0.4.49` — `get(path)` luôn trả về `undefined` (hoặc `defaultValue`) khi thiếu đường dẫn bất kể giá trị `strict`. Hãy dùng `schema` + `config.validate()` (hoặc `config.getTyped(schema)`) để bắt buộc các khóa cần thiết một cách tường minh.
+`strict?: boolean` được khai báo trên `IConfigModuleOptions` nhưng **`CHƯA ĐƯỢC TRIỂN KHAI`** trong `v0.4.51` — `get(path)` luôn trả về `undefined` (hoặc `defaultValue`) khi thiếu đường dẫn bất kể giá trị `strict`. Hãy dùng `schema` + `config.validate()` (hoặc `config.getTyped(schema)`) để bắt buộc các khóa cần thiết một cách tường minh.
 
 ## Bố cục quy ước {#conventional-layout}
 
@@ -407,7 +407,7 @@ sequenceDiagram
 | `onStop`    | `watcher.unwatch()`                                         |
 | `onDestroy` | `watcher.unwatch()` lần nữa (lũy đẳng)                      |
 
-Ở phiên bản `v0.4.49`, `initializeCoreModules()` bắt lỗi và ghi log cảnh báo nếu
+Ở phiên bản `v0.4.51`, `initializeCoreModules()` bắt lỗi và ghi log cảnh báo nếu
 `ConfigService.onInit()` lõi ném ra ngoại lệ (mà không hủy quá trình khởi động); hãy gọi tường minh
 `config.validate()` sau `Application.create()` nếu quá trình khởi động phải dừng ngay (fail fast) khi
 cấu hình không hợp lệ.

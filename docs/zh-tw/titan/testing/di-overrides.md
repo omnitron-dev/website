@@ -6,7 +6,7 @@ title: "DI 覆寫"
 description: "為測試替換提供者 — 假物件、虛設常式與記憶體內實作。"
 locale: "zh-tw"
 canonicalId: "titan/testing/di-overrides"
-canonicalSha256: "8dbbb126dac65e87"
+canonicalSha256: "5f35420691cd7f9b"
 ---
 
 # DI 覆寫 {#di-overrides}
@@ -198,7 +198,7 @@ const users = harness.get(USERS_SERVICE);  // resolves from the test container
 | `resetMocks()` / `clearMocks()` / `restore()` | 模擬物件的生命週期控制。 |
 | `cleanup()` | 清理並還原測試容器。 |
 
-> **警告（`v0.4.49`）：** `TestModule.createApplication()` 會拋出 `TypeError`，因為它嘗試指派給僅有 getter 的 `Application.container` 屬性。
+> **警告（`v0.4.51`）：** `TestModule.createApplication()` 會拋出 `TypeError`，因為它嘗試指派給僅有 getter 的 `Application.container` 屬性。
 > 容器層級測試請使用 `harness.get(token)`；若要進行完整生命週期測試，請建構 `new Application({ processHandlers: false, disableGracefulShutdown: true })` + `app.registerModule(...)` + `app.container.register(..., { override: true })` + `await app.start()`（或在 `Application.create` 中使用測試模組）（請參閱[整合測試](./integration.md)）。
 
 ### `MockProvider` 與 `createMockProvider` {#mockprovider-and-createmockprovider}

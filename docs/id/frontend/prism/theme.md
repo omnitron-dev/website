@@ -6,7 +6,7 @@ title: "Tema"
 description: "Palet, tipografi, bayangan, mode gelap, dan preset."
 locale: "id"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "108ee2d5bb579cc7"
+canonicalSha256: "76ed7e63ad37d4d6"
 ---
 
 # Tema {#theme}
@@ -226,7 +226,7 @@ Untuk menyimpan preferensi jarak jauh, tunggu hingga server menerima draf,
 lalu terapkan nilai yang telah dikonfirmasi dengan
 `useSettingsStore.getState().updateSettings(values)`. Jika penyimpanan gagal,
 pertahankan draf agar tetap tersedia untuk percobaan ulang.
-[Implementasi provider](https://github.com/omnitron-dev/omni/blob/v0.4.49/packages/prism/src/core/provider-root.tsx)
+[Implementasi provider](https://github.com/omnitron-dev/omni/blob/v0.4.51/packages/prism/src/core/provider-root.tsx)
 
 ### Provider LTR-tetap tanpa bundel RTL (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 

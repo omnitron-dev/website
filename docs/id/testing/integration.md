@@ -6,7 +6,7 @@ title: "Pola integrasi"
 description: "Application nyata dengan batasan tiruan — resep pengujian yang dapat diskalakan."
 locale: "id"
 canonicalId: "testing/integration"
-canonicalSha256: "9ff23f65c284854f"
+canonicalSha256: "fc0b6e3c334f3097"
 ---
 
 # Pola integrasi {#integration-patterns}
@@ -172,7 +172,7 @@ hook pengujian Anda untuk membersihkan dan secara opsional melakukan re-seed tab
 melakukan truncate pada seluruh basis data, bungkus isi pengujian Anda dengan
 `dbTesting.runInTransaction(async (trx) => ...)` atau
 `dbTesting.runWithSavepoints(async (trx) => ...)` (perhatikan bahwa `createSavepoint`
-dan `rollbackToSavepoint` selalu melempar galat di `v0.4.49` karena `currentTransaction`
+dan `rollbackToSavepoint` selalu melempar galat di `v0.4.51` karena `currentTransaction`
 belum disetel). `assertDatabaseHas`, `assertDatabaseMissing`,
 dan `assertDatabaseCount` mengembalikan `Promise<boolean>` dan tidak pernah melempar galat secara
 otomatis — selalu bungkus pemanggilannya dalam `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)`.

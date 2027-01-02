@@ -93,7 +93,7 @@ container.off(LifecycleEvent.BeforeResolve, onBeforeResolve);
 
 > **`LifecycleManager` is standalone:** Each `Container` owns a private
 > `LifecycleManager` and does not expose `getLifecycleManager()` or
-> `addObserver()` in `v0.4.49`. Constructing a standalone
+> `addObserver()` in `v0.4.51`. Constructing a standalone
 > `new LifecycleManager()` with `AuditObserver` / `MemoryObserver` /
 > `PerformanceObserver` will **not** automatically receive events from an
 > existing `Container` unless you forward events from `container.on(...)` into

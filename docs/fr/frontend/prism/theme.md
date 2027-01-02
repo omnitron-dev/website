@@ -6,7 +6,7 @@ title: "Thème"
 description: "Palette, typographie, ombres, mode sombre, préréglages."
 locale: "fr"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "108ee2d5bb579cc7"
+canonicalSha256: "76ed7e63ad37d4d6"
 ---
 
 # Thème {#theme}
@@ -156,7 +156,7 @@ export function App() {
 
 `PrismProvider` accepte une prop `appearance` pour les formulaires permettant d'apercevoir un changement de couleur, de contraste, de préréglage ou de taille de police avant de choisir **Enregistrer**. Conservez le brouillon dans le formulaire. Ne passez que les champs en cours de prévisualisation, et passez `mode` séparément lors de la prévisualisation du mode clair ou sombre. **Annuler** efface le brouillon et restaure l'apparence enregistrée. Le rechargement de la page abandonne également le brouillon.
 
-Pour enregistrer une préférence distante, attendez que le serveur accepte le brouillon, puis appliquez les valeurs confirmées avec `useSettingsStore.getState().updateSettings(values)`. Si l'enregistrement échoue, conservez le brouillon disponible pour une nouvelle tentative. [Implémentation du fournisseur](https://github.com/omnitron-dev/omni/blob/v0.4.49/packages/prism/src/core/provider-root.tsx)
+Pour enregistrer une préférence distante, attendez que le serveur accepte le brouillon, puis appliquez les valeurs confirmées avec `useSettingsStore.getState().updateSettings(values)`. Si l'enregistrement échoue, conservez le brouillon disponible pour une nouvelle tentative. [Implémentation du fournisseur](https://github.com/omnitron-dev/omni/blob/v0.4.51/packages/prism/src/core/provider-root.tsx)
 
 ### Fournisseur LTR fixe sans bundle RTL (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 

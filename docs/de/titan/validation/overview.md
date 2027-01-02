@@ -6,7 +6,7 @@ title: "Validierung"
 description: "Schemagesteuerte Eingabevalidierung an der Service-Grenze."
 locale: "de"
 canonicalId: "titan/validation/overview"
-canonicalSha256: "0e58df2772ad7829"
+canonicalSha256: "c5d25a1e05d06e9d"
 ---
 
 # Validierung {#validation}
@@ -80,7 +80,7 @@ des Schemas zu vermeiden).
 Die Methodendekoratoren `@Validate({ input?, output?, options? })`,
 `@ValidateInput(schema, options?)` und `@ValidateOutput(schema, options?)`
 erfassen Validierungs-Metadaten an der Methode, aber **der Netron-RPC-Dispatch
-ruft `ValidationMiddleware` in `v0.4.49` nicht automatisch auf**. Um `@Validate`,
+ruft `ValidationMiddleware` in `v0.4.51` nicht automatisch auf**. Um `@Validate`,
 `@ValidateInput`, `@ValidateOutput` oder eine Contract-Validierung für `output` /
 `stream` zu erzwingen (die einen `ValidationError` mit Status `422` wirft),
 instanziieren Sie `new ValidationMiddleware(new ValidationEngine())` aus
@@ -190,7 +190,7 @@ werden:
 ```
 
 Weitere aktive `ValidationOptions`-Felder sind `abortEarly`, `coerce` und
-`errorFormat` (`'simple' | 'detailed'`). In `v0.4.49` existieren `cacheValidators`,
+`errorFormat` (`'simple' | 'detailed'`). In `v0.4.51` existieren `cacheValidators`,
 `lazyCompilation` und `errorMap` pro Aufruf zwar auf dem Typ, sind zur Runtime
 jedoch No-Ops — kompilierte Validatoren werden bedingungslos gecacht, und
 benutzerdefinierte Error-Maps müssen global über `z.setErrorMap(...)`

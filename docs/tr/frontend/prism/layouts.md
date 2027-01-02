@@ -6,7 +6,7 @@ title: "Düzenler"
 description: "DashboardLayout + üç kimlik doğrulama düzeni + çekirdek düzen yapı taşları."
 locale: "tr"
 canonicalId: "frontend/prism/layouts"
-canonicalSha256: "6ba4e211322b19dc"
+canonicalSha256: "e63409b3ca8418f1"
 ---
 
 # Düzenler {#layouts}
@@ -274,7 +274,7 @@ Kenar çubuğu ve üst gezinme, geçerli yol adı (pathname) için ilgili bölü
 - **`LayoutNavSection.collapsible: true`**, `Sidenav` ve `MobileSidenav` içinde bir `subheader` tanımlayan etkin olmayan çok öğeli bölümleri katlar (açıklık durumunu `LayoutContext` içinde paylaşır); etkin bölüm, tek öğeli bölümler ve yalnızca simge içeren kompakt ray açık kalır.
 
 `children`, `allowedRoles`, `allowedPermissions`, `badge` ve `external` alanları
-`v0.4.49` sürümünde `LayoutNavItem` üzerinde tür düzeyinde meta veri
+`v0.4.51` sürümünde `LayoutNavItem` üzerinde tür düzeyinde meta veri
 alanlarıdır: yerleşik `Sidenav`, `MobileSidenav` ve `Topnav` öğe render
 edicileri düz öğeler render eder ve `children` alanını genişletmez,
 `allowedRoles`/`allowedPermissions` alanlarını değerlendirmez veya
@@ -293,7 +293,7 @@ ile özel bir `Sidenav` oluşturun.
 - **Sidenav varyantları** — `initialConfig.sidenavVariant` değeri `'default'`,
   `'mini'` veya `'stacked'` olabilir; genişlikler `DRAWER_WIDTHS` içinden
   gelir (`full: 280`, `mini: 73`, `stackedExpanded: 300`,
-  `stackedCollapsed: 72`). `v0.4.49` sürümünde `'stacked'` yalnızca çekmece
+  `stackedCollapsed: 72`). `v0.4.51` sürümünde `'stacked'` yalnızca çekmece
   genişliğini ayarlar (iki sütunlu ikincil bir ray render etmez).
 - **Duyarlı (Responsive)** — `layoutQuery` ve üzerinde masaüstü `Sidenav`
   görünür ve ana içerik çekmece genişliği kadar kaydırılır; bunun altında

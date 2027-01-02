@@ -6,7 +6,7 @@ title: "クロスランタイムテスト"
 description: "Node、Bun、Deno のいずれでも変更なしで動作する単一のテストソース。"
 locale: "ja"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "71cdd4f276796b97"
+canonicalSha256: "3766303dcf63630a"
 ---
 
 # クロスランタイムテスト {#cross-runtime-testing}
@@ -259,7 +259,7 @@ console.log(RUNTIME, {
 
 ## プラットフォーム自体での活用箇所 {#where-the-platform-itself-uses-this}
 
-`v0.4.49` では、クロスランタイムテストランナーは `common`（`test/runtime/{bun,deno}-all.test.ts`）、`eventemitter`（`test/runtime/bun-all.test.ts` および `test/runtime/deno.test.ts`）、`titan`（`test/runtime/{bun,deno}-all.test.ts`）、および `msgpack`（Vitest + `bun test`、Deno スイートなし）に配置されています。
+`v0.4.51` では、クロスランタイムテストランナーは `common`（`test/runtime/{bun,deno}-all.test.ts`）、`eventemitter`（`test/runtime/bun-all.test.ts` および `test/runtime/deno.test.ts`）、`titan`（`test/runtime/{bun,deno}-all.test.ts`）、および `msgpack`（Vitest + `bun test`、Deno スイートなし）に配置されています。
 
 Titan は Node 22+ と Bun 1.2+ 向けに `engines` を宣言しています（Bun および Deno ランタイムスイートを含む）。一方、Omnitron デーモンは Node 専用です（Node の `child_process` とスーパービジョンモデルを前提としています）。
 

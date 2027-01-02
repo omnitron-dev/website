@@ -5,7 +5,7 @@ title: "titan-scheduler 스케줄러"
 description: "크론, 인터벌 및 일회성 작업을 예약하고 실행 및 중지 방식을 점검합니다."
 locale: "ko"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "5143ed763d1fcde6"
+canonicalSha256: "177397ea27217b1c"
 ---
 
 # titan-scheduler {#titan-scheduler}
@@ -109,12 +109,12 @@ SchedulerModule.forRootAsync({
 | `queueTimeout`      | `number` (ms)                                                                 | `60_000`      |
 | `observerTimeout`   | `number` (ms) — 작업 리스너 및 `onSuccess`/`onError`에 대한 단계별 공유 제한 시간 (`1..2_147_483_647`, 범위 밖이면 `BadRequest` 발생) | `5_000` |
 | `maxPendingObservers` | `number` — 실행기(executor)당 미해결 비동기 옵저버 콜백의 최대 개수 (양의 안전 정수, 그 외의 경우 `BadRequest` 발생; 내부 `SchedulerExecutor`는 인스턴스 메서드 `getPendingObserverCount()`로 개수를 추적함) | `100` |
-| `debug`             | `boolean` (`NOT IMPLEMENTED` — `v0.4.49`에서는 아무것도 이 값을 읽지 않음)    | `false`       |
+| `debug`             | `boolean` (`NOT IMPLEMENTED` — `v0.4.51`에서는 아무것도 이 값을 읽지 않음)    | `false`       |
 | `shutdownTimeout`   | `number` (ms) — 유예 시간                                                     | `30_000`      |
-| `healthCheck`       | `{ enabled, path? }` (`NOT IMPLEMENTED` — `v0.4.49`에서 선언만 되고 사용되지 않음; `SchedulerHealthIndicator`를 명시적으로 등록하세요) | `{ enabled: true, path: '/health/scheduler' }` |
+| `healthCheck`       | `{ enabled, path? }` (`NOT IMPLEMENTED` — `v0.4.51`에서 선언만 되고 사용되지 않음; `SchedulerHealthIndicator`를 명시적으로 등록하세요) | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — 전역 리스너                                                | —             |
 | `lockProvider`      | `ISchedulerLockProvider` — `distributed.enabled` 활성화 시 필수 (SC-1)        | —             |
-| `persistenceProvider` / `metricsProvider` (`v0.4.49`에서 `executor`는 `NOT IMPLEMENTED`) | `InjectionToken` — 내장 영속성 또는 메트릭 프로바이더 재정의 | —             |
+| `persistenceProvider` / `metricsProvider` (`v0.4.51`에서 `executor`는 `NOT IMPLEMENTED`) | `InjectionToken` — 내장 영속성 또는 메트릭 프로바이더 재정의 | —             |
 
 종료(shutdown) 중에는 스케줄러가 틱(tick) 발행을 중단하고 실행 중인 작업에 신호를 보냅니다. 대기열에 있는 작업과 대기 중인 재시도는 새 핸들러를 시작하지 않고 정리됩니다. 정리가 필요한 핸들러에는 `shutdownTimeout`의 남은 시간이 주어집니다. 즉시 반환하려면 0을 지정하세요. 취소를 무시하는 핸들러는 해당 제한 시간이 만료될 때도 여전히 실행 중일 수 있습니다. `maxConcurrent`와 `queueSize` 모두 진입을 제한하며, 대기열이 가득 차면 새 작업이 거부됩니다. 핸들러가 시간 초과되거나 취소되면 해당 `signal`이 중단(abort)되고(시간 초과 시 `signal.reason`에 타임아웃 오류가 담김), 부수 효과(side effect)가 이미 커밋되었을 수 있으므로 자동 재시도는 건너뛰며, 핸들러는 실제로 완료(settle)될 때까지 자신의 `maxConcurrent`(및 `preventOverlap`) 슬롯을 유지합니다. 일반 핸들러 오류는 여전히 `retry` 정책을 따릅니다.
 
@@ -319,7 +319,7 @@ SchedulerModule.forRoot({ listeners: [auditListener] });
 옵저버 실행은 작업 결과와 격리되며 생명주기 단계별로 제한됩니다:
 
 - 각 단계(`onJobStart`, `onJobComplete` + `onSuccess`, `onJobError` + `onError`, `onJobRetry`, `onJobCancelled`)는 설정된 `IJobListener`들과 작업 콜백 전체에 걸쳐 하나의 `observerTimeout` 제한 시간(기본값 `5_000` ms)을 공유합니다. 핸들러 자체의 `timeout`은 `onJobStart` **이후에** 시작됩니다.
-- 완료되지 않은 비동기 옵저버 콜백(타임아웃되거나 취소된 콜백 포함)은 `maxPendingObservers`(기본값 `100`; `SchedulerExecutor#getPendingObserverCount()`로 내부 추적되지만 `SchedulerExecutor`와 `SCHEDULER_EXECUTOR_TOKEN`은 `v0.4.49`에서 내부 전용이며 export되지 않음)에 합산됩니다. 제한 시간이나 용량에 도달하면 해당 단계의 나머지 콜백을 건너뛰고 `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }`와 함께 `scheduler:error`를 발생시킵니다(`onError` 콜백에서 발생한 예외는 계속해서 `{ scope: 'onError-handler', ... }`를 발생시킵니다).
+- 완료되지 않은 비동기 옵저버 콜백(타임아웃되거나 취소된 콜백 포함)은 `maxPendingObservers`(기본값 `100`; `SchedulerExecutor#getPendingObserverCount()`로 내부 추적되지만 `SchedulerExecutor`와 `SCHEDULER_EXECUTOR_TOKEN`은 `v0.4.51`에서 내부 전용이며 export되지 않음)에 합산됩니다. 제한 시간이나 용량에 도달하면 해당 단계의 나머지 콜백을 건너뛰고 `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }`와 함께 `scheduler:error`를 발생시킵니다(`onError` 콜백에서 발생한 예외는 계속해서 `{ scope: 'onError-handler', ... }`를 발생시킵니다).
 - 내부 실행기(executor) 이벤트 구독자는 동기적으로 실행됩니다. 거부된 프로미스(rejected promise)는 포착되어 작업 상태나 재시도에 영향을 주지 않고 `scheduler:error`(`scope: 'job-observer'`)로 보고됩니다(또한 `scheduler:error` 리스너 오류 시 재귀 호출되지 않습니다).
 
 ## 상태 / 우선순위 열거형 {#status--priority-enums}

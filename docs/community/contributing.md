@@ -306,7 +306,7 @@ once, adds its exact source provenance, validates it (including self-contained
 source maps inside the packed archives) and retains the resulting
 immutable batch before consumer acceptance. Consumer checks read those same
 archive bytes; they never pack a replacement. This contract requires published
-Xec Ops. For Omnitron 0.4.49, the workspace and CLI pin compatible Xec
+Xec Ops. For Omnitron 0.4.51, the workspace and CLI pin compatible Xec
 packages in `^0.13.11`. Keep the checked-in lockfile.
 
 If acceptance fails, repeat `--prepare` from the same clean commit and inputs.
@@ -526,7 +526,10 @@ touched trees, and active/rollback/Docker references), `revalidate` (run
 `stack revalidate --checkout-restart` via a sealed `--reader-commit` CLI), `reattest`
 (confirm one local project's preserve launch; both `reattest` and `local-auto`
 accept full SHA-1 or SHA-256 consumer commits matching the repo object format
-while `--reader-commit` and framework commits remain 40-char SHA-1), and
+while `--reader-commit` and framework commits remain 40-char SHA-1, and
+`local-auto` verifies any separately accepted `stack-reattest` `scopedReview`
+handoff via `omnitron --json sdk status --project-dir <root> --stack <stack>`
+before preparation and before activation), and
 `local-sync --reserve-console` / `--discard-console` to manage Console container
 reservations. Clean local commits reuse a verified frozen `node_modules` tree under
 `.runtime-build.lock`, while build space checks sample free space every 2 seconds
@@ -541,12 +544,17 @@ pnpm exec xec update deploy <policy> --dry-run
 pnpm exec xec update deploy <policy> --review <sha256>
 pnpm exec xec update host-auto <policy> --dry-run
 pnpm exec xec host-client --account <name> --uid <number> --home <path> --output <file>
+pnpm exec xec publish-initial-runtime <commit> --previous <prev> --work <0700-dir> --reader-artifact <sha256> --linux-fs <tgz>
+pnpm exec xec publish-initial-runtime <commit> --source <sealed-dir> --artifact <sha256> --reader-artifact <sha256> --linux-fs <tgz>
 ```
 
 `xec update deploy` handles `kind: 'platform'` (direct A→C Linux transitions),
 `kind: 'owner'` (project-supplied `ownerAdapter` with host ingress maintenance),
 and registered stack policies (`stackAuto`). `xec host-client` writes a `0700`
 launcher that drops root via `runuser` to run the enrolled service account's CLI.
+`xec publish-initial-runtime` qualifies/resumes or imports a verified Linux x64
+`v24.10.0` initial-install distribution with pinned `@xec-sh/linux-fs` `0.13.10`
+into `$OMNITRON_HOME/initial-node-catalog/<artifact>` for Console **Install Omnitron**.
 
 For a backend-only transition, the separate commands below preserve the execution
 owner. Xec runs the sealed candidate's own Node and CLI so admission checks

@@ -6,7 +6,7 @@ title: "6. Déploiement"
 description: "Empaquetez l'API et le portail du tutoriel, appliquez les migrations de base de données et servez les deux depuis une même origine HTTPS."
 locale: "fr"
 canonicalId: "tutorial/deploy"
-canonicalSha256: "95cabbc2a721a637"
+canonicalSha256: "0962f370aba3d162"
 ---
 
 # Étape 6 — Déployer {#step-6-deploy}
@@ -18,7 +18,7 @@ Exécutez l'API et le portail sur un même hôte. Caddy assure la terminaison TL
 Conservez le gestionnaire de paquets de [l'étape 1](./01-scaffold.md#create-the-monorepo). Définissez `injectWorkspacePackages: true` dans `pnpm-workspace.yaml`. Installez la CLI de migration en tant que dépendance d'exécution de l'API afin qu'elle soit incluse dans le répertoire de déploiement.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.49
+pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.51
 pnpm install
 ```
 

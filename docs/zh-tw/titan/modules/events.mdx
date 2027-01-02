@@ -5,7 +5,7 @@ title: "titan-events 事件匯流排"
 description: "使用 Titan 事件匯流排發布及處理具備型別的應用程式事件。"
 locale: "zh-tw"
 canonicalId: "titan/modules/events"
-canonicalSha256: "be8123218e085943"
+canonicalSha256: "240105125fb2bcb8"
 ---
 
 # titan-events 事件匯流排 {#titan-events}
@@ -78,11 +78,11 @@ class WelcomeMailer {
 | ------------------- | ----------------------------------------------------------------- | ------------- |
 | `wildcard` | `boolean` — 啟用 `*` / `**` 模式 | `true` |
 | `delimiter` | `string` — 命名空間分隔字元 | `'.'` |
-| `maxListeners` | `number`（已宣告於選項上；在 `v0.4.49` 中 `EnhancedEventEmitter` 不會轉傳至 `setMaxListeners`） | `100` |
-| `verboseMemoryLeak` | `boolean`（在 `v0.4.49` 中為 `NOT IMPLEMENTED`） | — |
+| `maxListeners` | `number`（已宣告於選項上；在 `v0.4.51` 中 `EnhancedEventEmitter` 不會轉傳至 `setMaxListeners`） | `100` |
+| `verboseMemoryLeak` | `boolean`（在 `v0.4.51` 中為 `NOT IMPLEMENTED`） | — |
 | `history` | `{ enabled, maxSize?, ttl?, metadataOnly? }` | `maxSize: 1_000` |
 | `metrics` | `{ enabled, slowThreshold?, sampleRate? }` | `slowThreshold: 100ms`, `sampleRate: 1.0` |
-| `onError` | `(error: Error) => void`（在 `v0.4.49` 中未由 `forRoot`/`forRootAsync` 接線；請改用個別處理常式的 `@OnEvent({ onError })` 或直接註冊於服務上） | — |
+| `onError` | `(error: Error) => void`（在 `v0.4.51` 中未由 `forRoot`/`forRootAsync` 接線；請改用個別處理常式的 `@OnEvent({ onError })` 或直接註冊於服務上） | — |
 | `schemas` | `Record<string, ZodSchema>` — 事件酬載結構（schema） | — |
 | `concurrency` | `number` — 非同步處理常式的最大並行數量 | `10` |
 | `isGlobal` | `boolean`（僅限 `forRoot`；`forRootAsync` 為非全域） | `true` |
@@ -256,7 +256,7 @@ async create(input: CreateInput) { /* … */ }
 
 ### `@ScheduleEvent(options)` {#scheduleeventoptions}
 
-> **在 `v0.4.49` 中僅記錄中繼資料：** `@ScheduleEvent`、`@OnModuleEvent` 與 `@EventEmitter` 僅會記錄 Reflect 中繼資料，在 `EventDiscoveryService` 或 `EventSchedulerService` 中並沒有執行時期的取用者——被裝飾的方法不會自動進行排程或訂閱。請使用 `EventSchedulerService`（`EVENT_SCHEDULER_SERVICE_TOKEN`）進行延遲或 cron 排程，並使用 `@OnEvent` 進行事件訂閱。
+> **在 `v0.4.51` 中僅記錄中繼資料：** `@ScheduleEvent`、`@OnModuleEvent` 與 `@EventEmitter` 僅會記錄 Reflect 中繼資料，在 `EventDiscoveryService` 或 `EventSchedulerService` 中並沒有執行時期的取用者——被裝飾的方法不會自動進行排程或訂閱。請使用 `EventSchedulerService`（`EVENT_SCHEDULER_SERVICE_TOKEN`）進行延遲或 cron 排程，並使用 `@OnEvent` 進行事件訂閱。
 
 `@ScheduleEvent` 上宣告的選項包含：`event`（必填），以及 `delay`（毫秒）、`cron` 或 `at`（`Date` 物件）三者之一。
 
@@ -264,9 +264,9 @@ async create(input: CreateInput) { /* … */ }
 
 將多次發送合併為單一次傳遞——當緊密迴圈（tight loop）原本會觸發數千個相同事件時特別實用。選項：`event`、`maxSize` 與 `maxWait`（毫秒）皆為必填。
 
-### `@OnModuleEvent({ event, filter? })` — 在 `v0.4.49` 中僅記錄中繼資料 {#onmoduleevent-event-filter---listen-to-framework-module-events}
+### `@OnModuleEvent({ event, filter? })` — 在 `v0.4.51` 中僅記錄中繼資料 {#onmoduleevent-event-filter---listen-to-framework-module-events}
 
-### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — 在 `v0.4.49` 中僅記錄中繼資料 {#eventemitternamespace--class-level-emitter-binding}
+### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — 在 `v0.4.51` 中僅記錄中繼資料 {#eventemitternamespace--class-level-emitter-binding}
 
 ## 萬用字元語意 {#wildcard-semantics}
 

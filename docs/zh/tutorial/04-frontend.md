@@ -6,7 +6,7 @@ title: "4. 前端开发"
 description: "使用 Vite + React + Prism + netron-react 实现端到端类型安全。"
 locale: "zh"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "f8e19a59773af08c"
+canonicalSha256: "e51350e06dfd1365"
 ---
 
 # 第 4 步 —— 前端 {#step-4-frontend}
@@ -25,7 +25,7 @@ pnpm install
 `apps/web/package.json` —— 添加依赖（注意 `@omnitron-dev/prism` 需要 React 19 作为对等依赖）：
 
 ```bash
-pnpm add --save-exact @omnitron-dev/netron-browser@0.4.49 @omnitron-dev/netron-react@0.4.49 @omnitron-dev/prism@0.4.49 react-router-dom@7
+pnpm add --save-exact @omnitron-dev/netron-browser@0.4.51 @omnitron-dev/netron-react@0.4.51 @omnitron-dev/prism@0.4.51 react-router-dom@7
 cd ../..
 ```
 

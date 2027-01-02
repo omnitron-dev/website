@@ -6,7 +6,7 @@ title: "Middleware RPC"
 description: "Envoltorio por llamada para aspectos transversales."
 locale: "es"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "3a3abdba5158666a"
+canonicalSha256: "26a1d039a205535d"
 ---
 
 # Middleware RPC {#rpc-middleware}
@@ -163,7 +163,7 @@ Los decoradores de método (`@Auth`, `@RateLimit`, `@Cache`) de
 - **`@Auth` (y `@Public({ auth })`)** SÍ se aplican automáticamente por el middleware
   de autenticación HTTP de Netron y por la ruta de despacho en línea en WebSocket / TCP / Unix.
 - **`@RateLimit` y `@Cache` de `@omnitron-dev/titan/decorators`** solo
-  adjuntan metadatos en `v0.4.49` — el despachador de Netron **no** los aplica
+  adjuntan metadatos en `v0.4.51` — el despachador de Netron **no** los aplica
   automáticamente. Para la limitación de tasa por método, usa `@RateLimit`
   de [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) o
   `BuiltInPolicies.rateLimit` dentro de `@Auth({ policies })`; para presupuestos de solicitudes
@@ -204,7 +204,7 @@ etapa (respetado por el pipeline en `ctx.skipRemaining` dentro de `MiddlewarePip
 
 ## Modificación de la solicitud {#modifying-the-request}
 
-En `v0.4.49`, `HttpServer.invokeMethod` valida `message.input` después de
+En `v0.4.51`, `HttpServer.invokeMethod` valida `message.input` después de
 `PRE_PROCESS` y `PRE_INVOKE`, sobrescribe `ctx.input` y pasa la carga útil validada
 al manejador del servicio — por lo que mutar `ctx.input` en el middleware
 **no** llega al método del servicio. Para pasar datos derivados por solicitud a través del
@@ -248,7 +248,7 @@ en `PRE_INVOKE` no captura las excepciones lanzadas por el manejador. En su luga
 el `TitanError` capturado a `ctx.error` y ejecuta `MiddlewareStage.ERROR` para
 registro, métricas y alertas (la respuesta HTTP sigue formateándose a partir del
 `TitanError` original capturado, por lo que `MiddlewareStage.ERROR` observa errores en lugar
-de reasignar el cuerpo de la respuesta en `v0.4.49`):
+de reasignar el cuerpo de la respuesta en `v0.4.51`):
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';

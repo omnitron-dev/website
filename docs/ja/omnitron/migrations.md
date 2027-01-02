@@ -5,7 +5,7 @@ title: "データベースマイグレーション"
 description: "共有の Omnitron API と CLI を通じてデータベースマイグレーションを定義、検査、実行します。"
 locale: "ja"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "6a498271297cea00"
+canonicalSha256: "99f600798d795dd6"
 ---
 
 # データベースマイグレーション {#database-migrations}
@@ -220,7 +220,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 - `reviewEsbuildInputs(request)` は、リリースアーティファクト全体で固定された esbuild プロファイル入力（`EsbuildProfile`、`EsbuildPins`）を検証します。
 - `verifyRecoveryTranscript(input)` は、記録されたリカバリトランスクリプトを期待される適格性確認結果（`RecoveryQualificationExpected`）と照合して検証します。
 
-ソースレビューが成功しても、データ互換性の問題は残ります。隔離された QA 環境でリカバリ適格性確認 Pipeline を実行し、新しい書き込みを実施して、それらの行に対してリターンリリースが問題なく動作することを確認してください。成功した実行 ID とプローブコミットを保管してください（`probeCommit` は Console と `reviewedDeploymentRecovery` の両方で、小文字の 40 文字 SHA-1 または 64 文字 SHA-256 の完全な Git OID を受け付けます）。詳細は[リリース証跡の要件](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/README.md#check-three-issued-releases-offline)を参照してください。
+ソースレビューが成功しても、データ互換性の問題は残ります。隔離された QA 環境でリカバリ適格性確認 Pipeline を実行し、新しい書き込みを実施して、それらの行に対してリターンリリースが問題なく動作することを確認してください。成功した実行 ID とプローブコミットを保管してください（`probeCommit` は Console と `reviewedDeploymentRecovery` の両方で、小文字の 40 文字 SHA-1 または 64 文字 SHA-256 の完全な Git OID を受け付けます）。詳細は[リリース証跡の要件](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/README.md#check-three-issued-releases-offline)を参照してください。
 
 ## レビュー済みの追加型 PostgreSQL マイグレーションとデータオーナー {#reviewed-additive-postgres-migrations}
 
@@ -259,7 +259,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | レビュー済みの保持マイグレーション遷移を実行し、正規化された SHA-256 レビューダイジェストを計算する |
 | `reviewRegistryCliRelease` | レジストリから発行された過去のマイグレーションプログラムをソース、SDK、およびロックファイルの固定値（`RegistryCliReleaseRequest`）と照合して検証する |
 
-障害モード、調整ルール、およびリカバリ境界については、[インストール済みデータオーナーの規約](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/PRESERVED-MIGRATIONS.md)を参照してください。
+障害モード、調整ルール、およびリカバリ境界については、[インストール済みデータオーナーの規約](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/PRESERVED-MIGRATIONS.md)を参照してください。
 
 ## プログラムからの利用と責務の境界 {#programmatic-use-and-responsibility-boundaries}
 

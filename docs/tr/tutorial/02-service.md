@@ -6,7 +6,7 @@ title: "2. Veritabanlı servis"
 description: "Merhaba servisini Postgres destekli gerçek bir servisle değiştirin."
 locale: "tr"
 canonicalId: "tutorial/service"
-canonicalSha256: "b711634b7c7d3ccc"
+canonicalSha256: "434e63d18f9689f9"
 ---
 
 # Adım 2 — Gerçek bir servis {#step-2-a-real-service}
@@ -17,7 +17,7 @@ Sonunda: `titan-database` aracılığıyla Postgres'e kalıcı kayıt yapan `fin
 
 ```bash
 cd apps/api
-pnpm add --save-exact @omnitron-dev/titan-database@0.4.49 @omnitron-dev/cuid@0.4.49 kysely@0.29.10 pg zod@4
+pnpm add --save-exact @omnitron-dev/titan-database@0.4.51 @omnitron-dev/cuid@0.4.51 kysely@0.29.10 pg zod@4
 cd ../..
 ```
 

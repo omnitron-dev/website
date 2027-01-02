@@ -5,7 +5,7 @@ title: "Шина событий titan-events"
 description: "Публикация и обработка типизированных событий приложения с помощью шины событий Titan."
 locale: "ru"
 canonicalId: "titan/modules/events"
-canonicalSha256: "be8123218e085943"
+canonicalSha256: "240105125fb2bcb8"
 ---
 
 # titan-events {#titan-events}
@@ -91,11 +91,11 @@ class WelcomeMailer {
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
 | `wildcard`          | `boolean` — включить шаблоны `*` / `**`                                                                                                                                                           | `true`                                   |
 | `delimiter`         | `string` — разделитель пространств имён                                                                                                                                                           | `'.'`                                    |
-| `maxListeners`      | `number` (объявлено в параметрах; в `v0.4.49` не передаётся в `setMaxListeners` классом `EnhancedEventEmitter`)                                                                                   | `100`                                    |
-| `verboseMemoryLeak` | `boolean` (`НЕ РЕАЛИЗОВАНО` в `v0.4.49`)                                                                                                                                                          | —                                        |
+| `maxListeners`      | `number` (объявлено в параметрах; в `v0.4.51` не передаётся в `setMaxListeners` классом `EnhancedEventEmitter`)                                                                                   | `100`                                    |
+| `verboseMemoryLeak` | `boolean` (`НЕ РЕАЛИЗОВАНО` в `v0.4.51`)                                                                                                                                                          | —                                        |
 | `history`           | `{ enabled, maxSize?, ttl?, metadataOnly? }`                                                                                                                                                      | `maxSize: 1_000`                         |
 | `metrics`           | `{ enabled, slowThreshold?, sampleRate? }`                                                                                                                                                        | `slowThreshold: 100ms`, `sampleRate: 1.0` |
-| `onError`           | `(error: Error) => void` (в `v0.4.49` не подключается через `forRoot`/`forRootAsync`; используйте `@OnEvent({ onError })` для конкретного обработчика или регистрируйте напрямую в сервисе)       | —                                        |
+| `onError`           | `(error: Error) => void` (в `v0.4.51` не подключается через `forRoot`/`forRootAsync`; используйте `@OnEvent({ onError })` для конкретного обработчика или регистрируйте напрямую в сервисе)       | —                                        |
 | `schemas`           | `Record<string, ZodSchema>` — схемы полезных нагрузок событий                                                                                                                                     | —                                        |
 | `concurrency`       | `number` — максимальное число одновременных асинхронных обработчиков                                                                                                                              | `10`                                     |
 | `isGlobal`          | `boolean` (только для `forRoot`; `forRootAsync` не является глобальным)                                                                                                                           | `true`                                   |
@@ -317,7 +317,7 @@ async create(input: CreateInput) { /* … */ }
 
 ### `@ScheduleEvent(options)` {#scheduleeventoptions}
 
-> **Только метаданные в `v0.4.49`:** `@ScheduleEvent`, `@OnModuleEvent` и
+> **Только метаданные в `v0.4.51`:** `@ScheduleEvent`, `@OnModuleEvent` и
 > `@EventEmitter` только записывают метаданные Reflect и не имеют обработчика во время выполнения в
 > `EventDiscoveryService` или `EventSchedulerService` — декорированные методы не будут
 > планироваться или подписываться автоматически. Используйте `EventSchedulerService`
@@ -333,9 +333,9 @@ async create(input: CreateInput) { /* … */ }
 в противном случае порождал бы тысячи одинаковых событий. Все три опции — `event`,
 `maxSize` и `maxWait` (мс) — являются обязательными.
 
-### `@OnModuleEvent({ event, filter? })` — только метаданные в `v0.4.49` {#onmoduleevent-event-filter---listen-to-framework-module-events}
+### `@OnModuleEvent({ event, filter? })` — только метаданные в `v0.4.51` {#onmoduleevent-event-filter---listen-to-framework-module-events}
 
-### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — только метаданные в `v0.4.49` {#eventemitternamespace--class-level-emitter-binding}
+### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — только метаданные в `v0.4.51` {#eventemitternamespace--class-level-emitter-binding}
 
 ## Семантика подстановочных знаков {#wildcard-semantics}
 

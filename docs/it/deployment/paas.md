@@ -6,7 +6,7 @@ title: "Piattaforme PaaS (Fly.io / Railway / Render)"
 description: "Deploy PaaS preconfigurati per andare in produzione rapidamente."
 locale: "it"
 canonicalId: "deployment/paas"
-canonicalSha256: "b039aadc4d42e8af"
+canonicalSha256: "256b0bace93c7371"
 ---
 
 # PaaS {#paas}
@@ -46,7 +46,7 @@ primary_region = "fra"
   min_machines_running = 1
   # The app transport serves /health (JSON {status:"online"}); use that for the
   # HTTP check below. There is no /healthz on this port — the daemon's /healthz
-  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.49.
+  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.51.
   [[http_service.checks]]
     method   = "GET"
     path     = "/health"
@@ -200,7 +200,7 @@ evita l'uscita al primo avvio in assenza di TTY su un volume `OMNITRON_HOME` app
 Per un controllo sulla **porta pubblicata dell'app**, usa `/health` —
 il trasporto HTTP di Titan restituisce `200` `{"status":"online"}`
 a quell'endpoint. L'endpoint `/healthz` in stile Prometheus (semplice `200 ok`) risiede
-solo sulla **porta delle metriche del daemon** (`9803`), che nella versione `v0.4.49` è impostata in modo fisso
+solo sulla **porta delle metriche del daemon** (`9803`), che nella versione `v0.4.51` è impostata in modo fisso
 su loopback (`127.0.0.1`) e risulta quindi irraggiungibile dai
 controlli esterni sulle porte della PaaS — punta sempre alla route `/health` dell'app.
 Né `/readyz` né una route HTTP di readiness esistono in modo

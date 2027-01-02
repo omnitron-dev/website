@@ -6,7 +6,7 @@ title: "Chủ đề giao diện"
 description: "Bảng màu, kiểu chữ, đổ bóng, chế độ tối và bộ cài đặt sẵn."
 locale: "vi"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "108ee2d5bb579cc7"
+canonicalSha256: "76ed7e63ad37d4d6"
 ---
 
 # Chủ đề giao diện {#theme}
@@ -163,7 +163,7 @@ export function App() {
 
 `PrismProvider` chấp nhận prop `appearance` cho các biểu mẫu nơi người dùng muốn xem trước thay đổi về màu sắc, độ tương phản, preset hoặc cỡ chữ trước khi chọn **Lưu**. Giữ bản nháp trong biểu mẫu. Chỉ truyền những trường đang được xem trước, và truyền riêng `mode` khi xem trước chế độ sáng hoặc tối. **Hủy** sẽ xóa bản nháp và khôi phục giao diện đã lưu. Tải lại trang cũng sẽ hủy bỏ bản nháp.
 
-Để lưu tùy chọn từ xa, hãy đợi máy chủ chấp nhận bản nháp, sau đó áp dụng các giá trị đã xác nhận bằng `useSettingsStore.getState().updateSettings(values)`. Nếu việc lưu thất bại, hãy giữ nguyên bản nháp để thử lại. [Triển khai Provider](https://github.com/omnitron-dev/omni/blob/v0.4.49/packages/prism/src/core/provider-root.tsx)
+Để lưu tùy chọn từ xa, hãy đợi máy chủ chấp nhận bản nháp, sau đó áp dụng các giá trị đã xác nhận bằng `useSettingsStore.getState().updateSettings(values)`. Nếu việc lưu thất bại, hãy giữ nguyên bản nháp để thử lại. [Triển khai Provider](https://github.com/omnitron-dev/omni/blob/v0.4.51/packages/prism/src/core/provider-root.tsx)
 
 ### Provider cố định LTR không kèm gói RTL (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 

@@ -6,7 +6,7 @@ title: "Wzorce integracyjne"
 description: "Prawdziwe Application, atrapy na granicach systemu — sprawdzone receptury, które dobrze się skalują."
 locale: "pl"
 canonicalId: "testing/integration"
-canonicalSha256: "9ff23f65c284854f"
+canonicalSha256: "fc0b6e3c334f3097"
 ---
 
 # Wzorce integracyjne {#integration-patterns}
@@ -169,7 +169,7 @@ wywołuj `await dbTesting.afterAll()` podczas sprzątania po testach. Aby uzyska
 transakcyjną bez czyszczenia całej bazy danych, opakuj ciało testu w
 `dbTesting.runInTransaction(async (trx) => ...)` lub
 `dbTesting.runWithSavepoints(async (trx) => ...)` (pamiętaj, że `createSavepoint`
-i `rollbackToSavepoint` zawsze rzucają wyjątek w `v0.4.49`, ponieważ `currentTransaction`
+i `rollbackToSavepoint` zawsze rzucają wyjątek w `v0.4.51`, ponieważ `currentTransaction`
 jest nieustawione). `assertDatabaseHas`, `assertDatabaseMissing`
 i `assertDatabaseCount` zwracają `Promise<boolean>` i same nigdy nie rzucają wyjątków —
 zawsze opakowuj je w `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)`.

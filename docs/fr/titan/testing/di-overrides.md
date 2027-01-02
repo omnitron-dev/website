@@ -6,7 +6,7 @@ title: "Surcharges DI"
 description: "Remplacer des fournisseurs pour les tests — fakes, stubs, implémentations en mémoire."
 locale: "fr"
 canonicalId: "titan/testing/di-overrides"
-canonicalSha256: "8dbbb126dac65e87"
+canonicalSha256: "5f35420691cd7f9b"
 ---
 
 # Surcharges DI {#di-overrides}
@@ -239,7 +239,7 @@ Référence des méthodes (`TestModule`) :
 | `resetMocks()` / `clearMocks()` / `restore()` | Contrôle du cycle de vie des mocks. |
 | `cleanup()` | Nettoie et restaure le conteneur de test. |
 
-> **Avertissement (`v0.4.49`) :** `TestModule.createApplication()` lève une `TypeError`
+> **Avertissement (`v0.4.51`) :** `TestModule.createApplication()` lève une `TypeError`
 > car elle tente d'assigner la propriété `Application.container` qui ne possède qu'un getter.
 > Utilisez `harness.get(token)` pour les tests au niveau du conteneur, ou construisez
 > `new Application({ processHandlers: false, disableGracefulShutdown: true })`

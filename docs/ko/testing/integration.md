@@ -6,7 +6,7 @@ title: "통합 테스트 패턴"
 description: "실제 Application과 페이크 경계 — 확장 가능한 레시피를 소개합니다."
 locale: "ko"
 canonicalId: "testing/integration"
-canonicalSha256: "9ff23f65c284854f"
+canonicalSha256: "fc0b6e3c334f3097"
 ---
 
 # 통합 테스트 패턴 {#integration-patterns}
@@ -148,7 +148,7 @@ const dbTesting = await app.container.resolveAsync(DATABASE_TESTING_SERVICE) as 
 await dbTesting.initialize();
 ```
 
-테스트 훅에서 `await dbTesting.beforeEach()`와 `await dbTesting.afterEach()`를 호출하여 테스트 간에 테이블을 정리하고 필요에 따라 다시 시딩하며, 종료 시 `await dbTesting.afterAll()`을 호출하세요. 전체 데이터베이스를 잘라내지(truncate) 않고 트랜잭션 단위로 격리하려면 테스트 본문을 `dbTesting.runInTransaction(async (trx) => ...)` 또는 `dbTesting.runWithSavepoints(async (trx) => ...)`로 감싸세요(`v0.4.49`에서는 `currentTransaction`이 설정되어 있지 않아 `createSavepoint`와 `rollbackToSavepoint`가 항상 예외를 발생시킨다는 점에 유의하세요). `assertDatabaseHas`, `assertDatabaseMissing`, `assertDatabaseCount`는 `Promise<boolean>`을 반환하며 자체적으로 예외를 던지지 않으므로, 항상 `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)`로 감싸서 사용하세요.
+테스트 훅에서 `await dbTesting.beforeEach()`와 `await dbTesting.afterEach()`를 호출하여 테스트 간에 테이블을 정리하고 필요에 따라 다시 시딩하며, 종료 시 `await dbTesting.afterAll()`을 호출하세요. 전체 데이터베이스를 잘라내지(truncate) 않고 트랜잭션 단위로 격리하려면 테스트 본문을 `dbTesting.runInTransaction(async (trx) => ...)` 또는 `dbTesting.runWithSavepoints(async (trx) => ...)`로 감싸세요(`v0.4.51`에서는 `currentTransaction`이 설정되어 있지 않아 `createSavepoint`와 `rollbackToSavepoint`가 항상 예외를 발생시킨다는 점에 유의하세요). `assertDatabaseHas`, `assertDatabaseMissing`, `assertDatabaseCount`는 `Promise<boolean>`을 반환하며 자체적으로 예외를 던지지 않으므로, 항상 `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)`로 감싸서 사용하세요.
 
 **주의 사항**: 트랜잭션 범위 격리는 동일한 커넥션에서 실행되는 쿼리만 다룹니다. 여러 커넥션에 걸친 테스트에서는 트랜잭션 간 커밋되지 않은 쓰기를 볼 수 없습니다. 이러한 테스트는 E2E로 옮기거나 `Promise<{ module, service?, cleanup }>`를 반환하는 `DatabaseTestingModule.createIsolatedModule()`을 `await`하여 사용하세요.
 

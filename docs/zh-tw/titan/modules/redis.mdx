@@ -5,7 +5,7 @@ title: "titan-redis 模組"
 description: "在 Titan 應用程式中設定 Redis 連線並管理其生命週期。"
 locale: "zh-tw"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "72004c1cb056acdf"
+canonicalSha256: "d775b141a6b19b3a"
 ---
 
 # titan-redis {#titan-redis}
@@ -127,7 +127,7 @@ RedisModule.forRootAsync({
 | `onClientDestroyed` | `(namespace) => void`                                           |
 | `healthCheck`     | `{ enabled?, timeout?, interval? }`                               |
 | `scripts`         | `Array<{ name, path?, content? }>` — 要預先載入的 Lua 指令碼      |
-| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }`（已宣告／保留；於 `v0.4.49` 未使用） |
+| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }`（已宣告／保留；於 `v0.4.51` 未使用） |
 | `isGlobal`        | `boolean`                                                         |
 
 ## `IRedisClientOptions` {#iredisclientoptions}
@@ -158,7 +158,7 @@ RedisModule.forRootAsync({
 | `sentinelName`          | `string`                                                          | —             |
 | `tls`                   | `IRedisTlsOptions`                                                | —             |
 
-（`protocol?: 2 | 3` 已宣告於 `IRedisClientOptions`，但在 `v0.4.49` 標記為 `NOT IMPLEMENTED`。）
+（`protocol?: 2 | 3` 已宣告於 `IRedisClientOptions`，但在 `v0.4.51` 標記為 `NOT IMPLEMENTED`。）
 
 選項轉發會略過未提供的欄位（相容於 `exactOptionalPropertyTypes`），因此被省略的選項永遠不會覆寫 `commonOptions` 或驅動程式預設值；同時，明確設定的 `false`、`0` 或 `null`（例如 `maxRetriesPerRequest: null`）會原封不動地保留，而 Cluster 節點預設值則會路由至 `redisOptions` 底下。
 

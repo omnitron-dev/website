@@ -6,7 +6,7 @@ title: "DI-Überschreibungen"
 description: "Provider für Tests ersetzen — Fakes, Stubs und In-Memory-Implementierungen."
 locale: "de"
 canonicalId: "titan/testing/di-overrides"
-canonicalSha256: "8dbbb126dac65e87"
+canonicalSha256: "5f35420691cd7f9b"
 ---
 
 # DI-Überschreibungen {#di-overrides}
@@ -247,7 +247,7 @@ Methodenreferenz (`TestModule`):
 | `resetMocks()` / `clearMocks()` / `restore()` | Steuerung des Mock-Lebenszyklus. |
 | `cleanup()` | Bereinigt den Test-Container und stellt ihn wieder her. |
 
-> **Warnung (`v0.4.49`):** `TestModule.createApplication()` wirft einen
+> **Warnung (`v0.4.51`):** `TestModule.createApplication()` wirft einen
 > `TypeError`, weil es der nur mit einem Getter versehenen Property
 > `Application.container` einen Wert zuweist. Verwenden Sie `harness.get(token)`
 > für Tests auf Container-Ebene oder konstruieren Sie

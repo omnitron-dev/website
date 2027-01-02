@@ -6,7 +6,7 @@ title: "依赖注入覆盖"
 description: "在测试中替换提供者——包括 fake、stub 与内存实现。"
 locale: "zh"
 canonicalId: "titan/testing/di-overrides"
-canonicalSha256: "8dbbb126dac65e87"
+canonicalSha256: "5f35420691cd7f9b"
 ---
 
 # 依赖注入覆盖 {#di-overrides}
@@ -198,7 +198,7 @@ const users = harness.get(USERS_SERVICE);  // resolves from the test container
 | `resetMocks()` / `clearMocks()` / `restore()` | Mock 生命周期控制。 |
 | `cleanup()` | 清理并还原测试容器。 |
 
-> **警告（`v0.4.49`）：** `TestModule.createApplication()` 会抛出 `TypeError`，因为它尝试向仅具 getter 的 `Application.container` 属性赋值。对于容器级测试请使用 `harness.get(token)`；对于完整生命周期测试，请构造 `new Application({ processHandlers: false, disableGracefulShutdown: true })` + `app.registerModule(...)` + `app.container.register(..., { override: true })` + `await app.start()`（或在 `Application.create` 中使用测试模块，参见[集成测试](./integration.md)）。
+> **警告（`v0.4.51`）：** `TestModule.createApplication()` 会抛出 `TypeError`，因为它尝试向仅具 getter 的 `Application.container` 属性赋值。对于容器级测试请使用 `harness.get(token)`；对于完整生命周期测试，请构造 `new Application({ processHandlers: false, disableGracefulShutdown: true })` + `app.registerModule(...)` + `app.container.register(..., { override: true })` + `await app.start()`（或在 `Application.create` 中使用测试模块，参见[集成测试](./integration.md)）。
 
 ### `MockProvider` 与 `createMockProvider` {#mockprovider-and-createmockprovider}
 

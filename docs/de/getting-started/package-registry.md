@@ -6,7 +6,7 @@ title: "Paket-Registry"
 description: "Veröffentlichte Pakete ohne Token installieren, die Paketquelle prüfen und Routing- oder Integritätsfehler beheben."
 locale: "de"
 canonicalId: "getting-started/package-registry"
-canonicalSha256: "77b2432e9a9dd112"
+canonicalSha256: "66bb25078d32decb"
 ---
 
 # Mit der Omnitron-Registry verbinden {#connect-to-the-omnitron-registry}
@@ -25,10 +25,10 @@ canonicalSha256: "77b2432e9a9dd112"
 Bevor Sie Projekteinstellungen ändern, prüfen Sie das genaue Titan-Release, das im [Quickstart](./quickstart.md) verwendet wird.
 
 ```bash
-npm view @omnitron-dev/titan@0.4.49 version --registry=https://registry.omnitron.dev/
+npm view @omnitron-dev/titan@0.4.51 version --registry=https://registry.omnitron.dev/
 ```
 
-Erwartetes Ergebnis ist `0.4.49`. Dies prüft die veröffentlichten Metadaten für ein bestimmtes Paket. Das Registry-Root oder ein Ping allein kann nicht bestätigen, dass diese Version verfügbar ist.
+Erwartetes Ergebnis ist `0.4.51`. Dies prüft die veröffentlichten Metadaten für ein bestimmtes Paket. Das Registry-Root oder ein Ping allein kann nicht bestätigen, dass diese Version verfügbar ist.
 
 ## 2. Projekt-Registry festlegen {#project}
 

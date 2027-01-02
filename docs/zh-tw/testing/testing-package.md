@@ -6,7 +6,7 @@ title: "@omnitron-dev/testing 測試套件"
 description: "跨執行時期測試公用程式 — 非同步輔助函式、執行時期轉接器與模擬型別。"
 locale: "zh-tw"
 canonicalId: "testing/testing-package"
-canonicalSha256: "89e81b9f1d970243"
+canonicalSha256: "fda1b588551c96f8"
 ---
 
 # @omnitron-dev/testing 測試套件 {#omnitron-dev-testing}
@@ -47,7 +47,7 @@ adapter.expect(actual).toBe(expected);
 
 針對 `describe`、`it`、`test`、`expect`、四個生命週期掛鉤（hook）以及核心 `vi` 模擬功能（`fn`、`spyOn`、`isMockFunction` 與計時器方法），同一條測試程式碼路徑無需修改即可在 Node（透過 Vitest）、Bun（透過 `bun:test`）和 Deno（透過 `Deno.test`）上執行——這由本套件跨三個執行時期的轉接器介面測試來確保。（進階且僅限 Vitest 的 API，例如模組模擬，則仍為 Node/Vitest 專用。）
 
-**模擬計時器（Fake timers）注意事項：** `adapter.fakeTimers` / `adapter.vi` 可在 Node/Vitest 和 Deno（`FakeTime`）上運作，但在 **Bun** 上會委派給 `timerUtils`，並在 `v0.4.49` 中作為靜默的無操作（no-op）處理。此外也請注意，`supportsFakeTimers()` / `skipIfNoFakeTimers()` 以及根目錄輔助函式 `timerUtils`、`setupFakeTimers`、`teardownFakeTimers`、`advanceTimersByTime` 和 `clearAllTimers` 僅會偵測／運作於 Node/Vitest（在 Bun 和 Deno 上皆會回傳 `false`/`true`/無操作）。根目錄的執行時期匯出亦包含 `isNode`、`isBun`、`isDeno`、`isVitest`、`normalizeGlobalChecks`、`expectAsync`、`sleep`，以及直接轉接器子路徑 `./runtime/vitest`、`./runtime/node`、`./runtime/bun` 和 `./runtime/deno`。
+**模擬計時器（Fake timers）注意事項：** `adapter.fakeTimers` / `adapter.vi` 可在 Node/Vitest 和 Deno（`FakeTime`）上運作，但在 **Bun** 上會委派給 `timerUtils`，並在 `v0.4.51` 中作為靜默的無操作（no-op）處理。此外也請注意，`supportsFakeTimers()` / `skipIfNoFakeTimers()` 以及根目錄輔助函式 `timerUtils`、`setupFakeTimers`、`teardownFakeTimers`、`advanceTimersByTime` 和 `clearAllTimers` 僅會偵測／運作於 Node/Vitest（在 Bun 和 Deno 上皆會回傳 `false`/`true`/無操作）。根目錄的執行時期匯出亦包含 `isNode`、`isBun`、`isDeno`、`isVitest`、`normalizeGlobalChecks`、`expectAsync`、`sleep`，以及直接轉接器子路徑 `./runtime/vitest`、`./runtime/node`、`./runtime/bun` 和 `./runtime/deno`。
 
 ## 型別化模擬函式 {#typed-mock-function}
 
@@ -196,7 +196,7 @@ await assertRejects(service.load('missing'), /not found/);
 await assertRejects(service.load('missing'), Error);
 ```
 
-請務必傳入預期的字串、RegExp 或標準 `ErrorConstructor`（`typeof Error`，例如 `Error`、`TypeError`）作為第二個引數（省略 `expectedError` 在 `v0.4.49` 中存在一個錯誤，會導致已解析 Promise 的斷言錯誤被捕獲並吞沒；對於具備非標準建構函式參數的自訂 `Error` 子類別，例如 `NotFoundError`，請改用 `await expect(...).rejects.toBeInstanceOf(NotFoundError)`）。
+請務必傳入預期的字串、RegExp 或標準 `ErrorConstructor`（`typeof Error`，例如 `Error`、`TypeError`）作為第二個引數（省略 `expectedError` 在 `v0.4.51` 中存在一個錯誤，會導致已解析 Promise 的斷言錯誤被捕獲並吞沒；對於具備非標準建構函式參數的自訂 `Error` 子類別，例如 `NotFoundError`，請改用 `await expect(...).rejects.toBeInstanceOf(NotFoundError)`）。
 
 ## 通用輔助函式 — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
 
@@ -265,9 +265,9 @@ describe('users service', () => {
 
 `TestModule` 亦公開了 `mock()`、`stub()`、`override(token).useValue / useClass / useFactory`、`spy()`、`get()`、`resetMocks()`、`clearMocks()` 與 `restore()`。
 
-:::warning{title="`v0.4.49` 中的 `createTestModule` 與 `TestModule.createApplication()`"}
+:::warning{title="`v0.4.51` 中的 `createTestModule` 與 `TestModule.createApplication()`"}
 - `createTestModule({ modules })` 會直接呼叫 `Container.loadModule`，該方法僅讀取物件本身的 `module.name` / `module.providers` / `module.imports` 欄位，並會忽略 `@Module(...)` 裝飾器中繼資料。為受 `@Module` 裝飾的類別傳入 `new AppModule()` 將會註冊零個提供者；而傳入沒有 `.name` 的 `DynamicModule` 描述子（例如 `DatabaseTestingModule.forTest(...)` 或 `TitanDatabaseModule.forRoot(...)`）則會無法通過 TypeScript 檢查，並在執行時期擲出 `Circular module dependency detected: undefined -> undefined`。請透過 `Application.create({ modules: [...], processHandlers: false, disableGracefulShutdown: true })`（或 `new Application(...)` 搭配 `app.registerModule(...)` 與 `app.register(..., { override: true })`）來載入 `@Module` 類別與 `DynamicModule`。
-- `TestModule.createApplication()` **不會**啟動應用程式，且在 `v0.4.49` 中它會嘗試重新指派 `Application` 僅具 getter 的 `container` 屬性（在 ESM 嚴格模式下會引發 `TypeError`）。請將 `createTestModule` 保留用於透過 `mod.getContainer()` 進行的容器層級測試。
+- `TestModule.createApplication()` **不會**啟動應用程式，且在 `v0.4.51` 中它會嘗試重新指派 `Application` 僅具 getter 的 `container` 屬性（在 ESM 嚴格模式下會引發 `TypeError`）。請將 `createTestModule` 保留用於透過 `mod.getContainer()` 進行的容器層級測試。
 :::
 
 `testModule()` 提供相同的功能，並採用流暢建置器（fluent builder）介面（`withModule`、`withProvider`、`withMock`、`withConfig`、`withAutoMock`）：
@@ -294,7 +294,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-請注意 `TestApplication` 在 `v0.4.49` 中的兩項注意事項：`bootstrap()` 會傳入 `gracefulShutdown: false`（`Application` 會忽略此選項並改用 `disableGracefulShutdown` / `processHandlers`），而 `override()` 會存取不存在的 `container.bindings` map（引發 `TypeError`）；若要乾淨地覆寫模組提供者，請在呼叫 `app.start()` 之前使用 `new Application({ processHandlers: false, disableGracefulShutdown: true })` 搭配 `app.registerModule(...)` 與 `app.register(token, def, { override: true })`。
+請注意 `TestApplication` 在 `v0.4.51` 中的兩項注意事項：`bootstrap()` 會傳入 `gracefulShutdown: false`（`Application` 會忽略此選項並改用 `disableGracefulShutdown` / `processHandlers`），而 `override()` 會存取不存在的 `container.bindings` map（引發 `TypeError`）；若要乾淨地覆寫模組提供者，請在呼叫 `app.start()` 之前使用 `new Application({ processHandlers: false, disableGracefulShutdown: true })` 搭配 `app.registerModule(...)` 與 `app.register(token, def, { override: true })`。
 
 ### 測試資料（Fixtures） {#fixtures}
 

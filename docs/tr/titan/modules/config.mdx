@@ -5,7 +5,7 @@ title: "Yapılandırma Modülü (ConfigModule)"
 description: "Yerleşik ConfigModule ile yapılandırma kaynaklarını yükleyin, değerlerini doğrulayın ve değişiklikleri yönetin."
 locale: "tr"
 canonicalId: "titan/modules/config"
-canonicalSha256: "9db0b59f3432a8d7"
+canonicalSha256: "fe886a65e3e929bb"
 ---
 
 # ConfigModule {#configmodule}
@@ -135,11 +135,11 @@ class UsersService {
 
 ## Dekoratörler {#decorators}
 
-:::warning{title="`v0.4.49` sürümünde yalnızca meta veri (metadata-only) dekoratörleri"}
+:::warning{title="`v0.4.51` sürümünde yalnızca meta veri (metadata-only) dekoratörleri"}
 Canlı okumalar ve çalışırken yeniden yükleme abonelikleri için `@Inject(CONFIG_SERVICE_TOKEN)` veya
 `@InjectConfig()` (`ConfigService` parametre/özellik enjeksiyonu) ile birlikte `config.onChange(...)`
 kullanın. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` ve `@ConfigProvider` (bir **metot**
-dekoratörü) yalnızca Reflect meta verisi kaydeder ve `v0.4.49` sürümünde çalışma zamanı DI/izleyici
+dekoratörü) yalnızca Reflect meta verisi kaydeder ve `v0.4.51` sürümünde çalışma zamanı DI/izleyici
 tüketicisine sahip değildir; benzer şekilde `@Config(path)`, `ConfigModule.forRoot` tarafından
 otomatik olarak bağlanmayan `this.__configService` / `Config:<path>` belirteçlerini okur (bkz.
 [Yapılandırma / Genel Bakış](../configuration/overview.md)).
@@ -152,7 +152,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| Dekoratör                  | Hedef    | `v0.4.49` sürümündeki etki                              |
+| Dekoratör                  | Hedef    | `v0.4.51` sürümündeki etki                              |
 | -------------------------- | -------- | ------------------------------------------------------- |
 | `@InjectConfig()`          | param / prop | `ConfigService` (`CONFIG_SERVICE_TOKEN`) enjekte eder |
 | `@Config(path, default?)`  | prop / param | `this.__configService` okuyan meta veri / getter (otomatik bağlanmaz) |
@@ -338,7 +338,7 @@ interface ConfigValidationError {
 ```
 
 Operatör dostu, hızlı hata veren (fail-fast) başlangıç tanılaması için
-`Application.create(AppModule)` sonrasında açıkça doğrulama yapın (`v0.4.49`
+`Application.create(AppModule)` sonrasında açıkça doğrulama yapın (`v0.4.51`
 sürümünde `initializeCoreModules()`, başlangıcı durdurmak yerine çekirdek
 `ConfigService.onInit()` hatalarını yakalayıp uyarı verir; `eagerlyInitialize()`
 sırasındaki eşzamansız sağlayıcı başlatma hataları ise `ErrorCode.INTERNAL_ERROR`
@@ -398,7 +398,7 @@ temizlenir; `set(path, value)` ise yalnızca o tam `path` girdisini siler
 ## Katı mod (Strict mode) {#strict-mode}
 
 `strict?: boolean`, `IConfigModuleOptions` üzerinde bildirilmiştir ancak
-`v0.4.49` sürümünde **`UYGULANMAMIŞTIR`** — `get(path)`, `strict` değerinden
+`v0.4.51` sürümünde **`UYGULANMAMIŞTIR`** — `get(path)`, `strict` değerinden
 bağımsız olarak eksik bir yolda her zaman `undefined` (veya `defaultValue`)
 döndürür. Zorunlu anahtarları açıkça zorunlu kılmak için `schema` +
 `config.validate()` (veya `config.getTyped(schema)`) kullanın.
@@ -456,7 +456,7 @@ olmadan her `fs.watch` `'change'` olayında doğrudan `reload()` çağırır
 | `onStop`    | `watcher.unwatch()`                                         |
 | `onDestroy` | `watcher.unwatch()` yeniden çağrılır (idempotent)            |
 
-`v0.4.49` sürümünde, çekirdek `ConfigService.onInit()` hata fırlattığında
+`v0.4.51` sürümünde, çekirdek `ConfigService.onInit()` hata fırlattığında
 `initializeCoreModules()` bu hatayı yakalar ve bir uyarı olarak günlüğe yazar
 (başlatma sürecini durdurmaz); geçersiz yapılandırmada uygulamanın başlangıçta
 hızlı başarısız olması (fail-fast) gerekiyorsa `Application.create()` sonrasında

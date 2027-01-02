@@ -621,12 +621,55 @@ Only the transition's `apply` can request the reviewed switch. Both `apply`
 and `recover` require the original preparation digest in `--review`, in
 addition to the recipient digest in `--recipient-review`.
 
-#### Commission an empty Linux host as a resident slave {#commission-empty-linux-slave}
+### Commission an empty Linux host as a resident slave {#commission-empty-linux-slave}
 
-For a new Linux host with no installed Omnitron systemd services yet (both the
-system and user systemd managers report `omnitron-owner.service` and
-`omnitron-daemon.service` absent), commission the stopped unit pair in three
-separated steps:
+For a clean **Debian or Ubuntu x86-64** systemd host with a registered `root`
+SSH endpoint (pinned host key and base lease tools `flock`, `timeout`, `sync` —
+no Node, global npm or project checkout required), you can publish the verified
+Linux x64 `v24.10.0` distribution once on the controller and install from
+[Console → Nodes](./console.md#nodes):
+
+1. On the controller (running under the Node version of an independently
+   verified native SDK at `$OMNITRON_HOME/runtime/releases/<readerArtifact>`,
+   with the pinned `@xec-sh/linux-fs` `0.13.10` tarball), qualify and publish
+   the exact release into `$OMNITRON_HOME/initial-node-catalog/<artifact>`
+   (`inventory.json` and `verify-tree` with mode `0600` in a `0700` directory;
+   returns `activationAuthorized: false` and never contacts a target):
+
+   ```sh
+   # Qualify via CI, download (resumable with the same private 0700 --work dir), and publish:
+   pnpm exec xec publish-initial-runtime "$COMMIT" \
+     --previous "$PREVIOUS_COMMIT" --work "$PRIVATE_WORK_DIR" \
+     --reader-artifact "$READER_SHA256" --linux-fs "$LINUX_FS_TGZ"
+
+   # Or publish an already-qualified sealed Linux x64 runtime directory:
+   pnpm exec xec publish-initial-runtime "$COMMIT" \
+     --source "$SEALED_LINUX_DIR" --artifact "$LINUX_ARTIFACT_SHA256" \
+     --reader-artifact "$READER_SHA256" --linux-fs "$LINUX_FS_TGZ"
+   ```
+
+2. Open **Console → Nodes → Install Omnitron** on the registered node and
+   confirm. Under one renewable Xec deployment lease, the controller verifies
+   OS/architecture/systemd/disk reserve and absence of prior Omnitron units,
+   installs missing base packages via `apt-get`, creates the locked `omnitron`
+   account with `0700` home `/var/lib/omnitron-node` and systemd linger,
+   transfers and verifies the runtime via `bootstrapReceiver`, executes the
+   3-step initial system-pair sequence below, confirms all three role PIDs
+   (`ownerPid`, `guardianPid`, `backendPid`) and daemon health, enrolls
+   `/root/.omnitron/bin/node` and `config.json` for managed updates, enables
+   `omnitron-owner.service` and `omnitron-daemon.service` for reboot, and
+   cleans up temporary staging while retaining the verifier.
+
+If rootless Docker is already running for the service account
+(`/run/user/<uid>/docker.sock`), first system preparation pins its verified
+`DOCKER_HOST` inside the private supervision record; if Docker is not installed
+at all on an untouched initial slave with no workloads,
+[`DockerHealthIndicator`](./observability.md#dockerhealthindicator) reports
+`healthy` (`source: 'not-required'`) until Docker or a workload is introduced.
+
+When commissioning an empty Linux host manually (with both system and user
+systemd managers reporting `omnitron-owner.service` and
+`omnitron-daemon.service` absent), run the three separated steps directly:
 
 1. Under the dedicated non-root service account (with `OMNITRON_HOME` equal to
    its `~/.omnitron`), inspect and write only the resident slave policy
@@ -728,10 +771,10 @@ Forward boot after external replacement requires a separate `review-forward`
 digest. `omnitron service system-transition-worker` is a hidden worker
 launched by the transition machinery. Do not invoke it manually.
 
-See the [0.4.49 host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/HOST-UPGRADES.md),
-[receiver completion guide](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/docs/receiver-completion.md),
-[deployment guide](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/DEPLOYMENT.md) and
-[cluster capacity guide](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/CLUSTER-CAPACITY.md)
+See the [0.4.51 host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/HOST-UPGRADES.md),
+[receiver completion guide](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/docs/receiver-completion.md),
+[deployment guide](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/DEPLOYMENT.md) and
+[cluster capacity guide](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/CLUSTER-CAPACITY.md)
 for qualification inputs, admission conditions, replica capacity policies and recovery procedures.
 
 ### Cluster capacity and rolling admission {#cluster-capacity-and-rolling-admission}

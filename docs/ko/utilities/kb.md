@@ -6,7 +6,7 @@ title: "지식 베이스 (kb)"
 description: "지식 베이스 프레임워크 — 코드 인텔리전스 및 시맨틱 검색"
 locale: "ko"
 canonicalId: "utilities/kb"
-canonicalSha256: "6285db4021eb5376"
+canonicalSha256: "8d7d19d59cb7d934"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -84,7 +84,7 @@ export default defineKnowledge({
 });
 ```
 
-`defineKnowledge`는 합리적인 기본값(`symbols: true`, 표준 데코레이터 세트, `entryPoints: ['src/index.ts']`, `specs: './specs'`)을 채워 넣습니다. (`relationships`는 설정 타입에 정의되어 있지만 `v0.4.49`에서는 탐색이나 인덱싱 과정에서 읽히지 않습니다.) 탐색기(Discovery)는 워크스페이스 전체를 순회하며 모든 `kb/kb.config.ts`를 찾고, 인덱서는 그 결과를 중앙 스토어에 병합합니다.
+`defineKnowledge`는 합리적인 기본값(`symbols: true`, 표준 데코레이터 세트, `entryPoints: ['src/index.ts']`, `specs: './specs'`)을 채워 넣습니다. (`relationships`는 설정 타입에 정의되어 있지만 `v0.4.51`에서는 탐색이나 인덱싱 과정에서 읽히지 않습니다.) 탐색기(Discovery)는 워크스페이스 전체를 순회하며 모든 `kb/kb.config.ts`를 찾고, 인덱서는 그 결과를 중앙 스토어에 병합합니다.
 
 ## CLI {#cli}
 
@@ -103,7 +103,7 @@ omnitron kb query "how do I expose a service over Netron with auth"
 omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
-*(참고: CLI 옵션 파싱에서 `--watch`를 허용하고 타입에 `IKbModuleConfig.watchMode`가 존재하지만, `v0.4.49`에서는 감시 모드가 구현되어 있지 않습니다. `omnitron kb index`는 단일 재인덱싱을 실행한 후 종료됩니다.)*
+*(참고: CLI 옵션 파싱에서 `--watch`를 허용하고 타입에 `IKbModuleConfig.watchMode`가 존재하지만, `v0.4.51`에서는 감시 모드가 구현되어 있지 않습니다. `omnitron kb index`는 단일 재인덱싱을 실행한 후 종료됩니다.)*
 
 → [Omnitron MCP 페이지](../omnitron/mcp.md)에서 에이전트 통합에 대한 전체 내용을 확인할 수 있습니다.
 
@@ -139,7 +139,7 @@ const stats      = await kb.status();
 await kb.close();
 ```
 
-`KnowledgeBaseConfig`는 `builtinSpecs` 및 `usePrebuilt`도 허용합니다. `IQueryOptions.includeScores`, `IQueryResult.scores`, `IKbModuleConfig.watchMode`, `IKbModuleConfig.additionalSpecs`는 타입에 선언되어 있으나 `v0.4.49`에서는 `NOT IMPLEMENTED`로 표시되어 있습니다. 루트 내보내기에는 `SpecsManager`와 `SpecsParser`도 포함됩니다.
+`KnowledgeBaseConfig`는 `builtinSpecs` 및 `usePrebuilt`도 허용합니다. `IQueryOptions.includeScores`, `IQueryResult.scores`, `IKbModuleConfig.watchMode`, `IKbModuleConfig.additionalSpecs`는 타입에 선언되어 있으나 `v0.4.51`에서는 `NOT IMPLEMENTED`로 표시되어 있습니다. 루트 내보내기에는 `SpecsManager`와 `SpecsParser`도 포함됩니다.
 
 반환 형태는 MCP 도구 응답과 동일합니다. 자세한 내용은 [Omnitron MCP](../omnitron/mcp.md#kb-tools)를 참조하세요.
 
@@ -203,7 +203,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="`v0.4.49`에서의 `KnowledgeBaseModule.forRoot` 호환성"}
+:::note{title="`v0.4.51`에서의 `KnowledgeBaseModule.forRoot` 호환성"}
 `@omnitron-dev/kb/titan`은 `KnowledgeBaseModule.forRoot(...)`도 내보내지만, 이는 클래스 생성자 대신 `module: 'KnowledgeBaseModule'`(문자열)을 설정합니다. Titan의 `ModuleRegistry`는 `DynamicModule.module`에 클래스 생성자를 요구하므로(단, Nexus는 `{ provide, useValue }` 프로바이더 객체를 지원함), 위와 같이 `[TOKEN, { useValue }]`를 사용해 `KnowledgeBase` / `SurrealKbStore`를 직접 등록하세요.
 :::
 
@@ -229,7 +229,7 @@ export class KbAppModule {}
 | **부분 문자열 필터** | `spec`, `symbol`, `gotcha`, `pattern`에 대한 `string::contains` | 대소문자를 구분하지 않는 키워드 및 정확/부분 심볼 일치 검색 |
 | **시맨틱 임베딩** | `spec`에 대한 선택적 HNSW 코사인 KNN(`SurrealKbStore`에 `embeddingDimension` 필요) | 개방형 질문, 의역된 질의 |
 
-기본적으로 `query()`는 `spec`, `symbol`, `gotcha`, `pattern`(`chunk` 제외) 전반에 걸쳐 대소문자를 구분하지 않는 부분 문자열 매칭을 실행한 다음, 선택적으로 결합 점수 재순위 지정(re-ranking) 없이 `spec`에서 중복 제거된 HNSW 코사인 유사도 일치 항목을 추가합니다(`v0.4.49`에는 BM25 전문 인덱스가 없습니다). 순수 키워드 질의는 임베딩 없이도 작동하며, 시맨틱 매칭에는 임베딩 프로바이더와 `SurrealKbStore`의 일치하는 `embeddingDimension` 설정이 모두 필요합니다.
+기본적으로 `query()`는 `spec`, `symbol`, `gotcha`, `pattern`(`chunk` 제외) 전반에 걸쳐 대소문자를 구분하지 않는 부분 문자열 매칭을 실행한 다음, 선택적으로 결합 점수 재순위 지정(re-ranking) 없이 `spec`에서 중복 제거된 HNSW 코사인 유사도 일치 항목을 추가합니다(`v0.4.51`에는 BM25 전문 인덱스가 없습니다). 순수 키워드 질의는 임베딩 없이도 작동하며, 시맨틱 매칭에는 임베딩 프로바이더와 `SurrealKbStore`의 일치하는 `embeddingDimension` 설정이 모두 필요합니다.
 
 ### 임베딩 모델 설정 {#embedding-model-setup}
 

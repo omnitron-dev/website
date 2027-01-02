@@ -6,7 +6,7 @@ title: "Тестування в різних середовищах викона
 description: "Єдиний вихідний код тестів, що працює без змін у Node, Bun і Deno."
 locale: "uk"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "71cdd4f276796b97"
+canonicalSha256: "3766303dcf63630a"
 ---
 
 # Тестування в різних середовищах виконання {#cross-runtime-testing}
@@ -259,7 +259,7 @@ console.log(RUNTIME, {
 
 ## Де сама платформа це використовує {#where-the-platform-itself-uses-this}
 
-У версії `v0.4.49` скрипти запуску тестів для різних середовищ виконання містяться в `common` (`test/runtime/{bun,deno}-all.test.ts`), `eventemitter` (`test/runtime/bun-all.test.ts` і `test/runtime/deno.test.ts`), `titan` (`test/runtime/{bun,deno}-all.test.ts`) та `msgpack` (Vitest + `bun test`, без набору для Deno).
+У версії `v0.4.51` скрипти запуску тестів для різних середовищ виконання містяться в `common` (`test/runtime/{bun,deno}-all.test.ts`), `eventemitter` (`test/runtime/bun-all.test.ts` і `test/runtime/deno.test.ts`), `titan` (`test/runtime/{bun,deno}-all.test.ts`) та `msgpack` (Vitest + `bun test`, без набору для Deno).
 
 Titan оголошує `engines` для Node 22+ і Bun 1.2+ (із наборами тестів для середовищ виконання Bun та Deno), тоді як демон Omnitron працює лише на Node (він покладається на `child_process` та модель супервізії Node).
 

@@ -6,7 +6,7 @@ title: "Olay Yayıcı"
 description: "Paralel, sıralı ve indirgeme desenlerine sahip asenkron olay yayıcı."
 locale: "tr"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "eed3481b70e18c44"
+canonicalSha256: "a7726bf76cc0b42d"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -198,7 +198,7 @@ girdilerden olay yüklerini çıkarır (bu durumda `replay()` çağırmak
 `'Cannot replay metadata-only history'` hatası fırlatır). Ayrıca
 `EmitOptions.propagate`, `WildcardOptions.maxListeners`,
 `ListenerOptions.priority`, `ListenerOptions.circuit` ve
-`ErrorHandlingOptions` alanlarının `v0.4.49` sürümünde tipler üzerinde
+`ErrorHandlingOptions` alanlarının `v0.4.51` sürümünde tipler üzerinde
 `NOT IMPLEMENTED` olarak bildirildiğini unutmayın.
 
 ## Metrikler {#metrics}

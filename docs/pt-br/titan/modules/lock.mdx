@@ -5,7 +5,7 @@ title: "titan-lock — Bloqueio distribuído"
 description: "Adquira, renove e libere um bloqueio respaldado por Redis e trate a perda de posse."
 locale: "pt-br"
 canonicalId: "titan/modules/lock"
-canonicalSha256: "17ab91ab333cd617"
+canonicalSha256: "8def55456cd2e897"
 ---
 
 # titan-lock {#titan-lock}
@@ -158,7 +158,7 @@ async withLock<T>(
 ): Promise<T>;
 ```
 
-Observe que, apesar do nome da opção `exponentialBackoff`, a versão `v0.4.49` calcula
+Observe que, apesar do nome da opção `exponentialBackoff`, a versão `v0.4.51` calcula
 um atraso linear `retryDelay * (attempt + 1)` entre as tentativas, e
 `IDistributedLockService.withLock` declara apenas a assinatura única `Promise<T>`
 (use `DistributedLockService` quando depender da sobrecarga `Promise<T | undefined>`).

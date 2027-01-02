@@ -6,7 +6,7 @@ title: "@omnitron-dev/testing Paketi"
 description: "Çapraz çalışma zamanlı test yardımcıları — asenkron yardımcılar, çalışma zamanı adaptörleri ve mock türleri."
 locale: "tr"
 canonicalId: "testing/testing-package"
-canonicalSha256: "89e81b9f1d970243"
+canonicalSha256: "fda1b588551c96f8"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -47,7 +47,7 @@ adapter.expect(actual).toBe(expected);
 
 Aynı test kod yolu; `describe`, `it`, `test`, `expect`, dört yaşam döngüsü kancası (hook) ve temel `vi` mocklama işlevleri (`fn`, `spyOn`, `isMockFunction` ve zamanlayıcı metotları) için Node (Vitest aracılığıyla), Bun (`bun:test` aracılığıyla) ve Deno (`Deno.test` aracılığıyla) üzerinde hiçbir değişiklik yapılmadan çalışır — bu uyumluluk, paketin her üç çalışma zamanında koşan adaptör yüzey testiyle güvence altına alınır. (Modül mocklama gibi yalnızca Vitest'e özgü gelişmiş API'ler Node/Vitest'e özel kalmaya devam eder.)
 
-**Sahte zamanlayıcı uyarısı:** `adapter.fakeTimers` / `adapter.vi`, Node/Vitest ve Deno (`FakeTime`) üzerinde çalışır; ancak **Bun** üzerinde `timerUtils` yardımcısına yönlendirilir ve `v0.4.49` sürümünde sessiz bir no-op (etkisiz işlem) olarak davranır. Ayrıca `supportsFakeTimers()` / `skipIfNoFakeTimers()` fonksiyonlarının ve kök dizindeki `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime` ile `clearAllTimers` yardımcılarının yalnızca Node/Vitest üzerinde algılama ve işlem yaptığını unutmayın (hem Bun hem de Deno üzerinde `false`/`true`/no-op dönerler). Kök çalışma zamanı dışa aktarımları arasında `isNode`, `isBun`, `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep` ve doğrudan adaptör alt yolları olan `./runtime/vitest`, `./runtime/node`, `./runtime/bun` ve `./runtime/deno` da bulunur.
+**Sahte zamanlayıcı uyarısı:** `adapter.fakeTimers` / `adapter.vi`, Node/Vitest ve Deno (`FakeTime`) üzerinde çalışır; ancak **Bun** üzerinde `timerUtils` yardımcısına yönlendirilir ve `v0.4.51` sürümünde sessiz bir no-op (etkisiz işlem) olarak davranır. Ayrıca `supportsFakeTimers()` / `skipIfNoFakeTimers()` fonksiyonlarının ve kök dizindeki `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime` ile `clearAllTimers` yardımcılarının yalnızca Node/Vitest üzerinde algılama ve işlem yaptığını unutmayın (hem Bun hem de Deno üzerinde `false`/`true`/no-op dönerler). Kök çalışma zamanı dışa aktarımları arasında `isNode`, `isBun`, `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep` ve doğrudan adaptör alt yolları olan `./runtime/vitest`, `./runtime/node`, `./runtime/bun` ve `./runtime/deno` da bulunur.
 
 ## Tiplenmiş mock fonksiyonu {#typed-mock-function}
 
@@ -196,7 +196,7 @@ await assertRejects(service.load('missing'), /not found/);
 await assertRejects(service.load('missing'), Error);
 ```
 
-İkinci argüman olarak her zaman beklenen bir metin (string), RegExp veya standart bir `ErrorConstructor` (`typeof Error`, örneğin `Error`, `TypeError`) geçin (`expectedError` parametresini atlamak `v0.4.49` sürümünde, çözümlenmiş bir promise'e ait doğrulama hatasının yakalanıp yutulmasına yol açan bir hataya sahiptir; `NotFoundError` gibi standart dışı kurucu parametrelere sahip özel `Error` alt sınıfları için `await expect(...).rejects.toBeInstanceOf(NotFoundError)` kullanın).
+İkinci argüman olarak her zaman beklenen bir metin (string), RegExp veya standart bir `ErrorConstructor` (`typeof Error`, örneğin `Error`, `TypeError`) geçin (`expectedError` parametresini atlamak `v0.4.51` sürümünde, çözümlenmiş bir promise'e ait doğrulama hatasının yakalanıp yutulmasına yol açan bir hataya sahiptir; `NotFoundError` gibi standart dışı kurucu parametrelere sahip özel `Error` alt sınıfları için `await expect(...).rejects.toBeInstanceOf(NotFoundError)` kullanın).
 
 ## Genel yardımcılar — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
 
@@ -265,9 +265,9 @@ describe('users service', () => {
 
 `TestModule` ayrıca `mock()`, `stub()`, `override(token).useValue / useClass / useFactory`, `spy()`, `get()`, `resetMocks()`, `clearMocks()` ve `restore()` metotlarını da sunar.
 
-:::warning{title="`v0.4.49` sürümünde `createTestModule` ve `TestModule.createApplication()`"}
+:::warning{title="`v0.4.51` sürümünde `createTestModule` ve `TestModule.createApplication()`"}
 - `createTestModule({ modules })` doğrudan `Container.loadModule` metodunu çağırır; bu metot yalnızca nesnenin kendi `module.name` / `module.providers` / `module.imports` alanlarını okur ve `@Module(...)` dekoratör meta verilerini yok sayar. `@Module` ile dekore edilmiş bir sınıf için `new AppModule()` geçirmek sıfır provider kaydedilmesine neden olur; `.name` özelliği olmayan `DynamicModule` tanımlayıcıları (`DatabaseTestingModule.forTest(...)` veya `TitanDatabaseModule.forRoot(...)` gibi) ise TypeScript derleme hatasına ve çalışma zamanında `Circular module dependency detected: undefined -> undefined` hatasına yol açar. `@Module` sınıflarını ve `DynamicModule` nesnelerini `Application.create({ modules: [...], processHandlers: false, disableGracefulShutdown: true })` (veya `new Application(...)` + `app.registerModule(...)` + `app.register(..., { override: true })`) aracılığıyla yükleyin.
-- `TestModule.createApplication()` uygulamayı **başlatmaz** ve `v0.4.49` sürümünde `Application`'ın yalnızca getter olarak tanımlı `container` özelliğine yeniden atama yapmaya çalışır (ESM strict modunda `TypeError`). `createTestModule` kullanımını `mod.getContainer()` üzerinden yapılan container düzeyindeki testler için ayırın.
+- `TestModule.createApplication()` uygulamayı **başlatmaz** ve `v0.4.51` sürümünde `Application`'ın yalnızca getter olarak tanımlı `container` özelliğine yeniden atama yapmaya çalışır (ESM strict modunda `TypeError`). `createTestModule` kullanımını `mod.getContainer()` üzerinden yapılan container düzeyindeki testler için ayırın.
 :::
 
 `testModule()`, aynı işlevi akıcı (fluent) bir builder arayüzüyle sunar (`withModule`, `withProvider`, `withMock`, `withConfig`, `withAutoMock`):
@@ -294,7 +294,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-`TestApplication` için `v0.4.49` sürümündeki iki önemli noktaya dikkat edin: `bootstrap()` metodu `gracefulShutdown: false` geçirir (`Application` bunu `disableGracefulShutdown` / `processHandlers` lehine yok sayar) ve `override()` mevcut olmayan bir `container.bindings` haritasına erişmeye çalışır (`TypeError`). Modül provider'larını temiz bir şekilde geçersiz kılmak (override) için `app.start()` çağrısından önce `new Application({ processHandlers: false, disableGracefulShutdown: true })` ile birlikte `app.registerModule(...)` ve `app.register(token, def, { override: true })` kullanın.
+`TestApplication` için `v0.4.51` sürümündeki iki önemli noktaya dikkat edin: `bootstrap()` metodu `gracefulShutdown: false` geçirir (`Application` bunu `disableGracefulShutdown` / `processHandlers` lehine yok sayar) ve `override()` mevcut olmayan bir `container.bindings` haritasına erişmeye çalışır (`TypeError`). Modül provider'larını temiz bir şekilde geçersiz kılmak (override) için `app.start()` çağrısından önce `new Application({ processHandlers: false, disableGracefulShutdown: true })` ile birlikte `app.registerModule(...)` ve `app.register(token, def, { override: true })` kullanın.
 
 ### Hazır test verileri (Fixtures) {#fixtures}
 

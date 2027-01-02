@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react';
 import { Button, IconButton, Tooltip } from '@omnitron-dev/prism/ui';
 import { SearchIcon } from '@omnitron-dev/prism/icons';
 import { SITE_STRINGS, type SiteLocale } from './i18n.ts';
-import { SEARCH_DIALOG_LABEL } from './search-locales.ts';
+import { SEARCH_DIALOG_LABEL } from './search-label.ts';
 
 export const OpenSearch = createContext<(() => void) | null>(null);
 

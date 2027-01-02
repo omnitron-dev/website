@@ -6,7 +6,7 @@ title: "Kubernetes デプロイメント"
 description: "本番環境向けの Kubernetes デプロイメントパターン。"
 locale: "ja"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "e0d6d218c1c5372d"
+canonicalSha256: "e2ee0eae19b1df6f"
 ---
 
 # Kubernetes {#kubernetes}
@@ -381,7 +381,7 @@ spec:
 ## オブザーバビリティ {#observability}
 
 - **ログ** → stdout → クラスターログアグリゲーター（Loki / Datadog / ELK）。
-- **メトリクス** → ポート `9803`（`/metrics`）にある**デーモン**の Prometheus エンドポイントがアプリごとのゲージを集約しますが、`v0.4.49` ではバインドホストや Bearer トークンのオプションがなく、ループバック（`127.0.0.1`）にハードコードされています。クラスターの Prometheus からスクレイプするには、同じ Pod 内でスクレイプ／プロキシ用サイドカーを実行してください（または認証済み Netron RPC 経由で `OmnitronMetrics` にクエリします）。アプリごとの HTTP トランスポートポート（例: `3001`）にも `/metrics` ルートがありますが、これは**JSON 形式のトランスポート統計を返し、Bearer トークンで保護されています**。Prometheus のエクスポジションテキストではないため、スクレイプ設定の向き先にしないでください。
+- **メトリクス** → ポート `9803`（`/metrics`）にある**デーモン**の Prometheus エンドポイントがアプリごとのゲージを集約しますが、`v0.4.51` ではバインドホストや Bearer トークンのオプションがなく、ループバック（`127.0.0.1`）にハードコードされています。クラスターの Prometheus からスクレイプするには、同じ Pod 内でスクレイプ／プロキシ用サイドカーを実行してください（または認証済み Netron RPC 経由で `OmnitronMetrics` にクエリします）。アプリごとの HTTP トランスポートポート（例: `3001`）にも `/metrics` ルートがありますが、これは**JSON 形式のトランスポート統計を返し、Bearer トークンで保護されています**。Prometheus のエクスポジションテキストではないため、スクレイプ設定の向き先にしないでください。
 - **トレース** → DaemonSet としての OTel コレクター。アプリは OpenTelemetry SDK/エクスポーター経由でスパンをエクスポートします（ログ、メトリクス、イベント、ヘルス、アラートには `titan-telemetry-relay` を使用してください）。
 - **アラート** → `OmnitronAlerts` + PrometheusRules。
 

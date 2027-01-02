@@ -6,7 +6,7 @@ title: "관측 가능성"
 description: "로그, 메트릭, 트레이스 — 세 가지 핵심 요소와 각각의 활용 방법을 안내합니다."
 locale: "ko"
 canonicalId: "titan/best-practices/observability"
-canonicalSha256: "fec1df0a1866c473"
+canonicalSha256: "5af01d4b42502ae1"
 ---
 
 # 관측 가능성 {#observability}
@@ -79,7 +79,7 @@ return await withTrace(span, () => this.fetch());
 
 모든 함수 호출마다 스팬을 생성하지 마세요. 다음 대상에 스팬을 적용합니다.
 
-- 인바운드 RPC / HTTP 호출(인그레스 미들웨어에서 `extractTraceparent(req.headers)`와 `withTrace`를 연결하세요 — Netron은 `v0.4.49`에서 `traceparent`를 자동으로 추출하지 않습니다).
+- 인바운드 RPC / HTTP 호출(인그레스 미들웨어에서 `extractTraceparent(req.headers)`와 `withTrace`를 연결하세요 — Netron은 `v0.4.51`에서 `traceparent`를 자동으로 추출하지 않습니다).
 - 아웃바운드 HTTP / DB / RPC 호출(`formatTraceparent(currentTrace())`를 명시적으로 주입하세요).
 - 실패할 수 있는 긴 작업 단위.
 

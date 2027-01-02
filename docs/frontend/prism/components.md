@@ -662,7 +662,7 @@ totals never leak across query or authorization changes.
 | State | Props | Rendered behavior |
 | --- | --- | --- |
 | First read or scope change | `loading={true}` (takes precedence over `refreshing`) | Sets `aria-busy="true"` on the table, renders a `role="status"` label (`loadingLabel`, default `'Loading data…'`) outside the busy table, shows `aria-hidden` skeleton rows, and hides previous rows, `loadError`, `renderExpanded`, `bulkActions` and `TablePagination` (suppressing premature `0–0 of 0` totals). |
-| Same authorized page refreshing | `refreshing={true}` with confirmed `data` (`loading={false}`) | Sets `aria-busy="true"`, announces `refreshingLabel` (default `'Refreshing data…'`, wrapping cleanly on narrow viewports) outside the table, keeps current rows and range visible read-only, disables sorting, selection, `TableViewport` keyboard navigation and pagination (dismissing any open portalled rows-per-page menu immediately via `<TablePagination key={busy ? 'pending' : 'ready'}>`), hides `bulkActions` and partial `loadError`, sets `inert` on `<tbody>`, parks keyboard focus from a keyed row or expanded keyed detail row (`rowKey` or `row.id != null` / `data-keyed`, keeping interactive rows at `tabIndex={-1}` and prefixing group fragment keys with `group:`) onto `TableViewport` (`[role="region"]`) and restores focus to that exact DOM node after a clean refresh (cancelling restoration on pagination/sort changes, user interaction or a missing row), and blocks pointer, click, change, submit and keyboard activation from **React portals** inside cells or expanded rows (leaving `Tab` and `Escape` active for focus movement and dismissal). |
+| Same authorized page refreshing | `refreshing={true}` with confirmed `data` (`loading={false}`) | Sets `aria-busy="true"`, announces `refreshingLabel` (default `'Refreshing data…'`, wrapping cleanly on narrow viewports) outside the table, keeps current rows and range visible read-only, disables sorting, selection, `TableViewport` keyboard navigation and pagination (dismissing any open portalled rows-per-page menu immediately via `<TablePagination key={busy ? 'pending' : 'ready'}>`), hides `bulkActions` and partial `loadError`, sets `inert` on `<tbody>`, renders expanded detail rows as flat sibling `<TableRow key="detail:...">` elements (so expanding, collapsing or sorting rows preserves focused controls and unsaved edits without remounting the primary row), parks keyboard focus from a keyed row, expanded keyed detail row (`rowKey` or `row.id != null` / `data-keyed`, keeping interactive rows at `tabIndex={-1}`), disabled header control (`<StyledTableHead>`), or disappearing bulk action onto `TableViewport` (`[role="region"]`) — while leaving focus restoration to portalled dialogs opened from bulk actions — and restores focus to that exact DOM node after a clean refresh (cancelling restoration on pagination/sort changes, user interaction or a missing row), and blocks pointer, click, change, submit and keyboard activation from **React portals** inside cells or expanded rows (leaving `Tab` and `Escape` active for focus movement and dismissal). |
 | Refresh with no usable rows | `refreshing={true}` with `data={[]}` | Renders `refreshingLabel` status and `aria-hidden` skeletons only; hides `emptyMessage`, `loadError`, pagination and `Previous page`. |
 | Confirmed empty query | `data={[]}`, `total={0}`, `!loading && !refreshing`, no `loadError` | Renders `<EmptyIcon />` and `emptyMessage` (`role="status"`), with no pagination range and non-interactive plain sort headers. |
 | Empty later page | `data={[]}`, `total > 0`, `!loading && !refreshing`, no `loadError` | Announces `paginationLabels.emptyPage` (default `'No rows on this page'`) and renders a focusable `Previous page` button (`paginationLabels.previousPage`) when `page > 0` without a misleading range. |
@@ -678,8 +678,11 @@ table while a detail drawer is open. Inside a horizontally scrollable
 scroll into view horizontally (`behavior: 'instant'`, in both LTR and RTL)
 without scrolling the page or moving focus again (skipped during programmatic
 refresh focus restoration). Its bulk-action toolbar uses flex wrapping with
-`marginInlineEnd: 'auto'` on the selected count so bulk actions wrap cleanly in
-LTR and RTL at `320px` and 200% text size without clipping focus rings. Its
+`marginInlineEnd: 'auto'` on the selected count and `scrollMarginBlock: '6px'`
+on bulk-bar and pagination controls so bulk actions wrap cleanly in
+LTR and RTL at `320px` and 200% text size without clipping focus rings, and
+clearing selection, deleting all rows or refreshing returns focus from a removed
+bulk button to `TableViewport` unless focus moved elsewhere. Its
 pagination control hides the page-size selector when `onPageSizeChange` is omitted,
 deduplicates the active `pageSize`, resets menu focus on reopen, dismisses open
 page-size menus if a read interrupts them, parks keyboard-initiated pagination
@@ -1469,9 +1472,12 @@ unrepresentable values (for example, `1.5` hours displays `1.5` and reports
 `onValidityChange(false)` until corrected or replaced by a preset).
 
 The unit selector uses Prism's focus-resetting `Select` (so cancelling with
-`Escape` and reopening resets roving focus to the active option), the preset
+`Escape` and reopening resets roving focus to the active option) with responsive
+`min(...)` sizing and `whiteSpace: 'normal'` / `overflowWrap: 'anywhere'` so
+long translated unit labels and `role="alert"` validation messages wrap cleanly
+at `320px` and 200% text size without horizontal overflow. The preset
 group carries `aria-label={labels?.title ?? 'Duration'}`, and `rem`-based flex
-wrapping keeps controls unclipped at `320px` and 200% text size. Pass `labels`
+wrapping keeps controls unclipped. Pass `labels`
 (`DurationPickerLabels`) to localise the preset captions (`presets`), custom
 unit strings (`hours`, `days`, `weeks`, `months`), field accessible names
 (`amount`, `unit`), and validation message (`invalidAmount`, default
@@ -1495,7 +1501,12 @@ data:
 />
 ```
 
-Value / change are the lowercase ISO 3166-1 alpha-2 code.
+Value / change are the lowercase ISO 3166-1 alpha-2 code (pass `null` to clear,
+and optional `worldwideValue` / `worldwideLabel` for a global option). Inside
+the picker, each country name is announced **once** from the field value and
+visible option text (flag and globe wrappers carry `aria-hidden="true"` with
+`alt=""`), option labels wrap cleanly (`overflowWrap: 'anywhere'`) at `320px`
+and 200% text size, and ISO code captions use `text.secondary` contrast.
 
 ### `<Editor>` + `<TipTapRenderer>` {#editor--tiptaprenderer}
 
@@ -2004,7 +2015,7 @@ was missing is that they exist.
 | --------- | --------- | ---------- |
 | `Markdown` / `MarkdownView` | `{ children, className, embeddedMedia?, math?, … }` | `Markdown` (in `@omnitron-dev/prism/components` and `content-renderer`) adds syntax highlighting; `MarkdownView` is exported **only** from `@omnitron-dev/prism/components/markdown-view` (not `@omnitron-dev/prism/components`) and renders sanitized Markdown + HTML without highlighting grammars; both accept `math` for lazy KaTeX |
 | `Emoji` | `{ native, set = 'twitter', size, alt }` | One emoji from a set without loading the picker's dataset (standalone subpath `@omnitron-dev/prism/components/emoji`; Twemoji SVG failure state stays isolated per `native` glyph) |
-| `FlagIcon` | `{ code, … }` | Country flag, as used by `Field.CountrySelect` |
+| `FlagIcon` | `{ code?, src?, alt?, … }` | Country flag used by `CountrySelect` / `Field.CountrySelect`. For standalone usage, set localized `alt` (omitting it falls back to uppercase `code`, while explicit `alt=""` keeps the icon decorative even with `code`); if `src` is absent or fails to load, a named flag keeps `role="img"` and `aria-label` on the fallback `<span>` with an `aria-hidden="true" focusable="false"` globe SVG, and changing `src` resets error state |
 | `ImageWithDefault` | `(props: ImageProps)` | `<Image>` that falls back to an icon when the source fails |
 
 ### Feedback and overlays {#feedback-and-overlays}

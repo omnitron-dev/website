@@ -5,7 +5,7 @@ title: "titan-pm モジュール"
 description: "アプリケーションワーカーの監視、プロセス間通信、およびワーカーのライフサイクル管理を行います。"
 locale: "ja"
 canonicalId: "titan/modules/pm"
-canonicalSha256: "21aeb1dcb9b24edf"
+canonicalSha256: "339dfdf6f90325b8"
 ---
 
 # titan-pm {#titan-pm}
@@ -215,7 +215,7 @@ await supervisor.start();
 
 ### メソッドレベル — 可観測性（メタデータ専用） {#method-level--observability}
 
-:::warning{title="`v0.4.49` におけるメタデータ専用デコレーター"}
+:::warning{title="`v0.4.51` におけるメタデータ専用デコレーター"}
 `@omnitron-dev/titan-pm` の `@Trace()`、`@Metric()`、`@Validate()`、`@Cache()`、`@RateLimit()`、および `@Actor()` はメタデータのみを記録します（ワーカーランタイムでは `NOT IMPLEMENTED` です。ワーカーが読み取るのは `@Public`、`@HealthCheck`、および `@OnShutdown` のみであり、`@Metric(name?)` は `name` を無視します）。強制適用を期待して `@omnitron-dev/titan-pm` から `@RateLimit` をインポートしないでください。代わりに `@omnitron-dev/titan-ratelimit` を使用してください。
 :::
 

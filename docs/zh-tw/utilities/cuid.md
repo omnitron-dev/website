@@ -6,7 +6,7 @@ title: "cuid 識別碼產生器"
 description: "適用於分散式系統的抗碰撞、URL 安全唯一識別碼。"
 locale: "zh-tw"
 canonicalId: "utilities/cuid"
-canonicalSha256: "5d5ac6c80178e777"
+canonicalSha256: "7a3d8289f3574e9e"
 ---
 
 # @omnitron-dev/cuid {#omnitron-dev-cuid}
@@ -131,7 +131,7 @@ await db.insertInto('share_links').values({
 
 ## 堆疊中的使用位置 {#where-its-used-in-the-stack}
 
-- **`@omnitron-dev/netron-browser`** — 用戶端關聯與請求識別碼（該套件於 `v0.4.49` 中的內部使用者）。
+- **`@omnitron-dev/netron-browser`** — 用戶端關聯與請求識別碼（該套件於 `v0.4.51` 中的內部使用者）。
 - **應用程式程式碼** — URL 安全、便於人類分享的 ID（比 36 字元的 UUID 更短）。伺服器端的 Titan / Omnitron 套件在儲存資料列與內部 ID 時，會使用來自 `@omnitron-dev/titan/utils` 的 `generateUuidV7()` 或 `node:crypto` 的 UUID，而不相依於 `@omnitron-dev/cuid`。
 
 ## 延伸閱讀 {#see-also}

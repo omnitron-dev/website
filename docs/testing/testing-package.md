@@ -54,7 +54,7 @@ module mocking remain Node/Vitest-specific.)
 
 **Fake timers caveat:** `adapter.fakeTimers` / `adapter.vi` works on
 Node/Vitest and Deno (`FakeTime`), but on **Bun** it delegates to `timerUtils`
-and acts as a silent no-op in `v0.4.49`. Note also that `supportsFakeTimers()`
+and acts as a silent no-op in `v0.4.51`. Note also that `supportsFakeTimers()`
 / `skipIfNoFakeTimers()` and the root helpers `timerUtils`, `setupFakeTimers`,
 `teardownFakeTimers`, `advanceTimersByTime`, and `clearAllTimers` only
 detect/operate on Node/Vitest (returning `false`/`true`/no-op on both Bun and
@@ -246,7 +246,7 @@ await assertRejects(service.load('missing'), Error);
 
 Always pass an expected string, RegExp, or standard `ErrorConstructor`
 (`typeof Error`, e.g. `Error`, `TypeError`) as the second argument (omitting
-`expectedError` has a `v0.4.49` bug where a resolved promise's assertion error
+`expectedError` has a `v0.4.51` bug where a resolved promise's assertion error
 is caught and swallowed; for custom `Error` subclasses with non-standard
 constructor parameters such as `NotFoundError`, use
 `await expect(...).rejects.toBeInstanceOf(NotFoundError)`).
@@ -324,7 +324,7 @@ describe('users service', () => {
 `override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
 `resetMocks()`, `clearMocks()`, and `restore()`.
 
-:::warning{title="`createTestModule` and `TestModule.createApplication()` in `v0.4.49`"}
+:::warning{title="`createTestModule` and `TestModule.createApplication()` in `v0.4.51`"}
 - `createTestModule({ modules })` calls `Container.loadModule` directly, which
   reads only own `module.name` / `module.providers` / `module.imports` fields
   and ignores `@Module(...)` decorator metadata. Passing `new AppModule()` for
@@ -336,7 +336,7 @@ describe('users service', () => {
   `Application.create({ modules: [...], processHandlers: false, disableGracefulShutdown: true })`
   (or `new Application(...)` + `app.registerModule(...)` + `app.register(..., { override: true })`).
 - `TestModule.createApplication()` does **not** start the application, and in
-  `v0.4.49` it attempts to reassign `Application`'s getter-only `container`
+  `v0.4.51` it attempts to reassign `Application`'s getter-only `container`
   property (`TypeError` in ESM strict mode). Reserve `createTestModule` for
   container-level tests via `mod.getContainer()`.
 :::
@@ -368,7 +368,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Note two `v0.4.49` caveats on `TestApplication`: `bootstrap()` passes
+Note two `v0.4.51` caveats on `TestApplication`: `bootstrap()` passes
 `gracefulShutdown: false` (which `Application` ignores in favour of
 `disableGracefulShutdown` / `processHandlers`), and `override()` touches a
 nonexistent `container.bindings` map (`TypeError`); to override module

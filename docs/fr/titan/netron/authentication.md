@@ -6,7 +6,7 @@ title: "Authentification"
 description: "Gestionnaires AuthenticationManager et AuthorizationManager, politiques intégrées BuiltInPolicies et configuration AuthConfig."
 locale: "fr"
 canonicalId: "titan/netron/authentication"
-canonicalSha256: "0c81f0ef39b8f233"
+canonicalSha256: "ebc5997c5e2a04e5"
 ---
 
 # Authentification {#authentication}
@@ -128,8 +128,8 @@ interface AuthConfig {
   scopes?:       string[];     // ALL OAuth2 scopes required
   policies?:     string[] | { all: string[] } | { any: string[] } | PolicyExpression;
   allowAnonymous?: boolean;
-  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.49
-  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.49
+  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.51
+  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.51
 }
 ```
 
@@ -180,7 +180,7 @@ const policies = [
   BuiltInPolicies.requireAnyRole(['admin', 'support']),
   BuiltInPolicies.requireAllRoles(['user', 'verified']),
   BuiltInPolicies.requirePermission('users:read'),
-  // 21 built-in helpers in v0.4.49: requireAuth, requireAnyPermission,
+  // 21 built-in helpers in v0.4.51: requireAuth, requireAnyPermission,
   // requirePermissionPattern, requireScope, requireAnyScope,
   // requireResourceOwner, requireTenantIsolation, requireAttribute,
   // requireEnvironment, requireFeatureFlag, requireIP, requireIPRange,
@@ -261,7 +261,7 @@ complémentaires :
 
 ## ACL au niveau du service vs `@Auth` au niveau de la méthode {#class-level-vs-method-level}
 
-:::warning{title="`@Auth` s'applique uniquement au niveau des méthodes dans `v0.4.49`"}
+:::warning{title="`@Auth` s'applique uniquement au niveau des méthodes dans `v0.4.51`"}
 Ne placez **pas** `@Auth(...)` sur une déclaration de classe `@Service` : `@Auth`
 est typé comme un décorateur de méthode, et le module d'autorisation de Netron
 n'inspecte que les métadonnées `METHOD_AUTH` au niveau des méthodes (il ne lit

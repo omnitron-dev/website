@@ -6,7 +6,7 @@ title: "블록"
 description: "전체 페이지 복합 컴포넌트 — 바로 배치하고 슬롯을 채워 화면을 빠르게 출시할 수 있습니다."
 locale: "ko"
 canonicalId: "frontend/prism/blocks"
-canonicalSha256: "6d193e6911aed289"
+canonicalSha256: "3e1c42138d119f46"
 ---
 
 # 블록 {#blocks}
@@ -338,7 +338,7 @@ interface DataGridToolbarConfig {
 `densitySelector`, `export.csv`, `export.print`), `selection.enabled`,
 `disableRowSelectionOnClick`의 기본값은 `true`이고 `height`의 기본값은 `500`입니다.
 `export.excel`, `export.fileName`, `columnVisibility.defaultModel`은
-향후 호환성을 위해 `DataGridToolbarConfig`에 선언되어 있지만 `v0.4.49`의
+향후 호환성을 위해 `DataGridToolbarConfig`에 선언되어 있지만 `v0.4.51`의
 MUI X `DataGrid`에는 연결되어 있지 않습니다. 커스텀 초기 표시 설정이나 내보내기 옵션이
 필요할 때는 `<DataGridBlock>`에 `columnVisibilityModel`이나 `slotProps`를 직접 전달하세요.
 추가적인 `<DataGridBlock>` props로는 `error`, `errorMessage`, `onRetry`, `density`,

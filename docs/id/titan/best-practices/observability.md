@@ -6,7 +6,7 @@ title: "Observabilitas"
 description: "Log, metrik, trace — tiga pilar dan cara menggunakan masing-masing."
 locale: "id"
 canonicalId: "titan/best-practices/observability"
-canonicalSha256: "fec1df0a1866c473"
+canonicalSha256: "5af01d4b42502ae1"
 ---
 
 # Observabilitas {#observability}
@@ -86,7 +86,7 @@ Jangan membuat span untuk setiap pemanggilan fungsi. Buat span untuk:
 
 - Panggilan RPC / HTTP masuk (hubungkan `extractTraceparent(req.headers)` +
   `withTrace` di middleware ingress Anda — Netron tidak mengekstrak
-  `traceparent` secara otomatis di `v0.4.49`).
+  `traceparent` secara otomatis di `v0.4.51`).
 - Panggilan HTTP / DB / RPC keluar (sisipkan `formatTraceparent(currentTrace())`
   secara eksplisit).
 - Unit kerja berdurasi panjang yang dapat gagal.

@@ -5,7 +5,7 @@ title: "titan-scheduler – Zeitplanung"
 description: "Cron-, Intervall- und einmalige Jobs planen sowie deren Ausführung und Beendigung prüfen."
 locale: "de"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "5143ed763d1fcde6"
+canonicalSha256: "177397ea27217b1c"
 ---
 
 # titan-scheduler {#titan-scheduler}
@@ -121,12 +121,12 @@ siehe [Verteilte Koordination](#distributed-coordination) weiter unten.
 | `queueTimeout`      | `number` (ms)                                                                 | `60_000`      |
 | `observerTimeout`   | `number` (ms) — gemeinsames Zeitlimit pro Phase für Job-Listener sowie `onSuccess`/`onError` (`1..2_147_483_647`, wirft andernfalls `BadRequest`) | `5_000` |
 | `maxPendingObservers` | `number` — maximale Anzahl unaufgelöster asynchroner Observer-Callbacks pro Executor (positiver Safe Integer, wirft andernfalls `BadRequest`; der interne `SchedulerExecutor` verfolgt die Anzahl über die Instanzmethode `getPendingObserverCount()`) | `100` |
-| `debug`             | `boolean` (`NOT IMPLEMENTED` — wird in `v0.4.49` von nichts gelesen)          | `false`       |
+| `debug`             | `boolean` (`NOT IMPLEMENTED` — wird in `v0.4.51` von nichts gelesen)          | `false`       |
 | `shutdownTimeout`   | `number` (ms) — Kulanzzeitfenster                                             | `30_000`      |
-| `healthCheck`       | `{ enabled, path? }` (`NOT IMPLEMENTED` — in `v0.4.49` deklariert/ungenutzt; registrieren Sie `SchedulerHealthIndicator` explizit) | `{ enabled: true, path: '/health/scheduler' }` |
+| `healthCheck`       | `{ enabled, path? }` (`NOT IMPLEMENTED` — in `v0.4.51` deklariert/ungenutzt; registrieren Sie `SchedulerHealthIndicator` explizit) | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — globale Listener                                           | —             |
 | `lockProvider`      | `ISchedulerLockProvider` — erforderlich bei aktiviertem `distributed.enabled` (SC-1) | —             |
-| `persistenceProvider` / `metricsProvider` (`executor` ist in `v0.4.49` `NOT IMPLEMENTED`) | `InjectionToken` — überschreibt die integrierten Persistenz- oder Metrik-Provider | —             |
+| `persistenceProvider` / `metricsProvider` (`executor` ist in `v0.4.51` `NOT IMPLEMENTED`) | `InjectionToken` — überschreibt die integrierten Persistenz- oder Metrik-Provider | —             |
 
 Während des Shutdowns gibt der Scheduler keine Ticks mehr aus und signalisiert laufende Jobs.
 Jobs in der Warteschlange sowie ausstehende Retries werden abgeschlossen, ohne einen neuen Handler zu starten.
@@ -369,7 +369,7 @@ Die Ausführung von Observern ist von den Job-Ergebnissen isoliert und pro Leben
 - Ungelöste asynchrone Observer-Callbacks (einschließlich abgelaufener oder
   abgebrochener) zählen gegen `maxPendingObservers` (Standard `100`; intern
   verfolgt durch `SchedulerExecutor#getPendingObserverCount()`, wobei
-  `SchedulerExecutor` und `SCHEDULER_EXECUTOR_TOKEN` in `v0.4.49` intern und
+  `SchedulerExecutor` und `SCHEDULER_EXECUTOR_TOKEN` in `v0.4.51` intern und
   nicht exportiert sind). Wird das Timeout oder die Kapazitätsgrenze erreicht,
   werden verbleibende Callbacks in dieser Phase übersprungen und es wird
   `scheduler:error` mit `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }`

@@ -3,25 +3,19 @@ sidebar_position: 5
 id: "tr/deployment/bare-metal"
 slug: "/tr/docs/deployment/bare-metal"
 title: "systemd ile Linux"
-description: "Bir Linux ana makinesi veya sanal makinede servis kapsamını belirleyin, gözetimi hazırlayın ve sürümü doğrulayın."
+description: "Bir Linux ana makinesinde veya sanal makinesinde servis kapsamını belirleyin, gözetimi hazırlayın ve bir sürümü doğrulayın."
 locale: "tr"
 canonicalId: "deployment/bare-metal"
-canonicalSha256: "125650e0c4ff128a"
+canonicalSha256: "5bc3f717f9eaaa90"
 ---
 
-# Omnitron'u systemd ile Linux üzerinde çalıştırın {#run-omnitron-on-linux-with-systemd}
+# Omnitron'u systemd ile Linux üzerinde çalıştırma {#run-omnitron-on-linux-with-systemd}
 
-Servis hesabı ve örnek dizini ile başlayın. Mevcut bir ana makinede birimleri,
-çalışma zamanını veya uygulama seçimini değiştirmeden önce mevcut kurulumu
-inceleyin. Kurtarma için mevcut rol derlemelerini ve uygulama sürüm
-kimliklerini saklayın.
+Hizmet hesabıyla ve ona ait örnek (instance) diziniyle başlayın. Mevcut bir ana makinede, birimleri, çalışma zamanını veya uygulama seçimini değiştirmeden önce geçerli kurulumu inceleyin. Kurtarma işlemleri için mevcut rol derlemelerini ve uygulama sürüm kimliklerini saklayın.
 
 ## Topoloji {#topology}
 
-[Yerleşik modda](../omnitron/architecture.md#component-map) systemd, owner ve
-guardian bileşenlerini gözetler. Guardian, backend bileşenini gözetler. Owner
-ise uyumlu bir backend devri sırasında çalışmaya devam edebilen uygulama
-süreçlerini yürütür.
+[Yerleşik modda](../omnitron/architecture.md#component-map) systemd, owner ve guardian rollerini gözetir. Guardian ise backend'i gözetir. Owner, uyumlu bir backend devri sırasında kesintisiz çalışmaya devam edebilen uygulama süreçlerini yürütür.
 
 ```mermaid
 flowchart TB
@@ -32,19 +26,13 @@ flowchart TB
   Owner --> Applications
 ```
 
-Fiili modu `omnitron status` ile kontrol edin. Bağımsız bir daemon tek bir
-servise sahip olabilir. Kurulumunuzun bildirdiği rol bilgilerini kullanın.
+Gerçek modu `omnitron status` ile kontrol edin. Tek başına çalışan bir daemon, tek bir servise sahip olabilir. Kurulumunuzun bildirdiği rol bilgilerini kullanın.
 
 ## Ön koşullar {#prerequisites}
 
-- CLI ve uygulamalar için
-  [çalışma zamanı gereksinimlerini](../getting-started/installation.md#prerequisites)
-  kontrol edin.
-- Bir hesap ve kalıcı bir örnek dizini seçin. Bu örneği incelerken aynı
-  `OMNITRON_HOME` değerini kullanın.
-- Yeni çalışma zamanı, korunan sürüm ve kurtarma verileri için disk alanını
-  kontrol edin. Servis hesabının uygulama yapılandırmasını okuyabildiğini
-  doğrulayın.
+- CLI ve uygulamalar için [çalışma zamanı gereksinimlerini](../getting-started/installation.md#prerequisites) kontrol edin.
+- Bir hesap ve kalıcı bir örnek dizini seçin. Bu örneği incelerken aynı `OMNITRON_HOME` değerini kullanın.
+- Yeni çalışma zamanı, saklanan sürüm ve kurtarma verileri için disk alanını kontrol edin. Hizmet hesabının uygulama yapılandırmasını okuyabildiğini doğrulayın.
 
 ```bash
 node --version
@@ -52,53 +40,30 @@ omnitron --version
 omnitron service status
 ```
 
-## Derlemeyi dağıtın {#ship-the-build}
+## Derlemeyi dağıtma {#ship-the-build}
 
-Uygulamayı uyumlu bir hedef üzerinde derleyin ve kalifiye edin. Denetleyicide
-[sürümü hazırlayın](../omnitron/releases.md#deploy-a-qualified-release) ve
-alıcısını doğrulayın. Uygulama sürümü ile Omnitron çalışma zamanı ayrı
-kimliklere ve güncelleme prosedürlerine sahiptir.
+Uygulamayı uyumlu bir hedef üzerinde derleyin ve doğrulayın. [Sürümü denetleyicide hazırlayın](../omnitron/releases.md#deploy-a-qualified-release) ve alıcısını doğrulayın. Bir uygulama sürümü ile Omnitron çalışma zamanı ayrı kimliklere ve güncelleme prosedürlerine sahiptir.
 
-## Servis kapsamı seçin {#systemd-unit}
+## Servis kapsamını seçme {#systemd-unit}
 
 | Kapsam | Birim dizini | Operasyonel sınır |
 | --- | --- | --- |
-| `user` | `~/.config/systemd/user/` | Servis hesabının kullanıcı yöneticisi tarafından yönetilir |
+| `user` | `~/.config/systemd/user/` | Hizmet hesabının kullanıcı yöneticisi tarafından yönetilir |
 | `system` | `/etc/systemd/system/` | Yönetici incelemesi gerektiren ana makine düzeyinde kurulum |
 
-Seçili bir mühürlü çalışma zamanına sahip mevcut bir yerleşik kurulum için
-önerilen servis tanımlarını hedeflenen kapsam altında hazırlayın. Bu örnek
-kullanıcı yöneticisini kullanır. Hazırlık aşaması bir plan yazar ve çalışan
-süreçlere dokunmaz.
+Seçilmiş mühürlü bir çalışma zamanına sahip mevcut bir yerleşik kurulum için, önerilen servis tanımlarını hedeflenen kapsam altında hazırlayın. Bu örnekte kullanıcı yöneticisi kullanılmaktadır. Hazırlık aşaması bir plan yazar ve çalışan süreçlere dokunmaz.
 
 ```bash
 omnitron service install --scope user --prepare
 ```
 
-Çalışma zamanı özetlerini (hash), kapsamı ve örnek kimliğini kontrol edin.
-Bağımsız olarak seçilen bir owner, backend gereksinimlerini karşılamalıdır.
-Adanmış hesaplı bir yerleşik sistem slave düğümü olarak devreye alınan boş bir
-Linux ana makinesi için yalnızca yerleşik slave ilkesini başlatın
-(`omnitron service initialize-system-slave --check` ardından `<review>`),
-`omnitron service install --scope system --prepare` komutunu çalıştırın, ilk
-özel gözetim kaydını yayımlayın (`omnitron service publish-initial-system-plan
---check` ardından `<review>`) ve root yöneticinin temiz bir ortamda
-`omnitron service system-pair-initial review|install|observe --publication <base64url>`
-komutuyla durdurulmuş `/etc/systemd/system` birim çiftini inceleyip kurmasını
-sağlayın. Adanmış Linux hesabı ve yönetici adımları için
-[servis hazırlığı ve sistem çiftleri](../omnitron/cli.md#omnitron-service-installuninstallstatus)
-ile [Linux sistem teslimatı](../omnitron/cluster.md#linux-system-delivery)
-bölümlerine bakın.
+Çalışma zamanı karma (hash) değerlerini, kapsamı ve örnek kimliğini kontrol edin. Bağımsız olarak seçilen bir owner, backend'in gereksinimlerini karşılamalıdır. Temiz bir Debian veya Ubuntu x86-64 ana makinesi için, denetleyicide `pnpm exec xec publish-initial-runtime` ile doğrulanmış bir Linux x64 `v24.10.0` dağıtımı yayımlayabilir ve Console'da **Nodes → Install Omnitron** adımını çalıştırabilirsiniz (bu işlem `/var/lib/omnitron-node` konumunda kilitli `omnitron` hesabını oluşturur, eksik işletim sistemi paketlerini kurar, systemd linger'ı ve her iki `/etc/systemd/system` birimini etkinleştirir, üç rolün tamamını doğrular ve hedefte Node, npm veya kod deposu kopyası gerektirmeden yönetilen güncellemeleri kaydeder). Alternatif olarak, boş bir Linux ana makinesini özel hesaplı yerleşik bir sistem ikincil düğümü (system slave) olarak elle devreye almak için yalnızca yerleşik ikincil düğüm ilkesini başlatın (önce `omnitron service initialize-system-slave --check`, ardından `<review>`), `omnitron service install --scope system --prepare` komutunu çalıştırın, ilk özel gözetim kaydını yayımlayın (önce `omnitron service publish-initial-system-plan --check`, ardından `<review>`) ve root yöneticisinin temiz bir ortamda `omnitron service system-pair-initial review|install|observe --publication <base64url>` komutuyla durdurulmuş `/etc/systemd/system` birim çiftini inceleyip kurmasını sağlayın. Docker ve iş yükü bulunmayan, dokunulmamış bir ilk sistem ikincil düğümünde `omnitron health`, Docker veya bir iş yükü eklenene kadar Docker durumunu `not-required` olarak bildirir; hizmet hesabı için rootless Docker zaten çalışıyorsa, ilk sistem hazırlığı doğrulanmış `DOCKER_HOST` soketini kaydeder. Özel Linux hesabı ve yönetici adımları için [servis hazırlama ve sistem çiftleri](../omnitron/cli.md#omnitron-service-installuninstallstatus) ile [Linux sistem teslimi](../omnitron/cluster.md#linux-system-delivery) belgelerine bakın.
 
-## Etkinleştirin ve doğrulayın {#enable--start}
+## Etkinleştirme ve doğrulama {#enable--start}
 
-Yukarıdaki user kapsamı için kurulumda `omnitron service install --scope user`
-kullanılır. Kurulumu yalnızca planı inceledikten ve gerekli tüm kapatma
-işlemlerini tamamladıktan sonra yapın. Hazırlık sırasında bir owner özeti
-(hash) sağladıysanız, kurulum sırasında da aynı özeti verin. Kabul onayına
-kadar önceki planı ve çalışma zamanını erişilebilir tutun.
+Yukarıdaki kullanıcı kapsamı için kurulumda `omnitron service install --scope user` kullanılır. Kurulumu yalnızca planı inceledikten ve gerekli kapatma işlemlerini tamamladıktan sonra yapın. Hazırlık sırasında bir owner karma değeri sağladıysanız, kurulumda da aynı karma değeri verin. Kabul onayına kadar önceki planı ve çalışma zamanını erişilebilir tutun.
 
-Sonucu aynı hesap altında geri okuyup doğrulayın.
+Sonucu aynı hesap altında okuyarak doğrulayın.
 
 ```bash
 omnitron service status
@@ -106,62 +71,41 @@ omnitron status
 systemctl --user status omnitron-owner.service omnitron-daemon.service
 ```
 
-Sistem kapsamı için sistem yöneticisini `--user` olmadan inceleyin. Owner,
-guardian ve backend commit değerlerini planla eşleştirin. Uygulamaları
-değiştirmeden önce eksik veya bayat (stale) owner gözlemlerini araştırın.
+Sistem kapsamı için, sistem yöneticisini `--user` olmadan inceleyin. Owner, guardian ve backend commit'lerini planla eşleştirin. Uygulamaları değiştirmeden önce eksik veya güncel olmayan herhangi bir owner gözlemini araştırın.
 
 ## Veritabanı kurulumu {#database-setup}
 
-Her servis tarafından kullanılan veritabanını ve birimi (volume) belirleyin.
-Canlı şemayı [migrasyon geçmişi](../omnitron/releases.md#inspect-migration-provenance)
-ile karşılaştırın. Bir şema değişikliğini kabul etmeden önce kurtarmayı izole
-bir kopya üzerinde test edin.
+Her servisin kullandığı veritabanını ve birimi (volume) belirleyin. Canlı şemayı [taşıma geçmişiyle](../omnitron/releases.md#inspect-migration-provenance) karşılaştırın. Bir şema değişikliğini kabul etmeden önce yalıtılmış bir kopya üzerinde kurtarma testi yapın.
 
-## Ters proxy {#reverse-proxy-nginx}
+## Ters vekil sunucu {#reverse-proxy-nginx}
 
-Herkese açık ana makine adını hedeflenen uygulama ağ geçidine yönlendirin.
-Yönetim dinleyicisini özel tutun. Herkese açık rota üzerinden normal bir
-kullanıcı isteğini ve her bağımlılık için ayrı bir hazır olma (readiness)
-kontrolünü doğrulayın.
+Genel ana makine adını hedeflenen uygulama ağ geçidine yönlendirin. Yönetim dinleyicisini özel tutun. Genel rota üzerinden normal bir kullanıcı isteğini ve her bağımlılık için ayrı bir hazırlık (readiness) kontrolünü doğrulayın.
 
 ## TLS sertifikaları {#tls-via-lets-encrypt}
 
-Giriş (ingress) noktanız için yapılandırılmış sertifika sağlayıcısını kullanın.
-Bir proxy değişikliğinden sonra ana makine dışından ana makine adını, sertifika
-zincirini ve yenileme yolunu doğrulayın.
+Giriş (ingress) katmanınız için yapılandırılan sertifika sağlayıcısını kullanın. Bir vekil sunucu değişikliğinden sonra ana makine dışından ana makine adını, sertifika zincirini ve yenileme yolunu doğrulayın.
 
 ## Güncelleme {#updating}
 
 | Değişiklik | Prosedür |
 | --- | --- |
-| Uygulama kodu | [Sürümü inceleyin ve başlatın](./index.md#preview-the-change) |
-| Yalnızca backend | [Rol kimliği ve devri](../omnitron/architecture.md#component-map) bölümünü kontrol edin ve uygulama nesillerinin çalışmaya devam ettiğini doğrulayın |
-| Owner veya guardian | Rolleri değiştirmeden önce servis tanımlarını, kesinti süresini, korunan verileri ve geri dönüş planını inceleyin |
+| Uygulama kodu | [Bir sürümü gözden geçirip başlatın](./index.md#preview-the-change) |
+| Yalnızca backend | [Rol kimliğini ve devrini](../omnitron/architecture.md#component-map) kontrol edin ve uygulama nesillerinin kesintisiz devam ettiğini doğrulayın |
+| Owner veya guardian | Rolleri değiştirmeden önce servis tanımlarını, kesinti süresini, saklanan verileri ve geri dönüş planını gözden geçirin |
 
-Yönetim bağlantısı kesilirse, ikinci bir değişiklik göndermeden önce
-[mevcut girişimi inceleyin](../omnitron/releases.md#remote-start-evidence).
-Yeni bir owner, seçili uygulama yapıtlarını doğrulamaya veya yeniden kurmaya
-ihtiyaç duyabilir. Dağıtımı alıcı üzerinde onaylayın.
+Yönetim bağlantısı kesilirse, ikinci bir değişiklik göndermeden önce [mevcut girişimi inceleyin](../omnitron/releases.md#remote-start-evidence). Yeni bir owner'ın seçilen uygulama yapıtlarını doğrulaması veya yeniden kurması gerekebilir. Dağıtımı alıcı üzerinde onaylayın.
 
 ## Yedeklemeler {#backups}
 
-Her veritabanından sorumlu daemon üzerinde
-[zamanlamayı ve gerçek yedekleme sonuçlarını](../omnitron/cli.md#backups) kontrol
-edin. Harici birimleri kurtarma planına dahil edin. Tek başına bir sürüm geçişi
-veritabanı içeriğini geri yükleyemez.
+Her veritabanından sorumlu daemon üzerinde [zamanlamayı ve gerçek yedekleme sonuçlarını](../omnitron/cli.md#backups) kontrol edin. Harici birimleri kurtarma planına dahil edin. Tek başına bir sürüm geçişi veritabanı içeriğini geri yükleyemez.
 
-## Çoklu sunucu filosu {#multi-server-fleet}
+## Çok sunuculu filo {#multi-server-fleet}
 
-Her ana makine için [uzak durum kontrollerini](../omnitron/cli.md#check-a-running-node)
-çalıştırın ve mevcut rolleri kaydedin. Kayıtlı düğümlerdeki çalışma zamanı
-değişiklikleri için [Filo iş akışını](../omnitron/cli.md#fleet-operations)
-kullanın.
+Her ana makine için [uzak durum kontrollerini](../omnitron/cli.md#check-a-running-node) çalıştırın ve mevcut rolleri kaydedin. Kayıtlı düğümlerdeki çalışma zamanı değişiklikleri için [Filo iş akışını](../omnitron/cli.md#fleet-operations) kullanın.
 
 ## İzleme {#monitoring}
 
-Kayıtlı proje ve yığın için servis durumunu `omnitron stack status example test`
-ile karşılaştırın. Uygulama günlüklerinde ve journal kayıtlarında aynı zaman
-aralığını inceleyin. Kullanıcı servisleri için aşağıdaki komutu çalıştırın.
+Kayıtlı proje ve yığın için servis durumunu `omnitron stack status example test` komutuyla karşılaştırın. Uygulama günlüklerinde ve journal'da aynı zaman aralığını inceleyin. Kullanıcı servisleri için aşağıdaki komutu çalıştırın.
 
 ```bash
 journalctl --user -u omnitron-owner.service -u omnitron-daemon.service --since "15 minutes ago"
@@ -169,24 +113,18 @@ journalctl --user -u omnitron-owner.service -u omnitron-daemon.service --since "
 
 ## Güvenlik duvarı {#firewall}
 
-Bu ana makinedeki fiili dinleyicilerin ve izin verilen istemcilerin envanterini
-çıkarın. Yalnızca hedeflenen giriş noktasının herkese açık olarak
-erişilebilir olduğunu ve yönetim rotasının denetleyiciden çalıştığını
-doğrulayın.
+Bu ana makinedeki gerçek dinleyicilerin ve izin verilen istemcilerin envanterini çıkarın. Yalnızca hedeflenen giriş (ingress) noktasının genel olarak erişilebilir olduğunu ve yönetim rotasının denetleyiciden çalıştığını doğrulayın.
 
-## Sıkılaştırma kontrol listesi {#hardening-checklist}
+## Güvenlik sıkılaştırma kontrol listesi {#hardening-checklist}
 
-- Servis kimliğini ve durum ile kimlik bilgisi dosyaları üzerindeki izinleri kontrol edin.
-- Gizli anahtarları (secrets) uygulama arşivlerinden ve günlüklerden uzak tutun.
-- Korunan çalışma zamanının ve önceki sürümün hâlâ erişilebilir olduğunu doğrulayın.
-- Dağıtımdan sonra kullanıcıların yazmış olacağı verilerle bir kurtarma testi yapın.
+- Hizmet kimliğini ve durum ile kimlik bilgisi dosyaları üzerindeki izinleri kontrol edin.
+- Gizli bilgileri uygulama arşivlerinin ve günlüklerin dışında tutun.
+- Saklanan çalışma zamanının ve önceki sürümün hâlâ erişilebilir olduğunu doğrulayın.
+- Dağıtım sonrasında kullanıcıların yazmış olacağı verilerle bir kurtarma testi yapın.
 
-## Linux ana makinesi ne zaman tercih edilmeli {#when-bare-metal-beats-dockerk8s}
+## Ne zaman Linux ana makinesi seçilmeli {#when-bare-metal-beats-dockerk8s}
 
-Ekibiniz ana makineyi, depolamayı, giriş trafiğini (ingress) ve kurtarma
-süreçlerini yönetiyorsa bu modeli seçin. Uygulama kopyalarını zaten bir
-zamanlayıcı (scheduler) yönetiyorsa, söz konusu iş yükleri için o zamanlayıcının
-yaşam döngüsü ve sağlık kontrollerini kullanın.
+Ekibiniz ana makineyi, depolamayı, giriş (ingress) katmanını ve kurtarma süreçlerini kendisi yönettiğinde bu modeli seçin. Uygulama kopyalarını zaten bir zamanlayıcı (scheduler) yönetiyorsa, bu iş yükleri için o zamanlayıcının yaşam döngüsü ve sağlık kontrollerini kullanın.
 
 ## Ayrıca bakınız {#see-also}
 

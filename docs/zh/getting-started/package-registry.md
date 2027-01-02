@@ -6,7 +6,7 @@ title: "软件包注册表"
 description: "无需令牌即可安装已发布的软件包，检查软件包来源并解决路由或完整性错误。"
 locale: "zh"
 canonicalId: "getting-started/package-registry"
-canonicalSha256: "77b2432e9a9dd112"
+canonicalSha256: "66bb25078d32decb"
 ---
 
 # 连接到 Omnitron 注册表 {#connect-to-the-omnitron-registry}
@@ -25,10 +25,10 @@ canonicalSha256: "77b2432e9a9dd112"
 在更改任何项目设置之前，请先检查[快速入门](./quickstart.md)中使用的确切 Titan 版本。
 
 ```bash
-npm view @omnitron-dev/titan@0.4.49 version --registry=https://registry.omnitron.dev/
+npm view @omnitron-dev/titan@0.4.51 version --registry=https://registry.omnitron.dev/
 ```
 
-预期输出为 `0.4.49`。这会检查特定软件包的已发布元数据。仅靠注册表根路径或 ping 检查无法确认该版本是否可用。
+预期输出为 `0.4.51`。这会检查特定软件包的已发布元数据。仅靠注册表根路径或 ping 检查无法确认该版本是否可用。
 
 ## 2. 设置项目注册表 {#project}
 

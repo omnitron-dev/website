@@ -6,7 +6,7 @@ title: "Middleware RPC"
 description: "Encapsulation par appel pour les préoccupations transversales."
 locale: "fr"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "3a3abdba5158666a"
+canonicalSha256: "26a1d039a205535d"
 ---
 
 # Middleware RPC {#rpc-middleware}
@@ -122,7 +122,7 @@ Titan fournit également des fabriques de middlewares prêtes à l'emploi sur `N
 Les décorateurs de méthode (`@Auth`, `@RateLimit`, `@Cache`) de `@omnitron-dev/titan/decorators` ne sont **pas** des classes de middleware — ils inscrivent des métadonnées `reflect-metadata` sur la méthode (`METHOD_AUTH`, `METHOD_RATE_LIMIT`, `METHOD_CACHE`).
 
 - **`@Auth` (et `@Public({ auth })`)** EST appliqué automatiquement par le middleware d'authentification HTTP de Netron et par le chemin de répartition en ligne sur WebSocket / TCP / Unix.
-- **`@RateLimit` et `@Cache` de `@omnitron-dev/titan/decorators`** attachent uniquement des métadonnées dans la version `v0.4.49` — le répartiteur Netron ne les applique **pas** automatiquement. Pour la limitation de débit par méthode, utilisez `@RateLimit` de [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) ou `BuiltInPolicies.rateLimit` dans `@Auth({ policies })` ; pour des budgets de requêtes à l'échelle de l'écouteur, configurez `TransportRequestLimiter` / `options.rateLimit` sur le serveur de transport.
+- **`@RateLimit` et `@Cache` de `@omnitron-dev/titan/decorators`** attachent uniquement des métadonnées dans la version `v0.4.51` — le répartiteur Netron ne les applique **pas** automatiquement. Pour la limitation de débit par méthode, utilisez `@RateLimit` de [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) ou `BuiltInPolicies.rateLimit` dans `@Auth({ policies })` ; pour des budgets de requêtes à l'échelle de l'écouteur, configurez `TransportRequestLimiter` / `options.rateLimit` sur le serveur de transport.
 
 ```typescript
 import { Public, Auth } from '@omnitron-dev/titan/decorators';
@@ -151,7 +151,7 @@ Le middleware d'authentification intégré (`createAuthMiddleware` / `NetronAuth
 
 ## Modifier la requête {#modifying-the-request}
 
-Dans la version `v0.4.49`, `HttpServer.invokeMethod` valide `message.input` après `PRE_PROCESS` et `PRE_INVOKE`, écrase `ctx.input` et transmet la charge utile validée au gestionnaire de service — ainsi, modifier `ctx.input` dans un middleware n'atteint **pas** la méthode de service. Pour transmettre des données dérivées propres à la requête tout au long du pipeline, attachez-les à `ctx.metadata` ; pour normaliser ou supprimer les espaces superflus des arguments RPC, appliquez un schéma Zod `.transform(...)` sur le contrat ou normalisez directement dans le gestionnaire :
+Dans la version `v0.4.51`, `HttpServer.invokeMethod` valide `message.input` après `PRE_PROCESS` et `PRE_INVOKE`, écrase `ctx.input` et transmet la charge utile validée au gestionnaire de service — ainsi, modifier `ctx.input` dans un middleware n'atteint **pas** la méthode de service. Pour transmettre des données dérivées propres à la requête tout au long du pipeline, attachez-les à `ctx.metadata` ; pour normaliser ou supprimer les espaces superflus des arguments RPC, appliquez un schéma Zod `.transform(...)` sur le contrat ou normalisez directement dans le gestionnaire :
 
 ```typescript
 const attachRequestMeta: MiddlewareFunction = async (ctx, next) => {
@@ -182,7 +182,7 @@ Utile pour les enveloppes de réponse, le marquage de version et l'occultation d
 
 ## Interception des erreurs {#error-interception}
 
-Comme `PRE_INVOKE` se termine avant la répartition, un bloc `try { await next(); } catch` dans `PRE_INVOKE` n'intercepte pas les exceptions levées par le gestionnaire. À la place, `HttpServer` assigne la `TitanError` interceptée à `ctx.error` et exécute `MiddlewareStage.ERROR` pour la journalisation, les métriques et les alertes (la réponse HTTP reste formatée à partir de la `TitanError` d'origine interceptée ; `MiddlewareStage.ERROR` observe donc les erreurs plutôt que de réécrire le corps de la réponse dans la version `v0.4.49`) :
+Comme `PRE_INVOKE` se termine avant la répartition, un bloc `try { await next(); } catch` dans `PRE_INVOKE` n'intercepte pas les exceptions levées par le gestionnaire. À la place, `HttpServer` assigne la `TitanError` interceptée à `ctx.error` et exécute `MiddlewareStage.ERROR` pour la journalisation, les métriques et les alertes (la réponse HTTP reste formatée à partir de la `TitanError` d'origine interceptée ; `MiddlewareStage.ERROR` observe donc les erreurs plutôt que de réécrire le corps de la réponse dans la version `v0.4.51`) :
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';

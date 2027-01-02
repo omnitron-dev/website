@@ -5,50 +5,50 @@ title: "Tổng quan về Lumen"
 description: "Xây dựng trang tài liệu tĩnh với Lumen và lựa chọn các gói phù hợp cho ấn phẩm của bạn."
 locale: "vi"
 canonicalId: "lumen/overview"
-canonicalSha256: "7ab9cb53ee60c56d"
+canonicalSha256: "6732b9450f372445"
 ---
 
 # Lumen {#lumen}
 
-Lumen là trình biên dịch và hệ thống xuất bản tài liệu của Omnitron. Công cụ này chuyển đổi kho tài liệu Markdown và PDX thành HTML tĩnh, chỉ mục tìm kiếm cục bộ, bản sao Markdown và các bản xuất thân thiện với tác nhân (agent). Một cây tài liệu định kiểu chặt chẽ cùng đồ thị kho tài liệu (corpus graph) liên kết các đầu ra đó với tuyến đường (route), tiêu đề, tham chiếu và siêu dữ liệu phân quyền truy cập.
+Lumen là trình biên dịch tài liệu và hệ thống xuất bản của Omnitron. Hệ thống này chuyển đổi tập tài liệu Markdown và PDX thành HTML tĩnh, chỉ mục tìm kiếm cục bộ, các bản sao Markdown và bản xuất tương thích cho agent đọc. Cây tài liệu có kiểu dữ liệu chặt chẽ và đồ thị tập tài liệu liên kết các đầu ra đó với route, tiêu đề mục, tham chiếu và siêu dữ liệu phân quyền truy cập.
 
-Hãy sử dụng Lumen cho trang tài liệu sản phẩm, cơ sở tri thức kỹ thuật hoặc ấn phẩm kỹ thuật cần cả trang web dễ đọc lẫn khả năng tái sử dụng có cấu trúc. Các React island bổ sung ví dụ tương tác ở những nơi cần thiết. Trang web này áp dụng hướng tiếp cận đó với các thành phần của Prism; một tài liệu thông thường vẫn hiển thị và đọc được trước khi các phần điều khiển tương tác tải xong.
+Hãy sử dụng Lumen cho trang tài liệu sản phẩm, cơ sở tri thức kỹ thuật, hoặc ấn phẩm kỹ thuật cần cả trang đọc trực quan lẫn khả năng tái sử dụng có cấu trúc. Các React island bổ sung những ví dụ tương tác ở nơi cần thiết. Trang web này sử dụng hướng tiếp cận đó với các thành phần Prism; một tài liệu thông thường vẫn đọc được hoàn chỉnh trước khi các điều khiển tương tác được tải.
 
-## Bắt đầu từ câu hỏi bạn cần giải đáp {#start-with-the-question-you-need-to-answer}
+## Bắt đầu với câu hỏi bạn cần giải đáp {#start-with-the-question-you-need-to-answer}
 
 | Câu hỏi | Đọc tiếp |
 | --- | --- |
-| Điều gì diễn ra giữa tệp nguồn và trình duyệt? | [Kiến trúc](./architecture.md) mô tả quá trình phân tích cú pháp, kiểm tra, phép chiếu, kết xuất và kích hoạt |
-| Phần nào đã sẵn sàng và phần nào cần tích hợp vào ứng dụng? | [Trường hợp sử dụng](./use-cases.md) tách biệt xuất bản tĩnh với các dịch vụ có xác thực |
-| Công cụ này so với các công cụ tài liệu khác như thế nào? | [So sánh kỹ thuật](./comparison.md) phân tích quá trình kết xuất, biên soạn, tìm kiếm và chi phí vận hành |
-| Tôi có thể tương tác thực tế với những gì? | [Trưng bày](./showcase.md) chứa các ví dụ hoạt động trực tiếp và giải thích ranh giới thực thi của chúng |
-| Làm thế nào để viết một trang tài liệu? | [Biên soạn nội dung](./authoring.md) trình bày chỉ thị (directive), ví dụ định kiểu, công thức toán học và playground |
+| Điều gì diễn ra giữa tệp nguồn và trình duyệt? | [Kiến trúc](./architecture.md) trình bày quá trình phân tích cú pháp, kiểm tra, ánh xạ, kết xuất và kích hoạt |
+| Phần nào đã sẵn sàng và phần nào cần phát triển thêm ở tầng ứng dụng? | [Các trường hợp sử dụng](./use-cases.md) tách biệt xuất bản tĩnh với các dịch vụ có xác thực |
+| Công cụ này so với các công cụ tài liệu khác như thế nào? | [So sánh kỹ thuật](./comparison.md) đánh giá về kết xuất, biên soạn, tìm kiếm và chi phí vận hành |
+| Tôi thực sự có thể tương tác với những gì? | [Trưng bày tính năng](./showcase.md) chứa các ví dụ hoạt động thực tế và giải thích ranh giới thực thi của chúng |
+| Tôi viết một trang tài liệu như thế nào? | [Biên soạn tài liệu](./authoring.md) trình bày về directive, ví dụ có kiểu dữ liệu, toán học và playground |
 
-## Lựa chọn ranh giới phù hợp {#choose-the-boundary}
+## Lựa chọn ranh giới sử dụng {#choose-the-boundary}
 
 | Gói | Trách nhiệm |
 | --- | --- |
-| `@omnitron-dev/lumen-ast` | Phân tích cú pháp Markdown/PDX, nút định kiểu, chuyển đổi HTML/Markdown/Typst, tô sáng cú pháp, hỗ trợ toán học và sơ đồ |
-| `@omnitron-dev/lumen` | Đồ thị kho tài liệu, các cổng kiểm tra (verification gate), tạo trang tĩnh và CLI |
+| `@omnitron-dev/lumen-ast` | Phân tích cú pháp Markdown/PDX, các nút có kiểu dữ liệu, chuyển đổi HTML/Markdown/Typst, tô sáng cú pháp, hỗ trợ toán học và sơ đồ |
+| `@omnitron-dev/lumen` | Đồ thị tập tài liệu, các cổng kiểm chứng, tạo trang tĩnh và CLI |
 | `@omnitron-dev/lumen-ui` | Bố cục tài liệu, giao diện tìm kiếm cục bộ và React context dùng chung cho các island được kích hoạt có chọn lọc |
-| [`@omnitron-dev/titan-lumen`](../titan/modules/lumen.mdx) | Các dịch vụ tài liệu phơi bày qua Netron trong ứng dụng Titan, phép chiếu phân quyền truy cập, chỉnh sửa nhận biết phiên bản và bộ chuyển đổi HTTP MCP |
+| [`@omnitron-dev/titan-lumen`](../titan/modules/lumen.mdx) | Các dịch vụ tài liệu công bố qua Netron trong ứng dụng Titan, ánh xạ quyền truy cập, chỉnh sửa theo phiên bản và bộ điều hợp HTTP MCP |
 | `@omnitron-dev/lumen-migrate` | Chuyển đổi nội dung từ Docusaurus và đối chiếu route/anchor |
 
-Prism cung cấp hệ thống thành phần React, design token và các điều khiển nghiên cứu/tài liệu; còn Lumen đảm nhận vòng đời của tài liệu và việc xuất bản. Vai trò của hai bên bổ trợ cho nhau.
+Prism cung cấp hệ thống thành phần React, design token và các điều khiển phục vụ nghiên cứu/tài liệu; Lumen đảm nhiệm vòng đời của tài liệu và quá trình xuất bản. Vai trò của hai hệ thống này bổ trợ cho nhau.
 
-Quá trình build tĩnh không cần máy chủ Titan. Chỉ thêm Titan-Lumen khi ứng dụng cần các dịch vụ tài liệu có xác thực. Một tạo phẩm tĩnh công khai có thể được đọc bởi bất kỳ ai nhận được tệp của nó; các bản build đặc quyền đòi hỏi ranh giới lưu trữ (hosting boundary) tương ứng.
+Bản dựng tĩnh không cần máy chủ Titan. Chỉ thêm Titan-Lumen khi ứng dụng cần các dịch vụ tài liệu có xác thực. Một tạo phẩm tĩnh công khai có thể được đọc bởi bất kỳ ai nhận được các tệp của nó; các bản dựng đặc quyền đòi hỏi ranh giới lưu trữ tương ứng.
 
 ## Xây dựng trang tài liệu {#build-a-document-site}
 
-Bắt đầu với một tài liệu và một tệp cấu hình. Thư mục nguồn sẽ quyết định các tuyến đường của tài liệu. Với quy tắc định tuyến mặc định, `docs/intro.md` sẽ trở thành `/docs/intro`.
+Bắt đầu với một tài liệu và một tệp cấu hình. Thư mục nguồn quyết định các route của tài liệu. Với quy tắc route mặc định, `docs/intro.md` sẽ trở thành `/docs/intro`.
 
 :::filetree{title="Sổ tay kỹ thuật"}
 - `docs/` — nguồn tài liệu công khai
   - `intro.md` — trang đầu tiên
-- `lumen.config.ts` — cấu hình build
+- `lumen.config.ts` — cấu hình bản dựng
 :::
 
-Hãy thiết lập rõ ràng thư mục đầu vào và đầu ra (`defineLumenConfig` mặc định đặt `outDir` là `'dist'`, `url` là `'http://localhost:3000'`, `baseUrl` là `'/'`, `trailingSlash` là `false`, và `theme.defaultMode` là `'dark'`):
+Thiết lập rõ ràng thư mục đầu vào và đầu ra (`defineLumenConfig` đặt giá trị mặc định cho `outDir` là `'dist'`, `url` là `'http://localhost:3000'`, `baseUrl` là `'/'`, `trailingSlash` là `false` và `theme.defaultMode` là `'dark'`):
 
 ```typescript
 import { defineLumenConfig } from '@omnitron-dev/lumen';
@@ -72,24 +72,17 @@ lumen types --outDir <dir> [--root <dir>]   # emits lumen-corpus.d.ts (LumenDocu
 lumen mcp   --stdio [--root <dir>]
 ```
 
-Các tùy chọn chính của `lumen.config.ts` (`LumenUserConfigSchema`): `title`, `tagline`,
-`url`, `baseUrl`, `trailingSlash`, `srcDir`, `outDir`, `pagesDir`, `publicDir`,
-`onBrokenLinks`, `onBrokenAnchors`, `clientEntry`, `documentIndex`, `islands`, `examples` (`sources`, `language`,
-`labels`), `stylesheets`, `sidebars` (`doc`/`link`/`category` with `collapsed`/
-`href`), `katexMacros`, `locales`, `defaultLocale`, `theme` (`defaultMode`,
-`layout`), `gates`, `renderConcurrency`, `externalSsrStyles`,
-`singleClientStylesheet`, `compactCodeLines`, `cacheSsrThemes`, và
-`pdf: { paperSections }`.
+Các tùy chọn chính trong `lumen.config.ts` (`LumenUserConfigSchema`): `title`, `titleTemplate` (định dạng thẻ trình duyệt chứa một `{title}` và tối đa một `{site}`, ví dụ `'{title} · {site}'`, không làm thay đổi `<h1>`, `og:title` hay bản sao Markdown), `tagline`, `url`, `baseUrl`, `trailingSlash`, `srcDir`, `outDir`, `pagesDir`, `publicDir`, `onBrokenLinks`, `onBrokenAnchors`, `clientEntry`, `documentIndex`, `islands`, `examples` (`sources`, `language`, `labels`), `stylesheets`, `sidebars` (`doc`/`link`/`category` kèm `collapsed`/`href`), `katexMacros`, `locales`, `defaultLocale`, `llmsFull` (mặc định `{ mode: 'single' }`, hoặc `{ mode: 'split', maxBytes }` để xuất ra danh mục `llms-full.txt` theo từng ngôn ngữ với các phần `llms-full/<locale>/NNNN.txt` bị giới hạn kích thước), `theme` (`defaultMode`, `layout`), `gates`, `renderConcurrency`, `externalSsrStyles`, `singleClientStylesheet`, `compactCodeLines`, `cacheSsrThemes`, và `pdf: { paperSections }`.
 
-`build` từ chối các route không hợp lệ và liên kết nội bộ bị hỏng trước khi xuất bản kết quả đầu ra. `serve` xem trước bản build hiện có; lệnh này không khởi chạy backend hay triển khai trang web. `dev` build lại nội dung đang được theo dõi và tải lại bản xem trước cục bộ. Hãy khởi động lại lệnh này sau khi thay đổi cấu hình build.
+`build` sẽ từ chối các route không hợp lệ và liên kết nội bộ bị hỏng trước khi xuất bản đầu ra. `serve` xem trước bản dựng hiện có; lệnh này không khởi chạy backend hay triển khai trang web. `dev` dựng lại nội dung đang được theo dõi và tải lại bản xem trước cục bộ. Hãy khởi động lại lệnh này sau khi thay đổi cấu hình bản dựng.
 
-## Đọc và tái sử dụng kho tài liệu {#read-and-reuse-the-corpus}
+## Đọc và tái sử dụng tập tài liệu {#read-and-reuse-the-corpus}
 
-Mỗi tài liệu công khai đều có một bản sao Markdown. [Trang này ở định dạng Markdown](/vi/docs/lumen/overview.md), [chỉ mục dành cho tác nhân](https://omnitron.dev/llms.txt) và [toàn bộ kho tài liệu công khai](https://omnitron.dev/llms-full.txt) đều được tạo từ cùng một phép chiếu công khai như trang web.
+Mỗi tài liệu công khai đều có một bản sao Markdown. [Trang này ở định dạng Markdown](/vi/docs/lumen/overview.md), [chỉ mục cho agent](https://omnitron.dev/llms.txt) và [toàn bộ tập tài liệu công khai](https://omnitron.dev/llms-full.txt) đều được tạo ra từ cùng một phép chiếu công khai như trang web.
 
-Hãy mở bản sao Markdown song song với trang HTML và so sánh các tiêu đề. Chỉ mục dành cho tác nhân liên kết tới từng tài liệu riêng lẻ. Toàn bộ kho tài liệu gộp chung chúng lại cho các client cần tải xuống trong một lần.
+Hãy mở bản sao Markdown bên cạnh trang HTML và so sánh các tiêu đề mục. Chỉ mục cho agent liên kết đến từng tài liệu riêng lẻ (và đến danh mục `llms-full.txt` khi bật chế độ chia tách). Theo mặc định, `llms-full.txt` gộp tất cả tài liệu hiển thị vào một tệp duy nhất; với `llmsFull: { mode: 'split', maxBytes }`, `llms-full.txt` trở thành danh mục Markdown theo từng ngôn ngữ liên kết đến các phần `llms-full/<locale>/0001.txt` giới hạn dung lượng mà vẫn giữ nguyên vẹn từng tài liệu.
 
-Đối tượng người dùng mặc định của trang tĩnh là ẩn danh. Các tài liệu và phần nội dung bị hạn chế sẽ bị loại bỏ qua phép chiếu trước khi HTML, dữ liệu tìm kiếm hoặc bản xuất cho tác nhân được tạo ra. Không đưa bí mật (secret) vào nội dung công khai hoặc prop phía client.
+Đối tượng người dùng tĩnh mặc định là ẩn danh. Các tài liệu và phần nội dung bị hạn chế sẽ được lọc bỏ trước khi tạo HTML, chỉ mục tìm kiếm hoặc bản xuất cho agent. Không đặt thông tin bí mật vào nội dung công khai hoặc prop phía client.
 
 ## Truy cập MCP cục bộ {#local-mcp-access}
 
@@ -97,24 +90,11 @@ Hãy mở bản sao Markdown song song với trang HTML và so sánh các tiêu 
 lumen mcp --stdio --root .
 ```
 
-MCP SDK chính thức phục vụ `search_corpus`, `get_document` và
-`lumen_inspect_ast`. Đường dẫn tài nguyên là tương đối theo kho tài liệu, ví dụ
-`lumen://corpus/docs/intro.md`. Endpoint cục bộ chỉ phơi bày phép chiếu ẩn danh:
-các tài liệu và phần nội dung bị hạn chế đều vắng mặt trong kết quả tìm kiếm,
-tài nguyên và đầu ra AST. Nó sẽ từ chối các kho tài liệu bị thiếu hoặc không hợp lệ ngay khi khởi động.
+MCP SDK chính thức phục vụ các công cụ `search_corpus`, `get_document` và `lumen_inspect_ast`. Đường dẫn tài nguyên được tính tương đối theo tập tài liệu, ví dụ `lumen://corpus/docs/intro.md`. Điểm cuối cục bộ chỉ công bố phép chiếu ẩn danh: các tài liệu và phần nội dung bị hạn chế sẽ vắng mặt khỏi kết quả tìm kiếm, tài nguyên và đầu ra AST. Điểm cuối này cũng từ chối các tập tài liệu bị thiếu hoặc không hợp lệ ngay khi khởi động.
 
-Tiến trình khởi tạo sở hữu ranh giới tin cậy cục bộ này. Các vai trò (role) do bên gọi
-cung cấp không cấp quyền truy cập. Hãy sử dụng bộ chuyển đổi của Titan-Lumen cho các lời gọi trực tiếp có xác thực thông qua
-Netron. Cả hai bộ chuyển đổi đều dùng chung điểm vào cô lập chỉ dành cho Node là `@omnitron-dev/lumen-ast/mcp`
-(`createLumenMcpServer`, `registerLumenMcp`,
-`MCP_RESOURCE_URI_PREFIX`, `LumenMcpCorpus`, `LumenMcpSearchResult`); điểm vào
-gốc của AST và điểm vào trình duyệt không import SDK máy chủ. Thông báo chẩn đoán được ghi ra stderr, và lớp truyền tải sẽ đóng đầu vào vượt quá giới hạn bộ đệm 1 MiB ngay cả trước khi ký tự xuống dòng xuất hiện.
+Tiến trình khởi chạy nắm giữ ranh giới tin cậy cục bộ này. Các vai trò do phía gọi truyền vào không cấp quyền truy cập. Hãy dùng bộ điều hợp của Titan-Lumen cho các lời gọi trực tiếp có xác thực qua Netron. Cả hai bộ điều hợp đều dùng chung điểm đầu vào chỉ chạy trên Node là `@omnitron-dev/lumen-ast/mcp` (`createLumenMcpServer`, `registerLumenMcp`, `MCP_RESOURCE_URI_PREFIX`, `LumenMcpCorpus`, `LumenMcpSearchResult`); điểm đầu vào gốc của AST và bản dành cho trình duyệt không nhập SDK máy chủ. Thông báo chẩn đoán được ghi ra stderr, và lớp vận chuyển sẽ đóng đầu vào nếu vượt quá giới hạn bộ đệm 1 MiB ngay cả trước khi nhận được ký tự xuống dòng.
 
-`createLumenMcpServer(corpus, identity)` khởi tạo một `McpServer` độc lập
-với giới hạn toàn máy chủ `maxToolInputElements: 128`. Khi một ứng dụng
-đã sở hữu sẵn một `McpServer` (với các công cụ, tài nguyên riêng và
-`maxToolInputElements` của host), hãy gọi `registerLumenMcp(server, corpus)` **trước**
-`server.connect(transport)` (gọi sau khi kết nối sẽ ném ra ngoại lệ):
+`createLumenMcpServer(corpus, identity)` khởi tạo một `McpServer` độc lập với giới hạn toàn máy chủ là `maxToolInputElements: 128`. Khi ứng dụng đã sở hữu sẵn một `McpServer` (với các công cụ, tài nguyên và `maxToolInputElements` riêng của host), hãy gọi `registerLumenMcp(server, corpus)` **trước** `server.connect(transport)` (gọi sau khi kết nối sẽ ném lỗi):
 
 ```typescript
 import { registerLumenMcp, type LumenMcpCorpus } from '@omnitron-dev/lumen-ast/mcp';
@@ -127,25 +107,15 @@ export function attachCorpusTools(
 }
 ```
 
-Mỗi công cụ Lumen (`search_corpus`, `get_document`, `lumen_inspect_ast`) đều áp đặt
-giới hạn đệ quy 128 phần tử đối số của riêng nó trước bước xác thực Zod nghiêm ngặt, trong khi vẫn
-giữ nguyên JSON Schema của `tools/list` (giá trị
-`maxToolInputElements` thấp hơn từ host vẫn được áp dụng trước; giới hạn byte truyền tải được cấu hình riêng). `registerLumenMcp` giữ chỗ các tên công cụ `search_corpus`,
-`get_document` và `lumen_inspect_ast`, mẫu tài nguyên `'corpus'`, và tiền tố URI
-`lumen://corpus/`. Khi có bất kỳ xung đột tên nào (bao gồm cả việc đăng ký
-kho tài liệu thứ hai trên cùng một máy chủ), hàm sẽ hoàn tác mọi mục đã thêm trong lời gọi đó
-và giữ nguyên vẹn các năng lực cũng như trình xử lý trước đó của máy chủ. Ứng dụng host
-vẫn chịu trách nhiệm xác thực, thiết lập truyền tải, tắt máy chủ
-và cung cấp một phép chiếu kho tài liệu đã được cấp quyền cho mỗi máy chủ.
+Mỗi công cụ Lumen (`search_corpus`, `get_document`, `lumen_inspect_ast`) đều áp đặt giới hạn đệ quy 128 phần tử cho tham số đầu vào trước bước xác thực Zod nghiêm ngặt, đồng thời giữ nguyên chính xác JSON Schema của `tools/list` (giới hạn `maxToolInputElements` thấp hơn từ host vẫn được áp dụng trước; giới hạn byte ở lớp vận chuyển được cấu hình riêng). `registerLumenMcp` đăng ký giữ chỗ các tên công cụ `search_corpus`, `get_document` và `lumen_inspect_ast`, mẫu tài nguyên `'corpus'`, và tiền tố URI `lumen://corpus/`. Khi có bất kỳ xung đột tên nào (bao gồm việc đăng ký tập tài liệu thứ hai trên cùng một máy chủ), hàm này sẽ hoàn tác toàn bộ mục đã thêm trong lời gọi đó và giữ nguyên các capability cũng như handler trước đó của máy chủ. Ứng dụng host vẫn chịu trách nhiệm xác thực, thiết lập lớp vận chuyển, tắt tiến trình và cung cấp một phép chiếu tập tài liệu đã được cấp quyền cho mỗi máy chủ.
 
-## API lập trình cho kho tài liệu và quá trình build {#programmatic-corpus-and-build-api}
+## API lập trình cho tập tài liệu và bản dựng {#programmatic-corpus-and-build-api}
 
-Các trang web và công cụ nhúng trực tiếp Lumen có thể gọi đồ thị kho tài liệu,
-các cổng kiểm tra, trình build tĩnh và trình chạy CLI theo phương thức lập trình:
+Các trang web và công cụ nhúng trực tiếp Lumen có thể gọi đồ thị tập tài liệu, các cổng kiểm chứng, trình dựng tĩnh và trình chạy CLI theo chương trình:
 
-| Điểm vào | Các export chính |
+| Điểm đầu vào | Các export chính |
 | --- | --- |
-| `@omnitron-dev/lumen` | `defineLumenConfig`, `withLumenProject`, `resolveConfigFile`, `expandEnvVariables`, `buildStaticSite`, `buildHtmlPage`, `renderDocumentHtml`, `extractCriticalEmotionCss`, `carryPreviousBuildForward`, `computeContentHash`, `computeSriHash`, `escapeHtml`, `extractAstPlainText`, `extractFirstParagraphSummary`, `isAccessAllowedForRoles`, `isDocumentAllowed`, `AssetManifestSchema`, `AssetManifestEntrySchema`, `LumenThemeConfigSchema`, `LumenPdfConfigSchema`, `LumenLocalesConfigSchema`, `LumenSidebarItemSchema`, `BASE_LUMEN_THEME_CSS`, `CorpusGraph`, `projectCorpus`, `projectCorpusDocument`, `defineCorpusGate`, `runCorpusGates`, `linksGate`, `anchorsGate`, `codeExamplesGate`, `codeDefaultsGate`, `mathKernelGate`, `undocumentedExportsGate`, `generateLlmsTxt`, `generateLlmsFullTxt`, `generateRouteMirrors`, `buildSearchIndex`, `generateSearchIndex`, `tokenizeMultilingual`, `generateAssetManifest`, `runLumenMcpServer` |
+| `@omnitron-dev/lumen` | `defineLumenConfig`, `withLumenProject`, `resolveConfigFile`, `expandEnvVariables`, `buildStaticSite`, `buildHtmlPage`, `renderDocumentHtml`, `extractCriticalEmotionCss`, `carryPreviousBuildForward`, `computeContentHash`, `computeSriHash`, `escapeHtml`, `extractAstPlainText`, `extractFirstParagraphSummary`, `isAccessAllowedForRoles`, `isDocumentAllowed`, `AssetManifestSchema`, `AssetManifestEntrySchema`, `LumenThemeConfigSchema`, `LumenPdfConfigSchema`, `LumenLocalesConfigSchema`, `LumenLlmsFullConfigSchema`, `LumenLlmsFullConfig`, `LumenSidebarItemSchema`, `BASE_LUMEN_THEME_CSS`, `CorpusGraph`, `projectCorpus`, `projectCorpusDocument`, `defineCorpusGate`, `runCorpusGates`, `linksGate`, `anchorsGate`, `codeExamplesGate`, `codeDefaultsGate`, `mathKernelGate`, `undocumentedExportsGate`, `generateLlmsTxt`, `generateLlmsFullTxt`, `generateLlmsFullFiles`, `LlmsFullFiles`, `generateRouteMirrors`, `buildSearchIndex`, `generateSearchIndex`, `tokenizeMultilingual`, `generateAssetManifest`, `runLumenMcpServer` |
 | `@omnitron-dev/lumen/cli` | `runLumenCli`, `loadCorpusFromDirectory` |
 | `@omnitron-dev/lumen-ast/mcp` | `createLumenMcpServer`, `registerLumenMcp`, `MCP_RESOURCE_URI_PREFIX`, `LumenMcpCorpus`, `LumenMcpSearchResult` |
 
@@ -190,12 +160,9 @@ export async function verifyPublicCorpus(graph: CorpusGraph, config: LumenConfig
 }
 ```
 
-### Ấn phẩm toán học và các phương án chứng minh thay thế {#mathematical-publications}
+### Ấn phẩm toán học và các phương án chứng minh {#mathematical-publications}
 
-`CorpusGraph` có thể theo dõi các mệnh đề toán học đã xuất bản (`CorpusMathClaim`,
-`CorpusMathProof`, `CorpusMathPublication`, `CorpusMathOccurrence`,
-`CorpusMathSupport`) xuyên suốt các ấn bản và ngôn ngữ, đồng thời tính toán lại phần chứng minh hỗ trợ bất cứ khi nào
-một tài liệu nguồn bị thay thế hoặc gỡ bỏ:
+`CorpusGraph` có thể theo dõi các mệnh đề toán học đã xuất bản (`CorpusMathClaim`, `CorpusMathProof`, `CorpusMathPublication`, `CorpusMathOccurrence`, `CorpusMathSupport`) qua nhiều phiên bản ấn bản và ngôn ngữ, đồng thời tính toán lại độ hỗ trợ mỗi khi tài liệu nguồn bị thay thế hoặc gỡ bỏ:
 
 ```typescript
 import { CorpusGraph, type CorpusMathClaim, type CorpusDocument } from '@omnitron-dev/lumen';
@@ -231,22 +198,20 @@ export function indexChapter(source: CorpusDocument) {
 }
 ```
 
-Hãy truy vấn `projectCorpus(graph, { roles })` trước khi kiểm tra `getMathSupport` đối với
-nhóm đối tượng bị hạn chế để các nguồn bị loại trừ không thể cung cấp chứng minh hỗ trợ; sử dụng
-`resolveMathRef(anchor, docId)` khi nhiều ấn bản dùng chung cùng một anchor.
+Hãy truy vấn `projectCorpus(graph, { roles })` trước khi kiểm tra `getMathSupport` cho đối tượng người dùng bị hạn chế quyền để các nguồn bị loại trừ không thể cung cấp hỗ trợ chứng minh; dùng `resolveMathRef(anchor, docId)` khi nhiều ấn bản dùng chung một anchor.
 
-## Các giới hạn hiện tại {#current-boundaries}
+## Các ranh giới hiện tại {#current-boundaries}
 
-CLI hiện đã hỗ trợ tạo trang tĩnh, kiểm tra kho tài liệu, xuất bản công khai, MCP cục bộ, xuất PDF và các kiểu định danh được sinh tự động. Các dịch vụ phong phú hơn là những phần tích hợp riêng biệt: Titan-Lumen phải được cấu hình bên trong ứng dụng, và một thành phần trình soạn thảo tự nó không tạo ra dịch vụ lưu trữ bền vững.
+CLI đã hỗ trợ đầy đủ tạo trang tĩnh, kiểm tra tập tài liệu, xuất bản công khai, MCP cục bộ, xuất PDF và sinh kiểu dữ liệu định danh. Các dịch vụ phong phú hơn là những tích hợp tách biệt: Titan-Lumen phải được cấu hình bên trong ứng dụng, và một thành phần trình soạn thảo tự thân không tạo ra dịch vụ lưu trữ bền vững.
 
-Siêu dữ liệu ngôn ngữ, kiểm tra độ lỗi thời của bản dịch và lập chỉ mục Pagefind theo từng ngôn ngữ được tích hợp sẵn (bao gồm chỉ mục tiêu đề theo từng ngôn ngữ và bảng phân đoạn tiếng Nhật đã xác minh khi có bộ phân đoạn tiếng Nhật ICU), trong khi quy trình biên soạn bản dịch, giao diện bộ chuyển đổi ngôn ngữ và quản lý phiên bản tài liệu vẫn là phần tích hợp ở cấp trang web. Hãy xác thực việc truy xuất đa ngôn ngữ một cách tường minh. Tương tự, một khối mã (code fence) không phải là một chương trình đã được kiểm thử: `codeExamplesGate` kiểm tra các ví dụ cấp cao nhất bị rỗng, trong khi Twoslash chỉ phân tích các khối mã được đánh dấu rõ ràng. Xem [ranh giới kiểm chứng](./architecture.md#what-checks-prove).
+Siêu dữ liệu ngôn ngữ, kiểm tra bản dịch cũ và lập chỉ mục Pagefind theo từng ngôn ngữ đã được tích hợp sẵn (bao gồm chỉ mục tiêu đề theo từng ngôn ngữ và bảng phân đoạn tiếng Nhật đã được kiểm chứng khi có bộ phân đoạn tiếng Nhật của ICU), trong khi quy trình biên soạn bản dịch, giao diện bộ chuyển đổi ngôn ngữ và quản lý phiên bản tài liệu vẫn là các tích hợp ở cấp trang web. Hãy kiểm chứng rõ ràng khả năng truy xuất đa ngôn ngữ. Tương tự, một khối mã không phải là một chương trình đã được kiểm thử: `codeExamplesGate` kiểm tra các ví dụ cấp cao nhất bị rỗng, còn Twoslash chỉ phân tích những khối mã được đánh dấu tường minh. Xem thêm tại [ranh giới kiểm chứng](./architecture.md#what-checks-prove).
 
 ## Xem thêm {#continue}
 
 - [Kiến trúc và kiểm chứng](./architecture.md)
-- [Lựa chọn triển khai và trường hợp sử dụng](./use-cases.md)
+- [Lựa chọn triển khai và các trường hợp sử dụng](./use-cases.md)
 - [So sánh kỹ thuật](./comparison.md)
-- [Trưng bày hoạt động thực tế](./showcase.md)
-- [Tài liệu tham khảo biên soạn](./authoring.md)
-- [Quy trình build của trang này](./this-site.md)
-- [Danh sách export công khai chính xác của gói](../reference/api-index.mdx)
+- [Trưng bày tính năng thực tế](./showcase.md)
+- [Tham chiếu biên soạn tài liệu](./authoring.md)
+- [Quy trình dựng trang web này](./this-site.md)
+- [Danh sách chính xác các export công khai của gói](../reference/api-index.mdx)

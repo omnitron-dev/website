@@ -5,7 +5,7 @@ title: "titan-lock Modülü"
 description: "Redis tabanlı bir kilidi alın, yenileyin, serbest bırakın ve sahiplik kaybını yönetin."
 locale: "tr"
 canonicalId: "titan/modules/lock"
-canonicalSha256: "17ab91ab333cd617"
+canonicalSha256: "8def55456cd2e897"
 ---
 
 # titan-lock {#titan-lock}
@@ -145,7 +145,7 @@ async withLock<T>(
 ): Promise<T>;
 ```
 
-`exponentialBackoff` seçenek adına rağmen, `v0.4.49` sürümünün denemeler arasında doğrusal bir `retryDelay * (attempt + 1)` gecikmesi hesapladığını ve `IDistributedLockService.withLock` yönteminin yalnızca tekli `Promise<T>` imzasını bildirdiğini unutmayın (`Promise<T | undefined>` aşırı yüklemesine güvendiğiniz durumlarda `DistributedLockService` kullanın).
+`exponentialBackoff` seçenek adına rağmen, `v0.4.51` sürümünün denemeler arasında doğrusal bir `retryDelay * (attempt + 1)` gecikmesi hesapladığını ve `IDistributedLockService.withLock` yönteminin yalnızca tekli `Promise<T>` imzasını bildirdiğini unutmayın (`Promise<T | undefined>` aşırı yüklemesine güvendiğiniz durumlarda `DistributedLockService` kullanın).
 
 ```typescript
 // Skip if someone else has the lock (idempotent scheduled task)

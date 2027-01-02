@@ -5,7 +5,7 @@ title: "Миграции баз данных"
 description: "Определяйте, инспектируйте и выполняйте миграции баз данных через общий API и CLI Omnitron."
 locale: "ru"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "6a498271297cea00"
+canonicalSha256: "99f600798d795dd6"
 ---
 
 # Миграции баз данных {#database-migrations}
@@ -366,7 +366,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 - `reviewEsbuildInputs(request)` проверяет закреплённые входные параметры профиля esbuild (`EsbuildProfile`, `EsbuildPins`) во всех артефактах релиза.
 - `verifyRecoveryTranscript(input)` проверяет записанный транскрипт восстановления на соответствие ожидаемым результатам квалификации (`RecoveryQualificationExpected`).
 
-Даже успешный аудит исходного кода не снимает вопроса о совместимости данных. Запустите Pipeline квалификации восстановления в изолированной QA-среде, выполните новые операции записи и проверьте работу возвратного релиза с этими строками. Сохраните идентификатор успешного запуска и пробный коммит (`probeCommit` принимает полные 40-символьные SHA-1 или 64-символьные SHA-256 Git OID в нижнем регистре как в Console, так и в `reviewedDeploymentRecovery`). Подробнее см. в [требованиях к свидетельствам релиза](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/README.md#check-three-issued-releases-offline).
+Даже успешный аудит исходного кода не снимает вопроса о совместимости данных. Запустите Pipeline квалификации восстановления в изолированной QA-среде, выполните новые операции записи и проверьте работу возвратного релиза с этими строками. Сохраните идентификатор успешного запуска и пробный коммит (`probeCommit` принимает полные 40-символьные SHA-1 или 64-символьные SHA-256 Git OID в нижнем регистре как в Console, так и в `reviewedDeploymentRecovery`). Подробнее см. в [требованиях к свидетельствам релиза](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Проверенные аддитивные миграции PostgreSQL и владелец данных {#reviewed-additive-postgres-migrations}
 
@@ -405,7 +405,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | Выполняет проверенные переходы сохранённых миграций и вычисляет канонические SHA-256 дайджесты проверки |
 | `reviewRegistryCliRelease` | Проверяет исторические программы миграций, выпущенные в реестре, по закреплённым версиям исходного кода, SDK и lockfile (`RegistryCliReleaseRequest`) |
 
-Режимы сбоев, правила согласования и границы восстановления описаны в [контракте установленного владельца данных](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/PRESERVED-MIGRATIONS.md).
+Режимы сбоев, правила согласования и границы восстановления описаны в [контракте установленного владельца данных](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/PRESERVED-MIGRATIONS.md).
 
 ## Программное использование и границы ответственности {#programmatic-use-and-responsibility-boundaries}
 

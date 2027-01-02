@@ -6,7 +6,7 @@ title: "Kubernetes Dağıtımı"
 description: "Üretim ortamı düzeyinde Kubernetes dağıtım kalıpları."
 locale: "tr"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "e0d6d218c1c5372d"
+canonicalSha256: "e2ee0eae19b1df6f"
 ---
 
 # Kubernetes Dağıtımı {#kubernetes}
@@ -384,7 +384,7 @@ Bu yapı `omnitron webapp` komutunun tek bir ana makinede yaptığını yansıt�
 
 - **Günlükler** → stdout → küme günlük toplayıcısı (Loki / Datadog /
   ELK).
-- **Metrikler** → **daemon'ın** `9803` portundaki Prometheus uç noktası (`/metrics`) uygulama bazlı göstergeleri toplar, ancak `v0.4.49` sürümünde bind-host veya bearer-token seçeneği olmaksızın geri döngü adresine (`127.0.0.1`) sabit kodlanmıştır. Bunu küme Prometheus'undan toplamak için aynı pod içinde bir scrape/proxy yan konteyneri çalıştırın (veya kimliği doğrulanmış Netron RPC üzerinden `OmnitronMetrics` sorgulayın). Uygulama başına HTTP aktarım portunda (ör. `3001`) da bir `/metrics` rotası vardır, ancak bu rota **JSON aktarım istatistikleri döndürür ve bearer-token ile korunur** — Prometheus exposition metni değildir, bu nedenle scrape yapılandırmanızı buraya yönlendirmeyin.
+- **Metrikler** → **daemon'ın** `9803` portundaki Prometheus uç noktası (`/metrics`) uygulama bazlı göstergeleri toplar, ancak `v0.4.51` sürümünde bind-host veya bearer-token seçeneği olmaksızın geri döngü adresine (`127.0.0.1`) sabit kodlanmıştır. Bunu küme Prometheus'undan toplamak için aynı pod içinde bir scrape/proxy yan konteyneri çalıştırın (veya kimliği doğrulanmış Netron RPC üzerinden `OmnitronMetrics` sorgulayın). Uygulama başına HTTP aktarım portunda (ör. `3001`) da bir `/metrics` rotası vardır, ancak bu rota **JSON aktarım istatistikleri döndürür ve bearer-token ile korunur** — Prometheus exposition metni değildir, bu nedenle scrape yapılandırmanızı buraya yönlendirmeyin.
 - **İzler** → DaemonSet olarak OTel toplayıcısı; uygulamalar bir OpenTelemetry SDK/dışa aktarıcısı aracılığıyla span'leri dışa aktarır (günlükler, metrikler, olaylar, sağlık durumu ve uyarılar için `titan-telemetry-relay` kullanın).
 - **Uyarılar** → `OmnitronAlerts` + PrometheusRules.
 

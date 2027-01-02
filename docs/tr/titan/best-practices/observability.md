@@ -6,7 +6,7 @@ title: "Gözlemlenebilirlik"
 description: "Loglar, metrikler, izler — üç temel bileşen ve her birinin nasıl kullanılacağı."
 locale: "tr"
 canonicalId: "titan/best-practices/observability"
-canonicalSha256: "fec1df0a1866c473"
+canonicalSha256: "5af01d4b42502ae1"
 ---
 
 # Gözlemlenebilirlik {#observability}
@@ -86,7 +86,7 @@ Her fonksiyon çağrısı için span oluşturmayın. Şunlar için span oluştur
 
 - Gelen RPC / HTTP çağrıları (giriş katmanı ara yazılımınızda
   `extractTraceparent(req.headers)` + `withTrace` bağlantısını kurun —
-  Netron, `v0.4.49` sürümünde `traceparent` başlığını otomatik olarak çıkarmaz).
+  Netron, `v0.4.51` sürümünde `traceparent` başlığını otomatik olarak çıkarmaz).
 - Giden HTTP / DB / RPC çağrıları (`formatTraceparent(currentTrace())`
   değerini açıkça enjekte edin).
 - Başarısız olabilecek uzun iş birimleri.

@@ -5,7 +5,7 @@ title: "Module ConfigModule"
 description: "Chargez vos sources de configuration, validez leurs valeurs et gérez les modifications avec le module intégré ConfigModule."
 locale: "fr"
 canonicalId: "titan/modules/config"
-canonicalSha256: "9db0b59f3432a8d7"
+canonicalSha256: "fe886a65e3e929bb"
 ---
 
 # Module ConfigModule {#configmodule}
@@ -138,13 +138,13 @@ class UsersService {
 
 ## Décorateurs {#decorators}
 
-:::warning{title="Décorateurs limités aux métadonnées dans la `v0.4.49`"}
+:::warning{title="Décorateurs limités aux métadonnées dans la `v0.4.51`"}
 Utilisez `@Inject(CONFIG_SERVICE_TOKEN)` ou `@InjectConfig()` (injection par
 paramètre ou propriété de `ConfigService`) ainsi que `config.onChange(...)` pour
 les lectures en direct et les abonnements au rechargement à chaud. `@Configuration`,
 `@ConfigWatch`, `@ConfigDefaults` et `@ConfigProvider` (un décorateur de **méthode**)
 enregistrent uniquement des métadonnées Reflect et n'ont aucun consommateur DI ni
-observateur à l'exécution dans la `v0.4.49` ; de même, `@Config(path)` lit les jetons
+observateur à l'exécution dans la `v0.4.51` ; de même, `@Config(path)` lit les jetons
 `this.__configService` / `Config:<path>` qui ne sont pas câblés automatiquement par
 `ConfigModule.forRoot` (voir
 [Configuration / Vue d'ensemble](../configuration/overview.md)).
@@ -157,7 +157,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| Décorateur                 | Cible    | Effet dans la `v0.4.49`                                 |
+| Décorateur                 | Cible    | Effet dans la `v0.4.51`                                 |
 | -------------------------- | -------- | ------------------------------------------------------- |
 | `@InjectConfig()`          | param / prop | Injecte `ConfigService` (`CONFIG_SERVICE_TOKEN`)    |
 | `@Config(path, default?)`  | prop / param | Métadonnées / accesseur lisant `this.__configService` (non câblé automatiquement) |
@@ -341,7 +341,7 @@ interface ConfigValidationError {
 ```
 
 Pour des diagnostics de démarrage avec échec rapide (fail-fast) adaptés aux opérateurs, validez explicitement après
-`Application.create(AppModule)` (dans la `v0.4.49`, `initializeCoreModules()`
+`Application.create(AppModule)` (dans la `v0.4.51`, `initializeCoreModules()`
 intercepte et journalise un avertissement sur les erreurs de `ConfigService.onInit()` du cœur plutôt que d'interrompre
 le démarrage, et les erreurs d'initialisation asynchrone de fournisseurs pendant `eagerlyInitialize()` sont encapsulées
 dans `ErrorCode.INTERNAL_ERROR` ; appeler `config.validate()` ou intercepter
@@ -400,7 +400,7 @@ ou un `reload()`).
 ## Mode strict {#strict-mode}
 
 `strict?: boolean` est déclaré dans `IConfigModuleOptions` mais n'est **`PAS IMPLÉMENTÉ`**
-dans la `v0.4.49` — `get(path)` retourne toujours `undefined` (ou `defaultValue`) pour un
+dans la `v0.4.51` — `get(path)` retourne toujours `undefined` (ou `defaultValue`) pour un
 chemin manquant, quelle que soit la valeur de `strict`. Utilisez `schema` + `config.validate()` (ou
 `config.getTyped(schema)`) pour imposer explicitement les clés requises.
 
@@ -457,7 +457,7 @@ déclencher plusieurs rechargements).
 | `onStop`    | `watcher.unwatch()`                                         |
 | `onDestroy` | `watcher.unwatch()` à nouveau (idempotent)                  |
 
-Dans la version `v0.4.49`, `initializeCoreModules()` intercepte et journalise un avertissement si `ConfigService.onInit()` du noyau lève une exception (sans interrompre le démarrage) ; appelez explicitement `config.validate()` après `Application.create()` si le démarrage doit échouer immédiatement en cas de configuration invalide.
+Dans la version `v0.4.51`, `initializeCoreModules()` intercepte et journalise un avertissement si `ConfigService.onInit()` du noyau lève une exception (sans interrompre le démarrage) ; appelez explicitement `config.validate()` après `Application.create()` si le démarrage doit échouer immédiatement en cas de configuration invalide.
 
 ## Anti-modèles {#anti-patterns}
 

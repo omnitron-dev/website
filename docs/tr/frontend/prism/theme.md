@@ -6,7 +6,7 @@ title: "Tema"
 description: "Palet, tipografi, gölgeler, koyu mod ve hazır ayarlar."
 locale: "tr"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "108ee2d5bb579cc7"
+canonicalSha256: "76ed7e63ad37d4d6"
 ---
 
 # Tema {#theme}
@@ -219,7 +219,7 @@ taslağı siler.
 Uzak bir tercihi kaydetmek için sunucunun taslağı kabul etmesini bekleyin,
 ardından onaylanan değerleri `useSettingsStore.getState().updateSettings(values)`
 ile uygulayın. Kaydetme başarısız olursa yeniden deneme için taslağı kullanılabilir
-tutun. [Sağlayıcı uygulaması](https://github.com/omnitron-dev/omni/blob/v0.4.49/packages/prism/src/core/provider-root.tsx)
+tutun. [Sağlayıcı uygulaması](https://github.com/omnitron-dev/omni/blob/v0.4.51/packages/prism/src/core/provider-root.tsx)
 
 ### RTL paketi içermeyen sabit LTR sağlayıcısı (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 

@@ -6,7 +6,7 @@ title: "Testowanie międzyśrodowiskowe"
 description: "Ten sam kod testów uruchamiany bez zmian w Node, Bun i Deno."
 locale: "pl"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "71cdd4f276796b97"
+canonicalSha256: "3766303dcf63630a"
 ---
 
 # Testowanie międzyśrodowiskowe {#cross-runtime-testing}
@@ -274,7 +274,7 @@ Node wygrywa dojrzałością ekosystemu, a Deno wygrywa czasem uruchamiania.
 
 ## Gdzie sama platforma z tego korzysta {#where-the-platform-itself-uses-this}
 
-W wersji `v0.4.49` międzyśrodowiskowe narzędzia uruchamiania testów znajdują się w pakietach `common`
+W wersji `v0.4.51` międzyśrodowiskowe narzędzia uruchamiania testów znajdują się w pakietach `common`
 (`test/runtime/{bun,deno}-all.test.ts`), `eventemitter`
 (`test/runtime/bun-all.test.ts` i `test/runtime/deno.test.ts`), `titan`
 (`test/runtime/{bun,deno}-all.test.ts`) oraz `msgpack` (Vitest + `bun test`, bez

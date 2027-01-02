@@ -5,7 +5,7 @@ title: "Moduł titan-pm"
 description: "Nadzór nad workerami aplikacji, komunikacja międzyprocesowa i zarządzanie cyklem życia workerów."
 locale: "pl"
 canonicalId: "titan/modules/pm"
-canonicalSha256: "21aeb1dcb9b24edf"
+canonicalSha256: "339dfdf6f90325b8"
 ---
 
 # titan-pm {#titan-pm}
@@ -282,7 +282,7 @@ obserwowalność, odporność na błędy oraz kompensację przepływów pracy.
 
 ### Poziom metody — obserwowalność (wyłącznie metadane) {#method-level--observability}
 
-:::warning{title="Dekoratory wyłącznie metadanowe w `v0.4.49`"}
+:::warning{title="Dekoratory wyłącznie metadanowe w `v0.4.51`"}
 `@Trace()`, `@Metric()`, `@Validate()`, `@Cache()`, `@RateLimit()` oraz
 `@Actor()` w `@omnitron-dev/titan-pm` zapisują wyłącznie metadane (`NOT IMPLEMENTED`
 w środowisku uruchomieniowym workera — worker odczytuje tylko `@Public`, `@HealthCheck` i

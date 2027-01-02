@@ -6,7 +6,7 @@ title: "Override della DI"
 description: "Sostituire i provider nei test — fake, stub e implementazioni in-memory."
 locale: "it"
 canonicalId: "titan/testing/di-overrides"
-canonicalSha256: "8dbbb126dac65e87"
+canonicalSha256: "5f35420691cd7f9b"
 ---
 
 # Override della DI {#di-overrides}
@@ -239,7 +239,7 @@ Riferimento dei metodi (`TestModule`):
 | `resetMocks()` / `clearMocks()` / `restore()` | Controllo del ciclo di vita dei mock. |
 | `cleanup()` | Ripulisce e ripristina il container di test. |
 
-> **Attenzione (`v0.4.49`):** `TestModule.createApplication()` solleva un `TypeError`
+> **Attenzione (`v0.4.51`):** `TestModule.createApplication()` solleva un `TypeError`
 > perché assegna alla proprietà `Application.container` che è solo getter.
 > Usa `harness.get(token)` per i test a livello di container, oppure costruisci
 > `new Application({ processHandlers: false, disableGracefulShutdown: true })`

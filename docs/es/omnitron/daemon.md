@@ -6,7 +6,7 @@ title: "Demonio"
 description: "El supervisor de larga ejecución: su ciclo de vida, estado y superficie RPC."
 locale: "es"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "4537fab483c2e221"
+canonicalSha256: "760cb12c992f2e35"
 ---
 
 # Demonio {#daemon}
@@ -265,7 +265,7 @@ La puerta de enlace de Console sobrescribe `X-Forwarded-For` y `X-Real-IP` en HT
 
 El daemon registra `@Service({ name: 'OmnitronDaemon' })` en
 el bus de Netron. Verificado a partir de
-[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/src/daemon/daemon.rpc-service.ts).
+[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/src/daemon/daemon.rpc-service.ts).
 
 El daemon comprueba estos roles en cada solicitud.
 

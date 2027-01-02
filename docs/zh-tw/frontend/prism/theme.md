@@ -6,7 +6,7 @@ title: "主題"
 description: "調色盤、字體排版、陰影、深色模式與預設樣式。"
 locale: "zh-tw"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "108ee2d5bb579cc7"
+canonicalSha256: "76ed7e63ad37d4d6"
 ---
 
 # 主題 {#theme}
@@ -195,7 +195,7 @@ export function App() {
 
 若要儲存遠端偏好設定，請等待伺服器接受草稿後，再以
 `useSettingsStore.getState().updateSettings(values)` 套用已確認的值。
-若儲存失敗，請保留草稿以便重試。[Provider 實作](https://github.com/omnitron-dev/omni/blob/v0.4.49/packages/prism/src/core/provider-root.tsx)
+若儲存失敗，請保留草稿以便重試。[Provider 實作](https://github.com/omnitron-dev/omni/blob/v0.4.51/packages/prism/src/core/provider-root.tsx)
 
 ### 不含 RTL 套件組合的固定 LTR 提供者（`@omnitron-dev/prism/core/ltr`） {#fixed-ltr-provider}
 

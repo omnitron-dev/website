@@ -1,19 +1,23 @@
-import React, { useRef, useState } from 'react';
-import { Button, Divider, IconButton, List, ListItemButton, ListItemText, ListSubheader } from '@omnitron-dev/prism/ui';
+import React, { Suspense, lazy, useRef, useState } from 'react';
+import { Button, IconButton } from '@omnitron-dev/prism/ui';
 import { MenuIcon } from '@omnitron-dev/prism/icons';
-import { Drawer } from '@omnitron-dev/prism/components';
 import { staticPageLinkProps } from '@omnitron-dev/lumen-ui/layout';
-import { DocSidebar, preventCurrentPageNavigation, type DocSidebarItem } from '@omnitron-dev/prism/components/doc-layout';
+import type { DocSidebarItem } from '@omnitron-dev/prism/components/doc-layout';
 import {
   LOCALE_INFO,
   SITE_STRINGS,
   SUPPORTED_LOCALES,
-  localePageHref,
-  localeSwitchHref,
   localizeRoute,
   pageHref,
   type SiteLocale,
 } from './i18n.ts';
+
+const LazyMobileNavigationDrawer = lazy(() =>
+  import('./navigation-drawers.tsx').then((m) => ({ default: m.MobileNavigationDrawer })),
+);
+const LazySectionNavigationDrawer = lazy(() =>
+  import('./navigation-drawers.tsx').then((m) => ({ default: m.SectionNavigationDrawer })),
+);
 
 const destinations = [
   ['docs', '/docs/intro'],
@@ -124,32 +128,17 @@ export function MobileNavigation({ disabled = false, ...location }: NavigationLo
   const items = navigationSections(locale);
   const strings = SITE_STRINGS[locale];
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   return <>
     <IconButton ref={triggerRef} type="button" aria-label={strings.openNav} aria-haspopup="dialog" aria-expanded={open}
-      disabled={disabled} onClick={() => setOpen(true)}><MenuIcon /></IconButton>
-    <Drawer open={open} onClose={() => setOpen(false)} title={strings.mobileNavTitle}
-      closeLabel={strings.closeNav} returnFocusRef={triggerRef}
-      width="min(320px, 100vw)" PaperProps={{ role: 'dialog', 'aria-label': strings.mobileNavTitle, 'aria-modal': true }}>
-      <nav aria-label={strings.mobileNavAria}><List disablePadding>
-        {items.map(({ id, label, href }) => {
-          const current = currentLocation(href, id, location);
-          return <ListItemButton key={id} component="a" href={pageHref(href)} selected={Boolean(current)} aria-current={current}
-            onClick={event => { if (preventCurrentPageNavigation(event, { trailingSlash: 'ignore' })) setOpen(false); }}>
-            <ListItemText primary={label} />
-          </ListItemButton>;
-        })}
-        <Divider sx={{ my: 1 }} />
-        <ListSubheader component="div" sx={{ bgcolor: 'transparent', lineHeight: '2rem' }}>{strings.localeAria}</ListSubheader>
-        {SUPPORTED_LOCALES.filter((loc) => loc !== locale).map((loc) => {
-          const info = LOCALE_INFO[loc];
-          return <ListItemButton key={loc} component="a" lang={loc} hrefLang={info.hrefLang}
-            href={localeSwitchHref(localePageHref(location.currentPath, loc))}>
-            <ListItemText primary={`${info.nativeName} (${info.shortLabel})`} />
-          </ListItemButton>;
-        })}
-      </List></nav>
-    </Drawer>
+      disabled={disabled} onClick={() => { setMounted(true); setOpen(true); }}><MenuIcon /></IconButton>
+    {mounted && (
+      <Suspense fallback={null}>
+        <LazyMobileNavigationDrawer open={open} onClose={() => setOpen(false)} triggerRef={triggerRef}
+          items={items} locale={locale} location={location} />
+      </Suspense>
+    )}
   </>;
 }
 
@@ -158,15 +147,16 @@ export function SectionNavigation({ items, activeId, title, locale = 'en', disab
 }) {
   const strings = SITE_STRINGS[locale];
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   return <>
     <Button ref={triggerRef} type="button" variant="text" startIcon={<MenuIcon />} aria-haspopup="dialog" aria-expanded={open}
-      disabled={disabled} onClick={() => setOpen(true)}>{strings.inThisSection}</Button>
-    <Drawer open={open} onClose={() => setOpen(false)} title={title}
-      closeLabel={strings.closeNav} returnFocusRef={triggerRef}
-      anchor="left" width="min(360px, 100vw)"
-      PaperProps={{ role: 'dialog', 'aria-label': strings.docSectionsAria, 'aria-modal': true }}>
-      <nav aria-label={strings.mobileDocNavAria}><DocSidebar items={items} activeId={activeId} onCurrentPageClick={() => setOpen(false)} /></nav>
-    </Drawer>
+      disabled={disabled} onClick={() => { setMounted(true); setOpen(true); }}>{strings.inThisSection}</Button>
+    {mounted && (
+      <Suspense fallback={null}>
+        <LazySectionNavigationDrawer open={open} onClose={() => setOpen(false)} triggerRef={triggerRef}
+          items={items} activeId={activeId} title={title} locale={locale} />
+      </Suspense>
+    )}
   </>;
 }

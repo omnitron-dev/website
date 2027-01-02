@@ -6,7 +6,7 @@ title: "驗證用戶端"
 description: "AuthenticationClient —— 權杖儲存、自動重新整理、跨分頁同步與閒置逾時。"
 locale: "zh-tw"
 canonicalId: "frontend/netron/auth"
-canonicalSha256: "0444dc99cf668f0d"
+canonicalSha256: "ac2e09d3fc88d51f"
 ---
 
 # 驗證用戶端 {#auth-client}
@@ -125,7 +125,7 @@ const auth = new AuthenticationClient({
 ```
 
 :::warning{title="Cookie 模式下的重新整理與登出注意事項"}
-在 `v0.4.49` 中，`AuthenticationClient` 內建的 `refreshConfig` 與 `logoutConfig` 所發出的 `fetch()` 呼叫**不會**轉傳 `transport` 的 `credentials: 'include'`；且當用戶端未持有 `refreshToken` 時（使用 `NoopTokenStorage` 時必然如此），`refreshToken()` 會立即回傳 `{ success: false, error: 'No refresh token available' }`。在 HttpOnly Cookie 模式下，請透過明確的 `fetch(..., { credentials: 'include' })` 或 RPC 呼叫來執行重新整理與登出，隨後再呼叫 `auth.setAuth(result)` / `auth.clearAuth()`。
+在 `v0.4.51` 中，`AuthenticationClient` 內建的 `refreshConfig` 與 `logoutConfig` 所發出的 `fetch()` 呼叫**不會**轉傳 `transport` 的 `credentials: 'include'`；且當用戶端未持有 `refreshToken` 時（使用 `NoopTokenStorage` 時必然如此），`refreshToken()` 會立即回傳 `{ success: false, error: 'No refresh token available' }`。在 HttpOnly Cookie 模式下，請透過明確的 `fetch(..., { credentials: 'include' })` 或 RPC 呼叫來執行重新整理與登出，隨後再呼叫 `auth.setAuth(result)` / `auth.clearAuth()`。
 :::
 
 ## 權杖與結果結構 {#token--result-shapes}

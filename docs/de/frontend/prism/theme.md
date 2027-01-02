@@ -6,7 +6,7 @@ title: "Theme-System"
 description: "Farbpalette, Typografie, Schatten, Dark Mode und Presets."
 locale: "de"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "108ee2d5bb579cc7"
+canonicalSha256: "76ed7e63ad37d4d6"
 ---
 
 # Theme-System {#theme}
@@ -226,7 +226,7 @@ wieder her. Ein Neuladen der Seite verwirft den Entwurf ebenfalls.
 Um eine Remote-Einstellung zu speichern, warten Sie, bis der Server den Entwurf
 akzeptiert hat, und übernehmen Sie dann die bestätigten Werte mit
 `useSettingsStore.getState().updateSettings(values)`. Schlägt das Speichern
-fehl, behalten Sie den Entwurf für einen erneuten Versuch bei. [Provider-Implementierung](https://github.com/omnitron-dev/omni/blob/v0.4.49/packages/prism/src/core/provider-root.tsx)
+fehl, behalten Sie den Entwurf für einen erneuten Versuch bei. [Provider-Implementierung](https://github.com/omnitron-dev/omni/blob/v0.4.51/packages/prism/src/core/provider-root.tsx)
 
 ### Fester LTR-Provider ohne RTL-Bundle (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 

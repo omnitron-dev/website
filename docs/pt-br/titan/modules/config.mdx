@@ -5,7 +5,7 @@ title: "Módulo ConfigModule"
 description: "Carregue fontes de configuração, valide seus valores e gerencie alterações com o ConfigModule integrado."
 locale: "pt-br"
 canonicalId: "titan/modules/config"
-canonicalSha256: "9db0b59f3432a8d7"
+canonicalSha256: "fe886a65e3e929bb"
 ---
 
 # Módulo ConfigModule {#configmodule}
@@ -129,8 +129,8 @@ class UsersService {
 
 ## Decorators {#decorators}
 
-:::warning{title="Decorators apenas de metadados na `v0.4.49`"}
-Use `@Inject(CONFIG_SERVICE_TOKEN)` ou `@InjectConfig()` (injeção de `ConfigService` em parâmetro/propriedade) junto com `config.onChange(...)` para leituras em tempo real e assinaturas de recarga a quente. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` e `@ConfigProvider` (um decorator de **método**) apenas registram metadados de Reflect e não possuem consumidor de DI/watcher em tempo de execução na `v0.4.49`; de forma semelhante, `@Config(path)` lê `this.__configService` / tokens `Config:<path>` que não são conectados automaticamente por `ConfigModule.forRoot` (consulte [Configuração / Visão geral](../configuration/overview.md)).
+:::warning{title="Decorators apenas de metadados na `v0.4.51`"}
+Use `@Inject(CONFIG_SERVICE_TOKEN)` ou `@InjectConfig()` (injeção de `ConfigService` em parâmetro/propriedade) junto com `config.onChange(...)` para leituras em tempo real e assinaturas de recarga a quente. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` e `@ConfigProvider` (um decorator de **método**) apenas registram metadados de Reflect e não possuem consumidor de DI/watcher em tempo de execução na `v0.4.51`; de forma semelhante, `@Config(path)` lê `this.__configService` / tokens `Config:<path>` que não são conectados automaticamente por `ConfigModule.forRoot` (consulte [Configuração / Visão geral](../configuration/overview.md)).
 :::
 
 ```typescript
@@ -140,7 +140,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| Decorator                  | Alvo         | Efeito na `v0.4.49`                                     |
+| Decorator                  | Alvo         | Efeito na `v0.4.51`                                     |
 | -------------------------- | ------------ | ------------------------------------------------------- |
 | `@InjectConfig()`          | param / prop | Injeta `ConfigService` (`CONFIG_SERVICE_TOKEN`)         |
 | `@Config(path, default?)`  | prop / param | Metadados / getter lendo `this.__configService` (não conectado automaticamente) |
@@ -308,7 +308,7 @@ interface ConfigValidationError {
 }
 ```
 
-Para diagnósticos de inicialização fail-fast amigáveis ao operador, valide explicitamente após `Application.create(AppModule)` (na `v0.4.49`, `initializeCoreModules()` captura e emite aviso em erros de `ConfigService.onInit()` do núcleo em vez de abortar a inicialização, e erros assíncronos de inicialização de provedores durante `eagerlyInitialize()` são encapsulados como `ErrorCode.INTERNAL_ERROR`; chamar `config.validate()` ou capturar `Errors.badRequest` de `config.reload()` expõe a lista estruturada de erros):
+Para diagnósticos de inicialização fail-fast amigáveis ao operador, valide explicitamente após `Application.create(AppModule)` (na `v0.4.51`, `initializeCoreModules()` captura e emite aviso em erros de `ConfigService.onInit()` do núcleo em vez de abortar a inicialização, e erros assíncronos de inicialização de provedores durante `eagerlyInitialize()` são encapsulados como `ErrorCode.INTERNAL_ERROR`; chamar `config.validate()` ou capturar `Errors.badRequest` de `config.reload()` expõe a lista estruturada de erros):
 
 ```typescript
 import { Application } from '@omnitron-dev/titan';
@@ -355,7 +355,7 @@ Quando habilitado, os resultados de `get(path)` ficam em cache por `ttl` ms — 
 
 ## Modo estrito {#strict-mode}
 
-`strict?: boolean` é declarado em `IConfigModuleOptions`, mas **`NÃO ESTÁ IMPLEMENTADO`** na `v0.4.49` — `get(path)` sempre retorna `undefined` (ou `defaultValue`) em um caminho ausente, independentemente de `strict`. Use `schema` + `config.validate()` (ou `config.getTyped(schema)`) para exigir chaves obrigatórias explicitamente.
+`strict?: boolean` é declarado em `IConfigModuleOptions`, mas **`NÃO ESTÁ IMPLEMENTADO`** na `v0.4.51` — `get(path)` sempre retorna `undefined` (ou `defaultValue`) em um caminho ausente, independentemente de `strict`. Use `schema` + `config.validate()` (ou `config.getTyped(schema)`) para exigir chaves obrigatórias explicitamente.
 
 ## Layout convencional {#conventional-layout}
 
@@ -407,7 +407,7 @@ O `ConfigWatcherService` invoca `reload()` diretamente em cada evento `'change'`
 | `onStop`    | `watcher.unwatch()`                                                                                                   |
 | `onDestroy` | `watcher.unwatch()` novamente (idempotente)                                                                           |
 
-Na `v0.4.49`, `initializeCoreModules()` captura e registra um aviso caso o
+Na `v0.4.51`, `initializeCoreModules()` captura e registra um aviso caso o
 `ConfigService.onInit()` principal lance uma exceção (sem abortar a
 inicialização); chame `config.validate()` explicitamente após
 `Application.create()` se a inicialização precisar falhar rapidamente em caso de

@@ -5,7 +5,7 @@ title: "Module titan-events"
 description: "Publiez et gérez des événements applicatifs typés avec le bus d'événements Titan."
 locale: "fr"
 canonicalId: "titan/modules/events"
-canonicalSha256: "be8123218e085943"
+canonicalSha256: "240105125fb2bcb8"
 ---
 
 # Module titan-events {#titan-events}
@@ -89,11 +89,11 @@ class WelcomeMailer {
 | ------------------- | ----------------------------------------------------------------- | ---------------- |
 | `wildcard`          | `boolean` — active les motifs `*` / `**`                          | `true`           |
 | `delimiter`         | `string` — séparateur d'espace de noms                            | `'.'`            |
-| `maxListeners`      | `number` (déclaré dans les options ; non transmis à `setMaxListeners` par `EnhancedEventEmitter` dans la version `v0.4.49`) | `100` |
-| `verboseMemoryLeak` | `boolean` (`NOT IMPLEMENTED` dans la version `v0.4.49`)           | —                |
+| `maxListeners`      | `number` (déclaré dans les options ; non transmis à `setMaxListeners` par `EnhancedEventEmitter` dans la version `v0.4.51`) | `100` |
+| `verboseMemoryLeak` | `boolean` (`NOT IMPLEMENTED` dans la version `v0.4.51`)           | —                |
 | `history`           | `{ enabled, maxSize?, ttl?, metadataOnly? }`                      | `maxSize: 1_000` |
 | `metrics`           | `{ enabled, slowThreshold?, sampleRate? }`                        | `slowThreshold: 100ms`, `sampleRate: 1.0` |
-| `onError`           | `(error: Error) => void` (non câblé par `forRoot`/`forRootAsync` dans la version `v0.4.49` ; utilisez `@OnEvent({ onError })` par gestionnaire ou enregistrez-le directement sur le service) | — |
+| `onError`           | `(error: Error) => void` (non câblé par `forRoot`/`forRootAsync` dans la version `v0.4.51` ; utilisez `@OnEvent({ onError })` par gestionnaire ou enregistrez-le directement sur le service) | — |
 | `schemas`           | `Record<string, ZodSchema>` — schémas de charge utile des événements | —             |
 | `concurrency`       | `number` — nombre maximal de gestionnaires asynchrones simultanés | `10`             |
 | `isGlobal`          | `boolean` (`forRoot` uniquement ; `forRootAsync` est non global)  | `true`           |
@@ -313,7 +313,7 @@ propriété fait partie du contrat.
 
 ### `@ScheduleEvent(options)` {#scheduleeventoptions}
 
-> **Métadonnées uniquement dans la `v0.4.49` :** `@ScheduleEvent`, `@OnModuleEvent` et
+> **Métadonnées uniquement dans la `v0.4.51` :** `@ScheduleEvent`, `@OnModuleEvent` et
 > `@EventEmitter` enregistrent uniquement des métadonnées Reflect et n'ont aucun consommateur à l'exécution dans
 > `EventDiscoveryService` ou `EventSchedulerService` — les méthodes décorées ne
 > planifieront ni ne s'abonneront automatiquement. Utilisez `EventSchedulerService`
@@ -329,9 +329,9 @@ Regroupe plusieurs émissions en une seule livraison — utile lorsqu'une boucle
 déclencherait autrement des milliers d'événements identiques. Les options `event`,
 `maxSize` et `maxWait` (ms) sont toutes requises.
 
-### `@OnModuleEvent({ event, filter? })` — métadonnées uniquement dans la `v0.4.49` {#onmoduleevent-event-filter---listen-to-framework-module-events}
+### `@OnModuleEvent({ event, filter? })` — métadonnées uniquement dans la `v0.4.51` {#onmoduleevent-event-filter---listen-to-framework-module-events}
 
-### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — métadonnées uniquement dans la `v0.4.49` {#eventemitternamespace--class-level-emitter-binding}
+### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — métadonnées uniquement dans la `v0.4.51` {#eventemitternamespace--class-level-emitter-binding}
 
 ## Sémantique des jokers {#wildcard-semantics}
 

@@ -43,7 +43,7 @@ primary_region = "fra"
   min_machines_running = 1
   # The app transport serves /health (JSON {status:"online"}); use that for the
   # HTTP check below. There is no /healthz on this port — the daemon's /healthz
-  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.49.
+  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.51.
   [[http_service.checks]]
     method   = "GET"
     path     = "/health"
@@ -198,7 +198,7 @@ For a check against the **published app port**, use `/health` —
 the Titan HTTP transport returns `200` `{"status":"online"}`
 there. The Prometheus-style `/healthz` (plain `200 ok`) lives
 only on the **daemon's metrics port** (`9803`), which is hardcoded
-to loopback (`127.0.0.1`) in `v0.4.49` and therefore unreachable by
+to loopback (`127.0.0.1`) in `v0.4.51` and therefore unreachable by
 external PaaS port checks — always target the app's `/health` route.
 Neither `/readyz` nor an HTTP readiness route exists out of the
 box — see the [k8s note](./kubernetes.md#per-app-deployment) for

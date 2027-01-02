@@ -6,7 +6,7 @@ title: "Hot Reload Konfigurasi"
 description: "Mengubah konfigurasi tanpa memulai ulang — kapan digunakan, cara kerjanya, dan hal-hal yang perlu diwaspadai."
 locale: "id"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "94ae3131d1320f87"
+canonicalSha256: "c090517617f42a68"
 ---
 
 # Hot Reload Konfigurasi {#configuration-hot-reload}
@@ -19,7 +19,7 @@ Modelnya sengaja dibuat sederhana, dan ada baiknya Anda memahami bentuknya sebel
 - Watcher menggunakan `fs.watch` milik Node; **tidak ada** opsi polling maupun debounce.
 - Perubahan berkas memuat ulang dan memvalidasi ulang **seluruh** konfigurasi serta memicu **satu** event — tidak ada diffing per kunci leaf.
 
-Bagian selanjutnya dari halaman ini membahas masing-masing poin tersebut secara mendetail, disertai referensi kode sumber ke [`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.49/packages/titan/src/modules/config).
+Bagian selanjutnya dari halaman ini membahas masing-masing poin tersebut secara mendetail, disertai referensi kode sumber ke [`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.51/packages/titan/src/modules/config).
 
 ## Kapan hot reload menjadi alat yang tepat {#when-hot-reload-is-the-right-tool}
 

@@ -6,7 +6,7 @@ title: "Serviços"
 description: "@Service, @Public, descritores de serviço e peers."
 locale: "pt-br"
 canonicalId: "titan/netron/services"
-canonicalSha256: "75099e8b96e03074"
+canonicalSha256: "057a6905ff1fb17d"
 ---
 
 # Serviços {#services}
@@ -224,7 +224,7 @@ subclasses herdam e podem sobrescrever metadados de campo sem alterar sua classe
 pai. As tarefas centrais de rede do Netron (`CORE_TASK_*`) são registradas com nomes de rede
 explícitos (`TaskManager.addTask(fn, wireName)`), de modo que a minificação nunca quebra o roteamento.
 
-`@Auth(...)` é um **decorador apenas de nível de método** na `v0.4.49` — ele não
+`@Auth(...)` é um **decorador apenas de nível de método** na `v0.4.51` — ele não
 compila em uma declaração de classe, e o autorizador de métodos do Netron nunca lê
 metadados `@Auth` de nível de classe (nem `AuthConfig.inherit` / `override`). Declare
 `@Auth(...)` (ou `@Public({ auth: ... })`) em cada método `@Public()` exposto:

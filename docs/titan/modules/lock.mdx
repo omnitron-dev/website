@@ -154,7 +154,7 @@ async withLock<T>(
 ): Promise<T>;
 ```
 
-Note that despite the option name `exponentialBackoff`, `v0.4.49` computes a
+Note that despite the option name `exponentialBackoff`, `v0.4.51` computes a
 linear delay `retryDelay * (attempt + 1)` between attempts, and
 `IDistributedLockService.withLock` declares only the single `Promise<T>`
 signature (use `DistributedLockService` when relying on the

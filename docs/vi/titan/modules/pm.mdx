@@ -5,7 +5,7 @@ title: "Quản lý tiến trình (titan-pm)"
 description: "Giám sát các worker của ứng dụng, giao tiếp liên tiến trình và quản lý vòng đời worker."
 locale: "vi"
 canonicalId: "titan/modules/pm"
-canonicalSha256: "21aeb1dcb9b24edf"
+canonicalSha256: "339dfdf6f90325b8"
 ---
 
 # titan-pm {#titan-pm}
@@ -280,7 +280,7 @@ Bộ decorator phong phú giúp các tiến trình hoạt động tự nhiên nh
 
 ### Cấp phương thức — khả năng quan sát (chỉ metadata) {#method-level--observability}
 
-:::warning{title="Decorator chỉ ghi metadata trong `v0.4.49`"}
+:::warning{title="Decorator chỉ ghi metadata trong `v0.4.51`"}
 `@Trace()`, `@Metric()`, `@Validate()`, `@Cache()`, `@RateLimit()`, và
 `@Actor()` trong `@omnitron-dev/titan-pm` chỉ ghi nhận metadata (`NOT IMPLEMENTED`
 trong worker runtime — worker chỉ đọc `@Public`, `@HealthCheck`, và

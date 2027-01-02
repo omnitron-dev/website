@@ -5,7 +5,7 @@ title: "兼容性与状态"
 description: "运行时要求、包边界、版本控制，以及已实现 API 与设计提案之间的区别。"
 locale: "zh"
 canonicalId: "reference/compatibility"
-canonicalSha256: "197194b997575c7c"
+canonicalSha256: "e6d620041b21f9e9"
 ---
 
 # 兼容性与状态 {#compatibility-and-status}
@@ -29,7 +29,7 @@ canonicalSha256: "197194b997575c7c"
 
 ## 已实现 API 与设计提案的区别 {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) 与[事件流](../omnitron/flows.md)包含自 0.4.15 起可用的工作流（当前版本：`0.4.49`）。标记为 **Design proposal** 或 **Design RFC** 的页面描述了额外的保障机制或应用级行为。[授权章节](../auth/index.md)包含此类设计；它并非一个用于安装完整权限系统的开关。
+[Agent Studio](../omnitron/studio.md#team-room) 与[事件流](../omnitron/flows.md)包含自 0.4.15 起可用的工作流（当前版本：`0.4.51`）。标记为 **Design proposal** 或 **Design RFC** 的页面描述了额外的保障机制或应用级行为。[授权章节](../auth/index.md)包含此类设计；它并非一个用于安装完整权限系统的开关。
 
 守护进程定义了 `admin`、`operator` 和 `viewer` 三种操作员角色。访问控制会依据每个方法显式声明的角色列表进行校验。控制平面凭证使用单独的服务身份。关于权限边界，请参阅[认证与 RBAC](../omnitron/auth-rbac.md)；应用程序则自行定义其终端用户角色。
 

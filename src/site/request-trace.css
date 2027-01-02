@@ -68,3 +68,14 @@
   .trace-result > div { flex-direction: column; align-items: start; }
   .trace-steps span { font-size: .7rem; }
 }
+@media (forced-colors: active) {
+  .request-path { background-image: none; }
+  .request-path rect, .request-path circle { fill: Canvas; stroke: CanvasText; }
+  .request-outbound, .request-packet { color: LinkText; }
+  .request-inbound, .request-result-icon, .trace-result strong { color: CanvasText; }
+  .trace-result { border: 1px solid CanvasText; border-inline-start: 3px solid Highlight; }
+}
+@media print {
+  .trace-controls { display: none; }
+  .request-path { background-image: none; }
+}

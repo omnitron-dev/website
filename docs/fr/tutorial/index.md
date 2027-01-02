@@ -6,12 +6,12 @@ title: "Vue d'ensemble"
 description: "Un tutoriel en 6 étapes — d'un dossier vide à une application déployée."
 locale: "fr"
 canonicalId: "tutorial/index"
-canonicalSha256: "e6e44bb5dcc2d578"
+canonicalSha256: "f0988cd5473ba737"
 ---
 
 # Tutoriel — de zéro au déploiement {#tutorial-from-zero-to-deployed}
 
-Appuyez-vous sur le [premier appel HTTP](../getting-started/quickstart.md#inside-the-call). Chaque étape ajoute une couche et inclut une vérification avant de passer à la suite. Utilisez la même version du SDK Omnitron dans tout le workspace. Ces exemples ciblent la version 0.4.49.
+Appuyez-vous sur le [premier appel HTTP](../getting-started/quickstart.md#inside-the-call). Chaque étape ajoute une couche et inclut une vérification avant de passer à la suite. Utilisez la même version du SDK Omnitron dans tout le workspace. Ces exemples ciblent la version 0.4.51.
 
 À la fin, vous disposerez de :
 - Un backend Titan avec authentification et base de données.

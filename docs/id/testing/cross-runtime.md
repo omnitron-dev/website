@@ -6,7 +6,7 @@ title: "Pengujian lintas runtime"
 description: "Satu sumber pengujian yang berjalan tanpa perubahan di Node, Bun, dan Deno."
 locale: "id"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "71cdd4f276796b97"
+canonicalSha256: "3766303dcf63630a"
 ---
 
 # Pengujian lintas runtime {#cross-runtime-testing}
@@ -274,7 +274,7 @@ JS mentah; Node unggul dalam kematangan ekosistem; Deno unggul dalam waktu start
 
 ## Di mana platform ini sendiri menggunakannya {#where-the-platform-itself-uses-this}
 
-Di `v0.4.49`, test runner lintas runtime berada di `common`
+Di `v0.4.51`, test runner lintas runtime berada di `common`
 (`test/runtime/{bun,deno}-all.test.ts`), `eventemitter`
 (`test/runtime/bun-all.test.ts` dan `test/runtime/deno.test.ts`), `titan`
 (`test/runtime/{bun,deno}-all.test.ts`), dan `msgpack` (Vitest + `bun test`, tanpa

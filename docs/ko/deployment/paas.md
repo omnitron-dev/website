@@ -6,7 +6,7 @@ title: "PaaS 배포 (Fly.io / Railway / Render)"
 description: "빠른 프로덕션 배포를 위한 권장 PaaS 배포 구성입니다."
 locale: "ko"
 canonicalId: "deployment/paas"
-canonicalSha256: "b039aadc4d42e8af"
+canonicalSha256: "256b0bace93c7371"
 ---
 
 # PaaS {#paas}
@@ -46,7 +46,7 @@ primary_region = "fra"
   min_machines_running = 1
   # The app transport serves /health (JSON {status:"online"}); use that for the
   # HTTP check below. There is no /healthz on this port — the daemon's /healthz
-  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.49.
+  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.51.
   [[http_service.checks]]
     method   = "GET"
     path     = "/health"
@@ -178,7 +178,7 @@ pnpm omnitron up --foreground --master --no-infra
 
 ### 헬스 체크 경로 {#health-check-path}
 
-**공개된 앱 포트**를 대상으로 검사할 때는 `/health`를 사용하세요. Titan HTTP 트랜스포트가 이 경로에서 `200` `{"status":"online"}` 응답을 반환합니다. Prometheus 스타일의 `/healthz`(일반 텍스트 `200 ok`)는 **데몬의 메트릭 포트**(`9803`)에만 존재하며, 이 포트는 `v0.4.49`에서 루프백(`127.0.0.1`)으로 하드코딩되어 있어 외부 PaaS 포트 검사로는 접근할 수 없습니다. 따라서 항상 앱의 `/health` 경로를 대상으로 지정하세요. `/readyz`나 별도의 HTTP 레디니스(readiness) 경로는 기본 제공되지 않으며, `customRoutes`를 통해 추가하는 방법은 [Kubernetes 안내](./kubernetes.md#per-app-deployment)를 참고하세요.
+**공개된 앱 포트**를 대상으로 검사할 때는 `/health`를 사용하세요. Titan HTTP 트랜스포트가 이 경로에서 `200` `{"status":"online"}` 응답을 반환합니다. Prometheus 스타일의 `/healthz`(일반 텍스트 `200 ok`)는 **데몬의 메트릭 포트**(`9803`)에만 존재하며, 이 포트는 `v0.4.51`에서 루프백(`127.0.0.1`)으로 하드코딩되어 있어 외부 PaaS 포트 검사로는 접근할 수 없습니다. 따라서 항상 앱의 `/health` 경로를 대상으로 지정하세요. `/readyz`나 별도의 HTTP 레디니스(readiness) 경로는 기본 제공되지 않으며, `customRoutes`를 통해 추가하는 방법은 [Kubernetes 안내](./kubernetes.md#per-app-deployment)를 참고하세요.
 
 ### 영구 볼륨 {#persistent-volume}
 

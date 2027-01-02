@@ -6,7 +6,7 @@ title: "常見問題與疑難排解"
 description: "整個技術堆疊中常見的問題與障礙排解。"
 locale: "zh-tw"
 canonicalId: "troubleshooting"
-canonicalSha256: "40d98bd36f424760"
+canonicalSha256: "c2d91064f6c61db0"
 ---
 
 # 常見問題與疑難排解 {#faq-troubleshooting}
@@ -51,7 +51,7 @@ Omnitron 背景服務執行於 Node.js 上。部分函式庫套件也會在 Bun 
 
 ### 授權與定價方式為何？ {#how-does-pricing--licensing-work}
 
-公開的 Omnitron 儲存庫採用 MIT 授權。該授權規範了使用與散布程式碼的條款。主機代管、網域以及您啟用的任何外部服務則屬於額外費用。[授權條款](https://github.com/omnitron-dev/omni/blob/v0.4.49/LICENSE)
+公開的 Omnitron 儲存庫採用 MIT 授權。該授權規範了使用與散布程式碼的條款。主機代管、網域以及您啟用的任何外部服務則屬於額外費用。[授權條款](https://github.com/omnitron-dev/omni/blob/v0.4.51/LICENSE)
 
 ### 什麼情況下不應該使用這套技術堆疊？ {#when-should-i-not-use-this-stack}
 

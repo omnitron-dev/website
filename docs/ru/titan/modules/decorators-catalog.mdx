@@ -6,7 +6,7 @@ title: "Каталог декораторов"
 description: "Все декораторы, экспортируемые каждым модулем: что они делают и откуда импортируются."
 locale: "ru"
 canonicalId: "titan/modules/decorators-catalog"
-canonicalSha256: "6d043308d5cf373c"
+canonicalSha256: "bb1a18b8bf2f0124"
 ---
 
 # Каталог декораторов {#decorators-catalog}
@@ -51,7 +51,7 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 | Инструментировать метод счётчиками RPC и задержкой | `@Metrics(metricName?)` *(titan-metrics)*           |
 | Определить класс рабочего процесса (воркера)  | `@Process()` *(titan-pm)*                                |
 | Определить иерархию супервизора               | `@Supervisor()` + `@Child()` *(titan-pm)*                |
-| Внедрить `ConfigService` для чтения конфигурации | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(встроенный модуль config; `@Configuration`/`@Config` содержат только метаданные и не связываются автоматически в `v0.4.49`)* |
+| Внедрить `ConfigService` для чтения конфигурации | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(встроенный модуль config; `@Configuration`/`@Config` содержат только метаданные и не связываются автоматически в `v0.4.51`)* |
 | Применить RLS к репозиторию                   | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *(titan-database)* |
 | Включить мягкое удаление строк репозитория    | `@SoftDelete()` *(titan-database)*                       |
 | Автоматически добавлять `created_at`/`updated_at` | `@Timestamps()` *(titan-database)*                   |
@@ -146,13 +146,13 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 
 <span class="module-badge">встроенный · @omnitron-dev/titan/module/config</span>
 
-В `v0.4.49` декоратор `@InjectConfig()` внедряет `ConfigService`, тогда как
+В `v0.4.51` декоратор `@InjectConfig()` внедряет `ConfigService`, тогда как
 `@Configuration`, `@ConfigSchema`, `@ConfigWatch`, `@ConfigDefaults` и
 `@ConfigProvider` только записывают метаданные (а `@Config` не связывается автоматически
 через `ConfigModule.forRoot`); рекомендуется использовать `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()`
 и `config.onChange(...)`.
 
-| Декоратор                  | Цели                  | Эффект в `v0.4.49`                                          |
+| Декоратор                  | Цели                  | Эффект в `v0.4.51`                                          |
 | -------------------------- | --------------------- | ----------------------------------------------------------- |
 | `@InjectConfig()`          | параметр / свойство   | Внедряет `ConfigService` целиком                            |
 | `@Config(path, default?)`  | свойство / параметр   | Метаданные / геттер, читающий `this.__configService` (без автосвязывания) |

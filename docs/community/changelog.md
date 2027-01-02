@@ -9,11 +9,27 @@ description: What shipped in Omnitron, where to find the matching source and how
 # Release notes
 
 The [API index](../reference/api-index.mdx) covers the 35 packages in
-[Omnitron 0.4.49](https://github.com/omnitron-dev/omni/tree/v0.4.49).
+[Omnitron 0.4.51](https://github.com/omnitron-dev/omni/tree/v0.4.51).
 This page highlights changes that affect setup, application code and operations.
-For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.49/CHANGELOG.md).
+For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.51/CHANGELOG.md).
 
-## What shipped in 0.4.49 {#where-to-find-release-notes}
+## What shipped in 0.4.51 {#where-to-find-release-notes}
+
+| Area | What to check |
+| --- | --- |
+| Provision and verify clean Linux hosts from Console and Xec | [`OmnitronNodes`](../omnitron/services-reference.md#omnitronnodes--node-managerrpc-servicets) (59 methods) adds `installInitialNode` and `getInitialNodeInstall` (`InitialNodeInstall`), and [Console → Nodes](../omnitron/console.md#nodes) adds **Install Omnitron** (`InitialInstallDialog`) for clean Debian/Ubuntu x86-64 hosts over pinned root SSH: checks account/packages/disk/systemd, creates the locked `omnitron` account at `/var/lib/omnitron-node`, installs the verified release via Xec, verifies all three roles (`ownerPid`, `guardianPid`, `backendPid`) and managed updates before enabling startup on reboot, and reopens the original controller record. [`xec publish-initial-runtime`](../omnitron/cluster.md#commission-empty-linux-slave) qualifies, downloads/resumes or imports a sealed Linux x64 `v24.10.0` distribution with pinned `@xec-sh/linux-fs` `0.13.10` into `$OMNITRON_HOME/initial-node-catalog/<artifact>`. [`DockerHealthIndicator`](../omnitron/observability.md#dockerhealthindicator) reports `source: 'not-required'` on untouched empty initial slaves (and first system preparation records validated rootless `DOCKER_HOST`). |
+| Split multilingual `llms-full.txt`, configure titles and fix article status in Lumen | [`@omnitron-dev/lumen`](../lumen/overview.md) adds `llmsFull: { mode: 'split', maxBytes }` (`LumenLlmsFullConfigSchema`, `generateLlmsFullFiles`) to emit `llms-full.txt` as a per-language catalog linking size-bounded `llms-full/<locale>/NNNN.txt` parts, adds `titleTemplate` (with per-page `titleTemplate: false` opt-out and `htmlHeadTitles` on `@omnitron-dev/lumen-ast` rejecting duplicate/empty explicit `<title>` elements), derives inferred titles from visible projected sections, and sorts generation inventory paths deterministically. `@omnitron-dev/lumen-ast` now omits `data-status` / `properties.dataStatus` when no explicit `status` was supplied. |
+| Fix CountrySelect and FlagIcon accessibility in Prism | [Prism `<CountrySelect>`](../frontend/prism/components.md#countryselect) announces each country once (marking picker flags/globes `aria-hidden="true"` with `alt=""`), wraps long labels cleanly at high zoom (`overflowWrap: 'anywhere'`), and raises ISO code caption contrast to `text.secondary`; standalone `FlagIcon` preserves `role="img"` and `aria-label` when an image fails or is absent while keeping explicit `alt=""` decorative and resetting error state when `src` changes. |
+
+## What shipped in 0.4.50 {#release-0-4-50}
+
+| Area | What to check |
+| --- | --- |
+| Bind exclusive storage recovery sessions and retain settled commit receipts | [`OmnitronInfra`](../omnitron/services-reference.md#omnitroninfra--infrastructurerpc-servicets) (31 methods) adds `guardStorageRecovery`, `readStorageRecovery`, `acknowledgeStorageCommit` and `observeStorage().commitReceipts: true`; [`@omnitron-dev/omnitron/storage-batch`](../omnitron/infrastructure.md#trusted-storage-jobs) adds `storageRecoveryDigest`, `StorageRecoveryPermit` / `StorageRecoveryReceipt` / `StorageRecoveryGuardRequest`, opt-in `retainCommit: true` on new journals (sharing 256 controller commit slots), `TrustedJournal.readCommitted` (`StorageCommitReadOptions`, `StorageCommitReceipt`), and passive handling of concurrent readers/withdrawals while fenced. |
+| Wait for stable generations on local preserve starts and verify accepted SDK handoffs | [`omnitron stack start <project> <stack> --working-tree --infrastructure preserve --review <digest> --wait-healthy <1-3600>`](../omnitron/cli.md#stack-management) confirms two distinct healthy observations of the same process generations (`stopOperationId`, `infrastructureReview`). [`xec update local-auto`](../omnitron/cli.md#local-runtime-updates) verifies independently accepted `stack-reattest` (`scopedReview`) handoffs via `omnitron --json sdk status --project-dir <root> --stack <stack>` before preparation and activation, `sdk.js` adds structured `[<code>]` preserve-review error codes (`native-probe-failed`, etc.) and clearer consumer vs `--previous` rollback checkout diagnostics, and [native archive downloads](../omnitron/release-readiness.md#final-npm-qualification) retry stalled `1 MiB` ranges before serializing behind one worker while bounding single GETs by the overall deadline plus a 5-minute inactivity limit. |
+| Harden Prism tables, DurationPicker zoom, Console focus and Titan Database logging | [Prism `<AdminDataTable>`](../frontend/prism/components.md#admindatatable) preserves keyboard focus in the table results when loading disables a header or removes bulk actions, renders expanded rows as flat sibling `detail:` rows so sorting/expanding preserves focused controls and unsaved edits, and adds `scrollMarginBlock` to keep focus outlines unclipped; [`<DurationPicker>`](../frontend/prism/components.md#durationpicker) wraps long translated unit labels and validation messages at high zoom. [Console → Managed backend updates](../omnitron/console.md#nodes) wraps status chips on narrow screens and parks focus on the section heading on submit. [`@omnitron-dev/titan-database`](../titan/modules/database.mdx#query-metrics-and-health-probes) logs separately when a permanent connection failure stops automatic health-check retries. |
+
+## What shipped in 0.4.49 {#release-0-4-49}
 
 | Area | What to check |
 | --- | --- |
@@ -164,7 +180,7 @@ For every release, see the [full changelog](https://github.com/omnitron-dev/omni
 | Find out why a node raised a storage alert | Inspect the reporting Linux node’s RAID and NVMe observations in Console. [Host storage health](../omnitron/diagnostics.md#host-storage-health) |
 | Build a documentation site | Lumen yields between pages during parallel rendering and can serve a published generation without loading its renderer. [Rendering a large corpus](../lumen/architecture.md#rendering-a-large-corpus) |
 
-The release also covers controller updates, release retention, Netron React and Prism. For the complete list and earlier releases, read the [repository changelog](https://github.com/omnitron-dev/omni/blob/v0.4.49/CHANGELOG.md).
+The release also covers controller updates, release retention, Netron React and Prism. For the complete list and earlier releases, read the [repository changelog](https://github.com/omnitron-dev/omni/blob/v0.4.51/CHANGELOG.md).
 
 ## Match an installation to its source {#versioning-policy}
 

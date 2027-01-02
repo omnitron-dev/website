@@ -6,7 +6,7 @@ title: "Пакет @omnitron-dev/testing"
 description: "Утиліти для тестування в різних середовищах виконання — асинхронні допоміжні функції, адаптери середовищ виконання, типи моків."
 locale: "uk"
 canonicalId: "testing/testing-package"
-canonicalSha256: "89e81b9f1d970243"
+canonicalSha256: "fda1b588551c96f8"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -47,7 +47,7 @@ adapter.expect(actual).toBe(expected);
 
 Той самий шлях виконання тесту працює без змін у Node (через Vitest), Bun (через `bun:test`) та Deno (через `Deno.test`) для `describe`, `it`, `test`, `expect`, чотирьох хуків і базового мокінгу `vi` (`fn`, `spyOn`, `isMockFunction` і методів роботи з таймерами) — це гарантується тестом поверхні адаптера пакета в усіх трьох середовищах виконання. (Розширені API, специфічні лише для Vitest, наприклад мокінг модулів, залишаються прив'язаними до Node/Vitest.)
 
-**Застереження щодо фіктивних таймерів:** `adapter.fakeTimers` / `adapter.vi` працює в Node/Vitest і Deno (`FakeTime`), але в **Bun** делегує виконання до `timerUtils` і у `v0.4.49` діє як тиха заглушка (no-op). Також зверніть увагу, що `supportsFakeTimers()` / `skipIfNoFakeTimers()` та кореневі допоміжні функції `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime` і `clearAllTimers` визначають середовище й працюють лише в Node/Vitest (повертаючи `false`/`true`/no-op як у Bun, так і в Deno). Кореневі експорти середовища виконання також включають `isNode`, `isBun`, `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep` та прямі підшляхи адаптерів `./runtime/vitest`, `./runtime/node`, `./runtime/bun` і `./runtime/deno`.
+**Застереження щодо фіктивних таймерів:** `adapter.fakeTimers` / `adapter.vi` працює в Node/Vitest і Deno (`FakeTime`), але в **Bun** делегує виконання до `timerUtils` і у `v0.4.51` діє як тиха заглушка (no-op). Також зверніть увагу, що `supportsFakeTimers()` / `skipIfNoFakeTimers()` та кореневі допоміжні функції `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime` і `clearAllTimers` визначають середовище й працюють лише в Node/Vitest (повертаючи `false`/`true`/no-op як у Bun, так і в Deno). Кореневі експорти середовища виконання також включають `isNode`, `isBun`, `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep` та прямі підшляхи адаптерів `./runtime/vitest`, `./runtime/node`, `./runtime/bun` і `./runtime/deno`.
 
 ## Типізована функція-мок {#typed-mock-function}
 
@@ -196,7 +196,7 @@ await assertRejects(service.load('missing'), /not found/);
 await assertRejects(service.load('missing'), Error);
 ```
 
-Завжди передавайте очікуваний рядок, RegExp або стандартний `ErrorConstructor` (`typeof Error`, наприклад `Error`, `TypeError`) як другий аргумент (пропуск `expectedError` у `v0.4.49` має помилку, через яку помилка перевірки для успішно виконаного промісу перехоплюється та поглинається; для власних підкласів `Error` із нестандартними параметрами конструктора, як-от `NotFoundError`, використовуйте `await expect(...).rejects.toBeInstanceOf(NotFoundError)`).
+Завжди передавайте очікуваний рядок, RegExp або стандартний `ErrorConstructor` (`typeof Error`, наприклад `Error`, `TypeError`) як другий аргумент (пропуск `expectedError` у `v0.4.51` має помилку, через яку помилка перевірки для успішно виконаного промісу перехоплюється та поглинається; для власних підкласів `Error` із нестандартними параметрами конструктора, як-от `NotFoundError`, використовуйте `await expect(...).rejects.toBeInstanceOf(NotFoundError)`).
 
 ## Загальні допоміжні функції — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
 
@@ -265,9 +265,9 @@ describe('users service', () => {
 
 `TestModule` також надає `mock()`, `stub()`, `override(token).useValue / useClass / useFactory`, `spy()`, `get()`, `resetMocks()`, `clearMocks()` та `restore()`.
 
-:::warning{title="`createTestModule` і `TestModule.createApplication()` у `v0.4.49`"}
+:::warning{title="`createTestModule` і `TestModule.createApplication()` у `v0.4.51`"}
 - `createTestModule({ modules })` викликає `Container.loadModule` напряму, що зчитує лише власні поля `module.name` / `module.providers` / `module.imports` та ігнорує метадані декоратора `@Module(...)`. Передавання `new AppModule()` для класу з декоратором `@Module` реєструє нуль провайдерів, а передавання дескрипторів `DynamicModule` без `.name` (як-от `DatabaseTestingModule.forTest(...)` або `TitanDatabaseModule.forRoot(...)`) призводить до помилки TypeScript і викидає `Circular module dependency detected: undefined -> undefined` під час виконання. Завантажуйте класи з `@Module` та `DynamicModule` через `Application.create({ modules: [...], processHandlers: false, disableGracefulShutdown: true })` (або `new Application(...)` + `app.registerModule(...)` + `app.register(..., { override: true })`).
-- `TestModule.createApplication()` **не** запускає застосунок, а у версії `v0.4.49` намагається перепризначити властивість `container` класу `Application`, яка має лише геттер (`TypeError` у строгому режимі ESM). Використовуйте `createTestModule` лише для тестів на рівні контейнера через `mod.getContainer()`.
+- `TestModule.createApplication()` **не** запускає застосунок, а у версії `v0.4.51` намагається перепризначити властивість `container` класу `Application`, яка має лише геттер (`TypeError` у строгому режимі ESM). Використовуйте `createTestModule` лише для тестів на рівні контейнера через `mod.getContainer()`.
 :::
 
 `testModule()` робить те саме за допомогою текучого білдера (`withModule`, `withProvider`, `withMock`, `withConfig`, `withAutoMock`):
@@ -294,7 +294,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Зверніть увагу на два застереження щодо `TestApplication` у `v0.4.49`: `bootstrap()` передає `gracefulShutdown: false` (який `Application` ігнорує на користь `disableGracefulShutdown` / `processHandlers`), а `override()` звертається до неіснуючої мапи `container.bindings` (`TypeError`); щоб коректно перевизначити провайдери модуля, використовуйте `new Application({ processHandlers: false, disableGracefulShutdown: true })` із `app.registerModule(...)` та `app.register(token, def, { override: true })` перед `app.start()`.
+Зверніть увагу на два застереження щодо `TestApplication` у `v0.4.51`: `bootstrap()` передає `gracefulShutdown: false` (який `Application` ігнорує на користь `disableGracefulShutdown` / `processHandlers`), а `override()` звертається до неіснуючої мапи `container.bindings` (`TypeError`); щоб коректно перевизначити провайдери модуля, використовуйте `new Application({ processHandlers: false, disableGracefulShutdown: true })` із `app.registerModule(...)` та `app.register(token, def, { override: true })` перед `app.start()`.
 
 ### Фікстури {#fixtures}
 

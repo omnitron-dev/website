@@ -6,7 +6,7 @@ title: "Validation des entrées"
 description: "Validation des entrées pilotée par schémas à la frontière des services."
 locale: "fr"
 canonicalId: "titan/validation/overview"
-canonicalSha256: "0e58df2772ad7829"
+canonicalSha256: "c5d25a1e05d06e9d"
 ---
 
 # Validation {#validation}
@@ -63,7 +63,7 @@ Lorsque la validation automatique d'entrée `@Contract` échoue lors d'un appel 
 
 ### `@Validate` au niveau méthode et `ValidationMiddleware` {#method-level-validate-and-validationmiddleware}
 
-Les décorateurs de méthode `@Validate({ input?, output?, options? })`, `@ValidateInput(schema, options?)` et `@ValidateOutput(schema, options?)` enregistrent des métadonnées de validation sur la méthode, mais **la répartition RPC de Netron n'invoque pas automatiquement `ValidationMiddleware` dans la version `v0.4.49`**. Pour appliquer `@Validate`, `@ValidateInput`, `@ValidateOutput`, ou la validation `output` / `stream` d'un contrat (qui lève une `ValidationError`, statut `422`), instanciez `new ValidationMiddleware(new ValidationEngine())` depuis `@omnitron-dev/titan/validation` et appelez `applyToInstance(instance)` / `wrapService(instance, contract)` (ou `wrapMethod(instance, method, middleware.getMethodContract(instance, method))` pour les méthodes utilisant uniquement `@Validate`) :
+Les décorateurs de méthode `@Validate({ input?, output?, options? })`, `@ValidateInput(schema, options?)` et `@ValidateOutput(schema, options?)` enregistrent des métadonnées de validation sur la méthode, mais **la répartition RPC de Netron n'invoque pas automatiquement `ValidationMiddleware` dans la version `v0.4.51`**. Pour appliquer `@Validate`, `@ValidateInput`, `@ValidateOutput`, ou la validation `output` / `stream` d'un contrat (qui lève une `ValidationError`, statut `422`), instanciez `new ValidationMiddleware(new ValidationEngine())` depuis `@omnitron-dev/titan/validation` et appelez `applyToInstance(instance)` / `wrapService(instance, contract)` (ou `wrapMethod(instance, method, middleware.getMethodContract(instance, method))` pour les méthodes utilisant uniquement `@Validate`) :
 
 ```typescript
 import {
@@ -155,7 +155,7 @@ Le comportement est contrôlé par le champ `options` (`ValidationOptions`) du c
 @Validate({ input: Schema, options: { mode: 'strict' } })       // unknown keys rejected
 ```
 
-Parmi les autres champs actifs de `ValidationOptions` figurent `abortEarly`, `coerce` et `errorFormat` (`'simple' | 'detailed'`). Dans la version `v0.4.49`, `cacheValidators`, `lazyCompilation` et `errorMap` par appel existent dans la définition de type, mais sont sans effet à l'exécution — les validateurs compilés sont mis en cache de manière inconditionnelle et les tables d'erreurs personnalisées doivent être enregistrées globalement avec `z.setErrorMap(...)`. Le comportement par défaut exact pour les clés inconnues dépend du schéma (un `z.object` standard supprime les clés inconnues sauf si `.strict()` / `.passthrough()` est appliqué) ; pour les API en production, soyez explicite.
+Parmi les autres champs actifs de `ValidationOptions` figurent `abortEarly`, `coerce` et `errorFormat` (`'simple' | 'detailed'`). Dans la version `v0.4.51`, `cacheValidators`, `lazyCompilation` et `errorMap` par appel existent dans la définition de type, mais sont sans effet à l'exécution — les validateurs compilés sont mis en cache de manière inconditionnelle et les tables d'erreurs personnalisées doivent être enregistrées globalement avec `z.setErrorMap(...)`. Le comportement par défaut exact pour les clés inconnues dépend du schéma (un `z.object` standard supprime les clés inconnues sauf si `.strict()` / `.passthrough()` est appliqué) ; pour les API en production, soyez explicite.
 
 ## Pour aller plus loin {#read-on}
 

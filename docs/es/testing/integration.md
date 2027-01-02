@@ -6,7 +6,7 @@ title: "Patrones de integración"
 description: "Application real, límites simulados: las recetas que escalan."
 locale: "es"
 canonicalId: "testing/integration"
-canonicalSha256: "9ff23f65c284854f"
+canonicalSha256: "fc0b6e3c334f3097"
 ---
 
 # Patrones de integración {#integration-patterns}
@@ -144,7 +144,7 @@ const dbTesting = await app.container.resolveAsync(DATABASE_TESTING_SERVICE) as 
 await dbTesting.initialize();
 ```
 
-Llama a `await dbTesting.beforeEach()` y `await dbTesting.afterEach()` en tus hooks de prueba para limpiar y opcionalmente volver a poblar las tablas entre pruebas, y llama a `await dbTesting.afterAll()` en el desmontaje. Para aislamiento transaccional sin truncar toda la base de datos, envuelve el cuerpo de tu prueba con `dbTesting.runInTransaction(async (trx) => ...)` o `dbTesting.runWithSavepoints(async (trx) => ...)` (ten en cuenta que `createSavepoint` y `rollbackToSavepoint` siempre lanzan una excepción en `v0.4.49` porque `currentTransaction` no está definido). `assertDatabaseHas`, `assertDatabaseMissing` y `assertDatabaseCount` devuelven `Promise<boolean>` y nunca lanzan errores por sí solos; envuélvelos siempre en `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)`.
+Llama a `await dbTesting.beforeEach()` y `await dbTesting.afterEach()` en tus hooks de prueba para limpiar y opcionalmente volver a poblar las tablas entre pruebas, y llama a `await dbTesting.afterAll()` en el desmontaje. Para aislamiento transaccional sin truncar toda la base de datos, envuelve el cuerpo de tu prueba con `dbTesting.runInTransaction(async (trx) => ...)` o `dbTesting.runWithSavepoints(async (trx) => ...)` (ten en cuenta que `createSavepoint` y `rollbackToSavepoint` siempre lanzan una excepción en `v0.4.51` porque `currentTransaction` no está definido). `assertDatabaseHas`, `assertDatabaseMissing` y `assertDatabaseCount` devuelven `Promise<boolean>` y nunca lanzan errores por sí solos; envuélvelos siempre en `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)`.
 
 **Advertencia**: el aislamiento con alcance de transacción solo cubre consultas en esa misma conexión; las pruebas que abarcan múltiples conexiones no verán escrituras no confirmadas entre transacciones. Mueve esas pruebas a E2E o espera a `DatabaseTestingModule.createIsolatedModule()`, que devuelve `Promise<{ module, service?, cleanup }>`.
 

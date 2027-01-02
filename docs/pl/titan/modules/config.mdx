@@ -5,7 +5,7 @@ title: "Moduł ConfigModule"
 description: "Wczytuj źródła konfiguracji, waliduj ich wartości i zarządzaj zmianami za pomocą wbudowanego modułu ConfigModule."
 locale: "pl"
 canonicalId: "titan/modules/config"
-canonicalSha256: "9db0b59f3432a8d7"
+canonicalSha256: "fe886a65e3e929bb"
 ---
 
 # Moduł ConfigModule {#configmodule}
@@ -141,11 +141,11 @@ class UsersService {
 
 ## Dekoratory {#decorators}
 
-:::warning{title="Dekoratory wyłącznie metadanowe w `v0.4.49`"}
+:::warning{title="Dekoratory wyłącznie metadanowe w `v0.4.51`"}
 Do odczytów na żywo i subskrypcji hot-reload używaj `@Inject(CONFIG_SERVICE_TOKEN)` lub `@InjectConfig()` (wstrzykiwanie parametru/właściwości
 `ConfigService`) wraz z `config.onChange(...)`. Dekoratory `@Configuration`, `@ConfigWatch`, `@ConfigDefaults`
 oraz `@ConfigProvider` (dekorator **metody**) zapisują wyłącznie metadane Reflect i
-nie mają konsumenta DI ani obserwatora w czasie działania w `v0.4.49`; podobnie `@Config(path)`
+nie mają konsumenta DI ani obserwatora w czasie działania w `v0.4.51`; podobnie `@Config(path)`
 odczytuje `this.__configService` / tokeny `Config:<path>`, które nie są automatycznie podpinane
 przez `ConfigModule.forRoot` (zobacz
 [Konfiguracja / Przegląd](../configuration/overview.md)).
@@ -158,7 +158,7 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| Dekorator                  | Cel                    | Działanie w `v0.4.49`                                   |
+| Dekorator                  | Cel                    | Działanie w `v0.4.51`                                   |
 | -------------------------- | ---------------------- | ------------------------------------------------------- |
 | `@InjectConfig()`          | parametr / właściwość  | Wstrzykuje `ConfigService` (`CONFIG_SERVICE_TOKEN`)     |
 | `@Config(path, default?)`  | właściwość / parametr  | Metadane / getter odczytujący `this.__configService` (nie podpinany automatycznie) |
@@ -342,7 +342,7 @@ interface ConfigValidationError {
 ```
 
 Aby uzyskać przyjazną dla operatora diagnostykę fail-fast przy starcie, przeprowadź jawną walidację po
-`Application.create(AppModule)` (w `v0.4.49` funkcja `initializeCoreModules()`
+`Application.create(AppModule)` (w `v0.4.51` funkcja `initializeCoreModules()`
 przechwytuje i loguje ostrzeżenia dla błędów bazowego `ConfigService.onInit()` zamiast przerywać
 uruchomienie, a błędy inicjalizacji asynchronicznych providerów podczas `eagerlyInitialize()` są opakowywane
 jako `ErrorCode.INTERNAL_ERROR`; wywołanie `config.validate()` lub przechwycenie
@@ -401,7 +401,7 @@ lub wykonania `reload()`).
 ## Tryb ścisły {#strict-mode}
 
 `strict?: boolean` jest zadeklarowane w `IConfigModuleOptions`, ale **`NIE JEST ZAIMPLEMENTOWANE`**
-w `v0.4.49` — `get(path)` zawsze zwraca `undefined` (lub `defaultValue`) dla
+w `v0.4.51` — `get(path)` zawsze zwraca `undefined` (lub `defaultValue`) dla
 brakującej ścieżki niezależnie od `strict`. Użyj `schema` + `config.validate()` (lub
 `config.getTyped(schema)`), aby jawnie wymusić wymagane klucze.
 
@@ -458,7 +458,7 @@ wywołać wiele przeładowań).
 | `onStop`    | `watcher.unwatch()`                                                                                                                   |
 | `onDestroy` | Ponownie `watcher.unwatch()` (operacja idempotentna)                                                                                  |
 
-W wersji `v0.4.49` funkcja `initializeCoreModules()` przechwytuje wyjątek i loguje ostrzeżenie, jeśli rdzeniowy `ConfigService.onInit()` rzuci błąd (bez przerywania uruchamiania); wywołaj `config.validate()` jawnie po `Application.create()`, jeśli uruchomienie powinno zakończyć się natychmiastowym błędem (fail fast) przy nieprawidłowej konfiguracji.
+W wersji `v0.4.51` funkcja `initializeCoreModules()` przechwytuje wyjątek i loguje ostrzeżenie, jeśli rdzeniowy `ConfigService.onInit()` rzuci błąd (bez przerywania uruchamiania); wywołaj `config.validate()` jawnie po `Application.create()`, jeśli uruchomienie powinno zakończyć się natychmiastowym błędem (fail fast) przy nieprawidłowej konfiguracji.
 
 ## Antywzorce {#anti-patterns}
 

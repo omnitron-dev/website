@@ -6,7 +6,7 @@ title: "5. Тесты"
 description: "Покрытие созданного вами стека модульными, интеграционными и E2E-тестами."
 locale: "ru"
 canonicalId: "tutorial/tests"
-canonicalSha256: "3b4848c80d25ad18"
+canonicalSha256: "a2b615f51ad6eae2"
 ---
 
 # Шаг 5 — Тесты {#step-5-tests}
@@ -19,7 +19,7 @@ canonicalSha256: "3b4848c80d25ad18"
 ```bash
 # In each app:
 cd apps/api
-pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.49 @omnitron-dev/netron-browser@0.4.49
+pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.51 @omnitron-dev/netron-browser@0.4.51
 
 cd ../web
 pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-library/jest-dom jsdom

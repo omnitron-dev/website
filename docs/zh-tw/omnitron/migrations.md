@@ -5,7 +5,7 @@ title: "資料庫遷移"
 description: "透過共用的 Omnitron API 與 CLI 定義、檢查並執行資料庫遷移。"
 locale: "zh-tw"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "6a498271297cea00"
+canonicalSha256: "99f600798d795dd6"
 ---
 
 # 資料庫遷移 {#database-migrations}
@@ -220,7 +220,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 - `reviewEsbuildInputs(request)` 會跨版本產物驗證已鎖定的 esbuild 設定檔輸入（`EsbuildProfile`、`EsbuildPins`）。
 - `verifyRecoveryTranscript(input)` 會將記錄的復原轉錄內容與預期的驗證結果（`RecoveryQualificationExpected`）進行驗證比對。
 
-即使原始碼檢視成功，仍存在資料相容性的問題。請在隔離的 QA 環境中執行復原驗證 Pipeline，測試新的寫入操作，並使用該回退版本檢查這些資料列。請保存成功的執行 ID 與探測提交（`probeCommit` 在 Console 與 `reviewedDeploymentRecovery` 中皆接受完整的小寫 40 字元 SHA-1 或 64 字元 SHA-256 Git OID）。請參閱[版本證據需求](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/README.md#check-three-issued-releases-offline)。
+即使原始碼檢視成功，仍存在資料相容性的問題。請在隔離的 QA 環境中執行復原驗證 Pipeline，測試新的寫入操作，並使用該回退版本檢查這些資料列。請保存成功的執行 ID 與探測提交（`probeCommit` 在 Console 與 `reviewedDeploymentRecovery` 中皆接受完整的小寫 40 字元 SHA-1 或 64 字元 SHA-256 Git OID）。請參閱[版本證據需求](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/README.md#check-three-issued-releases-offline)。
 
 ## 經審查的增量 PostgreSQL 遷移與資料擁有者 {#reviewed-additive-postgres-migrations}
 
@@ -259,7 +259,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | 執行經審查的保留遷移轉換並計算標準 SHA-256 審查摘要 |
 | `reviewRegistryCliRelease` | 依據原始碼、SDK 與 lockfile 鎖定版本驗證由歷史登錄檔發行的遷移程式（`RegistryCliReleaseRequest`） |
 
-如需失敗模式、協調規則與復原邊界，請參閱[已安裝資料擁有者合約](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/PRESERVED-MIGRATIONS.md)。
+如需失敗模式、協調規則與復原邊界，請參閱[已安裝資料擁有者合約](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/PRESERVED-MIGRATIONS.md)。
 
 ## 程式化使用與職責邊界 {#programmatic-use-and-responsibility-boundaries}
 

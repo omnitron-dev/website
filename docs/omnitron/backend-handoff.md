@@ -348,7 +348,10 @@ Additional targeted recovery and upgrade controls:
   `pnpm exec xec update local-auto --commit <SHA> [--dry-run]` (waits up to 60s
   on each side for transient `pending` recovery certificates with
   `code: 'execution-busy'` during shutdown/startup; reuses a verified installed
-  runtime and matching prepared plan from a preceding `--dry-run`, builds the
+  runtime and matching prepared plan from a preceding `--dry-run`, verifies any
+  separately accepted `stack-reattest` (`scopedReview`) handoff for a changed
+  clean consumer commit via `omnitron --json sdk status --project-dir <root> --stack <stack>`
+  before preparation and again before activation, builds the
   controller incrementally via Turbo while resolving the controller verifier
   from its own package, honors `OMNITRON_DEV_BUILD_ENV` for explicitly
   allowlisted compiler environment variables, and after acceptance hands cleanup

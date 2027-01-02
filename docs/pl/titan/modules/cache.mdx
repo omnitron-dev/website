@@ -5,7 +5,7 @@ title: "Pamięć podręczna titan-cache"
 description: "Wybierz magazyn pamięci podręcznej i sprawdzaj wygasanie kluczy, eksmisję oraz unieważnianie w Titan."
 locale: "pl"
 canonicalId: "titan/modules/cache"
-canonicalSha256: "8d743a98ea75d09e"
+canonicalSha256: "c22181672c21a734"
 ---
 
 # Pamięć podręczna titan-cache {#titan-cache}
@@ -101,7 +101,7 @@ TitanCacheModule.forRootAsync({
 | `maxSize`               | `number` (musi być `> 0`; w przeciwnym razie `LRUCache`/`LFUCache` rzucają `RangeError`) | `1_000`       |
 | `evictionPolicy`        | zaimplementowane `'lru' \| 'lfu'`; inne zadeklarowane wartości wybierają LRU | `'lru'`       |
 | `enableStats`           | `boolean`                                                                   | `true`        |
-| `statsInterval`         | `number` (ms — zadeklarowane jako `NOT IMPLEMENTED` w `v0.4.49`)            | —             |
+| `statsInterval`         | `number` (ms — zadeklarowane jako `NOT IMPLEMENTED` w `v0.4.51`)            | —             |
 | `partitions`            | `ICachePartition[]` — zadeklarowana opcja; nieużywana przez moduł (użyj `cache.partition(name)` w czasie wykonania) | —             |
 | `warmingStrategies`     | `ICacheWarmingStrategy[]` — zadeklarowana opcja; nieuruchamiana automatycznie | —             |
 | `useWeakRef`            | `boolean`                                                                   | `false`       |

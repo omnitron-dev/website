@@ -6,7 +6,7 @@ title: "Base de connaissances (kb)"
 description: "Framework de base de connaissances — intelligence de code et recherche sémantique."
 locale: "fr"
 canonicalId: "utilities/kb"
-canonicalSha256: "6285db4021eb5376"
+canonicalSha256: "8d7d19d59cb7d934"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -84,7 +84,7 @@ export default defineKnowledge({
 });
 ```
 
-`defineKnowledge` renseigne des valeurs par défaut raisonnables (`symbols: true`, un jeu de décorateurs standard, `entryPoints: ['src/index.ts']`, `specs: './specs'`). (`relationships` est présent dans le type de configuration, mais n'est pas lu par la découverte ni par l'indexation en `v0.4.49`.) La découverte parcourt l'espace de travail pour trouver chaque fichier `kb/kb.config.ts` et l'indexeur fusionne les résultats dans le magasin central.
+`defineKnowledge` renseigne des valeurs par défaut raisonnables (`symbols: true`, un jeu de décorateurs standard, `entryPoints: ['src/index.ts']`, `specs: './specs'`). (`relationships` est présent dans le type de configuration, mais n'est pas lu par la découverte ni par l'indexation en `v0.4.51`.) La découverte parcourt l'espace de travail pour trouver chaque fichier `kb/kb.config.ts` et l'indexeur fusionne les résultats dans le magasin central.
 
 ## CLI {#cli}
 
@@ -103,7 +103,7 @@ omnitron kb query "how do I expose a service over Netron with auth"
 omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
-*(Remarque : `--watch` est accepté par l'analyseur d'options de la CLI et `IKbModuleConfig.watchMode` existe dans le type, mais le mode surveillance n'est pas implémenté en `v0.4.49` — `omnitron kb index` exécute une seule réindexation et se termine.)*
+*(Remarque : `--watch` est accepté par l'analyseur d'options de la CLI et `IKbModuleConfig.watchMode` existe dans le type, mais le mode surveillance n'est pas implémenté en `v0.4.51` — `omnitron kb index` exécute une seule réindexation et se termine.)*
 
 → La [page MCP d'Omnitron](../omnitron/mcp.md) couvre intégralement l'intégration avec les agents.
 
@@ -139,7 +139,7 @@ const stats      = await kb.status();
 await kb.close();
 ```
 
-`KnowledgeBaseConfig` accepte également `builtinSpecs` et `usePrebuilt`. Notez que `IQueryOptions.includeScores`, `IQueryResult.scores`, `IKbModuleConfig.watchMode` et `IKbModuleConfig.additionalSpecs` sont déclarés dans les types, mais marqués `NOT IMPLEMENTED` en `v0.4.49`. Les exports racine incluent aussi `SpecsManager` et `SpecsParser`.
+`KnowledgeBaseConfig` accepte également `builtinSpecs` et `usePrebuilt`. Notez que `IQueryOptions.includeScores`, `IQueryResult.scores`, `IKbModuleConfig.watchMode` et `IKbModuleConfig.additionalSpecs` sont déclarés dans les types, mais marqués `NOT IMPLEMENTED` en `v0.4.51`. Les exports racine incluent aussi `SpecsManager` et `SpecsParser`.
 
 Les formats de retour reflètent les réponses des outils MCP — consultez [MCP d'Omnitron](../omnitron/mcp.md#kb-tools).
 
@@ -203,7 +203,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="Compatibilité de `KnowledgeBaseModule.forRoot` dans la `v0.4.49`"}
+:::note{title="Compatibilité de `KnowledgeBaseModule.forRoot` dans la `v0.4.51`"}
 `@omnitron-dev/kb/titan` exporte également `KnowledgeBaseModule.forRoot(...)`, qui définit `module: 'KnowledgeBaseModule'` (une chaîne de caractères) plutôt qu'un constructeur de classe. Le `ModuleRegistry` de Titan exige un constructeur de classe sur `DynamicModule.module` (bien que Nexus prenne en charge les objets fournisseurs `{ provide, useValue }`) ; enregistrez donc directement `KnowledgeBase` / `SurrealKbStore` avec `[TOKEN, { useValue }]` comme indiqué ci-dessus.
 :::
 
@@ -229,7 +229,7 @@ Deux chemins de recherche dans `SurrealKbStore.query()` :
 | **Filtrage par sous-chaîne** | `string::contains` sur `spec`, `symbol`, `gotcha`, `pattern` | Mots-clés insensibles à la casse et correspondances exactes ou partielles de symboles |
 | **Embeddings sémantiques** | KNN cosinus HNSW optionnel sur `spec` (nécessite `embeddingDimension` sur `SurrealKbStore`) | Questions ouvertes, paraphrases |
 
-Par défaut, `query()` effectue une recherche de sous-chaîne insensible à la casse sur `spec`, `symbol`, `gotcha` et `pattern` (pas sur `chunk`), puis ajoute éventuellement les correspondances par similarité cosinus HNSW dédupliquées depuis `spec` sans reclassement par score combiné (pas d'index plein texte BM25 en `v0.4.49`). Les requêtes par mots-clés purs fonctionnent sans embeddings ; les correspondances sémantiques nécessitent à la fois un fournisseur d'embeddings et une valeur `embeddingDimension` correspondante sur `SurrealKbStore`.
+Par défaut, `query()` effectue une recherche de sous-chaîne insensible à la casse sur `spec`, `symbol`, `gotcha` et `pattern` (pas sur `chunk`), puis ajoute éventuellement les correspondances par similarité cosinus HNSW dédupliquées depuis `spec` sans reclassement par score combiné (pas d'index plein texte BM25 en `v0.4.51`). Les requêtes par mots-clés purs fonctionnent sans embeddings ; les correspondances sémantiques nécessitent à la fois un fournisseur d'embeddings et une valeur `embeddingDimension` correspondante sur `SurrealKbStore`.
 
 ### Configuration du modèle d'embeddings {#embedding-model-setup}
 

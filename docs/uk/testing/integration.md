@@ -6,7 +6,7 @@ title: "Патерни інтеграції"
 description: "Справжній Application, фейкові межі — рецепти, що масштабуються."
 locale: "uk"
 canonicalId: "testing/integration"
-canonicalSha256: "9ff23f65c284854f"
+canonicalSha256: "fc0b6e3c334f3097"
 ---
 
 # Патерни інтеграції {#integration-patterns}
@@ -169,7 +169,7 @@ await dbTesting.initialize();
 очищення всієї бази даних обгорніть тіло тесту в
 `dbTesting.runInTransaction(async (trx) => ...)` або
 `dbTesting.runWithSavepoints(async (trx) => ...)` (зверніть увагу, що `createSavepoint`
-і `rollbackToSavepoint` завжди викидають помилку у `v0.4.49`, оскільки `currentTransaction`
+і `rollbackToSavepoint` завжди викидають помилку у `v0.4.51`, оскільки `currentTransaction`
 не встановлено). `assertDatabaseHas`, `assertDatabaseMissing`
 та `assertDatabaseCount` повертають `Promise<boolean>` і ніколи не викидають помилку
 самостійно — завжди обгортайте їх у `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)`.

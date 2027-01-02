@@ -6,7 +6,7 @@ title: "인증 클라이언트"
 description: "AuthenticationClient — 토큰 저장, 자동 갱신, 탭 간 동기화, 비활성 타임아웃."
 locale: "ko"
 canonicalId: "frontend/netron/auth"
-canonicalSha256: "0444dc99cf668f0d"
+canonicalSha256: "ac2e09d3fc88d51f"
 ---
 
 # 인증 클라이언트 {#auth-client}
@@ -125,7 +125,7 @@ const auth = new AuthenticationClient({
 ```
 
 :::warning{title="쿠키 모드 갱신 및 로그아웃 주의사항"}
-`v0.4.49`에서 `AuthenticationClient`의 내장 `refreshConfig` 및 `logoutConfig`의 `fetch()` 호출은 `transport`의 `credentials: 'include'`를 전달하지 **않으며**, 클라이언트 측에 보관된 `refreshToken`이 없으면(`NoopTokenStorage`를 사용할 때 항상 이에 해당함) `refreshToken()`이 즉시 `{ success: false, error: 'No refresh token available' }`를 반환합니다. HttpOnly 쿠키 모드에서는 명시적인 `fetch(..., { credentials: 'include' })` 또는 RPC 호출로 갱신과 로그아웃을 수행한 뒤 `auth.setAuth(result)` / `auth.clearAuth()`를 호출하세요.
+`v0.4.51`에서 `AuthenticationClient`의 내장 `refreshConfig` 및 `logoutConfig`의 `fetch()` 호출은 `transport`의 `credentials: 'include'`를 전달하지 **않으며**, 클라이언트 측에 보관된 `refreshToken`이 없으면(`NoopTokenStorage`를 사용할 때 항상 이에 해당함) `refreshToken()`이 즉시 `{ success: false, error: 'No refresh token available' }`를 반환합니다. HttpOnly 쿠키 모드에서는 명시적인 `fetch(..., { credentials: 'include' })` 또는 RPC 호출로 갱신과 로그아웃을 수행한 뒤 `auth.setAuth(result)` / `auth.clearAuth()`를 호출하세요.
 :::
 
 ## 토큰 및 결과 형태 {#token--result-shapes}

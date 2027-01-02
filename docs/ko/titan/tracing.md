@@ -6,7 +6,7 @@ title: "트레이싱"
 description: "의존성 없는 W3C 호환 트레이스 컨텍스트 전파."
 locale: "ko"
 canonicalId: "titan/tracing"
-canonicalSha256: "936331cb8f91b894"
+canonicalSha256: "e869e14c9f8a9f2f"
 ---
 
 # 트레이싱 {#tracing}
@@ -131,7 +131,7 @@ const trace = parseTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba9
 const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
-`v0.4.49`에서 `@omnitron-dev/titan/tracing`은 독립 실행형 전파 프리미티브입니다.
+`v0.4.51`에서 `@omnitron-dev/titan/tracing`은 독립 실행형 전파 프리미티브입니다.
 Netron은 RPC 호출 간에 `traceparent` 헤더를 자동으로 추출하거나 주입하지 **않습니다**.
 프로세스 경계를 넘어 트레이스를 전파하려면 HTTP 미들웨어에
 `extractTraceparent(req.headers)`와 `withTrace`를 연결하고, 아웃바운드 호출 시

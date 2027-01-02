@@ -6,7 +6,7 @@ title: "オブザーバビリティ"
 description: "ログ、メトリクス、トレース — 3つの柱とそれぞれの使い方。"
 locale: "ja"
 canonicalId: "titan/best-practices/observability"
-canonicalSha256: "fec1df0a1866c473"
+canonicalSha256: "5af01d4b42502ae1"
 ---
 
 # オブザーバビリティ {#observability}
@@ -79,7 +79,7 @@ return await withTrace(span, () => this.fetch());
 
 すべての関数呼び出しにスパンを作成しないでください。以下の対象にスパンを作成します。
 
-- インバウンドの RPC / HTTP 呼び出し（Ingress ミドルウェアで `extractTraceparent(req.headers)` と `withTrace` を組み込んでください — Netron は `v0.4.49` では `traceparent` を自動抽出しません）。
+- インバウンドの RPC / HTTP 呼び出し（Ingress ミドルウェアで `extractTraceparent(req.headers)` と `withTrace` を組み込んでください — Netron は `v0.4.51` では `traceparent` を自動抽出しません）。
 - アウトバウンドの HTTP / DB / RPC 呼び出し（`formatTraceparent(currentTrace())` を明示的に注入してください）。
 - 失敗する可能性がある長時間の処理単位。
 

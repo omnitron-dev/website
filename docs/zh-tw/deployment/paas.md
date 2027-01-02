@@ -6,7 +6,7 @@ title: "PaaS 平台部署（Fly.io / Railway / Render）"
 description: "採用標準化配置的 PaaS 部署方案，協助您快速上線至正式環境。"
 locale: "zh-tw"
 canonicalId: "deployment/paas"
-canonicalSha256: "b039aadc4d42e8af"
+canonicalSha256: "256b0bace93c7371"
 ---
 
 # PaaS 平台部署 {#paas}
@@ -46,7 +46,7 @@ primary_region = "fra"
   min_machines_running = 1
   # The app transport serves /health (JSON {status:"online"}); use that for the
   # HTTP check below. There is no /healthz on this port — the daemon's /healthz
-  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.49.
+  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.51.
   [[http_service.checks]]
     method   = "GET"
     path     = "/health"
@@ -180,7 +180,7 @@ pnpm omnitron up --foreground --master --no-infra
 
 ### 健康檢查路徑 {#health-check-path}
 
-針對**對外公開的應用程式連接埠**進行檢查時，請使用 `/health` —— Titan HTTP 傳輸層會在該路徑回傳 `200` `{"status":"online"}`。Prometheus 風格的 `/healthz`（純文字 `200 ok`）僅存在於**常駐程式的指標連接埠**（`9803`），該連接埠在 `v0.4.49` 中寫死為僅繫結回環位址（`127.0.0.1`），因此外部 PaaS 連接埠檢查無法存取——請一律將檢查目標設為應用程式的 `/health` 路由。系統預設並未內建 `/readyz` 或其他 HTTP 就緒檢查路由——如需透過 `customRoutes` 新增，請參閱 [Kubernetes 說明](./kubernetes.md#per-app-deployment)。
+針對**對外公開的應用程式連接埠**進行檢查時，請使用 `/health` —— Titan HTTP 傳輸層會在該路徑回傳 `200` `{"status":"online"}`。Prometheus 風格的 `/healthz`（純文字 `200 ok`）僅存在於**常駐程式的指標連接埠**（`9803`），該連接埠在 `v0.4.51` 中寫死為僅繫結回環位址（`127.0.0.1`），因此外部 PaaS 連接埠檢查無法存取——請一律將檢查目標設為應用程式的 `/health` 路由。系統預設並未內建 `/readyz` 或其他 HTTP 就緒檢查路由——如需透過 `customRoutes` 新增，請參閱 [Kubernetes 說明](./kubernetes.md#per-app-deployment)。
 
 ### 持久性磁碟區 {#persistent-volume}
 

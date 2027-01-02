@@ -5,7 +5,7 @@ title: "Модуль titan-pm"
 description: "Контролируйте воркеры приложения, организуйте межпроцессное взаимодействие и управляйте жизненным циклом воркеров."
 locale: "ru"
 canonicalId: "titan/modules/pm"
-canonicalSha256: "21aeb1dcb9b24edf"
+canonicalSha256: "339dfdf6f90325b8"
 ---
 
 # titan-pm {#titan-pm}
@@ -283,7 +283,7 @@ await supervisor.start();
 
 ### Уровень метода — наблюдаемость (только метаданные) {#method-level--observability}
 
-:::warning{title="Декораторы, сохраняющие только метаданные, в `v0.4.49`"}
+:::warning{title="Декораторы, сохраняющие только метаданные, в `v0.4.51`"}
 `@Trace()`, `@Metric()`, `@Validate()`, `@Cache()`, `@RateLimit()` и
 `@Actor()` в `@omnitron-dev/titan-pm` записывают только метаданные (`NOT IMPLEMENTED`
 в среде выполнения воркера — воркер считывает только `@Public`, `@HealthCheck` и

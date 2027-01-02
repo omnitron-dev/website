@@ -6,7 +6,7 @@ title: "Tema"
 description: "Palette, tipografia, ombre, modalità scura, preset."
 locale: "it"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "108ee2d5bb579cc7"
+canonicalSha256: "76ed7e63ad37d4d6"
 ---
 
 # Tema {#theme}
@@ -156,7 +156,7 @@ export function App() {
 
 `PrismProvider` accetta una prop `appearance` per i form in cui si vuole vedere una modifica di colore, contrasto, preset o dimensione del font prima di scegliere **Save**. Mantieni la bozza nel form. Passa solo i campi in anteprima e passa `mode` separatamente quando visualizzi l'anteprima chiaro o scuro. **Cancel** cancella la bozza e ripristina l'aspetto salvato. Anche il ricaricamento della pagina scarta la bozza.
 
-Per salvare una preferenza remota, attendi che il server accetti la bozza, poi applica i valori confermati con `useSettingsStore.getState().updateSettings(values)`. Se il salvataggio fallisce, mantieni disponibile la bozza per riprovare. [Implementazione del provider](https://github.com/omnitron-dev/omni/blob/v0.4.49/packages/prism/src/core/provider-root.tsx)
+Per salvare una preferenza remota, attendi che il server accetti la bozza, poi applica i valori confermati con `useSettingsStore.getState().updateSettings(values)`. Se il salvataggio fallisce, mantieni disponibile la bozza per riprovare. [Implementazione del provider](https://github.com/omnitron-dev/omni/blob/v0.4.51/packages/prism/src/core/provider-root.tsx)
 
 ### Provider LTR fisso senza bundle RTL (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 

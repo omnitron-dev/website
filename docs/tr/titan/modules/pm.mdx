@@ -5,7 +5,7 @@ title: "titan-pm Modülü"
 description: "Uygulama worker'larını denetleyin, süreçler arası iletişim kurun ve worker yaşam döngülerini yönetin."
 locale: "tr"
 canonicalId: "titan/modules/pm"
-canonicalSha256: "21aeb1dcb9b24edf"
+canonicalSha256: "339dfdf6f90325b8"
 ---
 
 # titan-pm {#titan-pm}
@@ -299,7 +299,7 @@ Zengin dekoratör seti, süreçlerin yerel servisler gibi hissedilmesini sağlay
 
 ### Metot düzeyi — gözlemlenebilirlik (yalnızca üst veri) {#method-level--observability}
 
-:::warning{title="`v0.4.49` sürümünde yalnızca üst veri dekoratörleri"}
+:::warning{title="`v0.4.51` sürümünde yalnızca üst veri dekoratörleri"}
 `@omnitron-dev/titan-pm` içindeki `@Trace()`, `@Metric()`, `@Validate()`, `@Cache()`, `@RateLimit()` ve `@Actor()` yalnızca üst veri kaydeder (worker çalışma zamanında `NOT IMPLEMENTED` — worker yalnızca `@Public`, `@HealthCheck` ve `@OnShutdown` dekoratörlerini okur ve `@Metric(name?)` `name` parametresini yok sayar). Uygulama/zorlama beklentisiyle `@omnitron-dev/titan-pm` içinden asla `@RateLimit` içe aktarmayın; bunun yerine `@omnitron-dev/titan-ratelimit` kullanın.
 :::
 

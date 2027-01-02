@@ -6,7 +6,7 @@ title: "知识库（kb）"
 description: "知识库框架 — 代码智能 + 语义搜索。"
 locale: "zh"
 canonicalId: "utilities/kb"
-canonicalSha256: "6285db4021eb5376"
+canonicalSha256: "8d7d19d59cb7d934"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -84,7 +84,7 @@ export default defineKnowledge({
 });
 ```
 
-`defineKnowledge` 会填充合理的默认值（`symbols: true`、一组标准装饰器、`entryPoints: ['src/index.ts']`、`specs: './specs'`）。（`relationships` 存在于配置类型中，但在 `v0.4.49` 中不会被发现或索引流程读取。）发现器会遍历工作区中的所有 `kb/kb.config.ts`，并由索引器将结果合并到中央存储中。
+`defineKnowledge` 会填充合理的默认值（`symbols: true`、一组标准装饰器、`entryPoints: ['src/index.ts']`、`specs: './specs'`）。（`relationships` 存在于配置类型中，但在 `v0.4.51` 中不会被发现或索引流程读取。）发现器会遍历工作区中的所有 `kb/kb.config.ts`，并由索引器将结果合并到中央存储中。
 
 ## 命令行工具（CLI） {#cli}
 
@@ -103,7 +103,7 @@ omnitron kb query "how do I expose a service over Netron with auth"
 omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
-*（注意：CLI 选项解析会接受 `--watch`，且类型中也存在 `IKbModuleConfig.watchMode`，但监听模式在 `v0.4.49` 中尚未实现 — `omnitron kb index` 会执行单次重建索引并退出。）*
+*（注意：CLI 选项解析会接受 `--watch`，且类型中也存在 `IKbModuleConfig.watchMode`，但监听模式在 `v0.4.51` 中尚未实现 — `omnitron kb index` 会执行单次重建索引并退出。）*
 
 → [Omnitron MCP 页面](../omnitron/mcp.md) 详细介绍了智能体集成方式。
 
@@ -139,7 +139,7 @@ const stats      = await kb.status();
 await kb.close();
 ```
 
-`KnowledgeBaseConfig` 还接受 `builtinSpecs` 和 `usePrebuilt`。请注意，`IQueryOptions.includeScores`、`IQueryResult.scores`、`IKbModuleConfig.watchMode` 和 `IKbModuleConfig.additionalSpecs` 虽已在类型中声明，但在 `v0.4.49` 中标记为 `NOT IMPLEMENTED`。根导出中还包含 `SpecsManager` 和 `SpecsParser`。
+`KnowledgeBaseConfig` 还接受 `builtinSpecs` 和 `usePrebuilt`。请注意，`IQueryOptions.includeScores`、`IQueryResult.scores`、`IKbModuleConfig.watchMode` 和 `IKbModuleConfig.additionalSpecs` 虽已在类型中声明，但在 `v0.4.51` 中标记为 `NOT IMPLEMENTED`。根导出中还包含 `SpecsManager` 和 `SpecsParser`。
 
 返回结构与 MCP 工具响应保持一致 — 请参见 [Omnitron MCP](../omnitron/mcp.md#kb-tools)。
 
@@ -203,7 +203,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="`v0.4.49` 中 `KnowledgeBaseModule.forRoot` 的兼容性"}
+:::note{title="`v0.4.51` 中 `KnowledgeBaseModule.forRoot` 的兼容性"}
 `@omnitron-dev/kb/titan` 也导出了 `KnowledgeBaseModule.forRoot(...)`，但它在内部将 `module` 设置为 `'KnowledgeBaseModule'`（字符串）而非类构造函数。Titan 的 `ModuleRegistry` 要求 `DynamicModule.module` 必须是一个类构造函数（尽管 Nexus 支持 `{ provide, useValue }` 提供者对象），因此请如上所示直接使用 `[TOKEN, { useValue }]` 注册 `KnowledgeBase` / `SurrealKbStore`。
 :::
 
@@ -229,7 +229,7 @@ export class KbAppModule {}
 | **子串过滤** | 在 `spec`、`symbol`、`gotcha`、`pattern` 上执行 `string::contains` | 不区分大小写的关键字匹配与精确/部分符号匹配 |
 | **语义嵌入** | 基于 `spec` 的可选 HNSW 余弦 KNN（需要在 `SurrealKbStore` 上设置 `embeddingDimension`） | 开放式问题、同义改写查询 |
 
-默认情况下，`query()` 会在 `spec`、`symbol`、`gotcha` 和 `pattern`（不包括 `chunk`）上执行不区分大小写的子串匹配，然后可选地追加来自 `spec` 的去重 HNSW 余弦相似度匹配结果，且不进行综合得分重排（`v0.4.49` 中尚无 BM25 全文索引）。纯关键字查询无需嵌入模型即可工作；而语义匹配则同时需要嵌入提供者和 `SurrealKbStore` 上匹配的 `embeddingDimension`。
+默认情况下，`query()` 会在 `spec`、`symbol`、`gotcha` 和 `pattern`（不包括 `chunk`）上执行不区分大小写的子串匹配，然后可选地追加来自 `spec` 的去重 HNSW 余弦相似度匹配结果，且不进行综合得分重排（`v0.4.51` 中尚无 BM25 全文索引）。纯关键字查询无需嵌入模型即可工作；而语义匹配则同时需要嵌入提供者和 `SurrealKbStore` 上匹配的 `embeddingDimension`。
 
 ### 嵌入模型配置 {#embedding-model-setup}
 

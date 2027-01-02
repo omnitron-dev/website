@@ -51,7 +51,7 @@ html body, html body > .lumen-shell { background-color: var(--omni-bg, transpare
 .omnitron-site :where(:target, #main-content [id], #main-content :focus-visible){scroll-margin-block-start:6rem}
 body{margin:0}button,a,summary{-webkit-tap-highlight-color:transparent}a{color:inherit}button,summary{cursor:pointer}:focus-visible{outline:var(--omni-focus-ring,2px solid currentColor);outline-offset:4px}
 .omnitron-site{--site-width:1440px;--site-gutter:64px;--header-height:4.75rem;--lumen-bg:var(--omni-bg);--lumen-surface:var(--omni-surface);--lumen-fg:var(--omni-text);--lumen-muted:var(--omni-text-muted);--lumen-border:var(--omni-border);--lumen-accent:var(--omni-accent);--lumen-code-bg:var(--omni-surface);--lumen-font-sans:var(--omni-font-sans);--lumen-font-mono:var(--omni-font-mono);background:var(--omni-bg);color:var(--omni-text);font:1rem/1.65 var(--omni-font-sans);min-height:100vh;letter-spacing:-.01em}
-.site-header{min-height:var(--header-height);border-bottom:1px solid var(--omni-border);display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.5rem;padding-block:.5rem;padding-inline:max(var(--site-gutter),calc((100% - var(--site-width))/2 + var(--site-gutter)));background:var(--omni-bg);position:sticky;top:0;z-index:30}.brand{display:flex;align-items:center;text-decoration:none;flex:none}.site-header>.main-navigation{margin-inline-start:auto}.main-navigation{display:flex;gap:4px}.header-actions{display:flex;flex-wrap:wrap;gap:4px;align-items:center}kbd{font:.75rem var(--omni-font-mono);color:var(--omni-text-muted);border:1px solid var(--omni-control-border,var(--omni-border));border-radius:3px;padding:0 5px}.mobile-nav{display:none}.skip-link{position:fixed;top:-80px;left:20px;padding:12px;background:var(--omni-accent);color:var(--omni-on-accent);z-index:100}.skip-link:focus{top:12px}
+.site-header{min-height:var(--header-height);border-bottom:1px solid var(--omni-border);display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.5rem;padding-block:.5rem;padding-inline:max(var(--site-gutter),calc((100% - var(--site-width))/2 + var(--site-gutter)));background:var(--omni-bg);position:sticky;top:0;z-index:30}.brand{display:flex;align-items:center;text-decoration:none;flex:none}.site-header>.main-navigation{margin-inline-start:auto}.main-navigation{display:flex;gap:4px}.header-actions{display:flex;flex-wrap:wrap;gap:4px;align-items:center}kbd{font:.75rem var(--omni-font-mono);color:var(--omni-text-muted);border:1px solid var(--omni-control-border,var(--omni-border));border-radius:3px;padding:0 5px}.mobile-nav{display:none}.skip-link{position:fixed;top:12px;left:20px;padding:10px 14px;border-radius:var(--omni-radius);background:var(--omni-accent);color:var(--omni-on-accent);text-decoration:none;font-weight:600;z-index:100;transform:translateY(-200%)}.skip-link:focus,.skip-link:focus-visible{transform:none;outline:2px solid var(--omni-text);outline-offset:2px}
 .home { max-width: var(--site-width); margin: auto; }
 .home-hero { padding: 0 var(--site-gutter); }
 .hero-grid {
@@ -217,7 +217,9 @@ body{margin:0}button,a,summary{-webkit-tap-highlight-color:transparent}a{color:i
 :scope pre{font-size:var(--lumen-code-font-size,.875rem);padding:20px;border-radius:var(--omni-radius);border:1px solid var(--omni-border);background:var(--omni-surface)!important;overflow:auto;line-height:1.8}
 :scope :not(pre)>code{font-size:.88em;padding:2px 5px;background:var(--omni-surface-raised);border-radius:3px}
 :scope pre code{background:transparent}
-:scope table{display:block;overflow:auto;width:100%;border-collapse:collapse;font-size:.875rem;line-height:1.55;margin:22px 0}
+:scope .doc-table-scroll{overflow-x:auto;max-width:100%;margin:22px 0;-webkit-overflow-scrolling:touch}
+:scope .doc-table-scroll:focus-visible{outline:var(--omni-focus-ring,2px solid currentColor);outline-offset:2px;border-radius:var(--omni-radius)}
+:scope table{display:table;width:100%;border-collapse:collapse;font-size:.875rem;line-height:1.55;margin:0}
 :scope td,:scope th{padding:10px 13px;border:1px solid var(--omni-border);vertical-align:top}
 :scope :is(td,th):not([align]){text-align:start}
 :scope thead th{background:var(--omni-surface);font-weight:600}
@@ -232,10 +234,12 @@ body{margin:0}button,a,summary{-webkit-tap-highlight-color:transparent}a{color:i
   }
 }
 
-/* Strengthen Shiki syntax token contrast to WCAG AA (>= 4.5:1) on --omni-surface. */
-html[data-prism-color-scheme="light"] .lumen-code-block span[style*="--shiki-light:#E36209"] { color: #B54700 !important; }
-html[data-prism-color-scheme="dark"] .lumen-code-block span[style*="--shiki-dark:#6A737D"],
-html:not([data-prism-color-scheme]) .lumen-code-block span[style*="--shiki-dark:#6A737D"] { color: #8B97A5 !important; }
+/* Strengthen Shiki orange token contrast (#E36209 = 3.49:1 -> #B54700 = 5.43:1 on #FFFFFF)
+   across both inline-styled code blocks and externalSsrStyles deduplicated span[data-lt] rules. */
+html[data-prism-color-scheme="light"] .lumen-code-block :is(span[style*="--shiki-light:#E36209"], span[data-lt="RtcKRx"]) {
+  --shiki-light: #B54700;
+  color: #B54700 !important;
+}
 
 /* Page position and reading controls share the same Prism palette as the shell. */
 .document-context {
@@ -396,4 +400,86 @@ html[data-prism-color-scheme="light"] .console-screen-themed > .console-preview-
   .static-navigation { padding-inline: var(--site-gutter); border-block-end: 1px solid var(--omni-border); }
   .static-section[open] nav { max-height: 50vh; overflow-y: auto; }
   .static-navigation .main-navigation { display: flex; flex-wrap: wrap; }
+}
+
+@media (prefers-contrast: more) {
+  .omnitron-site {
+    --omni-border: var(--omni-control-border, currentColor);
+  }
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
+  #section-index a[aria-current="page"] {
+    box-shadow: none;
+    border-inline-start: 3px solid Highlight;
+  }
+  .lumen-admonition,
+  .system-diagram,
+  .contract-grid,
+  .start-paths,
+  .page-pagination > a {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media print {
+  .site-header,
+  .lumen-doc-sidebar,
+  .lumen-doc-toc,
+  .document-tools,
+  .document-context,
+  .page-pagination,
+  .site-footer,
+  .skip-link,
+  .page-exports,
+  .lumen-copy-btn {
+    display: none !important;
+  }
+  html, body, .omnitron-site {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    --omni-bg: #FFFFFF;
+    --omni-surface: #FFFFFF;
+    --omni-surface-raised: #F4F4F4;
+    --omni-text: #000000;
+    --omni-text-muted: #333333;
+    --omni-border: #CCCCCC;
+    --omni-accent: #000000;
+  }
+  .lumen-doc-layout,
+  .document-standalone {
+    display: block !important;
+    max-width: none !important;
+  }
+  .lumen-doc-main,
+  .lumen-doc {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  .lumen-doc :is(h1, h2, h3, h4) {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .lumen-doc :is(pre, blockquote, figure, .lumen-admonition, tr) {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .lumen-doc pre,
+  .lumen-code-block {
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere !important;
+    border: 1px solid #CCCCCC !important;
+  }
+  .lumen-doc .doc-table-scroll {
+    overflow: visible !important;
+  }
+  .lumen-doc a[href^="https://"]::after {
+    content: " (" attr(href) ")";
+    font-size: .8em;
+    color: #333333;
+  }
 }

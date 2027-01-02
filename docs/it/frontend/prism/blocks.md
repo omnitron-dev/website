@@ -6,7 +6,7 @@ title: "Blocchi"
 description: "Compositi a pagina intera: inseriscine uno, riempi gli slot e pubblica una schermata."
 locale: "it"
 canonicalId: "frontend/prism/blocks"
-canonicalSha256: "6d193e6911aed289"
+canonicalSha256: "3e1c42138d119f46"
 ---
 
 # Blocchi {#blocks}
@@ -351,7 +351,7 @@ Per impostazione predefinita, tutti i controlli della toolbar (`quickFilter`, `c
 `disableRowSelectionOnClick` sono impostati su `true`, mentre `height` è impostato su `500`.
 `export.excel`, `export.fileName` e `columnVisibility.defaultModel` sono
 dichiarati su `DataGridToolbarConfig` per compatibilità futura ma non sono collegati
-a MUI X `DataGrid` nella `v0.4.49`; passa `columnVisibilityModel` o `slotProps`
+a MUI X `DataGrid` nella `v0.4.51`; passa `columnVisibilityModel` o `slotProps`
 direttamente su `<DataGridBlock>` quando ti servono visibilità iniziale o opzioni di esportazione
 personalizzate. Tra le altre prop di `<DataGridBlock>` figurano `error`, `errorMessage`,
 `onRetry`, `density`, `autoHeight`, `height`, `hideFooter`, `rowHeight`,

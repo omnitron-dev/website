@@ -6,7 +6,7 @@ title: "6. デプロイ"
 description: "チュートリアルの API とポータルをパッケージ化し、データベースマイグレーションを適用して、両方を単一の HTTPS オリジンで配信します。"
 locale: "ja"
 canonicalId: "tutorial/deploy"
-canonicalSha256: "95cabbc2a721a637"
+canonicalSha256: "0962f370aba3d162"
 ---
 
 # ステップ 6 — デプロイ {#step-6-deploy}
@@ -18,7 +18,7 @@ canonicalSha256: "95cabbc2a721a637"
 [ステップ 1](./01-scaffold.md#create-the-monorepo) で使用したパッケージマネージャーを引き続き使用します。`pnpm-workspace.yaml` で `injectWorkspacePackages: true` を設定してください。デプロイディレクトリに含まれるように、マイグレーション CLI を API のランタイム依存関係としてインストールします。
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.49
+pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.51
 pnpm install
 ```
 

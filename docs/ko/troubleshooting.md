@@ -6,7 +6,7 @@ title: "FAQ 및 문제 해결"
 description: "스택 전반에서 자주 묻는 질문과 흔히 겪는 문제 해결 방법입니다."
 locale: "ko"
 canonicalId: "troubleshooting"
-canonicalSha256: "40d98bd36f424760"
+canonicalSha256: "c2d91064f6c61db0"
 ---
 
 # FAQ 및 문제 해결 {#faq-troubleshooting}
@@ -51,7 +51,7 @@ Omnitron 데몬은 Node.js에서 실행됩니다. 일부 라이브러리 패키�
 
 ### 가격 정책 및 라이선스는 어떻게 되나요? {#how-does-pricing--licensing-work}
 
-공개 Omnitron 저장소는 MIT 라이선스로 배포됩니다. 이 라이선스는 코드의 사용 및 배포 조건을 부여합니다. 호스팅, 도메인 및 활성화하는 외부 서비스 비용은 별도입니다. [라이선스](https://github.com/omnitron-dev/omni/blob/v0.4.49/LICENSE)
+공개 Omnitron 저장소는 MIT 라이선스로 배포됩니다. 이 라이선스는 코드의 사용 및 배포 조건을 부여합니다. 호스팅, 도메인 및 활성화하는 외부 서비스 비용은 별도입니다. [라이선스](https://github.com/omnitron-dev/omni/blob/v0.4.51/LICENSE)
 
 ### 이 스택을 사용하지 말아야 하는 경우는 언제인가요? {#when-should-i-not-use-this-stack}
 

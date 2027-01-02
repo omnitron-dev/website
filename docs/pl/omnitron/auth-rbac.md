@@ -6,7 +6,7 @@ title: "Uwierzytelnianie i RBAC"
 description: "Uwierzytelnianie, sesje, JWT, role RBAC oraz propagacja kontekstu RLS."
 locale: "pl"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "78ae48de9c20d3e5"
+canonicalSha256: "9dd26c1a9e7b96ec"
 ---
 
 # Uwierzytelnianie i RBAC {#auth-rbac}
@@ -464,7 +464,7 @@ Console nie posiada obecnie przepływu rejestracji ani weryfikacji MFA. Zapisane
 4. **Claim & apply:** właściciel wprowadza nowe hasło w źródle aplikacji; aplikacja wywołuje `claim`, aby uzyskać grant odseparowany domenowo, i uruchamia `ApplicationOwnerRecovery@1.replaceOwnPassword`, aktualizując weryfikator hasła, zwiększając epokę unieważniania sesji i zapisując podpisane potwierdzenie w jednej transakcji.
 5. **Acknowledge / reconcile:** aplikacja dostarcza podpisane potwierdzenie do `OmnitronOwnerRecovery.acknowledge`. Jeśli odpowiedź zostanie utracona po wywołaniu `claim`, `OmnitronOwnerRecovery.status` oraz `cancel` zwracają podpisane autoryzacje `receipt-query` / `fence`, które aplikacja wykonuje względem własnej usługi `ApplicationOwnerRecovery@1` (`cancel` zamyka wyłącznie nieodebrane operacje; ponowienie próby nie może ponownie wystawić uprawnień na podstawie samego identyfikatora operacji).
 
-[Integracja z aplikacją](../titan/modules/auth.mdx#owner-recovery-protocol) · [Protokół inicjalizacji i odzyskiwania](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+[Integracja z aplikacją](../titan/modules/auth.mdx#owner-recovery-protocol) · [Protokół inicjalizacji i odzyskiwania](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Uwierzytelnianie w WebSockets {#auth-in-websockets}
 

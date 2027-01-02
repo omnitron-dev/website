@@ -6,7 +6,7 @@ title: "Công cụ DevTools"
 description: "Kiểm tra container trong thời gian chạy — đồ thị phụ thuộc, hiệu năng và ảnh chụp trạng thái."
 locale: "vi"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "3496c1d349a115e6"
+canonicalSha256: "221148b13507aad1"
 ---
 
 # Kiểm tra nội bộ Container {#container-introspection}
@@ -96,7 +96,7 @@ container.off(LifecycleEvent.BeforeResolve, onBeforeResolve);
 
 > **`LifecycleManager` hoạt động độc lập:** Mỗi `Container` sở hữu một
 > `LifecycleManager` riêng tư và không cung cấp `getLifecycleManager()` hay
-> `addObserver()` trong `v0.4.49`. Việc khởi tạo một `new LifecycleManager()`
+> `addObserver()` trong `v0.4.51`. Việc khởi tạo một `new LifecycleManager()`
 > độc lập với `AuditObserver` / `MemoryObserver` / `PerformanceObserver` sẽ
 > **không** tự động nhận được sự kiện từ một `Container` hiện có, trừ khi
 > bạn chuyển tiếp các sự kiện từ `container.on(...)` vào đó.

@@ -6,7 +6,7 @@ title: "Arka Plan Süreci (Daemon)"
 description: "Uzun süreli çalışan denetleyici — yaşam döngüsü, durumu ve RPC yüzeyi."
 locale: "tr"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "4537fab483c2e221"
+canonicalSha256: "760cb12c992f2e35"
 ---
 
 # Arka Plan Süreci (Daemon) {#daemon}
@@ -265,7 +265,7 @@ Console ağ geçidi, HTTP ve WebSocket üzerinde `X-Forwarded-For` ve `X-Real-IP
 
 Daemon, Netron veri yoluna `@Service({ name: 'OmnitronDaemon' })`
 kaydını yapar.
-[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/src/daemon/daemon.rpc-service.ts) dosyasından doğrulanmıştır.
+[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/src/daemon/daemon.rpc-service.ts) dosyasından doğrulanmıştır.
 
 Daemon, her istek için şu rolleri kontrol eder:
 

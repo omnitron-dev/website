@@ -6,7 +6,7 @@ title: "インテグレーションパターン"
 description: "実際の Application とフェイクの境界 — スケールするテストレシピ。"
 locale: "ja"
 canonicalId: "testing/integration"
-canonicalSha256: "9ff23f65c284854f"
+canonicalSha256: "fc0b6e3c334f3097"
 ---
 
 # インテグレーションパターン {#integration-patterns}
@@ -167,7 +167,7 @@ await dbTesting.initialize();
 ティアダウン時に `await dbTesting.afterAll()` を呼び出してください。データベース全体を
 truncate せずにトランザクション単位で分離する場合は、テスト本体を
 `dbTesting.runInTransaction(async (trx) => ...)` または
-`dbTesting.runWithSavepoints(async (trx) => ...)` でラップします（`v0.4.49` では
+`dbTesting.runWithSavepoints(async (trx) => ...)` でラップします（`v0.4.51` では
 `currentTransaction` が未設定であるため、`createSavepoint` および `rollbackToSavepoint`
 は常に例外をスローする点に注意してください）。`assertDatabaseHas`、`assertDatabaseMissing`、
 および `assertDatabaseCount` は `Promise<boolean>` を返し、単独では例外をスローしないため、

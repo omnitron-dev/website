@@ -6,28 +6,28 @@ title: "基础设施"
 description: "Postgres / Redis / S3 / 自定义容器的声明式置备。"
 locale: "zh"
 canonicalId: "omnitron/infrastructure"
-canonicalSha256: "c25c763c21affd96"
+canonicalSha256: "fec84a35bf44ed9e"
 ---
 
 # 基础设施 {#infrastructure}
 
-Omnitron 将基础设施视为**应用的声明式依赖**。应用声明自身所需（Postgres 数据库、Redis 实例、自定义区块链守护进程，或任何其他服务）。所属栈（stack）会置备缺失的服务、解析连接参数，并在应用启动时注入这些参数。节点分配（node allocation）或外部托管栈则直接使用显式连接配置，而不会再置备一份服务副本。
+Omnitron 将基础设施视为**应用的声明式依赖**。应用只需声明自身所需资源（Postgres 数据库、Redis 实例、自定义区块链守护进程等任何服务），所属堆栈即会置备缺失的服务、解析连接参数，并在应用启动时将其注入。节点分配或由外部管理的堆栈则会直接使用显式连接配置，而不会重复置备这些服务。
 
-使用[拓扑工作区](./topology.md)来检查部署位置与绑定关系。跨节点修复、资源感知调度以及数据恢复遵循[控制平面设计](./resilient-control-plane.md)；仅靠置备一个容器本身并不能提供这些保障。
+使用[拓扑工作区](./topology.md)检查部署位置与绑定关系。跨节点修复、资源感知调度与数据恢复遵循[控制平面设计](./resilient-control-plane.md)；仅置备容器本身并不提供这些保障。
 
-已对照 `apps/omnitron/src/infrastructure/` 验证：
+对照 `apps/omnitron/src/infrastructure/` 验证：
 
 :::filetree{title="infrastructure/"}
-- `infrastructure.service.ts` — 编排器服务
-- `service-resolver.ts` — 为每个栈选择合适的提供程序
+- `infrastructure.service.ts` — 编排服务
+- `service-resolver.ts` — 为各堆栈选择合适的提供程序
 - `container-runtime.ts` — Docker 提供程序
-- `stack-infra-manager.ts` — 按栈管理生命周期
+- `stack-infra-manager.ts` — 单堆栈生命周期管理
 - `server-registry.ts` — 裸金属连接注册表
-- `config-normalizer.ts` — 模式校验
+- `config-normalizer.ts` — 模式验证
 - `host-ingress.service.ts` — 共享主机入口生命周期
 - `host-ingress-config.ts` — 主机网关配置
 - `infrastructure-gate.ts` — 就绪屏障（在依赖健康前阻塞应用启动）
-- `phantom-endpoint-janitor.ts` — 清理失效的解析结果
+- `phantom-endpoint-janitor.ts` — 清理失效解析结果
 - `presets/` — 内置预设（postgres、redis、minio、openresty、tor）
 - `runtime/` — 提供程序运行时契约
 - `types.ts` — 公共类型
@@ -36,23 +36,23 @@ Omnitron 将基础设施视为**应用的声明式依赖**。应用声明自身�
 ## 两层声明 {#two-layers-of-declaration}
 
 | 层级 | 声明内容 | 位置 |
-| ---- | -------- | ---- |
-| **生态层（Ecosystem）** | 整个项目存在哪些服务 | `omnitron.config.ts` → `infrastructure: { ... }` |
-| **应用层（App）** | 当前特定应用需要什么 | `config/default.json` → `omnitron: { ... }` |
+| ----- | ---------------- | ----- |
+| **生态（Ecosystem）** | 整个项目存在哪些服务 | `omnitron.config.ts` → `infrastructure: { ... }` |
+| **应用（App）** | 当前特定应用需要什么 | `config/default.json` → `omnitron: { ... }` |
 
-生态层定义“我们在 5432 端口运行包含这些数据库的 Postgres”；应用层定义“我需要通过这些环境变量访问 `main` 数据库”。解析器会将这两层连接在一起。
+生态层声明“我们在端口 5432 上运行包含这些数据库的 Postgres”；应用层声明“我需要通过这些环境变量访问 `main` 数据库”。解析器负责将两者连接起来。
 
 ## 基础设施所有权 {#infrastructure-ownership}
 
-依赖发现回答的是“应用需要什么”，但并不会授予每个节点置备该依赖或运行其迁移的权限。栈的 `infrastructureOwnership` 用于声明该职责归属：
+依赖发现回答的是“应用需要什么”，但它并不授予每个节点置备该依赖或运行其迁移的权限。堆栈的 `infrastructureOwnership` 用于声明这项职责：
 
 | 模式 | 职责 |
 | --- | --- |
-| `stack`（默认） | 栈将发现的需求与基础设施声明合并，置备服务并负责其迁移 |
-| `controller` | 生成的本地节点分配使用控制器提供的连接配置来启动应用；其 `managedOrigin` 标识源项目/栈 |
-| `external` | 栈针对显式配置的现有服务启动应用；由外部运维人员负责置备和迁移 |
+| `stack`（默认） | 堆栈将发现的需求与基础设施声明合并，负责置备服务并管理其迁移 |
+| `controller` | 生成的本地节点分配使用控制器提供的连接配置启动应用；其 `managedOrigin` 标识源项目/堆栈 |
+| `external` | 堆栈针对显式配置的现有服务启动应用；由外部运维方负责置备与迁移 |
 
-生成的节点分配会同时包含这两个字段：
+生成的分配配置同时包含这两个字段：
 
 ```typescript
 stacks: {
@@ -65,27 +65,27 @@ stacks: {
 }
 ```
 
-控制器仍对源栈的基础设施负责。重启其节点分配不得将应用需求重新解释为新的 `sample/deployed` 容器、替换为默认的数据库/Redis 端点或重新运行迁移。生成的分配保留了已解析的应用配置及其显式源绑定。这约束的是 Omnitron 的置备和迁移阶段；应用自有的启动钩子仍遵循应用自身的配置，并且必须遵守相同的所有权策略。
+控制器仍对源堆栈的基础设施负责。重启其节点分配不得将应用需求重新解释为新的 `sample/deployed` 容器、替换默认的数据库/Redis 端点或重新运行迁移。生成的分配保留已解析的应用配置及其显式源绑定。该机制管辖 Omnitron 的置备与迁移阶段；由应用自身持有的启动钩子仍遵循应用自己的配置，且必须遵守相同的所有权策略。
 
-非所有权模式仅适用于本地应用分配，而不适用于控制器的远程/集群栈。它们会拒绝栈级基础设施声明和 `serviceOverrides`，并忽略属于其他栈的生态默认值；请显式提供应用连接信息。当仅部分依赖为外部服务时，拥有所有权的栈仍可使用单服务级别的外部覆盖配置。所有权诊断信息会将这些情况与 Docker 守护进程不可用的情况区分开来。在通过适当检查验证端点可达性、凭据和数据库模式之前，外部服务的就绪状态仍为 **unknown**（未知）；跳过置备并不能证明数据库已就绪。
+非持有模式仅适用于本地应用分配，不适用于控制器的远程/集群堆栈。它们拒绝堆栈级基础设施声明与 `serviceOverrides`，并忽略属于其他堆栈的生态默认值；请显式提供应用连接信息。当仅部分依赖为外部服务时，持有所有权的堆栈仍可使用单服务的外部覆盖配置。所有权诊断会将这些情况与 Docker 守护进程不可用区分开来。在通过适当检查验证端点可达性、凭据和模式之前，外部服务的就绪状态保持为 **unknown（未知）**；跳过置备并不能证明数据库已就绪。
 
-当栈变为非所有权模式时，所有权刷新可以释放过时的进程内监视器。它不会停止或移除容器、更改数据卷或运行迁移。包含 `managedOrigin` 但缺少显式所有权模式的旧版分配会采用故障关闭（fail-closed）策略，直到完成迁移。较旧的未绑定生成配置无法仅凭名称识别；它需要经过审计的源绑定和兼容的运行时。新生成器不会追溯修复正在运行的节点。
+当堆栈变为非持有状态时，所有权刷新可以释放过时的进程内监视器。它不会停止或移除容器、更改卷或运行迁移。具有 `managedOrigin` 但缺少显式所有权模式的旧版分配将按故障关闭（fail closed）处理，直至完成迁移。较早的未绑定生成配置无法通过名称识别，它需要经过审计的源绑定及兼容的运行时。新的生成器不会追溯修复正在运行的节点。
 
-使用 `--keep-infrastructure` 执行维护停止也会保留持久化的保护策略。经过审查的保留启动会重新检查现有的原生资源，而不会执行置备或重新运行初始化配置与迁移。普通启动和自动启动无法绕过该策略。在恢复保留的发布版本时，请遵循[保留启动审查](./cli.md#restart-with-preserved-infrastructure)；仅在确实需要相关变更时，才选择单独审查的对账流程。
+使用 `--keep-infrastructure` 执行的维护停止还会保留持久化的保留策略。经过审查的保留启动会重新检查现有原生资源，而不会置备或重新运行初始化与迁移。普通启动和自动启动无法绕过该策略。恢复保留的发布版本时，请遵循[保留启动审查](./cli.md#restart-with-preserved-infrastructure)；仅当明确需要这些变更时，才选择单独审查的对账操作。
 
-## 就绪状态包含必需的服务初始化配置 {#readiness-includes-required-service-setup}
+## 就绪状态包含必需的服务初始化 {#readiness-includes-required-service-setup}
 
-运行中的容器、成功的原生健康探测，以及已完成的服务初始化配置是三件独立的事情。Omnitron 会保留这三项状态。带有 `postProvision` 的预设必须成功完成，基础设施才能进入就绪状态。PostgreSQL 数据库创建及所需扩展安装，以及关闭匿名访问的 MinIO 存储桶创建，均属于必需的初始化配置。部分成功不允许栈报告就绪；诊断信息会指出失败的声明。
+运行中的容器、成功的原生健康探测以及完成的服务初始化是三个独立的事实。Omnitron 会保留这三项状态。带有 `postProvision` 的预设必须成功完成，基础设施才能变为就绪状态。PostgreSQL 数据库创建及所需扩展、以及禁用匿名访问的 MinIO 存储桶创建均属于必需的初始化步骤。部分成功不允许堆栈报告为就绪；诊断信息会指出失败的声明。
 
-使用 `omnitron infra status --stack <project>/<stack>` 或 `omnitron stack status <project> <stack>` 查看初始化配置状态及原因。Console 会在 Containers 和栈基础设施页面展示相同的依据。Docker 健康列仍显示原生探测结果；即使初始化配置失败，该列也可能显示为 `healthy`。`pending` 表示初始化配置尚未完成，`ready` 确认当前观察到的容器代次已完成配置，而 `failed` 则附带具体原因。缺少初始化配置观测记录代表**未验证**；较旧的守护进程或仅包含原生状态的列表无法证明配置已成功。当本地守护进程不可用时，未指定范围的 `infra status` 会标注仅含原生状态的数据。
+使用 `omnitron infra status --stack <project>/<stack>` 或 `omnitron stack status <project> <stack>` 查看初始化状态和原因。Console 在 Containers 和堆栈基础设施界面中展示相同的证据。Docker 健康列仍显示原生探测结果；它可能在初始化失败旁边显示 `healthy`。`pending` 表示初始化尚未完成，`ready` 确认当前观察到的容器代次已完成初始化，`failed` 则包含失败原因。缺少初始化观察记录属于**未验证**状态；较旧的守护进程或仅包含原生信息的列表无法证明初始化成功。当本地守护进程不可用时，未指定范围的 `infra status` 会标出仅原生（native-only）数据。
 
-不带 `--stack` 时，资产清单覆盖当前机器。带上 `--stack example/dev` 时，控制器会解析公共项目和栈，随后按已注册的所有权标签筛选本地容器。对于远程或集群栈，结果来自其各个节点。报告零个服务的节点会与未报告资产清单的节点区分标识。节点覆盖不完整时，命令将返回非零退出码，并保留已响应节点返回的行数据。如果控制器无法解析请求的栈，命令会报告失败。
+不带 `--stack` 时，资产清单覆盖当前机器。指定 `--stack example/dev` 时，控制器会解析公共项目和堆栈，然后按其注册的所有权标签筛选本地容器。对于远程或集群堆栈，结果来自其各个节点。报告零个服务的节点会与未报告资产清单的节点分开标识。如果各节点覆盖不完整，命令将返回非零退出码并保留已响应节点的行记录。如果控制器无法解析请求的堆栈，命令会报告失败。
 
-只要原生健康状况允许，失败的初始化配置会以有界退避策略进行重试。这不会重启原本健康的容器。新的容器标识、重启时间或变更后的初始化声明会使先前的确认失效。后端交接会保留观测记录；原生轮询无法抹除失败的初始化记录。较旧的后端在回滚后不会强制执行这些新的初始化诊断检查。
+只要原生健康状况允许，失败的初始化会按有界退避策略进行重试。这不会重启原本健康的容器。新的容器标识、重启时间或变更后的初始化声明都会使之前的确认失效。后端交接会保留观察记录；原生轮询无法擦除已失败的初始化状态。回滚后，较旧的后端不会强制执行这些新的初始化诊断。
 
-自定义预设钩子必须是幂等的，并在任何必需步骤失败时抛出异常。所选镜像中必须包含所需的 PostgreSQL 扩展。即使存储桶是由旧配置创建的，MinIO 初始化重试也会将其恢复为 `anonymous=none`。初始化错误使用 Titan 诊断信息，并在截断文本前脱敏已知的服务凭据。基础设施就绪结果并不证明应用模式迁移、外部服务或端到端应用健康状态已就绪；这些都有独立的检查机制。
+自定义预设钩子必须具备幂等性，并在任何必需步骤失败时抛出异常。所选镜像中必须存在所需的 PostgreSQL 扩展。MinIO 初始化重试甚至会为旧配置创建的存储桶恢复 `anonymous=none`。初始化错误使用 Titan 诊断，并在限制文本长度前对已知服务凭据进行脱敏处理。基础设施就绪结果并不证明应用模式迁移、外部服务或端到端应用健康状况；这些方面各有独立的检查机制。
 
-原生回归测试 `node test/runtime/preset-readiness.mjs dist`（在构建后于 `apps/omnitron` 目录运行）需要本地已缓存 PostgreSQL 和 MinIO 预设镜像。它只会创建无网络、无发布端口、CPU/内存受限且使用内存数据卷的私有容器，并在测试完成后精确移除这些容器。
+原生回归检查 `node test/runtime/preset-readiness.mjs dist`（构建后在 `apps/omnitron` 目录中运行）需要缓存的 PostgreSQL 和 MinIO 预设镜像。它仅创建无网络、无发布端口、CPU/内存受限且使用内存数据卷的私有容器，并在之后精确移除这些容器。
 
 ## 生态层 — `InfrastructureConfig` {#ecosystem-layer--infrastructureconfig}
 
@@ -107,19 +107,19 @@ export default defineEcosystem({
 每个条目支持两种形式：
 
 - **预设简写** — `{ preset: 'postgres', config?: {...} }`。预设注册表会将其展开为完整的 `IServiceRequirement`。
-- **完整需求** — 直接为自定义服务提供 `IServiceRequirement` 对象。
+- **完整需求** — 用于自定义服务的直接 `IServiceRequirement` 对象。
 
 ### 内置预设 {#built-in-presets}
 
 | 预设 | 类型 | 默认端口 | 说明 |
-| ---- | ---- | -------- | ---- |
-| `postgres` | database | `5432` | 可配置扩展、数据库和版本 |
+| ------ | ---- | ------------- | ----- |
+| `postgres` | database | `5432` | 可配置扩展、数据库、版本 |
 | `redis` | cache | `6379` | 可配置 maxmemory 策略 |
-| `minio` | storage | `9000`（API）、`9001`（控制台） | 存储桶、配额、公开/私有权限 |
+| `minio` | storage | `9000` (API)、`9001` (控制台) | 存储桶、配额、公开/私有访问 |
 | `openresty` | gateway | `8080` | 挂载 `configDir`，支持热重载 Lua |
-| `tor` | daemon | 可配置 | 支持隐匿服务（Hidden Service） |
+| `tor` | daemon | 可配置 | 支持隐藏服务（Hidden service） |
 
-预设具有版本化特性：升级 omnitron 版本可能会改变预设默认值，但每个项目都会固定自身的生态配置。
+预设具有版本控制：升级 omnitron 版本可能会改变预设默认值，但每个项目都会固定自身的生态配置。
 
 ### 旧版结构 {#legacy-shape}
 
@@ -134,7 +134,7 @@ infrastructure: {
 }
 ```
 
-为保持向后兼容仍可工作，但统一的 `services: { ... }` 映射是今后的规范形式。
+为保持向后兼容仍可正常使用，但统一的 `services: { ... }` 映射是今后的规范形式。
 
 ## 应用层 — `OmnitronAppConfig` {#app-layer--omnitronappconfig}
 
@@ -162,19 +162,19 @@ infrastructure: {
 }
 ```
 
-解析器会将其与生态层声明合并，并生成按应用划分的环境变量注入配置。
+解析器会将其与生态层声明合并，并生成每个应用的环境变量注入配置。
 
-### 布尔值简写 {#shorthand-booleans}
+### 简写布尔配置 {#shorthand-booleans}
 
 | 声明 | 效果 |
-| ---- | ---- |
+| ----------- | ------ |
 | `"database": true` | 在共享 Postgres 中为该应用自动创建一个数据库；注入 `DATABASE_URL` |
-| `"database": { "dialect": "mysql" }` | 方言提示（预设架构支持多种替代方言；目前仅内置支持 `postgres`） |
+| `"database": { "dialect": "mysql" }` | 方言提示（预设架构支持其他替代方案；目前仅内置提供 `postgres`） |
 | `"redis": true` | 在共享 Redis 容器中自动分配一个 Redis DB 索引；注入 `REDIS_URL` |
-| `"s3": true` | 在共享 MinIO 上创建默认存储桶（除非通过 `image` / `docker.image` 固定镜像，否则基于内置 MinIO Dockerfile 构建） |
+| `"s3": true` | 共享 MinIO 上的默认存储桶（除非通过 `image` / `docker.image` 固定版本，否则由随附的 MinIO Dockerfile 构建） |
 | `"s3": { "bucket": "X", "quota": "10gb" }` | 带配额的命名存储桶 |
 
-`database.dedicated` 和 `redis.dedicated` 为未来兼容性而保留在 TypeScript 接口中，但解析器**不会读取**它们——同一栈中的每个应用都会共享同一个 PostgreSQL 容器（各自独立的数据库）和同一个 Redis 容器（各自独立的 DB 索引）。当某个应用需要隔离的服务器时，请使用独立的栈或显式配置 `serviceOverrides.external` 主机。
+`database.dedicated` 和 `redis.dedicated` 存在于 TypeScript 接口中以备未来兼容，但**不会被解析器读取**——同一个堆栈中的每个应用共享一个 PostgreSQL 容器（各自独立的数据库）和一个 Redis 容器（各自独立的 DB 索引）。当应用需要隔离的服务器时，请使用单独的堆栈或显式配置 `serviceOverrides.external` 主机。
 
 ### 自定义基础设施 {#custom-infrastructure}
 
@@ -215,14 +215,14 @@ interface IServiceRequirement {
 }
 ```
 
-### 环境变量模板 {#env-variable-templating}
+### 环境变量模板化 {#env-variable-templating}
 
 `env` 的值支持三种模板占位符：
 
 | 模板 | 解析结果 |
-| ---- | -------- |
-| `${host}` | 置备器解析的主机名 / IP |
-| `${port:<name>}` | 具名端口解析后的端口号 |
+| -------- | ----------- |
+| `${host}` | 置备程序解析出的主机名 / IP |
+| `${port:<name>}` | 指定名称端口的已解析端口号 |
 | `${secret:<name>}` | 运行时解密后的密钥值 |
 
 示例：
@@ -243,11 +243,11 @@ interface IServiceRequirement {
 }
 ```
 
-应用在启动时会收到字面值 `SEARCH_URL=http://localhost:9200` 和 `SEARCH_API_KEY=<decrypted value>`。
+应用在启动时会收到字面量 `SEARCH_URL=http://localhost:9200` 和 `SEARCH_API_KEY=<解密后的值>`。
 
 ### 网络模式 {#network-modes}
 
-`networkMode` 允许同一份声明在不同环境下采用不同的置备方式：
+`networkMode` 允许同一份声明针对不同环境采用不同的置备方式：
 
 ```json
 {
@@ -266,9 +266,9 @@ interface IServiceRequirement {
 }
 ```
 
-在栈级别或通过环境变量设置 `networkMode`；解析器会选择匹配的变体。当栈级覆盖在已经声明默认 `networkMode` 的服务上切换 `networkMode` 时，必须为当前活动的置备器（`docker` 或 `bareMetal`）声明对应的变体，并且基础配置块中存在的所有命令或模板字段（Docker 对应 `command`/`entrypoint`；裸金属对应 `unitTemplate`/`configTemplate`/`installCommand`）都必须由该变体或覆盖配置显式提供，而不能静默继承原网络模式下的命令。
+可在堆栈级别或通过环境变量设置 `networkMode`；解析器会选择匹配的变体。当堆栈覆盖配置在已声明默认 `networkMode` 的服务上切换 `networkMode` 时，必须为当前活跃的置备程序（`docker` 或 `bareMetal`）声明对应变体，并且基础配置块中存在的所有命令或模板字段（Docker 的 `command`/`entrypoint`；裸金属的 `unitTemplate`/`configTemplate`/`installCommand`）都必须由该变体或覆盖配置显式提供，而不能静默继承原网络模式下的命令。
 
-## 供给流程 {#provisioning-flow}
+## 置备流程 {#provisioning-flow}
 
 ```mermaid
 sequenceDiagram
@@ -297,9 +297,9 @@ sequenceDiagram
   App->>App: receives env, connects to infrastructure
 ```
 
-**基础设施屏障**（`infrastructure-gate.ts`）会阻塞应用启动，直到每个 `critical: true` 的服务都处于健康状态。非关键服务则按尽力而为（best-effort）方式处理。
+**基础设施屏障（infrastructure gate）**（`infrastructure-gate.ts`）会阻塞应用启动，直到所有 `critical: true` 的服务都处于健康状态。非关键服务则按尽力而为（best-effort）原则处理。
 
-## 栈级别覆盖 {#stack-level-overrides}
+## 栈级覆盖 {#stack-level-overrides}
 
 ```typescript
 stacks: {
@@ -322,15 +322,15 @@ stacks: {
 
 `IServiceOverride` 结构：
 
-- `external: { host, ports, secrets?: Record<string, string | SecretRef> }` —— 禁用置备，直接指向现有服务器。
+- `external: { host, ports, secrets?: Record<string, string | SecretRef> }` —— 禁用资源置备，指向现有的服务器。
 - `docker: { ... }` —— 覆盖 Docker 配置。
-- `bareMetal: { ... }` —— 覆盖裸机配置。
-- `startupTimeout?: number` —— 覆盖启动就绪超时期限（毫秒）。
-- `critical?: true` —— 将可选服务提升为该栈的必需服务；应用作用域的覆盖（`app/service`）无法放宽共享的 `critical: true` 约束。
-- `internalProbeAuth?: 'basic' | 'digest'` —— 强制使用[有界 JSON-RPC 健康探测](#bounded-jsonrpc-probes)，并将专用的只读 `probe-netrc` 卷挂载到 `/run/probe/health.netrc`（`boundedProbe: true`、`requireResult: true`、`resultProfile: 'strict-v1'`，且不使用内联 `jsonrpc.auth`）。应用作用域的覆盖无法更改共享的 `internalProbeAuth`。
+- `bareMetal: { ... }` —— 覆盖裸金属配置。
+- `startupTimeout?: number` —— 覆盖启动就绪超时时间（毫秒）。
+- `critical?: true` —— 将可选服务提升为该栈的必需服务；应用作用域的覆盖（`app/service`）无法放宽共享的 `critical: true`。
+- `internalProbeAuth?: 'basic' | 'digest'` —— 强制使用[有界 JSON-RPC 健康探针](#bounded-jsonrpc-probes)，并将专用的只读 `probe-netrc` 卷挂载到 `/run/probe/health.netrc`（`boundedProbe: true`、`requireResult: true`、`resultProfile: 'strict-v1'`，且不含内联 `jsonrpc.auth`）。应用作用域的覆盖无法修改共享的 `internalProbeAuth`。
 - `disabled: true` —— 为该栈完全跳过此服务。
 
-覆盖配置也可以使用 `<appName>/<serviceName>` 键限定在应用作用域内：
+也可以通过 `<appName>/<serviceName>` 键定义应用作用域的覆盖：
 
 ```typescript
 serviceOverrides: {
@@ -344,12 +344,12 @@ serviceOverrides: {
 Docker 是 `dev` / `test` 栈的默认提供程序。该提供程序会执行以下操作：
 
 1. 拉取镜像（如果本地不存在）。
-2. 如果容器网络不存在，则创建该网络。
+2. 如果容器网络缺失，则创建容器网络。
 3. 使用声明的端口 / 卷 / 环境变量启动容器。
 4. 轮询 Docker 的健康检查，直到健康（或达到 `startupTimeout`）。
 5. 向解析器报告 `ContainerState`。
 
-容器生命周期会持续进行协调——提供程序会定期验证声明的服务是否与正在运行的容器一致。发生漂移的容器将被重启；孤立的容器将被移除。
+容器生命周期会持续进行协调——提供程序会定期验证声明的服务是否与正在运行的容器一致。发生漂移的容器会被重启；孤立的容器会被移除。
 
 ### `IDockerServiceConfig` {#idockerserviceconfig}
 
@@ -384,20 +384,20 @@ interface IDockerServiceConfig {
 }
 ```
 
-请注意，`volumes` 是一个**映射**（`name → path | spec`），而不是数组；容器环境变量字段为 `environment`（而非 `env`）。此外，不存在 `privileged` / `capabilities` 字段。
+注意，`volumes` 是一个**映射**（`name → path | spec`），而不是数组，且容器环境变量字段为 `environment`（而非 `env`）。这里没有 `privileged` / `capabilities` 字段。
 
 #### 隔离的内部服务组 {#isolated-internal-service-groups}
 
-设置 `docker.network: { name: '<group>', internal: true }` 会将服务接入一个仅限当前栈的隔离 Docker 网桥，该网桥名为 `omni-internal-<sha256([project, stack, group])>`，并带有所有权标签（`omnitron.network-group`、`omnitron.network-id`）。普通网络和缩写的 Docker 网络 ID 均会被拒绝加入内部组。内部服务会强制执行严格的加固策略：
+设置 `docker.network: { name: '<group>', internal: true }` 会将服务加入名为 `omni-internal-<sha256([project, stack, group])>` 的栈本地隔离 Docker 网桥，并附带所有权标签（`omnitron.network-group`、`omnitron.network-id`）。普通网络和缩写的 Docker 网络 ID 均会被拒绝加入内部组。内部服务强制执行严格的安全加固：
 
-- **禁止无人值守重启或权限提升：**`restart` 默认且必须为 `'no'`（同时禁用保留的退出码 255 无人值守重启），`critical` 不能为 `false`，禁止使用 `extraHosts`、`docker.sock` 挂载、宿主机命名空间和权限提升，且已发布的监听端口仅限回环地址（`127.0.0.1`）。
-- **显式端口发布（`publishPorts`）：**将回环监听端口限制为一组非空且互不相同的命名端口列表。应用环境变量模板 `${port:<name>}` 只能引用已发布的端口，容器健康检查仍继续使用容器内部端口，且应用作用域的覆盖无法删减或扩展共享的 `publishPorts` 列表。
-- **无根（Rootless）私有卷固定：**新的命名卷仅在本地无根 Docker 引擎（`name=rootless`）上从空 `_data` 目录分配，并记录 `omnitron.volume-owner`、新生成的 UUIDv4 `omnitron.volume-creation` 以及 SHA-256 `omnitron.internal-volumes` 凭据（该凭据仅在经过验证的前序重建之间继承传递）。
-- **工作进程观测：**控制器会将 `managedServiceGroups` 传播至节点分配，在启动前固定容器、进程和端点标识，将该应用中的受管进程强制设为 `critical: true`，并暴露 `RUNTIME_CONTEXT.observeInternalGroup(group)`（仅当所有工作进程及其启动版本确认在线时才返回 `workersReady: true`）。请参阅[编排器 —— 内部服务观测](./orchestrator.md#internal-service-group-observation)。
+- **禁止无人值守重启或权限提升：** `restart` 默认且要求为 `'no'`（同时禁用保留的退出码 255 无人值守重启），`critical` 不能为 `false`，禁止使用 `extraHosts`、`docker.sock` 挂载、宿主机命名空间和权限提升，且发布的监听器仅限回环地址（`127.0.0.1`）。
+- **显式端口发布（`publishPorts`）：** 将回环监听器限制为非空的不同命名端口列表。应用环境变量模板 `${port:<name>}` 仅可引用已发布的端口，容器健康检查继续使用容器内部端口，且应用作用域的覆盖无法删除或扩展共享的 `publishPorts` 列表。
+- **无根私有卷固定：** 新的命名卷仅在本地无根 Docker 引擎（`name=rootless`）上从空的 `_data` 目录分配，记录 `omnitron.volume-owner`、全新的 UUIDv4 `omnitron.volume-creation`，以及仅在经过验证的前任重建之间延续的 SHA-256 `omnitron.internal-volumes` 凭据。
+- **工作进程观测：** 控制器会将 `managedServiceGroups` 传播到节点分配中，在启动前固定容器、进程和端点标识，强制该应用中的受监控进程使用 `critical: true`，并暴露 `RUNTIME_CONTEXT.observeInternalGroup(group)`（仅当所有工作进程及其启动版本都确认在线时才返回 `workersReady: true`）。请参阅[编排器 —— 内部服务观测](./orchestrator.md#internal-service-group-observation)。
 
 ### 容器资源限制 {#container-resource-limits}
 
-`docker.resources` 通过相同的分配器同时作用于服务容器和 Docker 应用：
+`docker.resources` 通过同一分配器同时应用于服务容器和 Docker 应用：
 
 ```typescript
 resources: {
@@ -408,11 +408,11 @@ resources: {
 }
 ```
 
-内存大小使用 Docker 的二进制单位。正数的内存限制或预留量必须至少为 6 MiB；预留量不能超过非零的硬限制。预留量是一个软目标，而非硬上限。将内存或 CPU 设为零会移除该项限制，而不会配置交换空间（swap）。CPU 值必须是有限的、非负的，且能够精确表示为纳核（nano CPU）。共享内存大小为零时将使用 Docker 的默认设置。如果存在顶层 `docker.shmSize`，则会覆盖 `docker.resources.shmSize`。
+内存大小使用 Docker 的二进制单位。正数的 RAM 限制或预留必须至少为 6 MiB；预留值不能超过非零硬限制。预留是一个软目标，而非硬上限。将内存或 CPU 设为零会移除该限制；它不会配置交换空间（swap）。CPU 值必须是有限的非负数，且必须能够以纳核（nano CPU）精确表示。将共享内存大小设为零会选用 Docker 的默认值。存在顶层 `docker.shmSize` 时，它会覆盖 `docker.resources.shmSize`。
 
-校验会在创建网络、卷或容器之前运行。创建完成后，Omnitron 会检查实际的 Docker `HostConfig`（包括 CPU 配额覆盖）；仅凭期望规格标签不足以证明限制已生效。同样的观测结果也会参与基础设施协调与交接接管过程。
+验证会在创建网络、卷或容器之前运行。创建完成后，Omnitron 会检查实际的 Docker `HostConfig`（包括 CPU 配额覆盖）；仅凭期望规格标签不足以证明限制已生效。同样的观测结果也会参与基础设施协调和交接接管。
 
-**现有部署：**早期版本可能会保留资源声明而未将其传递给 Docker。现在的协调流程会将这些容器（包括有状态服务）报告为需要重建。请在维护窗口之前检查变更计划、命名卷、镜像固定版本及实际限制。后端交接必须拒绝不匹配的基础设施，而不是静默接受；当需要重建时，出现替换后的容器 ID 属于预期行为。现有的命名卷会被复用，但替换容器会导致服务中断。
+**现有部署：** 早期版本可能会保留资源声明而未将其传递给 Docker。现在，协调过程会将这些容器（包括有状态服务）报告为需要重建。请在维护窗口之前检查计划、命名卷、镜像固定版本以及实际限制。后端交接必须拒绝不匹配的基础设施，而不能静默接受；当需要重建时，出现替换后的容器 ID 属于预期行为。现有的命名卷会被复用，但替换容器会中断服务。
 
 ### `IVolumeMount` {#ivolumemount}
 
@@ -424,11 +424,11 @@ interface IVolumeMount {
 }
 ```
 
-命名卷按需创建，并在容器重启后保持保留。绑定挂载则直接按原样从宿主机路径读取数据。
+命名卷按需创建，并在容器重启后保持保留。绑定挂载（bind mount）会原封不动地读取宿主机路径。
 
-## 裸机提供程序 {#bare-metal-provider}
+## 裸金属提供程序 {#bare-metal-provider}
 
-对于 `prod` 栈（或任何不希望使用 Docker 的场景），可声明裸机置备提示。这些配置会告知 Omnitron 如何在目标宿主机上安装 / 定位 / 验证该服务：
+对于 `prod` 栈（或任何不希望使用 Docker 的场景），请声明裸金属置备提示。这些提示会告知 Omnitron 如何在目标宿主机上安装 / 定位 / 验证该服务：
 
 ```typescript
 {
@@ -447,7 +447,7 @@ interface IVolumeMount {
 }
 ```
 
-对于不由您管理的外部宿主机，建议优先使用带有 `external: { host, ports }` 的栈级 `serviceOverride`（见下文）——这会禁用置备流程，仅建立连接配置。
+对于不由你管理的外部宿主机，建议在栈的 `serviceOverride` 中使用 `external: { host, ports }`（见下文）——这会禁用置备并仅建立连接。
 
 ### `IBareMetalServiceConfig` {#ibaremetalserviceconfig}
 
@@ -472,11 +472,11 @@ interface IBareMetalServiceConfig {
 }
 ```
 
-这里没有服务发现层（没有 `consul` / `k8s` 提供程序）——裸机配置仅描述安装方式和磁盘上的目录布局。实时外部端点通过 `serviceOverrides.external` 进行连接配置。
+此处没有服务发现层（没有 `consul` / `k8s` 提供程序）——裸金属配置仅描述安装方式与磁盘布局。运行中的外部端点通过 `serviceOverrides.external` 进行接入。
 
-### 追踪宿主机软件包 {#tracking-host-packages}
+### 跟踪宿主机软件包 {#tracking-host-packages}
 
-在使用宿主机依赖的裸机变体下声明这些依赖项。例如，使用系统级 Tor 代理的服务可以追踪宿主机发行版的稳定版软件源。
+在使用宿主机依赖的裸金属变体下声明这些依赖。例如，使用系统 Tor 代理的服务可以跟踪宿主机发行版的稳定版本。
 
 ```json
 {
@@ -487,17 +487,17 @@ interface IBareMetalServiceConfig {
 }
 ```
 
-可选的 HTTPS 软件源会选择其 `<VERSION_CODENAME>/main` 二进制通道。请在节点上使用限定作用域的 `Signed-By` 密钥对其进行配置。如果未指定软件源，则会由宿主机的 APT 策略选择候选版本。诸如 `Requires=tor@default.service` 之类的 systemd 依赖项仅用于确定服务启动顺序，不包含软件包版本约束。
+可选的 HTTPS 仓库会选择其 `<VERSION_CODENAME>/main` 二进制通道。请在节点上使用限定作用域的 `Signed-By` 密钥对其进行配置。如果未指定仓库，则由宿主机的 APT 策略选择候选版本。像 `Requires=tor@default.service` 这样的 systemd 依赖仅用于指定服务启动顺序，不携带软件包版本约束。
 
-`omnitron infra inspect <project>/<stack>` 会读取本地索引并报告已安装版本、候选版本、软件包锁定（hold）状态以及软件源不匹配情况。管理员可以在 Console 的 **Stacks → Diagnose → Inspect hosts**（栈 → 诊断 → 检查主机）下查看相同的证据信息。栈置备会在解析版本之前，于非特权的私有 `0700` APT 状态目录中刷新软件包列表。预览输出会列出所有新增的传递依赖项。置备过程中会再次检查选定的软件包集合，并拒绝任何卸载、降级、对其他已安装软件包的更改或依赖集变更。软件包维护者脚本可能会重启服务，因此请在维护窗口内审核在线升级。软件包检查会在巡检和置备时执行。如果您需要在部署间隔期间获取更新，请在宿主机上配置计划内的补丁维护任务。
+`omnitron infra inspect <project>/<stack>` 会读取本地索引并报告已安装版本、候选版本、软件包锁定（hold）以及软件源不匹配情况。管理员可以在 Console 的 **Stacks → Diagnose → Inspect hosts** 中查看相同的证据。在解析版本之前，栈置备会在一个无特权的私有 `0700` APT 状态目录中刷新软件包列表。预览结果会列出所有新增的传递依赖。置备过程会再次检查所选版本，并拒绝执行卸载、降级、更改其他已安装软件包或变更依赖集合的操作。软件包维护者脚本可能会重启服务，因此请在维护窗口内评估在线升级。软件包检查会在检查（inspection）和置备（provisioning）时运行。如果需要在两次部署之间进行更新，请在宿主机上配置定时补丁维护任务。
 
-对于以经过校验的压缩包（而非发行版软件包）形式交付的裸机服务，请声明 `binaryRelease`（包含 `name`、`version`、`executables`，以及按架构划分的 `archives[arch]`，其中包含 `url`、`sha256` 和可选的 `directory`）。置备过程会使用宿主机上的 Python 3.9+ 校验器验证压缩包摘要，并将可执行文件解压至 `/opt/omnitron/binaries/<name>/<version>`。
+对于以经验证的压缩包而非发行版软件包形式交付的裸金属服务，请声明 `binaryRelease`（包含 `name`、`version`、`executables`，以及按架构划分的 `archives[arch]`，其中包含 `url`、`sha256` 和可选的 `directory`）。置备过程会使用宿主机的 Python 3.9+ 验证器校验压缩包摘要，并将可执行文件解压到 `/opt/omnitron/binaries/<name>/<version>` 下。
 
-Docker `tor` 预设拥有独立的软件包生命周期。其 Alpine 3.24 入口脚本会在启动时从稳定分支解析 Tor，即使容器中已经安装了软件包也是如此。正在运行的进程会继续使用当前的二进制文件，直到重启为止。请分别独立检查系统代理和洋葱网关。
+Docker `tor` 预设具有独立的软件包生命周期。其 Alpine 3.24 入口点会在启动时从稳定分支解析 Tor，即使容器内已安装了该软件包也是如此。正在运行的进程在重启前会继续使用当前的二进制文件。请分别检查系统代理和洋葱网关。
 
 ## 容器状态 {#container-state}
 
-`OmnitronInfra` RPC 服务暴露以下状态结构：
+`OmnitronInfra` RPC 服务暴露了以下接口：
 
 ```typescript
 interface ContainerState {
@@ -528,15 +528,15 @@ interface InfrastructureState {
 }
 ```
 
-`omnitron infra status` / `omnitron infra ps` 会输出这些信息。
+`omnitron infra status` / `omnitron infra ps` 会输出此状态信息。
 
-仅当容器处于 `running` 状态时，`health` 才反映当前的 Docker 探测结果。处于已停止、已暂停或正在重启状态的容器会报告其生命周期状态及 `health: none`；Docker 上一次运行保存的探测结果不会被复用为当前判定。仅当容器处于 `running` 状态、`exitCode` 为安全整数且纳秒级精度比较确认 `completedAt >= startedAt` 时，`IStackInfraStatus['services'][name]` 上才会填充 `startedAt` 和 `healthCheck`（`{ completedAt, exitCode }`）——即使在同一毫秒内，来自早期容器实例的探测结果也会被丢弃。`healthCheck` 是最近一次已完成的原生探测的诊断元数据（区别于聚合的 `health` 状态；在没有更新的探测完成前，它在多次轮询之间可能会重复出现）。保留准入（Preservation admission）和 `doctor`（`infra.health-probe`）会强制要求最新的原生探测结果：如果当前 `(containerId, startedAt)` 最近一次已完成的探测缺失、已过期（默认超过 60 秒或超过 `interval + timeout`）或失败（`exitCode !== 0` 或 `failingStreak > 0`），仅靠 Docker 的聚合 `healthy` 字符串已不再足够；当过期或失败的探测出现在其他方面均健康且未变更的容器代次上时，保留预检会报告 `probe-pending`（允许启动后验收在其观测期限内继续等待），而当无法建立探测证据时则会以 `probe-unverified` 阻止通过。退出失败、OOM 终止及其原因仍可在 `error` 中查看。相同的读数会同步提供给 CLI、Console（**未就绪**（Not ready））和拓扑视图。
+仅当容器处于 `running` 状态时，健康状态才反映当前的 Docker 探针结果。处于已停止、已暂停或正在重启状态的容器会报告其生命周期状态以及 `health: none`；Docker 上一次运行保存的探针结果不会被复用作当前判定。仅当容器处于 `running` 状态、`exitCode` 为安全整数，且纳秒级精度比较确认 `completedAt >= startedAt` 时，`IStackInfraStatus['services'][name]` 上才会填充 `startedAt` 和 `healthCheck`（`{ completedAt, exitCode }`）——即使在同一毫秒内，来自早期容器实例的探针结果也会被丢弃。`healthCheck` 是最近一次已完成的原生探针的诊断元数据（与聚合的 `health` 不同，且在没有更新的探针完成期间，它可能在多次轮询中保持重复）。保留准入（preservation admission）和 `doctor`（`infra.health-probe`）会强制要求最新的原生探针结果：如果当前 `(containerId, startedAt)` 的最近一次已完成探针缺失、已过期（默认超过 60 秒或超过 `interval + timeout`）或已失败（`exitCode !== 0` 或 `failingStreak > 0`），仅凭 Docker 聚合的 `healthy` 字符串已不再足够；当未发生变更的容器代际整体健康但存在过期或失败的探针时，保留预检会报告 `probe-pending`（允许启动后验收在其观测截止时间内等待），并在无法建立探针证据时以 `probe-unverified` 阻塞。退出失败、OOM 终止及其原因仍可通过 `error` 获取。相同的读数会提供给 CLI、Console（**Not ready**）和拓扑视图。
 
-在本地 Docker 守护进程重启后，如果同组中的其他容器在两分钟内重启过，则以退出码 `255` 退出的保留 `always`/`unless-stopped` 容器会被自动恢复；同时，重新加载的签出网关（checkout gateway）会针对替换后的工作进程验证其挂载目录树和 Lua 字节码（可使用 `omnitron stack revalidate --checkout-restart` 或 `xec update revalidate` 来兼容桥接较旧的后端）。
+本地 Docker 守护进程重启后，如果同组中存在两分钟内重启的容器，以退出码 `255` 退出的保留 `always`/`unless-stopped` 容器会自动恢复；重新加载的检出网关（checkout gateway）会针对替换的工作进程校验其挂载目录树和 Lua 字节码（使用 `omnitron stack revalidate --checkout-restart` 或 `xec update revalidate` 来桥接较旧的后端）。
 
 ## 协调循环 {#reconcile-loop}
 
-守护进程内部运行着一个定期协调器：
+守护进程内部运行着一个周期性的协调器：
 
 ```mermaid
 flowchart LR
@@ -562,54 +562,55 @@ flowchart LR
   Rebuild --> Update
 ```
 
-协调器每 30 秒运行一次，也支持按需触发（`omnitron infra up` / `infra down`）。
+协调器每 30 秒运行一次，此外也可以按需触发（`omnitron infra up` /
+`infra down`）。
 
 ### 应用变更后的声明 {#applying-changed-declarations}
 
-重新读取项目配置后，启动其已停止或失败的栈会重新解析当前的基础设施声明。本地管理器和接收节点通过同一套编排路径应用该计划。现有的观察器会被复用；其首次声明并不是永久缓存。启动已在运行中的栈仍保持幂等，不会部署配置变更。
+在重新读取项目配置后，启动处于已停止或失败状态的栈会重新解析当前的基础设施声明。本地管理器和接收节点会通过相同的置备路径应用该计划。现有的观察器会被复用；其首次声明并不是永久缓存。启动已在运行的栈仍然保持幂等，不会部署配置变更。
 
-镜像、环境变量、挂载卷、命令或原生健康检查的变更都会经过标准的规格协调流程。仅受影响的容器会被重建；未变更的服务会保留其原生标识。命名卷会保持原位。即使容器规格未发生变化，更改数据库或存储桶初始化设置也会使之前的就绪结果失效，且必需的初始化操作必须重新成功执行。容器替换可能会中断受影响的服务：在应用变更后的声明之前，请规划好中断窗口并验证数据与架构的兼容性。
+镜像、环境变量、挂载、命令或原生健康检查的变更都会经过常规的规格协调流程。只有受影响的容器会被重新创建；未变更的服务会保留其原生身份标识。命名卷会保持原位。即使容器规格未变，修改数据库或存储桶设置也会使之前的就绪结果失效，且必需的初始化设置必须再次成功执行。容器替换可能会中断受影响的服务：请在应用变更后的声明之前规划好该中断，并验证数据与模式（schema）的兼容性。
 
-在替换之前的定义之前，会先完整解析候选配置。此前的健康扫描、原生协调与端点清理会先排空。并发执行的编排、停止、所有权刷新或后端移交不能静默确认针对同一栈的冲突操作。失败的重试会保留观察器和已接受的期望状态，以便于诊断和重试。无效的解析结果会保持之前的定义不变。
+在替换之前的定义之前，系统会先完整解析候选配置。此前的健康检查轮询、原生协调以及端点清理工作会先排空完成。并发进行的置备、停止、所有权刷新或后端交接，无法针对同一个栈静默确认相互冲突的操作。重试失败时，系统会保留观察器以及已接受的期望状态，以便于诊断和后续重试。无效的解析结果则会完整保留先前的定义。
 
-移除某项声明会释放其观察器；但**不会**删除该容器及其数据。显式移除仍然需要针对该栈所拥有的资源走标准的审查停止路径。仅限监控的所有权刷新也保持独立：它无法更改被保留容器的规格。
+移除某项声明会释放其观察器，但**不会**删除对应的容器或其数据。显式移除仍然需要针对该栈所拥有的资源走常规的审阅停止流程。仅用于监控的所有权刷新也保持独立：它无法更改保留容器的规格。
 
-构建完成后，在 `apps/omnitron` 下运行 `node test/runtime/stack-infrastructure-reconfiguration.mjs dist receipt.json`，即可演练原生重配置、幂等重试以及带有保留卷哨兵的审查启停流程。该测试夹具使用缓存的 `alpine:3.24` 启动两个隔离容器，不发布任何端口，并在验证完成后仅清理其自身的容器和临时卷。
+在构建完成后，从 `apps/omnitron` 目录运行 `node test/runtime/stack-infrastructure-reconfiguration.mjs dist receipt.json`，即可使用保留的卷哨兵（volume sentinel）来测试原生重配置、幂等重试以及经过审阅的停止/启动流程。该测试夹具使用来自本地缓存 `alpine:3.24` 的两个隔离容器，不对外发布任何端口，并在验证完成后仅清理其自身的容器和临时卷。
 
-### 被停止的容器会重新启动 {#a-container-you-stopped-comes-back}
+### 手动停止的容器会重新恢复运行 {#a-container-you-stopped-comes-back}
 
-这是运维人员最先遇到的分支情况，而且很容易被误认为是其他问题。**任何已声明但未运行的服务都会在下一个周期内被重新启动**——在你停止它之后最多 30 秒内，`docker stop` 看起来就会被撤销。守护进程会记录日志：`Service not running — auto-restarting`。
+这是运维人员最先遇到的行为分支，且很容易被误认为是其他问题。**任何已声明但未在运行的服务都会在一个调度周期内被重新启动**——在你停止它之后最多 30 秒，`docker stop` 看起来就像被撤销了一样。守护进程会记录日志 `Service not running — auto-restarting`。
 
-在尝试针对基础设施复现故障之前，了解这一点很有帮助：`docker stop sample-dev-redis` 的效果只会持续到下一个协调周期，而不会让服务保持停止状态。容器自身的 `RestartCount` 仍为 `0`（说明不是 Docker 触发的），但 `StartedAt` 会向前推进——借此即可将其与 Docker 重启策略区分开。要让服务保持停止状态，请通过 `omnitron infra down` 停止它（这属于已声明的意图，而非协调器需要纠正的漂移），或者运行一个不受守护进程管理的临时容器。
+在尝试针对基础设施复现故障之前，这一点尤其值得了解：`docker stop sample-dev-redis` 的效果只会持续到下一个协调周期，而不会让服务一直保持停止状态。容器自身的 `RestartCount` 会保持为 `0`（这并非 Docker 所为），而 `StartedAt` 会更新，借此你可以将其与 Docker 重启策略区分开来。若要使服务持续保持停止，请通过 `omnitron infra down` 停止它（这属于显式声明的意图，而非协调器需要纠正的状态漂移），或者运行一个不受守护进程管理的临时容器。
 
 ### 何时停止重试 {#when-it-stops-trying}
 
-重启失败会进入指数退避：从 30 秒开始，翻倍增长直至 15 分钟上限。针对正在运行但处于 **unhealthy** 状态的容器进行恢复时，会使用相同的延迟策略并计入每一次重建尝试——包括虽然成功创建但新容器尚未变为健康的尝试。`starting`、未知健康状态以及一次成功的创建调用都不代表已完成恢复。只有当运行中的容器被观测为 `healthy`（或未声明原生探针），且没有失败的必需初始化操作时，才会清除该延迟。退避状态会持续显示在守护进程的诊断日志中。
+重启失败会进入指数退避阶段：从 30 秒开始，每次翻倍，上限为 15 分钟。针对处于运行中但状态为 **unhealthy**（不健康）的容器进行恢复时，也会采用相同的退避延迟，并累计每一次重建尝试（包括创建调用成功但新容器尚未达到健康状态的情况）。`starting`、未知健康状态以及一次成功的创建调用均不能视为已恢复。只有当运行中的容器被观测为 `healthy`（或未声明原生探针）且不存在失败的必需初始化设置时，才会清除该延迟。退避状态会持续显示在守护进程的诊断日志中。
 
-不健康恢复必须同时满足以下全部条件：
+针对不健康容器的恢复需要同时满足以下所有条件：
 
-- 针对同一完整容器 ID 与 `StartedAt` 的不同已完成且失败的 Docker 探针；重复读取一次缓存结果不会计为另一次失败。
-- 自首次有效观测到该不健康实例起已过去至少 60 秒，且在截止时间点或之后出现了新的失败。
-- 最近一次探针距今不超过 60 秒，且时间戳既不在未来，也不早于当前容器的启动时间。若缺失原生证据或证据无效，容器将保持原位，并记录等待恢复的原因。
-- 重试延迟已到期，且在移除前立即执行了一次新的原生检查。已恢复、已重启或已被替换的容器会取消该移除决定。
+- 针对同一个完整容器 ID 和 `StartedAt` 的不同已完成且失败的 Docker 探针结果；重复读取同一次缓存结果不会计为另一次失败。
+- 自首次有效观测到该不健康容器实例起至少已过去 60 秒，且在该期限之后（含）又出现了一次新的失败。
+- 最近一次探针的时间距今不超过 60 秒，且其时间戳既不在未来，也不早于当前容器的启动时间。如果原生证据缺失或无效，容器将保持原状，并记录恢复操作处于等待状态的原因。
+- 重试延迟已到期，且在移除之前立即执行过一次全新的原生检查。如果容器在此期间已恢复、被重启或被替换，则会取消该移除决策。
 
-Docker 自身的 `restarting` 状态交由其原生重启策略处理。自动健康恢复与常规编排共用同一个单容器变更锁，且两者均会在移交监控所有权之前排空。只有精确匹配的原生 ID 且带有对应 Omnitron 分配标签的容器才会被移除。探针命令的输出不会包含在 `healthCheck` 中；该元数据仅保留完成时间与退出码，因此命令输出不会通过此诊断字段泄露。
+Docker 自身的 `restarting` 状态会交由其原生重启策略处理。自动健康恢复与常规置备共享同一个单容器变更锁，且两者都会在监控所有权交接前排空完成。只有精确匹配原生 ID 且带有相应 Omnitron 分配标签的容器才能被移除。探针命令的输出不会包含在 `healthCheck` 中；该元数据仅包含完成时间和退出码，因此命令输出不会通过此诊断字段泄漏。
 
-后端移交会保留原生失败证据与重试延迟。导入较旧的快照会启动一个新的确认窗口：历史轮询计数无法证明存在不同的失败事件。回滚到较旧的后端版本会恢复该版本的恢复策略，不会保留新版本的安全保障机制。
+后端交接会保留原生失败证据和重试延迟。导入较早的快照会开启一个新的确认窗口：历史轮询次数无法证明发生过多次独立的失败。回滚到较早版本的后端会恢复该版本的恢复策略，而不会保留较新版本的安全保障。
 
-要验证 Docker 真实的探针时间戳与经过的宽限期，可在构建完成后于 `apps/omnitron` 下运行 `node test/runtime/native-health-recovery.mjs dist`。它会在单个临时容器中使用缓存的 `alpine:3.24` 镜像（0.25 CPU、32 MiB 内存，无网络、端口或卷），持续观测实际的失败与恢复过程至少 60 秒，然后在结束后仅清理其自身的容器。
+若要验证 Docker 的真实探针时间戳和宽限期经过时间，请在构建完成后从 `apps/omnitron` 目录运行 `node test/runtime/native-health-recovery.mjs dist`。该测试会在单个一次性容器中使用缓存的 `alpine:3.24` 镜像，配置为 0.25 CPU、32 MiB 内存、无网络、无端口且无卷。它会持续观测至少 60 秒的实际失败与恢复过程，随后仅清理其自身的容器。
 
 ## 幽灵端点清理器 {#phantom-endpoint-janitor}
 
-崩溃或被移除的应用会在状态存储中遗留过期的环境变量注入。幽灵清理器（phantom janitor）会定期清扫这些残留项：
+崩溃或被移除的应用会在状态存储中留下过时的环境变量注入信息。幽灵端点清理器（phantom janitor）会清扫这些残留：
 
-- 仅被已移除应用引用的端点 → 标记为幽灵（phantom）。
-- 超过保留窗口期的幽灵端点会从状态存储中丢弃。
-- 除非显式要求，否则底层的 Docker 容器不会被移除（运维人员可能希望保留数据）。
+- 仅被已移除应用引用的端点 → 标记为幽灵（phantom）状态。
+- 超过保留窗口期的幽灵端点会从状态存储中删除。
+- 除非明确要求，否则不会删除底层的 Docker 容器（运维人员可能希望保留数据）。
 
 ## 基础设施中的密钥 {#secrets-in-infrastructure}
 
-在每个服务下通过 `secrets` 声明：
+通过每个服务的 `secrets` 字段进行声明：
 
 ```json
 {
@@ -624,11 +625,11 @@ Docker 自身的 `restarting` 状态交由其原生重启策略处理。自动�
 }
 ```
 
-`:` 之前的字符串是在模板中使用的逻辑名称；`{ secret: 'X' }` 指向守护进程加密密钥存储中的一个键（`omnitron secret set X ...`）。密钥会在**注入时**解析——绝不会写入磁盘。
+`:` 前面的字符串是在模板中使用的逻辑名称；`{ secret: 'X' }` 引用守护进程加密密钥存储（`omnitron secret set X ...`）中的一个键。密钥会在**注入时**解析——绝不会写入磁盘。
 
-## 按服务配置健康检查 {#health-checks-per-service}
+## 按服务配置的健康检查 {#health-checks-per-service}
 
-健康检查是一个由 `{ type, target }` 构成的单一判别联合对，而不是一组嵌套的探针块：
+健康检查是一个简单的带判别字段的 `{ type, target }` 配对，而不是一组嵌套的探针块：
 
 ```typescript
 interface IServiceHealthCheck {
@@ -659,20 +660,21 @@ interface IServiceHealthCheck {
 { "healthCheck": { "type": "http", "target": "/healthz", "timeout": "10s" } }
 ```
 
-支持四种探针类型——`http`、`tcp`、`command` 以及 `jsonrpc`（用于 JSON-RPC 2.0 守护进程和 RPC 节点）。基础设施门控器利用这些检查来决定何时放行依赖应用的启动门控。
+支持四种探针类型——`http`、`tcp`、`command` 以及 `jsonrpc`（用于 JSON-RPC 2.0 守护进程和 RPC 节点）。基础设施门控（gate）会依据这些探针来决定何时为依赖该基础设施的应用放行启动门控。
 
-### 有界 JSON-RPC 探针与专用探针凭据 {#bounded-jsonrpc-probes}
+### 有界 JSON-RPC 探针与私有探针账号 {#bounded-jsonrpc-probes}
 
-除非你显式启用 `boundedProbe: true`（显式配置 `docker.healthCheck` 始终具有更高优先级），否则 JSON-RPC 健康检查会沿用现有的 `CMD-SHELL` 命令及 `containerSpecHash`。切换 `boundedProbe` 的开关会改变不可变的 Docker 健康检查，在两个方向上都需要经过审查的容器替换（`--infrastructure preserve` 会拒绝规格不匹配的情况）：
+除非你显式启用 `boundedProbe: true`，否则 JSON-RPC 健康检查会保留其现有的 `CMD-SHELL` 命令和 `containerSpecHash`（显式配置的 `docker.healthCheck` 始终具有最高优先级）。开启或关闭 `boundedProbe` 会改变不可变的 Docker 健康检查配置，因此无论朝哪个方向切换，都需要执行经过审阅的容器替换（`--infrastructure preserve` 会拒绝规格不匹配的情况）：
 
-- **预算超时与安全 `curl` 参数：** 要求外层 Docker `timeout >= 2ms`（默认 `'10s'`）。Omnitron 将总传输时间预算设为 Docker 超时的 80%，并将连接超时设为前者的一半且上限为 `2s`（下限 `1ms`；例如 `10s` → 连接超时 `2s`、`--max-time` `8s`），并执行 `curl -q -sf --globoff --noproxy '*'`（禁用 `.curlrc`、代理以及 URL 通配符展开）。未开启 `requireResult` 时，它会用 `exec curl ... --output /dev/null` 替换外层 shell。
-- **严格的 JSON-RPC 2.0 校验（`requireResult: true`）：** 需要启用 `boundedProbe: true`，且容器内具备 `curl` 8.4+ 和 `jq`。通过 `--max-filesize 65536`（64 KiB）限制响应体积，并验证 curl 退出码为 `0`、HTTP 状态码为 `200`，且返回单个 JSON-RPC 2.0 对象（`jsonrpc == "2.0"`、`id == "health"`、无 `error` 字段、`has("result")`、`.result != null`——`false` 和 `0` 均为有效值——且数值有限）。缺少 `jq` 会导致探针失败；响应体和解析错误均会被丢弃，以确保探针输出不会泄露。
-- **严格流式配置文件（`resultProfile: 'strict-v1'`）：** 可选加固模式，要求同时满足 `boundedProbe: true`、`requireResult: true`、外层 Docker `timeout >= 1s`、POSIX `/bin/sh`、`curl` 8.4+、`jq` 1.7+（`--stream`）、GNU coreutils `timeout`（不使用 `--foreground` 的进程组信号机制），以及能够回收已退出子进程的容器 init 进程。`curl` 会分配到 Docker 超时的 70%（`--max-filesize 65536`），一个独立的 `LC_ALL=C timeout --signal=KILL` 看门狗会在 80% 处终止整个进程组（包括卡住的 `jq` 解析器），同时 `jq -ne --stream` 会在 `jq` 折叠结构之前拒绝重复的顶层信封字段（包括转义拼写与互不相交的对象值）、嵌套深度 `> 64` 以及非有限/NaN 数值。省略 `resultProfile` 会逐字节保留现有生成的命令。
-- **由保险库预置的探针凭据（`probeNetrcFile` / `probeNetrcAuth` / `internalProbeAuth`）：** 通过 [`omnitron secret sync-probe-netrc <name> --key <key>`](./cli.md#secrets-encrypted-at-rest) 预置或轮换凭据，该命令会将文件写入 `$OMNITRON_HOME/probe-netrc/<name>/health.netrc`（位于 `0700` 目录下的 `0600` 权限文件）。请在 `docker.volumes` 中以只读方式挂载其**父目录**（`readonly: true`，切勿直接绑定挂载单个文件，否则在原子轮换后会固定指向旧的 inode），随后设置 `probeNetrcFile: "<mountTarget>/health.netrc"`、`probeNetrcAuth: "basic" | "digest"`、`boundedProbe: true`，并省略内联 `auth`。在隔离的服务组上，设置栈覆盖配置 `internalProbeAuth: 'basic' | 'digest'` 会自动强制启用 `boundedProbe: true`、`requireResult: true`、`resultProfile: 'strict-v1'`，并创建一个挂载在 `/run/probe/health.netrc` 的专用只读 `probe-netrc` 卷（在容器创建后从本地固定的 `health.netrc` inode 填充，而不会将凭据写入摘要或回执中；此时禁止内联 `jsonrpc.auth`）。基于 Cookie 认证的守护进程需要使用自定义的 `command` 或 `docker.healthCheck`。
+- **预算超时与安全的 `curl` 标志：** 要求外层 Docker `timeout >= 2ms`（默认 `'10s'`）。Omnitron 将总传输时间预算设为 Docker 超时的 80%，并将连接超时设为总传输预算的一半且上限为 `2s`（最小 `1ms`；例如，`10s` 对应 `2s` 连接超时和 `8s` 的 `--max-time`），同时运行 `curl -q -sf --globoff --noproxy '*'`（禁用 `.curlrc`、代理和 URL 通配符展开）。在未启用 `requireResult` 时，它会使用 `exec curl ... --output /dev/null` 替换外层 shell。
+- **严格的 JSON-RPC 2.0 校验（`requireResult: true`）：** 需要启用 `boundedProbe: true`，且容器内具备 `curl` 8.4+ 和 `jq`。它会通过 `--max-filesize 65536` 将响应大小限制为 64 KiB，并验证 curl 退出码为 `0`、HTTP 状态码为 `200`，以及响应为单个 JSON-RPC 2.0 对象（`jsonrpc == "2.0"`、`id == "health"`、无 `error` 字段、`has("result")`、`.result != null`——`false` 和 `0` 均为有效值——且仅含有限数值）。缺少 `jq` 会导致探针失败；响应体和解析错误会被丢弃，以确保探针输出不会泄漏。
+- **严格流式配置文件（`resultProfile: 'strict-v1'`）：** 可选的安全加固模式，要求启用 `boundedProbe: true` 和 `requireResult: true`，外层 Docker `timeout >= 1s`，并且容器内具备 POSIX `/bin/sh`、`curl` 8.4+、`jq` 1.7+（支持 `--stream`）、GNU coreutils `timeout`（支持不带 `--foreground` 的进程组信号发送）以及能够回收已退出子进程的容器 init 进程。`curl` 会分得 Docker 超时的 70%（`--max-filesize 65536`），一个设在 80% 超时阈值处的独立 `LC_ALL=C timeout --signal=KILL` 看门狗会终止整个进程组（包括卡住的 `jq` 解析器），同时 `jq -ne --stream` 会在 `jq` 将其合并之前拒绝重复的顶层信封字段（包括转义拼写形式以及互不相交的对象值）、嵌套深度 `> 64` 以及非有限/NaN 数值。省略 `resultProfile` 则会逐字节保留现有生成的命令。
+- **由保管库置备的探针凭据（`probeNetrcFile` / `probeNetrcAuth` / `internalProbeAuth`）：**
+  使用 [`omnitron secret sync-probe-netrc <name> --key <key>`](./cli.md#secrets-encrypted-at-rest) 来置备或轮换凭据，该命令会写入 `$OMNITRON_HOME/probe-netrc/<name>/health.netrc`（权限为 `0600`，位于 `0700` 目录中）。在 `docker.volumes` 中以只读方式挂载其**父目录**（`readonly: true`，切勿直接绑定文件本身，否则在原子轮换后会固定指向旧 inode），然后设置 `probeNetrcFile: "<mountTarget>/health.netrc"`、`probeNetrcAuth: "basic" | "digest"`、`boundedProbe: true`，并省略内联 `auth`。在隔离的服务组上，设置栈覆盖配置 `internalProbeAuth: 'basic' | 'digest'` 会自动强制启用 `boundedProbe: true`、`requireResult: true`、`resultProfile: 'strict-v1'`，并在 `/run/probe/health.netrc` 挂载一个专用的只读 `probe-netrc` 卷（在容器创建后从固定引用的本地 `health.netrc` inode 填充，而不会将凭据写入摘要或回执中；同时禁止使用内联 `jsonrpc.auth`）。基于 Cookie 认证的守护进程需要使用自定义的 `command` 或 `docker.healthCheck`。
 
 ## API 网关集成 {#api-gateway-integration}
 
-当配置了 `gateway`（预设或自定义）时，Omnitron 会根据你的 `configDir` 以及自动生成的上游映射（由 `gateway-render.ts` 与 `presets/gateway-openresty.ts` 渲染）具象化一份 OpenResty 配置。
+配置了 `gateway`（预设或自定义）后，Omnitron 会根据你的 `configDir` 加上自动生成的上游映射表（由 `gateway-render.ts` 和 `presets/gateway-openresty.ts` 渲染）具体化生成一份 OpenResty 配置。
 
 ```mermaid
 flowchart LR
@@ -685,58 +687,110 @@ flowchart LR
   Gateway --> Browser
 ```
 
-这意味着即使你的应用进程更换了端口，由运维人员编写的 nginx 配置也无需修改——生成的上游映射始终指向当前位置。当路由到本地 Unix 域套接字时，请设置 `GATEWAY_UPSTREAM_TRANSPORT=unix`；Omnitron 仅在 TCP 上游有需要时才会开启条件性的宿主机 TCP 防火墙规则。
+这意味着即使你的应用进程更换了端口，运维人员编写的 nginx 配置也无需修改——生成的上游映射表始终会指向当前位置。当路由到本地 Unix 域套接字时，请设置 `GATEWAY_UPSTREAM_TRANSPORT=unix`；Omnitron 仅在 TCP 上游需要时才会开启有条件的主机 TCP 防火墙规则。
 
-## 主机持有的公共入口 {#host-owned-public-ingress}
+## 宿主机持有的公共入口 {#host-owned-public-ingress}
 
-对于多租户生产环境 Linux 主机，`OmnitronInfra` 独立于应用栈和守护进程重启，单独持有一个公共 OpenResty 容器。该容器带有专用的 `omnitron.host-ingress.*` 标签，并刻意省略 `omnitron.managed`、项目和栈标签，以确保栈销毁和常规 `infra down` 永远不会选中它。状态和私有不可变证书快照存储在 `~/.omnitron/host-ingress` 中（备份时请使用受限权限）；发布过程使用 `--pull never` 拉取策略（针对通过 `@sha256:...` 摘要固定的镜像）、Linux `flock` 锁以及有界容器资源限制（`1` 个工作进程、`1` 个 CPU、`256 MiB` 内存、`64` 个 PID、`64 MiB` tmpfs）。
+对于多租户生产环境 Linux 宿主机，`OmnitronInfra` 独立于应用栈与守护进程重启，单独持有一个公共 OpenResty 容器。该容器带有专用的 `omnitron.host-ingress.*` 标签，并刻意省略了 `omnitron.managed`、项目（project）及栈（stack）标签，因此栈拆卸操作与常规 `infra down` 绝不会选中它。状态数据与私有不可变证书快照存放在 `~/.omnitron/host-ingress` 中（备份时请使用严格限制的权限）；发布流程会基于通过 `@sha256:...` 摘要固定的镜像使用 `--pull never`、Linux `flock` 锁以及受限的容器配额（`1` 个工作进程、`1` 个 CPU、`256 MiB` 内存、`64` 个 PID、`64 MiB` tmpfs）。
 
-只需配置一次主机（配置完成后设置不可变；控制监听器仅绑定到 `127.0.0.1`）：
+在宿主机上执行一次配置（配置完成后设置不可变；控制监听器仅绑定到 `127.0.0.1`）：
 
 ```bash
 omnitron --json infra ingress configure host.json
 ```
 
-`host.json` 指定了 `image`（`openresty/openresty@sha256:...`）、`httpPort`、`httpsPort`、`controlPort`、`certificateRoot` 和 `proxyPolicy`（`{ "mode": "cloudflare-only", "trustedCidrs": [...], "allowLoopbackProbes": false }` 或 `{ "mode": "direct", "trustedCidrs": [] }`）。未知的 HTTP 主机和未知的 TLS SNI 均会被拒绝。
+`host.json` 指定了 `image`（`openresty/openresty@sha256:...`）、`httpPort`、`httpsPort`、`controlPort`、`certificateRoot` 以及 `proxyPolicy`（`{ "mode": "cloudflare-only", "trustedCidrs": [...], "allowLoopbackProbes": false }` 或 `{ "mode": "direct", "trustedCidrs": [] }`）。未知的 HTTP 主机名与未知的 TLS SNI 均会被拒绝。
 
-应用通过以完整 `(project, stack, app)` 所有者元组为键的比较并交换（CAS）代际机制发布路由（仅在首次发布时使用 `expectedGeneration: null`；上游地址严格限制为字面量 `127.0.0.1` 或 `::1`；`maxBodyBytes` 默认为 `16 MiB`，允许范围为 `1–128 MiB`）：
+应用通过以完整 `(project, stack, app)` 所有者元组为键的比较并交换（CAS）代次来发布路由（仅在首次发布时 `expectedGeneration: null`；上游地址限定为字面量 `127.0.0.1` 或 `::1`；`maxBodyBytes` 默认为 `16 MiB`，允许范围为 `1–128 MiB`）：
 
 | 命令 | 效果 |
-| ---- | ---- |
+| ------- | ------ |
 | `omnitron --json infra ingress status` | 只读状态：`generation`、`observedGeneration`、`applications`、`ownerRevisions`、`recoveryPending` |
-| `omnitron --json infra ingress check <manifest>` | 只读准入检查（所有权、保留端口、模式、证书 SAN/密钥匹配；报告 `nativeConfigValidated: false`） |
-| `omnitron --json infra ingress validate <manifest>` | 不可变暂存区检查 + 真实 `nginx -t` 验证，不修改 `current`（`nativeConfigValidated: true`，返回 `ownerRevision`） |
-| `omnitron --json infra ingress apply <manifest>` | 原子符号链接发布 + 回环代际确认（支持 `preparedOwnerRevision` 和初始遗留 `takeover`） |
-| `omnitron --json infra ingress remove <manifest>` | 移除单个 `(project, stack, app)` 所有者，同时保持其他租户完好无损 |
-| `omnitron --json infra ingress restore <manifest>` | 在 `expectedGeneration` + `expectedOwnerRevision` 保护下将单个所有者回滚至 `fromGeneration`，不影响其他租户 |
-| `omnitron --json infra ingress rollback-takeover <manifest>` | 在第二个租户加入前，回滚初始序号为 1 的遗留源站接管 |
-| `omnitron --json infra ingress recover` | 在崩溃后完成或回滚中断的发布或接管日志 |
+| `omnitron --json infra ingress check <manifest>` | 只读准入检查（所有权、保留端口、schema、证书 SAN/密钥匹配；报告 `nativeConfigValidated: false`） |
+| `omnitron --json infra ingress validate <manifest>` | 不可变暂存 + 实际执行 `nginx -t`，而不变更 `current`（`nativeConfigValidated: true`，返回 `ownerRevision`） |
+| `omnitron --json infra ingress apply <manifest>` | 原子符号链接发布 + 回环代次确认（支持 `preparedOwnerRevision` 和初始遗留 `takeover`） |
+| `omnitron --json infra ingress remove <manifest>` | 移除单个 `(project, stack, app)` 所有者，同时保持其他租户完整无损 |
+| `omnitron --json infra ingress restore <manifest>` | 在 `expectedGeneration` + `expectedOwnerRevision` 保护下将单个所有者回滚至 `fromGeneration`，而不影响其他租户 |
+| `omnitron --json infra ingress rollback-takeover <manifest>` | 在任何第二个租户加入之前，回滚初始序列 1 的遗留源站移交 |
+| `omnitron --json infra ingress recover` | 在崩溃后完成或回滚被中断的发布或接管日志 |
 
-要在部署期间将单个租户置于维护模式而不干扰其他租户，请保留其域名、TLS 和 `reservedPorts`，并将其位置（locations）替换为 `[{ "path": "/", "deny": 503 }]`（返回 `503`、`Retry-After: 60`、`Cache-Control: no-store`）。对于从应用持有的主机网络源站进行初始迁移，请在首次执行 `validate`/`apply` 时提供 `takeover` 描述符（`containerId`、`containerName`、`expectedLabels` 以及固定的叶证书 DER `certificateSha256` 探针）；`stack start --infrastructure preserve --dry-run` 会在 `retainedIngress` 下跟踪已验证的前任容器。在撤回原项目的路由后，完整的 `stack stop` 现在可以完成原项目的移除工作，在验证更新的服务代际、活动主机代理和已退役前任容器身份的同时，阻止未完成停止过程中的自动重建。请参阅 [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/HOST-INGRESS.md)。
+要在部署期间将单个租户置入维护状态而不干扰其他租户，请保留其域名、TLS 和 `reservedPorts`，并将其 locations 替换为 `[{ "path": "/", "deny": 503 }]`（返回 `503`、`Retry-After: 60`、`Cache-Control: no-store`）。若要从应用持有的宿主机网络源站进行初始迁移，请在首次 `validate`/`apply` 时提供 `takeover` 描述符（`containerId`、`containerName`、`expectedLabels` 以及固定的叶证书 DER `certificateSha256` 探测值）；`stack start --infrastructure preserve --dry-run` 会在 `retainedIngress` 下追踪已验证的前任实例。在原项目的路由撤回之后，完整的 `stack stop` 现在可以完成原项目的移除，同时校验更新后的服务代次、活动宿主机代理以及已退役的前任实例身份，并在停止未完成期间阻止自动重建。请参阅 [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/HOST-INGRESS.md)。
 
 ## 存储根目录与批次预留 {#storage-roots-and-batch-reservations}
 
-使本地卷或 MinIO 对象存储增长的长时间运行任务，可以通过控制器持有的 SQLite 预留机制来协调容量，而不是竞抢可用磁盘空间。使用 `omnitron storage roots [--vm <path>] [--backing <path>] [--scratch <path>] [--native] (--check | --review <digest>)` 保存虚拟机镜像、后备存储和临时目录的实例本地文件系统标识（`device` + `inode`）（初始值可通过 `OMNITRON_STORAGE_VM_ROOT`、`OMNITRON_STORAGE_BACKING_ROOT` 和 `OMNITRON_STORAGE_SCRATCH_ROOT` 预设，持久化在 `SavedDaemonConfig.storageRoots` 下，且永远不会暴露在 RPC 守护进程设置中）。在配置了虚拟存储根目录的托管主守护进程上，这些根目录同时也会激活[控制器指标预留保护](./observability.md#metric-persistence-and-confirmation)。
+会使本地卷或 MinIO 对象存储增长的长时间运行作业，可以通过控制器持有的 SQLite 预留机制来协调容量，而不是相互竞争可用磁盘空间。使用 `omnitron storage roots [--vm <path>] [--backing <path>] [--scratch <path>] [--native] (--check | --review <digest>)` 保存虚拟机镜像、后备存储和临时目录的实例本地文件系统标识（`device` + `inode`）（初始值可通过 `OMNITRON_STORAGE_VM_ROOT`、`OMNITRON_STORAGE_BACKING_ROOT` 和 `OMNITRON_STORAGE_SCRATCH_ROOT` 预设，持久化保存在 `SavedDaemonConfig.storageRoots` 下，且绝不会暴露在 RPC 守护进程设置中）。在配置了虚拟存储根目录的托管主守护进程上，这些相同的根目录还会激活[控制器指标预留保护](./observability.md#metric-persistence-and-confirmation)。
 
-三个公开子路径暴露了共享的准入、预算和受信任工作进程挂载辅助接口：
+三个公共子路径导出了共享的准入、预算和受信任工作进程挂载辅助接口：
 
-- **`@omnitron-dev/omnitron/storage-batch`**（`runStorageBatch`、`bindStorageJob`、`openStorageJournal`、`readStorageHeadroom`、`storageTopology`、`storageSuccessor`、`StorageJournalFullError`，以及类型 `StorageHeadroom`、`StoragePeak`、`StoragePeakHeadroom`、`StorageDeclineGuard`、`StorageDeclineGuardRequest`、`StorageDeclineRelease`、`StorageUnapprovedDecline`、`StorageDeclineOptions`、`StorageRecoveryOptions`、`StorageJobKey`、`StorageRecovery`、`StorageObligation`）——在共享设备、单挂载点限制以及虚拟机/后备/临时根目录之间预留峰值增长空间（针对 `minio-data` 按 `2x` 增长计算），基于最新观测结果（`OmnitronInfra.observeStorage`、`storageStatus`、`guardStorageDecline`、`reserveStorage`、`submitStorage`、`settleStorage`）提交每个批次，并在控制器重启期间保留未结票据。在 `StorageBatch` 上传入 `observedSettlement: true` 可要求在 `submitStorage`/`settleStorage` 时进行精确深度票据相等性校验（`isDeepStrictEqual`）、在派发前对**所有**活动暂留进行完整复检（若在最新观测运行期间任何暂留发生变化则失败），并在释放容量前要求一次匹配当前所有者和拓扑的最新写入后观测（`settleStorage({ ticket, outcome, snapshot })`）（如果旧版控制器在返回的租约中省略了 `observedSettlement: true`，`runStorageBatch` 会取消未提交的预留并返回 `{ state: 'reconcile', batch }`，而不会回退到无保护的写入）。调用 `readStorageHeadroom(authority, policy, observation)`（可选传入第 4 个参数 `peak: StoragePeak`），即可使用与准入完全相同的池预算模型计算被动所有者校验基线余量（`StorageHeadroom`）或组合计划峰值余量（`StoragePeakHeadroom`，包括 `requiredBytes`、`deficitBytes` 和 `fitsPeak`），无需刷新清单或预留空间（`storageStatus({ ...scope, headroom: snapshotId })` 会将 `StorageStatus.headroom` 绑定至所有者保留的快照和实时暂留基线）。使用 `storageTopology(snapshot)` 和 `storageSuccessor(previous, successor)` 检查拓扑键并跨实例切换验证更新的执行纪元。带版本的批次会在 `reserveStorage` 时发送 64 位十六进制 `jobVersion` 和 `withdrawalDigest`（当设置 `withdrawalDigest` 时要求 `snapshot.readyDecline === true`），并在 `reserveStorage` 和 `submitStorage` 之后、认领/执行或结算之前通过 `storageStatus` 验证 `outstandingVersionDigest`、`withdrawalDigest` 和 `outstandingTopology`；当设置 `withdrawalDigest` 时，容量拒绝（`paused_capacity`，包括 `insufficient` / `expired`）、返回租约中缺少 `observedSettlement: true` 或派发前票据过期都会保留预留并返回 `{ state: 'reconcile', batch }`，直到 `declineReady` 验证撤回并推进修订版。在运行时重启准备、回滚暂留或后端移交之前，`OmnitronDaemon` 会调用 `StorageAdmission.assertDrained()`，若仍有任何未结算的存储暂留或活动拒绝守卫，则拒绝移交。在响应丢失后，请先通过 `OmnitronInfra.storageStatus` 进行对账，然后再重新结算或提交。
-- **`@omnitron-dev/omnitron/runtime-space`**（`runtimeReserveBytes`、`minioHeadroom`、`storageMargin`、`RuntimeCopyRefused`）——计算每个文件系统的预留空间（容量的 1/64，限制在 1–8 GiB 之间）以及 MinIO 写入余量（未知大小分片为 1% 下限加 1 GiB，已知大小分片为 `2x`），并暴露在预留检查于创建副本前拒绝时由 `omnitron --json backend install` 发出的 `RuntimeCopyRefused`（`kind: 'runtime-copy-refused'`）。Console **容器 → 检查空间**与 `omnitron doctor --volumes-only` 读取相同的余量。
-- **`@omnitron-dev/omnitron/storage-bootstrap`**（`startStorageBootstrap`、`StorageBootstrapOptions<Approval>`、`StorageExecutor<Approval>`）——在受信任的所有者进程内生成**新的**专用单实例已安装 `BootstrapProcess`，并将单个单次认领 `StorageExecutor` 挂载到已安装的 Titan 实例上，而无需加入现有工作进程或从工作进程导出项或配置中发现执行器。验证严格的 9 键选项对象（作为原始活动入口的 `bootstrapPath`、`processName`、当发布别名与 `defineSystem().name` 不同时使用的可选 `definitionName`、精确的 `root` 构造函数、带有 `entry.mode === 'bootstrap'` 的实时验证 `InstalledRuntimeContext`、单次认领 `executor`、非空 `approval`、可选 `recoveryId`，以及在每个启动边界调用的 `current()` 存活性/租约检查）。拒绝备用实例（standby）、`requestOnly`、`activation: 'after-ready'`、`portOffset`、`bundledModulePath`、多实例池或缺失的 `afterCreate` 钩子。在 `afterCreate(app, ModuleClass)` 之前运行 `executor.prepareAttachment(app, root, approval, recoveryId)`，始终在 `finally` 中调用 `cancel()`，并在 `{ staged: true }` 时等待 `attached`，仅在确认 `attached === true` 时保持执行器打开，并在拒绝、失败或 `shutdown()` 时保证幂等的单次关闭拆解。
+- **`@omnitron-dev/omnitron/storage-batch`**（`runStorageBatch`、
+  `bindStorageJob`、`openStorageJournal`、`readStorageHeadroom`、
+  `storageTopology`、`storageSuccessor`、`storageRecoveryDigest`、
+  `StorageJournalFullError`，以及类型
+  `StorageHeadroom`、`StoragePeak`、`StoragePeakHeadroom`、
+  `StorageDeclineGuard`、`StorageDeclineGuardRequest`、`StorageDeclineRelease`、
+  `StorageUnapprovedDecline`、`StorageDeclineOptions`、`StorageRecoveryOptions`、
+  `StorageRecoveryPermit`、`StorageRecoveryReceipt`、`StorageRecoveryGuardRequest`、
+  `StorageCommitReceipt`、`StorageCommitReadOptions`、
+  `StorageJobKey`、`StorageRecovery`、`StorageObligation`）— 跨共享设备、
+  每挂载点限制以及 VM/后备/临时根目录预留峰值增长（针对 `minio-data` 按 `2x` 增长计算），
+  基于全新观测提交每个批次（`OmnitronInfra.observeStorage`、`storageStatus`、
+  `guardStorageDecline`、`guardStorageRecovery`、`readStorageRecovery`、
+  `reserveStorage`、`submitStorage`、`settleStorage`、
+  `acknowledgeStorageCommit`），并在控制器重启期间保留未完成的票据。
+  在 `StorageBatch` 上传入 `observedSettlement: true`，可要求在 `submitStorage`/`settleStorage`
+  时进行精确的深度票据相等性校验（`isDeepStrictEqual`）、在分派前对**每一个**活动占用
+  进行完整重检（若在执行全新观测期间有任何占用发生变化则失败），并在释放容量前执行匹配当前所有者与拓扑的全新写入后观测
+  （`settleStorage({ ticket, outcome, snapshot })`）（若遗留控制器在返回的租约中省略了
+  `observedSettlement: true`，`runStorageBatch` 会取消未提交的预留并返回 `{ state: 'reconcile', batch }`，
+  而不会回退到无保护的写入）。调用 `readStorageHeadroom(authority, policy, observation)`
+  （可选传入第 4 个 `peak: StoragePeak` 参数），可以使用与准入完全相同的存储池预算模型计算被动的所有者校验基线余量
+  （`StorageHeadroom`）或组合的计划峰值余量（`StoragePeakHeadroom`，包括 `requiredBytes`、`deficitBytes` 和
+  `fitsPeak`），而无需刷新清单或预留空间（`storageStatus({ ...scope, headroom: snapshotId })`
+  会将 `StorageStatus.headroom` 绑定到所有者保留的快照和实时占用基线）。使用
+  `storageTopology(snapshot)` 和 `storageSuccessor(previous, successor)`
+  检查拓扑键并跨实例切换验证更新的执行纪元。带版本的批次会在 `reserveStorage` 上发送 64 位十六进制的
+  `jobVersion` 和 `withdrawalDigest`（当设置了 `withdrawalDigest` 时要求
+  `snapshot.readyDecline === true`），并在 `reserveStorage` 和 `submitStorage` 之后、
+  认领/执行或结算之前，通过 `storageStatus` 校验 `outstandingVersionDigest`、`withdrawalDigest`
+  和 `outstandingTopology`；当设置了 `withdrawalDigest` 时，容量拒绝（`paused_capacity`，
+  包括 `insufficient` / `expired`）、返回的租约缺少 `observedSettlement: true` 或分派前票据过期都会保留该预留并返回
+  `{ state: 'reconcile', batch }`，直到 `declineReady` 验证撤回并推进修订版本。
+  在准备运行时重启、回滚保留或后端移交之前，`OmnitronDaemon` 会调用 `StorageAdmission.assertDrained()`，
+  只要仍有任何存储占用、活动拒绝或恢复防护，或未确认的 `retainCommit` 结算（`commits.pending`）处于未结清状态，
+  就会拒绝移交。在响应丢失后，请先通过 `OmnitronInfra.storageStatus` 进行对账，然后再结算或重新提交。
+- **`@omnitron-dev/omnitron/runtime-space`**（`runtimeReserveBytes`、
+  `minioHeadroom`、`storageMargin`、`RuntimeCopyRefused`）— 计算每个文件系统的预留空间
+  （容量的 1/64，限制在 1–8 GiB 之间）以及 MinIO 写入余量（未知大小分片为 1% 下限加 1 GiB，
+  已知大小分片为 `2x`），并导出在预留检查于创建副本前拒绝操作时由
+  `omnitron --json backend install` 发出的 `RuntimeCopyRefused`（`kind: 'runtime-copy-refused'`）。
+  Console 中的 **Containers → Check space** 以及 `omnitron doctor --volumes-only` 读取的也是这些相同的余量。
+- **`@omnitron-dev/omnitron/storage-bootstrap`**（`startStorageBootstrap`、
+  `StorageBootstrapOptions<Approval>`、`StorageExecutor<Approval>`）— 在受信任的所有者进程内部生成一个**新的**专用单实例已安装
+  `BootstrapProcess`，并将一个单次认领的 `StorageExecutor` 挂载到已安装的 Titan 实例，
+  而不加入现有工作进程，也不从工作进程导出或配置中发现执行器。它校验一个严格的 9 键选项对象
+  （作为原始活动入口的 `bootstrapPath`、`processName`、当发布别名与 `defineSystem().name`
+  不同时使用的可选 `definitionName`、精确的 `root` 构造函数、包含 `entry.mode === 'bootstrap'`
+  的实时已验证 `InstalledRuntimeContext`、单次认领的 `executor`、非空的 `approval`、
+  可选的 `recoveryId`，以及在每个启动边界都会调用的 `current()` 活性/租约检查）。它会拒绝备用模式（standby）、
+  `requestOnly`、`activation: 'after-ready'`、`portOffset`、`bundledModulePath`、多实例池或缺少
+  `afterCreate` 钩子的情况。它在 `afterCreate(app, ModuleClass)` 之前运行
+  `executor.prepareAttachment(app, root, approval, recoveryId)`，始终在 `finally` 中调用
+  `cancel()` 并在返回 `{ staged: true }` 时等待 `attached`，仅在确认 `attached === true`
+  时保持执行器开启，并确保在拒绝、失败或 `shutdown()` 时执行幂等的单次关闭拆卸。
 
 ### 受信任的存储作业与有界本地日志 {#trusted-storage-jobs}
 
-对于必须在工作进程崩溃后仍能避免重复执行或过早释放预留容量的受信任调度器，请将 `openStorageJournal` 与 `bindStorageJob` 配对使用（参见 [storage-jobs.md](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/docs/storage-jobs.md)）：
+对于必须在工作进程崩溃后恢复且不能重复执行或过早释放预留容量的受信任调度器，请将 `openStorageJournal` 与 `bindStorageJob` 配对使用（参见[storage-jobs.md](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/docs/storage-jobs.md)）：
 
-- **策略固定（`StorageJobPolicy`）与覆盖预检（`doctor --storage-job`）**：
-  固定 `project`、`stack`、`job`、`expectedOwner`、最多 `32` 个唯一的 `(service, role)` 目标（`role` 取值为 `'postgres-data' | 'postgres-wal' | 'minio-data'`、64 位十六进制 `containerId`、`startedAt`、绝对路径 `mount`、正整数 `maxBytes`），以及可选的 `maxScratchBytes`。任意 `'postgres-data'` 固定配置都要求为同一 `service` 配置匹配的 `'postgres-wal'` 固定项（反之亦然）。运行 `omnitron --json doctor --storage-job <policy.json>`（文件大小 `<= 128 KiB`，归调用方所有，无符号链接或组/全局写权限；与 `--compare-volumes` 互斥），可在不预留空间且不发送写入操作的情况下，针对一次 `OmnitronInfra.observeStorage()` 调用验证策略覆盖情况（返回带有从 1 开始的目标序号的 `data.jobCoverage`、`'scratch'`、`writeVerified: false`，以及在覆盖不完整时报告诊断项 `infra.storage-job`）。
-- **运行时与文件系统不变量（`openStorageJournal`）**：延迟加载 `node:sqlite`，并要求 **POSIX 环境 + 支持 `enableDefensive` 和 `StatementSync.prototype.iterate` 的 `node:sqlite`**（已测试基线：**Node.js 24.13.0**）。日志路径必须是位于归 `process.getuid()` 所有的 `0700` 目录内的无符号链接规范路径，文件权限为 `0600` 且仅包含单个硬链接（建议使用 `umask 077`），并在 SQLite 外部存储稳定的 32 字节 `integrityKey`（在 `close()` 时清零）。仅在供应初始化期间传入**一次** `create: true`，普通启动时请省略该参数。所有元数据和每个槽位记录均采用定长填充和 HMAC-SHA256 封装，因此终态更新在达到容量上限时绝不会增大数据库体积，且磁盘上不会出现任何明文业务 ID、所有者、挂载点或哈希值。
-- **有界容量（`StorageJournalFullError`）**：`maxEntries` 默认为 `1024` 个生命周期 ID（包括已结算和已回滚的条目）。`store.capacity()` 报告 `{ limit, used, remaining, maxDatabaseBytes, settlementReserveBytes, quotaBytes }` —— 当 `maxEntries = 1024` 时，`maxDatabaseBytes` 为 `8.25 MiB`（`(maxEntries + 32) * 8192`），`settlementReserveBytes` 为 `17.5 MiB`（`2 * maxDatabaseBytes + 1 MiB`），`quotaBytes` 为 `25.75 MiB`。耗尽 ID 预算或文件系统配额将抛出 `StorageJournalFullError`（`code: 'STORAGE_JOURNAL_FULL'`，`reason: 'limit' | 'storage'`）。
-- **执行、撤回与栅栏隔离恢复**：仅对此前未出现过的已授权操作调用 `store.approve(approval)`，持久化返回的 `StorageJobKey`，然后运行 `jobs.run(key.id)`。`run(id)` 使用 `observedSettlement: true`，在执行前校验当前所有者、持久化作业版本、撤回凭证及存储拓扑，并在出现任何不确定结果时返回 `{ state: 'reconcile', batch }`。重启后，在不传入 `create: true` 的情况下重新打开日志，校验 `store.matchesApproval(reconstructed, savedKey)`，然后调用 `jobs.reconcile(savedKey.id)` —— `reconcile` 绝不会预留、提交或执行新工作，也绝不会调用 `approve()`。
-  - **`StorageApproval.evidence` 与只读义务/声明查询**：附加可选的 `evidence: { proofSha256, review }`（两者均为小写 64 位十六进制 SHA-256）可将批准绑定到模式 `'storage-job/2'`（额外预留 `+192` 字节槽位，在 `matchesApproval` 中需原样匹配；旧版批准仍为 `'storage-job/1'`）。使用 `store.readObligation(id, authority)`（`authority`：`storageStatus` + `observeStorage`）可在不签发、不认领、不提交且不结算的情况下检查未解决的带凭证 `StorageObligation`（包括已过期但仍未清偿的预留），并使用 `store.readClaim(key, approval)` 获取本地 `{ deadlineMs, dispatched }` 快照——即使在所有者关闭凭单后依然可用（过期绝不会清除声明，且这两个值均不能证明应用层已提交）。
-  - **批准前拒绝保护（`OmnitronInfra.guardStorageDecline` 与 `TrustedJournal.declineUnapproved`）**：在 `approve()` 提交之前拒绝候选项时，通过 `guardStorageDecline` 获取持久命名空间互斥锁（`StorageDeclineGuard`，绑定到 `attemptId`、`guardId`、`owner`、`revision`、`versionDigest`、`topology` 和 SHA-256 `guardBinding`），在通过 `result: 'declined-unapproved' | 'approval-won'` 和 `receiptDigest` 释放（或在 `recovery: { successor, fenceDigest }` 下回收）之前阻塞 `reserve`、`submit`、`declineReady` 和所有者交接。在本地日志中，`store.unapprovedKey(input)`、`store.declineUnapproved(input)`（在同一日志槽位中写入终态 `'storage-job/declined-unapproved/1'` 以与 `approve()` 原子竞争）以及 `store.readUnapprovedDecline(input)` 可在应答丢失时记录并确认批准前拒绝状态。
-  - **`store.declineReady(options: StorageDeclineOptions)`**：原子地将未认领的 `'ready'` 条目转换至 `'withdrawn'`（`StorageJobEntry['state']`），检查 `storageStatus({ ...scope, declineId })`（`declineCheck: { id, released, sampledAfterMs }`），要求撤回观测的 `measuredAt` 严格大于 `sampledAfterMs`（所有者时钟），通过 `release?: Readonly<StorageDeclineRelease>` 绑定先前的任意 `approval-won` 保护，提交 `settleStorage({ outcome: 'declined-ready', key, proof, snapshot, submitted, release?, ticket? })`，并仅在确认控制器已在 `revision + 1` 处记录了 `declined` 且无应用回执（由 `StorageJobJournal.withdrawalDigest?` 提供凭证摘要）后才返回 `true`。若缺少确认应答，则保持该义务处于未结状态。
-  - **`store.recoverCommitted(options: StorageRecoveryOptions)`**：针对在所有者意外丢失后、位于严格更新的 `successor` 执行授权（更高 epoch 且具有相同根策略摘要）下的已证明提交、已过期、已提交且带版本的作业，执行紧急单次尝试结算。要求 `readFence(key)` 返回 `StorageRecovery`（`outcome: 'committed'`、`successor`、64 位十六进制 `fenceDigest`）、凭单在 `successor` 下过期后的两次全新观测、存储拓扑保持不变，并在账本中记录持久的 `minimumEpoch` 下限。
+- **策略固定（`StorageJobPolicy`）与覆盖范围预检（`doctor --storage-job`）**：固定 `project`、`stack`、`job`、`expectedOwner`、最多 `32` 个唯一的 `(service, role)` 目标（`role` 取值为 `'postgres-data' | 'postgres-wal' | 'minio-data'`，64 位十六进制 `containerId`、`startedAt`、绝对路径 `mount`、正数 `maxBytes`）以及可选的 `maxScratchBytes`。任何 `'postgres-data'` 固定项都需要同一 `service` 具有匹配的 `'postgres-wal'` 固定项（反之亦然）。运行 `omnitron --json doctor --storage-job <policy.json>`（大小 `<= 128 KiB`，归调用方所有，无符号链接且无组/全局写入权限；与 `--compare-volumes` 互斥），可在不预留空间或发送写入的情况下，通过单次 `OmnitronInfra.observeStorage()` 调用验证策略覆盖范围（返回带基于 1 的目标序号、`'scratch'`、`writeVerified: false` 的 `data.jobCoverage`，并在覆盖不完整时报告 `infra.storage-job` 诊断项）。
+- **运行时与文件系统不变量（`openStorageJournal`）**：延迟加载 `node:sqlite`，并要求 **POSIX + 支持 `enableDefensive` 和 `StatementSync.prototype.iterate` 的 `node:sqlite`**（已测试基线：**Node.js 24.13.0**）。日志路径必须是位于由 `process.getuid()` 拥有的 `0700` 目录内的无符号链接规范路径，且为单链接 `0600` 文件（建议使用 `umask 077`），同时在 SQLite 外部存储稳定的 32 字节 `integrityKey`（在 `close()` 时清零）。在置备期间传递**一次** `create: true`，在常规启动时省略该参数。所有元数据和每槽位记录均采用定宽填充并经 HMAC-SHA256 封装，因此终态更新在达到容量上限时绝不会扩大数据库，且磁盘上不会出现任何明文业务 ID、所有者、挂载点或哈希值。
+- **有界容量（`StorageJournalFullError`）**：`maxEntries` 默认为 `1024` 个生命周期 ID（包括已结算和已回滚的条目）。`store.capacity()` 返回 `{ limit, used, remaining, maxDatabaseBytes, settlementReserveBytes, quotaBytes }`——当 `maxEntries = 1024` 时，`maxDatabaseBytes` 为 `8.25 MiB`（`(maxEntries + 32) * 8192`），`settlementReserveBytes` 为 `17.5 MiB`（`2 * maxDatabaseBytes + 1 MiB`），`quotaBytes` 为 `25.75 MiB`。耗尽 ID 预算或文件系统配额将抛出 `StorageJournalFullError`（`code: 'STORAGE_JOURNAL_FULL'`，`reason: 'limit' | 'storage'`）。
+- **执行、撤回与隔离恢复**：仅针对此前未出现过的已授权操作调用 `store.approve(approval)`，持久化返回的 `StorageJobKey`，并运行 `jobs.run(key.id)`。`run(id)` 使用 `observedSettlement: true`，在执行前验证当前所有者、已持久化的作业版本、撤回证明和存储拓扑，并在遇到任何不确定结果时返回 `{ state: 'reconcile', batch }`。重启后，在不带 `create: true` 的情况下重新打开日志，验证 `store.matchesApproval(reconstructed, savedKey)`，然后调用 `jobs.reconcile(savedKey.id)`——`reconcile` 绝不会预留、提交或执行新工作，也绝不会调用 `approve()`。
+  - **`StorageApproval.evidence` 与只读义务/声明查询**：附加可选的 `evidence: { proofSha256, review }`（两者均为小写 64 位十六进制 SHA-256），以将批准绑定到 `'storage-job/2'` 模式（预留槽位字节 `+192`，在 `matchesApproval` 中要求原样匹配；旧版批准仍为 `'storage-job/1'`）。使用 `store.readObligation(id, authority)`（`authority`：`storageStatus` + `observeStorage`）检查未解决且附带证据的 `StorageObligation`（包括已过期但尚未结算的预留），而无需签发、声明、提交或结算；即使在所有者关闭工单后，仍可使用 `store.readClaim(key, approval)` 获取本地 `{ deadlineMs, dispatched }` 快照（过期绝不会擦除声明，且这两个值均不证明应用层已提交）。
+  - **批准前拒绝保护（`OmnitronInfra.guardStorageDecline` 与 `TrustedJournal.declineUnapproved`）：**在提交 `approve()` 之前拒绝候选请求时，通过 `guardStorageDecline` 获取持久化的命名空间互斥锁（`StorageDeclineGuard`，绑定至 `attemptId`、`guardId`、`owner`、`revision`、`versionDigest`、`topology` 和 SHA-256 `guardBinding`），阻塞 `reserve`、`submit`、`declineReady` 和所有者移交，直到以 `result: 'declined-unapproved' | 'approval-won'` 及 `receiptDigest` 释放（或在 `recovery: { successor, fenceDigest }` 下回收）。在本地日志中，`store.unapprovedKey(input)`、`store.declineUnapproved(input)`（在同一日志槽位中写入终态 `'storage-job/declined-unapproved/1'`，以与 `approve()` 原子竞争）以及 `store.readUnapprovedDecline(input)` 用于在响应丢失时记录并确认批准前拒绝。
+  - **`store.declineReady(options: StorageDeclineOptions)`**：原子地将未声明的 `'ready'` 条目转换为 `'withdrawn'`（`StorageJobEntry['state']`），检查 `storageStatus({ ...scope, declineId })`（`declineCheck: { id, released, sampledAfterMs }`），要求撤回观测的 `measuredAt` 严格大于 `sampledAfterMs`（所有者时钟），通过 `release?: Readonly<StorageDeclineRelease>` 绑定任何先前的 `approval-won` 保护，提交 `settleStorage({ outcome: 'declined-ready', key, proof, snapshot, submitted, release?, ticket? })`，并仅在确认控制器已在 `revision + 1` 记录 `declined` 且无应用回执后返回 `true`（`StorageJobJournal.withdrawalDigest?` 提供证明摘要）。缺少确认将使该义务保持未决状态。
+  - **`store.recoverCommitted(options: StorageRecoveryOptions)` 与独占恢复会话分配（`guardStorageRecovery` / `readStorageRecovery`）**：在所有者意外丢失后，在严格更新的 `successor` 执行授权（更高的 epoch 且具有相同的根策略摘要）下，针对已证明已提交、已过期、已提交执行（submitted）且已版本化的作业进行的紧急单次结算尝试。需要 `readFence(key)` 返回 `StorageRecovery`（`outcome: 'committed'`、`successor`、64 位十六进制 `fenceDigest`，以及在已分配恢复会话时的 `permitDigest`）、在 `successor` 下于工单过期后的两次新观测以及未变更的存储拓扑，并在账本中记录持久化的 `minimumEpoch` 下限。在恢复期间创建接收会话时，先持久化一个新的 UUIDv4 和完整的 `StorageRecoveryPermit`（包括小写 SHA-256 `effectDigest` 和全精度 `sessionDigest`），再调用 `OmnitronInfra.guardStorageRecovery({ action: 'acquire', permit })`，通过 `readStorageRecovery(permit)` 确认 `state: 'assigned'` 和 `storageRecoveryDigest(permit)`，在 `readFence(key)` 中绑定 `permitDigest` 并将 `permit` 传递给 `store.recoverCommitted`（要求观测时间严格晚于 `recoveryAcquiredMs`），确认 `state: 'settled'`，在接收端持久化，然后使用结算后的新观测以 `{ action: 'release', permit, recovery, snapshot }` 释放，直到 `readStorageRecovery(permit)` 报告 `state: 'released'`。当恢复保护处于激活状态时，准入、拒绝保护、`declineReady`（`declineCheck` 将被扣留）和所有者移交均保持阻塞，且并发恢复读取器保持被动状态。
+  - **保留的提交回执（`retainCommit: true`、`store.readCommitted`、`acknowledgeStorageCommit`）**：通过在 `StorageJobPolicy` 和 `openStorageJournal` 中同时设置 `retainCommit: true` 来在**新建**日志上启用（会更改策略封装和作业版本；需要 `snapshot.commitReceipts === true` 以及带有 `proofSha256` + `review` 的 `StorageApproval.evidence`）。控制器在所有正在进行的保留持有和未确认结算之间预留 **256** 个共享提交槽位中的 1 个（满载时返回带 `reason: 'busy'`、`resource: 'commit limit'` 的 `paused_capacity`，不进行驱逐；回滚或取消会释放该槽位，而普通提交会原子地将其替换为结算摘要，并在收到确认前阻塞 `assertDrained()`）。即使在后续批次启动后或所有者崩溃后（带有显式 `successor` 授权），`store.readCommitted({ key, approval, authority, successor? })` 也会执行两次被动的精确键 `storageStatus` 检查（不改变最新容量采样）以及两次独立的 `readReceipt` 检查，并返回 `{ key, outcome: 'committed', settledRevision, successor?, proofSha256, review }`。请先提交本地应用事务，然后串行调用 `authority.acknowledgeStorageCommit(receipt)`（若响应丢失，每个作用域仅重复发送最后一次精确的 ACK）。
 
 ```ts
 import { createHash } from 'node:crypto';
@@ -803,29 +857,29 @@ export async function runApprovedStorageJob(
 
 ## 保留的基础设施绑定 {#retained-infrastructure-bindings}
 
-将栈从旧版宿主机所有的基础设施（`postgres`、`minio`、`nominatim`）迁移出去时，`OmnitronRetainedBindings`（`omnitron retained-bindings`）会作为显式托管协议在本地 Unix 套接字上运行，并使用双向 Ed25519 + X25519 ECDH-ES/A256GCM 密封：
+当将栈从旧版宿主机所有的基础设施（`postgres`、`minio`、`nominatim`）迁出时，`OmnitronRetainedBindings`（`omnitron retained-bindings`）会使用双向 Ed25519 + X25519 ECDH-ES/A256GCM 封装，作为显式托管协议通过本地 Unix 套接字运行：
 
-| 命令 | 作用 |
+| 命令 | 效果 |
 | ------- | ------ |
-| `omnitron retained-bindings identity` | 打印用于双向密封的托管方公钥身份 |
-| `omnitron retained-bindings approve <ticket> --expect <sha> --declaration <file> [--comparison <file>] [--options <file>]` | 根据精确的声明摘要批准已审查的旧版绑定凭单 |
-| `omnitron retained-bindings apply <id> --expect <sha> (--source-approval <file> \| --capsule <file>) --out <new-file>` | 将已批准的绑定封装胶囊密封或应用到新的输出文件 |
-| `omnitron retained-bindings revoke <id> --expect <sha>` | 撤销此前已批准的绑定凭单 |
+| `omnitron retained-bindings identity` | 打印用于双向封装的托管公钥身份 |
+| `omnitron retained-bindings approve <ticket> --expect <sha> --declaration <file> [--comparison <file>] [--options <file>]` | 根据精确的声明摘要批准已审查的旧版绑定工单 |
+| `omnitron retained-bindings apply <id> --expect <sha> (--source-approval <file> \| --capsule <file>) --out <new-file>` | 将已批准的绑定封装包（capsule）封装或应用到新的输出文件 |
+| `omnitron retained-bindings revoke <id> --expect <sha>` | 撤销先前已批准的绑定工单 |
 
 ## CLI 接口 {#cli-surface}
 
-| 命令 | 作用 |
+| 命令 | 效果 |
 | ------- | ------ |
-| `omnitron infra up` | 供应所有基础设施 |
-| `omnitron infra down` | 按观测到的 Docker ID 停止并移除自有独立容器。其卷会保留。旧版 `--volumes` 标志会返回错误。 |
-| `omnitron infra status [--stack <project>/<stack>]` (`ps`) | 本地宿主机资产清单，或所选栈的观测容器与配置状态 |
-| `omnitron infra logs [service] [-f] [-n N]` | 实时跟踪容器日志 |
-| `omnitron infra psql [database] [--stack project/stack] [-c sql]` | 打开本地栈的 PostgreSQL 终端或执行单次 SQL。该命令返回客户端退出状态码。 |
-| `omnitron infra redis-cli [--stack project/stack] [--db index] [command...]` | 打开本地栈的 Redis 终端或在所选数据库中执行 Redis 命令。 |
-| `omnitron infra migrate [app] [--stack <project>/<stack>] [--release <id> --ledger <file>] [--dry-run] [--review <sha256> --request-id <uuid>] [--status <uuid>]` | 为已注册的栈审查、执行或检查迁移（包括使用 `--release --ledger` 准备的本地发布迁移），或按依赖顺序运行独立工作区迁移脚本。参见[数据库迁移](./migrations.md#preview-and-diagnosis)。 |
-| `omnitron infra reset --yes` | 重建自有独立容器并复用其现有卷。 |
+| `omnitron infra up` | 置备所有基础设施 |
+| `omnitron infra down` | 按观测到的 Docker ID 停止并移除所属的独立容器。其卷将被保留。旧版 `--volumes` 标志会返回错误。 |
+| `omnitron infra status [--stack <project>/<stack>]` (`ps`) | 查看本地宿主机清单或所选栈的已观测容器与配置 |
+| `omnitron infra logs [service] [-f] [-n N]` | 持续跟踪容器日志 |
+| `omnitron infra psql [database] [--stack project/stack] [-c sql]` | 打开本地栈的 PostgreSQL 交互终端或执行一次 SQL。该命令返回客户端退出状态码。 |
+| `omnitron infra redis-cli [--stack project/stack] [--db index] [command...]` | 打开本地栈的 Redis 交互终端或在所选数据库中执行 Redis 命令。 |
+| `omnitron infra migrate [app] [--stack <project>/<stack>] [--release <id> --ledger <file>] [--dry-run] [--review <sha256> --request-id <uuid>] [--status <uuid>]` | 为已注册的栈审查、执行或检查迁移（包括使用 `--release --ledger` 的已准备本地发布迁移），或按依赖顺序运行独立的工作区迁移脚本。参见[数据库迁移](./migrations.md#preview-and-diagnosis)。 |
+| `omnitron infra reset --yes` | 重新创建所属的独立容器并复用其现有卷。 |
 
-当同一台宿主机上的多个栈包含相同服务时，请显式选择所属栈。CLI 会匹配项目与栈标签，并按 ID 打开所检查的容器。如果缺少作用域内的应用数据库，命令将报错退出。对于远程栈，请在其所在节点上打开终端并运行该命令。
+当同一台宿主机上有多个栈运行相同服务时，请显式指定所属栈。CLI 会匹配项目和栈标签，并按 ID 打开所检查的容器。如果缺少限定作用域的应用数据库，命令将以错误结束。对于远程栈，请在其节点上打开终端并运行该命令。
 
 ```bash
 omnitron infra psql payments --stack sample/dev -c 'SELECT current_database()'
@@ -836,32 +890,32 @@ omnitron infra redis-cli --stack sample/dev --db 3 XLEN orders
 
 ## 故障模式 {#failure-modes}
 
-| 现象 | 原因 | 解决方法 |
+| 症状 | 原因 | 解决方法 |
 | ------- | ----- | --- |
-| 应用卡在“waiting for infrastructure” | 关键服务不健康或超时 | 运行 `omnitron infra status` 检查；调高 `startupTimeout` |
+| 应用卡在“等待基础设施” | 关键服务不健康或超时 | 运行 `omnitron infra status` 检查；调高 `startupTimeout` |
 | `omnitron infra up` 报告端口冲突 | 两个栈竞争同一端口 | 在栈设置中使用 `portOffsets` |
-| 协调器不断重建容器 | 镜像已变更但缓存过期 | 运行 `docker pull` 或 `omnitron infra reset` |
-| 应用中出现幽灵环境变量 | 旧服务声明未清理 | 幽灵清理程序（phantom janitor）会自动处理；请在保留窗口期过后重新运行 |
-| 健康检查通过但应用无法连接 | 网络防火墙 / Docker 网络不匹配 | 确认容器位于正确的网络上；检查 `omnitron infra logs <service>` |
+| 协调器持续重建容器 | 镜像已变更但缓存过期 | 运行 `docker pull` 或 `omnitron infra reset` |
+| 应用中出现幽灵环境变量 | 旧服务声明未清理 | 幽灵清理器会自动处理；在保留窗口期后重新运行 |
+| 健康检查通过但应用无法连接 | 网络防火墙 / Docker 网络不匹配 | 验证容器是否位于正确的网络中；检查 `omnitron infra logs <service>` |
 
 ## 反模式 {#anti-patterns}
 
-- **在应用代码中硬编码 `DATABASE_URL`。** 该子系统的核心目的就是注入该变量。请读取 `process.env.DATABASE_URL`。
-- **在核心服务上省略 `critical: true`。** 缺少该设置时，应用会在数据库就绪前启动并直接崩溃。默认值为 `true`，请保持默认。
-- **在 dev 和 staging 之间共享 `redis` 实例却不设置数据库偏移量。** 这会导致键空间冲突。请使用 `portOffsets` 和 `redisDbOffset`。
-- **使用容器重置来清空数据库。** 重置会保留命名卷。请使用数据库自身经过审查的维护流程来修改其内容。
+- **在应用代码中硬编码 `DATABASE_URL`。** 该子系统的核心作用正是自动注入该变量。请读取 `process.env.DATABASE_URL`。
+- **对关键服务跳过 `critical: true`。** 若无此设置，应用会在数据库就绪前启动并直接崩溃。默认值为 `true`，请保留该设置。
+- **在开发环境与预发布环境间共享同一个 `redis` 实例却不设置数据库偏移量。** 这会导致键空间冲突。请使用 `portOffsets` 和 `redisDbOffset`。
+- **使用容器重置来清空数据库。** 重置操作会保留命名卷。请使用数据库自身经过审查的维护流程来修改其内容。
 - **在环境变量模板中以字面量嵌入密钥。** 请使用 `${secret:X}` 模板；守护进程会在注入时解密。
-- **绕过解析器手写 Docker Compose 配置。** 与 `omnitron.config.ts` 产生偏差会导致协调器反复抖动。
+- **绕过解析器而手写 Docker Compose。** 与 `omnitron.config.ts` 产生配置漂移会导致协调器反复震荡。
 
-## 供应前的就绪检查 {#readiness-before-provisioning}
+## 置备前的就绪检查 {#readiness-before-provisioning}
 
-在启动环境之前，请使用 `omnitron stack diagnose <project> <stack>` 或 **Stacks → Diagnose**。这只是一次观测检查，而非应用钩子的试运行执行。它会使用与供应阶段相同的解析器来解析本地基础设施计划，且不会预留端口或注册新的所有者。
+在启动环境之前，请使用 `omnitron stack diagnose <project> <stack>` 或 **Stacks → Diagnose**。这是一项观察操作，而非对应用钩子的试运行（dry-run）执行。它使用与置备阶段相同的解析器来解析本地基础设施计划，但不会预留端口或注册新的所有者。
 
-自动推断的数据库和存储桶需求在显式覆盖端口或凭据后依然保留。针对同一容器的冲突声明会直接拒绝该计划，而不会静默选择第一个应用的规格。无效的服务预设会直接导致解析失败，而不会回退到其他旧版计划。覆盖范围请参见[控制台就绪报告](./console.md#stacks)，自动化相关内容请参见 [CLI 退出码](./cli.md#stack-management)。
+即使存在显式的端口或凭据覆盖配置，自动推断的数据库与存储桶需求仍会被保留。同一容器若存在冲突声明，解析器将拒绝该计划，而不会静默采纳第一个应用的规范。无效的服务预设会导致解析失败，而不会回退到其他旧版计划。有关覆盖范围请参见[控制台就绪报告](./console.md#stacks)，有关自动化用法请参见 [CLI 退出码](./cli.md#stack-management)。
 
 ## 另请参阅 {#see-also}
 
-- [配置](./configuration.md) —— `infrastructure: { ... }` 所在位置
-- [CLI](./cli.md#infrastructure) —— `omnitron infra ...`
-- [服务参考](./services-reference.md) —— `OmnitronInfra` 方法
-- [架构](./architecture.md#infrastructure-subsystem) —— 该部分在架构中的位置
+- [配置](./configuration.md) — `infrastructure: { ... }` 所在位置
+- [CLI](./cli.md#infrastructure) — `omnitron infra ...`
+- [服务参考](./services-reference.md) — `OmnitronInfra` 方法
+- [架构](./architecture.md#infrastructure-subsystem) — 本子系统在整体架构中的位置

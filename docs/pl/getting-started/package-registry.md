@@ -6,7 +6,7 @@ title: "Rejestr pakietów"
 description: "Instaluj opublikowane pakiety bez tokena, sprawdzaj źródło pakietów oraz rozwiązuj błędy routingu i integralności."
 locale: "pl"
 canonicalId: "getting-started/package-registry"
-canonicalSha256: "77b2432e9a9dd112"
+canonicalSha256: "66bb25078d32decb"
 ---
 
 # Połącz się z rejestrem Omnitron {#connect-to-the-omnitron-registry}
@@ -25,10 +25,10 @@ canonicalSha256: "77b2432e9a9dd112"
 Zanim zmienisz jakiekolwiek ustawienia projektu, sprawdź dokładne wydanie Titan używane w [szybkim starcie](./quickstart.md).
 
 ```bash
-npm view @omnitron-dev/titan@0.4.49 version --registry=https://registry.omnitron.dev/
+npm view @omnitron-dev/titan@0.4.51 version --registry=https://registry.omnitron.dev/
 ```
 
-Oczekiwany wynik to `0.4.49`. Polecenie to sprawdza opublikowane metadane konkretnego pakietu. Sam adres główny rejestru ani zwykły ping nie potwierdzą dostępności tej wersji.
+Oczekiwany wynik to `0.4.51`. Polecenie to sprawdza opublikowane metadane konkretnego pakietu. Sam adres główny rejestru ani zwykły ping nie potwierdzą dostępności tej wersji.
 
 ## 2. Ustaw rejestr projektu {#project}
 

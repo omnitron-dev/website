@@ -161,7 +161,7 @@ Method decorators (`@Auth`, `@RateLimit`, `@Cache`) from
 - **`@Auth` (and `@Public({ auth })`)** IS enforced automatically by Netron's
   HTTP auth middleware and by the inline dispatch path on WebSocket / TCP / Unix.
 - **`@RateLimit` and `@Cache` from `@omnitron-dev/titan/decorators`** only
-  attach metadata in `v0.4.49` — the Netron dispatcher does **not**
+  attach metadata in `v0.4.51` — the Netron dispatcher does **not**
   automatically enforce them. For per-method rate limiting, use `@RateLimit`
   from [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) or
   `BuiltInPolicies.rateLimit` inside `@Auth({ policies })`; for listener-wide
@@ -202,7 +202,7 @@ stage (honoured by the pipeline at `ctx.skipRemaining` in `MiddlewarePipeline`).
 
 ## Modifying the request {#modifying-the-request}
 
-In `v0.4.49`, `HttpServer.invokeMethod` validates `message.input` after
+In `v0.4.51`, `HttpServer.invokeMethod` validates `message.input` after
 `PRE_PROCESS` and `PRE_INVOKE`, overwrites `ctx.input`, and passes the validated
 payload to the service handler — so mutating `ctx.input` in middleware does
 **not** reach the service method. To pass derived per-request data down the
@@ -246,7 +246,7 @@ in `PRE_INVOKE` does not catch handler throws. Instead, `HttpServer` assigns
 the caught `TitanError` to `ctx.error` and runs `MiddlewareStage.ERROR` for
 logging, metrics, and alerting (the HTTP response is still formatted from the
 original caught `TitanError`, so `MiddlewareStage.ERROR` observes errors rather
-than remapping the response body in `v0.4.49`):
+than remapping the response body in `v0.4.51`):
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';

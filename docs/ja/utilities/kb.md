@@ -6,7 +6,7 @@ title: "kb（ナレッジベース）"
 description: "コードインテリジェンスとセマンティック検索を備えたナレッジベースフレームワークです。"
 locale: "ja"
 canonicalId: "utilities/kb"
-canonicalSha256: "6285db4021eb5376"
+canonicalSha256: "8d7d19d59cb7d934"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -84,7 +84,7 @@ export default defineKnowledge({
 });
 ```
 
-`defineKnowledge` は適切なデフォルト値（`symbols: true`、標準デコレーターセット、`entryPoints: ['src/index.ts']`、`specs: './specs'`）を補完します（`relationships` は設定型に存在しますが、`v0.4.49` ではディスカバリやインデックス化によって読み取られません）。ディスカバリはワークスペース内のすべての `kb/kb.config.ts` を走査し、インデクサーがその結果を中央ストアにマージします。
+`defineKnowledge` は適切なデフォルト値（`symbols: true`、標準デコレーターセット、`entryPoints: ['src/index.ts']`、`specs: './specs'`）を補完します（`relationships` は設定型に存在しますが、`v0.4.51` ではディスカバリやインデックス化によって読み取られません）。ディスカバリはワークスペース内のすべての `kb/kb.config.ts` を走査し、インデクサーがその結果を中央ストアにマージします。
 
 ## CLI {#cli}
 
@@ -103,7 +103,7 @@ omnitron kb query "how do I expose a service over Netron with auth"
 omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
-*（注: `--watch` は CLI オプション解析で受け付けられ、`IKbModuleConfig.watchMode` も型に存在しますが、`v0.4.49` ではウォッチモードは実装されていません。`omnitron kb index` は 1 回の再インデックスを実行して終了します。）*
+*（注: `--watch` は CLI オプション解析で受け付けられ、`IKbModuleConfig.watchMode` も型に存在しますが、`v0.4.51` ではウォッチモードは実装されていません。`omnitron kb index` は 1 回の再インデックスを実行して終了します。）*
 
 → エージェント統合の詳細については、[Omnitron MCP ページ](../omnitron/mcp.md)を参照してください。
 
@@ -139,7 +139,7 @@ const stats      = await kb.status();
 await kb.close();
 ```
 
-`KnowledgeBaseConfig` は `builtinSpecs` と `usePrebuilt` も受け付けます。`IQueryOptions.includeScores`、`IQueryResult.scores`、`IKbModuleConfig.watchMode`、および `IKbModuleConfig.additionalSpecs` は型上には宣言されていますが、`v0.4.49` では `NOT IMPLEMENTED` としてマークされている点にご注意ください。ルートエクスポートには `SpecsManager` と `SpecsParser` も含まれます。
+`KnowledgeBaseConfig` は `builtinSpecs` と `usePrebuilt` も受け付けます。`IQueryOptions.includeScores`、`IQueryResult.scores`、`IKbModuleConfig.watchMode`、および `IKbModuleConfig.additionalSpecs` は型上には宣言されていますが、`v0.4.51` では `NOT IMPLEMENTED` としてマークされている点にご注意ください。ルートエクスポートには `SpecsManager` と `SpecsParser` も含まれます。
 
 戻り値の形式は MCP ツールのレスポンスと一致しています。詳細は [Omnitron MCP](../omnitron/mcp.md#kb-tools) を参照してください。
 
@@ -203,7 +203,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="`v0.4.49` における `KnowledgeBaseModule.forRoot` の互換性"}
+:::note{title="`v0.4.51` における `KnowledgeBaseModule.forRoot` の互換性"}
 `@omnitron-dev/kb/titan` は `KnowledgeBaseModule.forRoot(...)` もエクスポートしていますが、これは `DynamicModule.module` にクラスコンストラクタではなく文字列 `'KnowledgeBaseModule'` を設定します。Titan の `ModuleRegistry` は `DynamicModule.module` にクラスコンストラクタを必要とするため（Nexus は `{ provide, useValue }` プロバイダーオブジェクトをサポートしていますが）、上記のように `[TOKEN, { useValue }]` を使って `KnowledgeBase` / `SurrealKbStore` を直接登録してください。
 :::
 
@@ -229,7 +229,7 @@ export class KbAppModule {}
 | **部分文字列フィルター** | `spec`、`symbol`、`gotcha`、`pattern` に対する `string::contains` | 大文字・小文字を区別しないキーワード検索および完全／部分シンボル一致 |
 | **セマンティック埋め込み** | `spec` に対するオプションの HNSW コサイン KNN（`SurrealKbStore` に `embeddingDimension` が必要） | 自由形式の質問、言い換え検索 |
 
-デフォルトでは、`query()` は `spec`、`symbol`、`gotcha`、`pattern`（`chunk` は除く）に対して大文字・小文字を区別しない部分文字列マッチングを実行し、その後オプションで `spec` から重複排除された HNSW コサイン類似度の一致結果を、統合スコアによる再ランキングなしで追加します（`v0.4.49` には BM25 全文検索インデックスはありません）。純粋なキーワードクエリは埋め込みなしで動作しますが、セマンティック一致には埋め込みプロバイダーと、`SurrealKbStore` 上の一致する `embeddingDimension` の両方が必要です。
+デフォルトでは、`query()` は `spec`、`symbol`、`gotcha`、`pattern`（`chunk` は除く）に対して大文字・小文字を区別しない部分文字列マッチングを実行し、その後オプションで `spec` から重複排除された HNSW コサイン類似度の一致結果を、統合スコアによる再ランキングなしで追加します（`v0.4.51` には BM25 全文検索インデックスはありません）。純粋なキーワードクエリは埋め込みなしで動作しますが、セマンティック一致には埋め込みプロバイダーと、`SurrealKbStore` 上の一致する `embeddingDimension` の両方が必要です。
 
 ### 埋め込みモデルのセットアップ {#embedding-model-setup}
 

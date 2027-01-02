@@ -6,7 +6,7 @@ title: "Implantação no Kubernetes"
 description: "Padrões de implantação em Kubernetes prontos para produção."
 locale: "pt-br"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "e0d6d218c1c5372d"
+canonicalSha256: "e2ee0eae19b1df6f"
 ---
 
 # Kubernetes {#kubernetes}
@@ -421,7 +421,7 @@ senha de admin inicial).
 - **Logs** → stdout → agregador de logs do cluster (Loki / Datadog /
   ELK).
 - **Métricas** → o endpoint Prometheus do **daemon** na porta `9803`
-  (`/metrics`) agrega gauges por aplicação, mas na versão `v0.4.49` ele está
+  (`/metrics`) agrega gauges por aplicação, mas na versão `v0.4.51` ele está
   fixado em loopback (`127.0.0.1`) sem opção de host de bind ou
   token bearer. Para coletá-lo a partir do Prometheus do cluster, execute um
   sidecar de coleta/proxy no mesmo pod (ou consulte `OmnitronMetrics` via

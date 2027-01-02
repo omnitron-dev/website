@@ -6,7 +6,7 @@ title: "Dekorator"
 description: "Setiap dekorator yang disediakan Titan — fungsi, waktu penggunaan, dan jalur impornya."
 locale: "id"
 canonicalId: "titan/decorators/index"
-canonicalSha256: "ad0474b2e1930c84"
+canonicalSha256: "299358f01b185fce"
 ---
 
 # Dekorator {#decorators}
@@ -16,7 +16,7 @@ Dekorator Titan berasal dari dua lokasi:
 | Jalur impor                            | Cakupan                                                     |
 | -------------------------------------- | ----------------------------------------------------------- |
 | `@omnitron-dev/titan`                  | Set inti: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy` |
-| `@omnitron-dev/titan/decorators`       | Set lengkap: semua yang di atas ditambah `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor`, serta helper dekorator kustom (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` — catatan: `CustomDecoratorConfig.hooks.onResolve` belum diimplementasikan saat runtime pada `v0.4.49`) |
+| `@omnitron-dev/titan/decorators`       | Set lengkap: semua yang di atas ditambah `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor`, serta helper dekorator kustom (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` — catatan: `CustomDecoratorConfig.hooks.onResolve` belum diimplementasikan saat runtime pada `v0.4.51`) |
 
 Untuk kode sehari-hari, impor set inti dari titik masuk utama. Gunakan
 subjalur `/decorators` saat Anda membutuhkan fitur tambahan.
@@ -291,7 +291,7 @@ class UsersService {
 }
 ```
 
-> **Dispatch RPC otomatis vs `ValidationMiddleware`:** Pada `v0.4.49`, dispatch RPC Netron
+> **Dispatch RPC otomatis vs `ValidationMiddleware`:** Pada `v0.4.51`, dispatch RPC Netron
 > **hanya** memberlakukan skema `input` dari `@Contract(...)` tingkat kelas
 > (melempar `TitanError` `400 INVALID_ARGUMENT`). Tempatkan `@Contract` **di atas**
 > `@Service` (atau teruskan `contract` di dalam `@Service({ name, version, contract })`)

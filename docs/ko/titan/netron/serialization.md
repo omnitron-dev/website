@@ -6,7 +6,7 @@ title: "직렬화"
 description: "와이어 포맷으로서의 msgpack — 타입, 커스텀 코덱, 재정의 시점."
 locale: "ko"
 canonicalId: "titan/netron/serialization"
-canonicalSha256: "4f10decb33a7ba83"
+canonicalSha256: "b6b74bf242bc5228"
 ---
 
 # 직렬화 {#serialization}
@@ -62,7 +62,7 @@ Titan 와이어 계층(`packages/titan/src/netron/packet/serializer.ts`)은 나�
 | `Reference` | `108` | 서비스 참조(내부 프록시 연결용) |
 | `StreamReference` | `107` | 스트림 핸들(내부용; [스트리밍](./streaming.md) 참고) |
 
-`TitanError`(코드 `110`)는 타입이 지정된 오류가 와이어를 통해 손상 없이 전달되도록 합니다. 이는 일반 `Error` 핸들러(`126`)보다 먼저 핸들러가 확인되도록 공통 타입**보다 먼저**(`packages/titan/src/netron/packet/serializer.ts`) 등록됩니다. `TitanError`는 `Error`를 확장하므로 더 구체적인 코덱이 우선해야 합니다. 디코딩 시 원래의 `name`, `code`, `message`, 추적 필드, `cause` 체인 및 열거 가능한 고유 서브클래스 필드(`serviceId`, `requiredPermission`, `retryAfter`, …)를 포함하는 기본 `TitanError`를 재구성합니다. 와이어를 넘어 서브클래스 `instanceof` 프로토타입은 복원되지 않으므로 수신 측에서는 `e.code`(또는 `e.name`)로 분기해야 합니다. 서버 내부 경로가 유출되는 것을 방지하기 위해 스택 트레이스는 **와이어 상에서 기본적으로 생략됩니다**(`packages/titan/src/netron/packet/serializer.ts`의 `includeStackTraces`, 보안 정책 T#38). 내부 진단을 위해 `netron/packet/serializer.ts`에 내부 헬퍼인 `getSerializerErrorOptions()` 및 `setSerializerErrorOptions({ includeStackTraces: true })`가 존재하며, `v0.4.49`의 `@omnitron-dev/titan/netron`에서는 다시 내보내지 않습니다.
+`TitanError`(코드 `110`)는 타입이 지정된 오류가 와이어를 통해 손상 없이 전달되도록 합니다. 이는 일반 `Error` 핸들러(`126`)보다 먼저 핸들러가 확인되도록 공통 타입**보다 먼저**(`packages/titan/src/netron/packet/serializer.ts`) 등록됩니다. `TitanError`는 `Error`를 확장하므로 더 구체적인 코덱이 우선해야 합니다. 디코딩 시 원래의 `name`, `code`, `message`, 추적 필드, `cause` 체인 및 열거 가능한 고유 서브클래스 필드(`serviceId`, `requiredPermission`, `retryAfter`, …)를 포함하는 기본 `TitanError`를 재구성합니다. 와이어를 넘어 서브클래스 `instanceof` 프로토타입은 복원되지 않으므로 수신 측에서는 `e.code`(또는 `e.name`)로 분기해야 합니다. 서버 내부 경로가 유출되는 것을 방지하기 위해 스택 트레이스는 **와이어 상에서 기본적으로 생략됩니다**(`packages/titan/src/netron/packet/serializer.ts`의 `includeStackTraces`, 보안 정책 T#38). 내부 진단을 위해 `netron/packet/serializer.ts`에 내부 헬퍼인 `getSerializerErrorOptions()` 및 `setSerializerErrorOptions({ includeStackTraces: true })`가 존재하며, `v0.4.51`의 `@omnitron-dev/titan/netron`에서는 다시 내보내지 않습니다.
 
 ## 커스텀 타입 {#custom-types}
 

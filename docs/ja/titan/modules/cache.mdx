@@ -5,7 +5,7 @@ title: "titan-cache（Titan キャッシュ）"
 description: "Titan でキャッシュストアを選択し、キーの有効期限、エビクション、および無効化を確認します。"
 locale: "ja"
 canonicalId: "titan/modules/cache"
-canonicalSha256: "8d743a98ea75d09e"
+canonicalSha256: "c22181672c21a734"
 ---
 
 # titan-cache {#titan-cache}
@@ -93,7 +93,7 @@ TitanCacheModule.forRootAsync({
 | `maxSize` | `number`（`> 0` である必要があります。そうでない場合、`LRUCache` / `LFUCache` は `RangeError` をスローします） | `1_000` |
 | `evictionPolicy` | `'lru' \| 'lfu'` が実装されています。他の宣言された値は LRU を選択します | `'lru'` |
 | `enableStats` | `boolean` | `true` |
-| `statsInterval` | `number`（ミリ秒 — `v0.4.49` では `NOT IMPLEMENTED` として宣言） | — |
+| `statsInterval` | `number`（ミリ秒 — `v0.4.51` では `NOT IMPLEMENTED` として宣言） | — |
 | `partitions` | `ICachePartition[]` — 宣言されたオプションですが、モジュールでは使用されません（実行時に `cache.partition(name)` を使用してください） | — |
 | `warmingStrategies` | `ICacheWarmingStrategy[]` — 宣言されたオプションですが、自動実行はされません | — |
 | `useWeakRef` | `boolean` | `false` |

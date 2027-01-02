@@ -203,13 +203,18 @@ for (const example of registeredExamples) {
   if (!documentedExamples.has(example)) fail(`Unreferenced Prism example: ${example}`);
 }
 
-for (const asset of ['robots.txt', 'sitemap.xml', 'favicon.ico', 'manifest.webmanifest', 'img/og-default.png', 'img/apple-touch-icon.png']) {
+for (const asset of ['robots.txt', 'sitemap.xml', 'blog/rss.xml', 'llms.txt', 'llms-full.txt', 'llms-full/en/0001.txt', 'favicon.ico', 'manifest.webmanifest', 'img/og-default.png', 'img/apple-touch-icon.png', 'img/icon-192.png']) {
   if (!existsSync(join(output, asset))) fail(`Missing required SEO/public asset: /${asset}`);
 }
 if (existsSync(join(output, 'sitemap.xml'))) {
   const sitemap = readFileSync(join(output, 'sitemap.xml'), 'utf8');
   if (!sitemap.includes('<urlset ') || !sitemap.includes(`<loc>${origin}/</loc>`)) fail('sitemap.xml is malformed or missing root URL');
   if (/<loc>[^<]*\/(?:404|search)<\/loc>/.test(sitemap)) fail('sitemap.xml must exclude /404 and /search routes');
+}
+if (existsSync(join(output, 'llms-full.txt'))) {
+  const catalog = readFileSync(join(output, 'llms-full.txt'), 'utf8');
+  if (!catalog.includes('# Full text index by language and part')) fail('llms-full.txt must be emitted in split catalog mode');
+  if (Buffer.byteLength(catalog, 'utf8') > 1_048_576) fail('llms-full.txt catalog exceeded 1 MiB budget');
 }
 
 function checkTitles(locale, files) {

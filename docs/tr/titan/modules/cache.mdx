@@ -5,7 +5,7 @@ title: "titan-cache Önbellek Modülü"
 description: "Bir önbellek deposu seçin ve Titan içinde anahtar süre dolumu, tahliye ve geçersiz kılma işlemlerini inceleyin."
 locale: "tr"
 canonicalId: "titan/modules/cache"
-canonicalSha256: "8d743a98ea75d09e"
+canonicalSha256: "c22181672c21a734"
 ---
 
 # titan-cache {#titan-cache}
@@ -93,7 +93,7 @@ TitanCacheModule.forRootAsync({
 | `maxSize`               | `number` (`> 0` olmalıdır; aksi halde `LRUCache`/`LFUCache` `RangeError` fırlatır)                                   | `1_000`    |
 | `evictionPolicy`        | `'lru' \| 'lfu'` uygulanmıştır; bildirilen diğer değerler LRU'yu seçer                                               | `'lru'`    |
 | `enableStats`           | `boolean`                                                                                                            | `true`     |
-| `statsInterval`         | `number` (ms — `v0.4.49` sürümünde `NOT IMPLEMENTED` olarak bildirilmiştir)                                          | —          |
+| `statsInterval`         | `number` (ms — `v0.4.51` sürümünde `NOT IMPLEMENTED` olarak bildirilmiştir)                                          | —          |
 | `partitions`            | `ICachePartition[]` — bildirilen seçenek; modül tarafından kullanılmaz (çalışma zamanında `cache.partition(name)` kullanın) | —          |
 | `warmingStrategies`     | `ICacheWarmingStrategy[]` — bildirilen seçenek; otomatik olarak çalıştırılmaz                                        | —          |
 | `useWeakRef`            | `boolean`                                                                                                            | `false`    |

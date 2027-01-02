@@ -3,22 +3,22 @@ sidebar_position: 3
 id: "pl/titan/concepts/mental-model"
 slug: "/pl/docs/titan/concepts/mental-model"
 title: "Model mentalny"
-description: "Jak myśleć o działającej aplikacji Titan."
+description: "Poznaj działającą aplikację Titan z trzech perspektyw — kontraktu sieciowego Netron, wnętrza serwisów DI oraz cyklu życia modułów."
 locale: "pl"
 canonicalId: "titan/concepts/mental-model"
-canonicalSha256: "017ad18cc1971322"
+canonicalSha256: "b5bc956ca8a9eacc"
 ---
 
 # Model mentalny {#mental-model}
 
-Obraz działającej aplikacji Titan z trzech punktów widzenia:
+Obraz działającej aplikacji Titan widziany z trzech perspektyw:
 
-## Punkt widzenia 1 — Spoza procesu {#viewpoint-1--from-outside-the-process}
+## Punkt widzenia 1 — Z zewnątrz procesu {#viewpoint-1--from-outside-the-process}
 
-Serwis Titan, widziany z poziomu sieci, to **zestaw nazwanych metod
+Serwis Titan widziany od strony sieci to **zestaw nazwanych metod
 ukrytych za wersjonowanym identyfikatorem**. Identyfikator ma postać `name@semver`,
-metodami są wszystkie elementy oznaczone jako `@Public`, a formatem przesyłowym jest
-Netron — wystarczy wybrać transport.
+metody to wszystko, co zostało oznaczone dekoratorem `@Public`, a formatem
+komunikacji w sieci jest Netron — z dowolnie wybranym transportem.
 
 ```
 http://localhost:3000  → service "users@1.0.0":
@@ -28,8 +28,8 @@ http://localhost:3000  → service "users@1.0.0":
 ```
 
 Klienta nie obchodzi, który kontener DI utworzył instancję serwisu,
-który moduł go zadeklarował ani która faza cyklu życia jest właśnie uruchomiona. Liczy się
-dla niego kontrakt sieciowy. **Kontraktem sieciowym jest interfejs
+który moduł go zadeklarował ani jaka faza cyklu życia aktualnie trwa. Liczy się
+wyłącznie kontrakt sieciowy. **Kontraktem sieciowym jest interfejs
 TypeScript.**
 
 ## Punkt widzenia 2 — Z wnętrza metody serwisu {#viewpoint-2--from-inside-a-service-method}
@@ -67,42 +67,42 @@ export class OrdersService {
 }
 ```
 
-Co *nie* jest widoczne z poziomu ciała metody — ale faktycznie istnieje:
+To, czego *nie* widać bezpośrednio w ciele metody — ale co faktycznie się dzieje:
 
 - Kontener utworzył instancję tego obiektu dokładnie raz (domyślny zakres:
   Singleton) i używa jej ponownie przy każdym wywołaniu.
-- `this.logger` pochodzi z `LoggerModule` (i może zostać zawężony do danego zakresu przez
+- `this.logger` pochodzi z `LoggerModule` (i można zawęzić jego kontekst za pomocą
   `logger.child({ service: 'orders' })` lub `@Logger('orders')`).
 - Ponieważ `@Contract(OrdersContract)` znajduje się nad `@Service`, Netron waliduje
-  argument `id` względem `IdSchema` *zanim* wykona się ciało metody (rzucając
-  `TitanError` `400 INVALID_ARGUMENT` w razie niezgodności; aby uzyskać walidację `@Validate` lub `output`
-  z `422 ValidationError`, owiń metodę za pomocą `ValidationMiddleware`).
+  argument `id` względem `IdSchema` *zanim* uruchomi się ciało metody (rzucając
+  `TitanError` `400 INVALID_ARGUMENT` w razie niezgodności; dla `@Validate` lub
+  walidacji `output` z `422 ValidationError` należy opakować wywołanie za pomocą `ValidationMiddleware`).
 - Jeśli zainstalujesz `@omnitron-dev/titan/tracing` w swoim middleware wejściowym
-  (`extractTraceparent` + `withTrace`), `currentTrace()` pozostaje powiązane w całym
-  zakresie asynchronicznym (zwróć uwagę, że Netron w wersji `v0.4.49` nie propaguje
-  automatycznie nagłówków `traceparent` — nagłówki wychodzące należy przekazać jawnie przez `formatTraceparent`).
-- Zachowanie błędów w warstwie przesyłowej zależy od transportu:
+  (`extractTraceparent` + `withTrace`), `currentTrace()` pozostaje powiązane w ramach
+  całego zakresu asynchronicznego (zwróć uwagę, że Netron nie propaguje automatycznie
+  nagłówków `traceparent` w wersji `v0.4.51` — nagłówki wychodzące należy przekazać jawnie przez `formatTraceparent`).
+- Zachowanie błędów w warstwie sieciowej zależy od transportu:
   - `TitanError` (w tym podklasy takie jak `NetronError`, `HttpError`,
-    `ValidationError`) przechodzi w nienaruszonym stanie wraz ze swoim `code`, `httpStatus`, `message`
+    `ValidationError`) jest przesyłany w nienaruszonej postaci ze swoimi polami `code`, `httpStatus`, `message`
     oraz `details` przez wszystkie transporty.
   - Zwykły `Error` / `TypeError` rzucony przez **HTTP** przechodzi przez
     `toTitanError` i jest zwracany jako `500 INTERNAL_ERROR`. W przypadku **transportów
     binarnych** (WebSocket, TCP, Unix) serializator msgpack koduje
-    standardowe podklasy `Error` za pomocą ext `126`, zachowując tożsamość klasy oraz
-    komunikat, a jednocześnie domyślnie usuwając ślady stosu (zob.
+    standardowe podklasy `Error` za pomocą rozszerzenia ext `126`, zachowując tożsamość klasy oraz
+    komunikat, a domyślnie usuwając zrzut stosu (zobacz
     [Serializacja](../netron/serialization.md)).
 
-  Ma to znaczenie dla tego, co umieszczasz w komunikacie błędu: w transportach binarnych **komunikat
-  przechodzi dosłownie**, więc `throw new Error(\`bad password for ${user}\`)`
-  wysyła ten ciąg znaków do wywołującego. W przypadku spodziewanych błędów rzucaj `TitanError`
-  ze świadomie dobranym komunikatem dla klienta, a wrażliwe szczegóły loguj osobno.
+  Ma to znaczenie przy dobieraniu treści komunikatów błędów: w transportach binarnych **komunikat
+  przechodzi przez sieć dosłownie**, więc `throw new Error(\`bad password for ${user}\`)`
+  wyśle ten ciąg znaków bezpośrednio do wywołującego. W przypadku przewidywalnych błędów rzucaj `TitanError` z przemyślanym
+  komunikatem przeznaczonym dla klienta, a wrażliwe szczegóły loguj osobno.
 
-Piszesz metodę tak, jakby tych mechanizmów nie było. Framework podpina je
-automatycznie.
+Piszesz metodę tak, jakby tych mechanizmów nie było. Framework podpina
+je automatycznie.
 
 ## Punkt widzenia 3 — Z perspektywy cyklu życia {#viewpoint-3--from-the-lifecycles-perspective}
 
-Maszyna stanów cyklu życia widzi aplikację jako **uporządkowany topologicznie
+Maszyna stanów cyklu życia postrzega aplikację jako **uporządkowany topologicznie
 zbiór providerów**:
 
 ```
@@ -123,29 +123,29 @@ Topological order for onDestroy (reverse):
 
 Framework gwarantuje, że:
 
-- Metoda `onInit` providera jest wywoływana dopiero wtedy, gdy rozwiąże się `onInit`
-  każdej z jego zależności.
-- Providery są zamykane (`onDestroy` / `dispose` / `@PreDestroy`) zanim
-  ich moduły nadrzędne uruchomią `onStop` / `onDestroy` w odwrotnej kolejności
-  zależności modułów.
+- `onInit` danego providera jest wywoływane dopiero wtedy, gdy `onInit` każdej jego
+  zależności zakończy się pomyślnie.
+- Providery są niszczone (`onDestroy` / `dispose` / `@PreDestroy`) zanim
+  posiadające je moduły wykonają `onStop` / `onDestroy` w odwrotnej kolejności zależności
+  między modułami.
 - Błąd podczas zachłannego `onInit` odrzuca `Application.create()`; błąd
-  podczas `onStart` modułu wycofuje uruchomione moduły przez `onStop` i zwalnia
+  podczas `onStart` modułu wycofuje uruchomione moduły poprzez `onStop` i zwalnia
   kontener.
 - Błąd podczas `onStop` / `onDestroy` (bez przekroczenia limitu czasu) jest logowany, a
-  czyszczenie trwa dalej dla pozostałych modułów/providerów.
+  sprzątanie pozostałych modułów/providerów jest kontynuowane.
 
-To ta sama gwarancja, którą zapewniają nowoczesne frameworki DI (Spring, Guice,
-Dagger). Implementacja stanów cyklu życia jest dostępna w
-[repozytorium źródłowym](https://github.com/omnitron-dev/omni/blob/v0.4.49/packages/titan/src/application/_internal/lifecycle-state.ts).
-Ten plik źródłowy nie jest wspieranym importem pakietu; użyj publicznych
+Jest to taka sama gwarancja, jaką zapewniają nowoczesne frameworki DI (Spring, Guice, Dagger).
+Implementacja stanu cyklu życia jest dostępna w
+[repozytorium źródłowym](https://github.com/omnitron-dev/omni/blob/v0.4.51/packages/titan/src/application/_internal/lifecycle-state.ts).
+Ten plik źródłowy nie jest wspieranym importem pakietu; korzystaj z publicznych
 [API aplikacji i cyklu życia](../../reference/api-index.mdx).
 
-## Trzy rzeczy do przyswojenia {#three-things-to-internalise}
+## Trzy rzeczy, które warto sobie przyswoić {#three-things-to-internalise}
 
 ### 1. Kontener jest całym światem {#1-the-container-is-the-world}
 
 Gdy zastanawiasz się „skąd bierze się X?”, odpowiedź brzmi: „kontener
-rozwiązał go z providera zadeklarowanego w którymś module”. Zawsze.
+rozwiązał go z providera zadeklarowanego w jakimś module”. Zawsze.
 Nie ma zmiennych globalnych. Nie ma singletonów przechowywanych na `Object` ani
 importowanych z pliku `state.ts`. Jeśli łapiesz się na tym, że sięgasz po
 stan na poziomie modułu, wychodzisz poza model Titan.
@@ -154,34 +154,34 @@ stan na poziomie modułu, wychodzisz poza model Titan.
 
 Metoda `@Public` nie różni się niczym od metody prywatnej poza tym, że
 Netron może kierować do niej wywołania. Możesz wywołać `this.findById(...)` z
-wnętrza tej samej klasy — to zwykłe wywołanie metody. Możesz wywołać
-`other.findById(...)` z innego serwisu w tym samym procesie — to zwykłe
-wywołanie metody. Dopiero gdy wywołanie przechodzi przez sieć, do akcji wkracza
+wnętrza tej samej klasy — jest to zwykłe wywołanie metody. Możesz wywołać
+`other.findById(...)` z innego serwisu w tym samym procesie — jest to
+zwykłe wywołanie metody. Dopiero gdy wywołanie przekracza granicę sieci, włącza się
 Netron — a jego udział jest niewidoczny dla ciała metody.
 
-Dlatego testowanie serwisów Titan jest proste: utwórz instancję klasy z
-zależnościami typu mock i wywołuj metody bezpośrednio. Nie jest potrzebny żaden
-„klient testowy”, chyba że testujesz samą warstwę sieciową.
+Dlatego testowanie serwisów Titan jest tak proste: utwórz instancję klasy ze
+zamockowanymi zależnościami i wywołuj metody bezpośrednio. Nie potrzebujesz żadnego „klienta testowego”,
+chyba że testujesz samą warstwę sieciową.
 
 ### 3. Framework usuwa się z drogi {#3-the-framework-gets-out-of-the-way}
 
-Gdy `Application` już wystartuje, framework nie robi prawie nic
-podczas obsługi żądania. Netron dekoduje pakiet, wyszukuje serwis w
+Gdy `Application` już wystartuje, framework nie robi podczas żądania niemal
+nic. Netron dekoduje pakiet, wyszukuje serwis w
 mapie, waliduje parametry, wywołuje metodę i koduje wynik. Kontener
 nie jest odpytywany przy każdym wywołaniu (serwisy są domyślnie singletonami;
-ich instancje znajdują się już w pamięci). Cykl życia również nie jest
+ich instancje są już w pamięci). Cykl życia nie jest
 odpytywany (zakończył `onStart` i czeka na `onStop`).
 
 Uruchamiasz metodę TypeScript w procesie Node.js. Framework
-jest otaczającym rusztowaniem, a nie interpreterem wywoływanym przy każdym żądaniu.
+jest otaczającym ją rusztowaniem, a nie interpreterem uruchamianym przy każdym wywołaniu.
 
 ## Co to oznacza dla wydajności {#what-this-means-for-performance}
 
 Gorąca ścieżka serwisu Titan wygląda następująco:
 
 1. Transport odbiera bajty.
-2. msgpack deserializuje je do żądania.
-3. Wyszukiwanie deskryptora serwisu (jedno wyszukanie w Map).
+2. msgpack deserializuje dane do żądania.
+3. Wyszukanie deskryptora serwisu (jedno wyszukanie w Map).
 4. Walidacja parametrów (wstępnie skompilowany walidator Zod).
 5. Wywołanie metody.
 6. Serializacja wyniku.

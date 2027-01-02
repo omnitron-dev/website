@@ -6,7 +6,7 @@ title: "Блоки"
 description: "Повносторінкові композити — вставте блок, заповніть слоти та випустіть готовий екран."
 locale: "uk"
 canonicalId: "frontend/prism/blocks"
-canonicalSha256: "6d193e6911aed289"
+canonicalSha256: "3e1c42138d119f46"
 ---
 
 # Блоки {#blocks}
@@ -348,7 +348,7 @@ interface DataGridToolbarConfig {
 `densitySelector`, `export.csv`, `export.print`), а також `selection.enabled` та
 `disableRowSelectionOnClick` мають значення `true`, а `height` за замовчуванням дорівнює `500`.
 `export.excel`, `export.fileName` та `columnVisibility.defaultModel`
-оголошені в `DataGridToolbarConfig` для майбутньої сумісності, але в `v0.4.49` ще не підключені
+оголошені в `DataGridToolbarConfig` для майбутньої сумісності, але в `v0.4.51` ще не підключені
 до MUI X `DataGrid`; передавайте `columnVisibilityModel` або `slotProps`
 безпосередньо в `<DataGridBlock>`, коли потрібна кастомна початкова видимість або параметри
 експорту. Серед додаткових пропсів `<DataGridBlock>` є `error`, `errorMessage`,

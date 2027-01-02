@@ -49,7 +49,7 @@ export function Home({
         <div>
           <div className="release-rail">
             <Link className="release" href={`https://github.com/omnitron-dev/omni/releases/tag/v${sdkVersion}`}
-              title={copy.releaseTitle}>
+              target="_blank" rel="noopener noreferrer" title={copy.releaseTitle}>
               {`Omnitron ${sdkVersion}`}<ArrowUpRightIcon aria-hidden="true" />
             </Link>
             <Link href={l('/docs/community/changelog')}>{copy.whatsNew} <ArrowRightIcon aria-hidden="true" /></Link>

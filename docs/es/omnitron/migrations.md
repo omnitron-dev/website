@@ -5,7 +5,7 @@ title: "Migraciones de bases de datos"
 description: "Define, inspecciona y ejecuta migraciones de bases de datos mediante la API y la CLI compartidas de Omnitron."
 locale: "es"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "6a498271297cea00"
+canonicalSha256: "99f600798d795dd6"
 ---
 
 # Migraciones de bases de datos {#database-migrations}
@@ -329,7 +329,7 @@ El mismo punto de entrada `@omnitron-dev/omnitron/recovery-review` también expo
 - `reviewEsbuildInputs(request)` valida las entradas fijadas del perfil de esbuild (`EsbuildProfile`, `EsbuildPins`) en los artefactos de la versión.
 - `verifyRecoveryTranscript(input)` verifica una transcripción de recuperación registrada frente a los resultados de calificación esperados (`RecoveryQualificationExpected`).
 
-Una revisión de código fuente exitosa aún deja abierta una cuestión de compatibilidad de datos. Ejecute el Pipeline de calificación de recuperación en un entorno de QA aislado, pruebe las nuevas escrituras y compruebe la versión de retorno frente a esas filas. Conserve el ID de ejecución exitosa y el commit de prueba (`probeCommit` acepta OID de Git completos en minúsculas de 40 caracteres SHA-1 o 64 caracteres SHA-256 tanto en Console como en `reviewedDeploymentRecovery`). Consulte los [requisitos de evidencia de la versión](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/README.md#check-three-issued-releases-offline).
+Una revisión de código fuente exitosa aún deja abierta una cuestión de compatibilidad de datos. Ejecute el Pipeline de calificación de recuperación en un entorno de QA aislado, pruebe las nuevas escrituras y compruebe la versión de retorno frente a esas filas. Conserve el ID de ejecución exitosa y el commit de prueba (`probeCommit` acepta OID de Git completos en minúsculas de 40 caracteres SHA-1 o 64 caracteres SHA-256 tanto en Console como en `reviewedDeploymentRecovery`). Consulte los [requisitos de evidencia de la versión](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Migraciones aditivas de PostgreSQL revisadas y propietario de datos {#reviewed-additive-postgres-migrations}
 
@@ -368,7 +368,7 @@ Las comprobaciones de despliegue habituales `preserve` y `seamless` rechazan las
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | Ejecuta transiciones revisadas de migración preservada y calcula resúmenes canónicos SHA-256 de revisión |
 | `reviewRegistryCliRelease` | Verifica programas históricos de migración emitidos por el registro frente al código fuente, el SDK y las versiones fijadas del archivo de bloqueo (`RegistryCliReleaseRequest`) |
 
-Consulte el [contrato del propietario de datos instalado](https://github.com/omnitron-dev/omni/blob/v0.4.49/apps/omnitron/PRESERVED-MIGRATIONS.md) para conocer los modos de fallo, las reglas de conciliación y los límites de recuperación.
+Consulte el [contrato del propietario de datos instalado](https://github.com/omnitron-dev/omni/blob/v0.4.51/apps/omnitron/PRESERVED-MIGRATIONS.md) para conocer los modos de fallo, las reglas de conciliación y los límites de recuperación.
 
 ## Uso programático y límites de responsabilidad {#programmatic-use-and-responsibility-boundaries}
 

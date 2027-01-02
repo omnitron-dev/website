@@ -6,7 +6,7 @@ title: "Çapraz çalışma zamanı testi"
 description: "Node, Bun ve Deno üzerinde değişiklik yapılmadan çalışan tek bir test kaynağı."
 locale: "tr"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "71cdd4f276796b97"
+canonicalSha256: "3766303dcf63630a"
 ---
 
 # Çapraz çalışma zamanı testi {#cross-runtime-testing}
@@ -274,7 +274,7 @@ Node; başlangıç süresinde ise Deno kazanır.
 
 ## Platformun kendisi bunu nerede kullanıyor {#where-the-platform-itself-uses-this}
 
-`v0.4.49` sürümünde çapraz çalışma zamanı test çalıştırıcıları `common`
+`v0.4.51` sürümünde çapraz çalışma zamanı test çalıştırıcıları `common`
 (`test/runtime/{bun,deno}-all.test.ts`), `eventemitter`
 (`test/runtime/bun-all.test.ts` ve `test/runtime/deno.test.ts`), `titan`
 (`test/runtime/{bun,deno}-all.test.ts`) ve `msgpack` (Vitest + `bun test`,

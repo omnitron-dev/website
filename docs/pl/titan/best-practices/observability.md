@@ -6,7 +6,7 @@ title: "Obserwowalność"
 description: "Logi, metryki, ślady — trzy filary oraz jak korzystać z każdego z nich."
 locale: "pl"
 canonicalId: "titan/best-practices/observability"
-canonicalSha256: "fec1df0a1866c473"
+canonicalSha256: "5af01d4b42502ae1"
 ---
 
 # Obserwowalność {#observability}
@@ -79,7 +79,7 @@ return await withTrace(span, () => this.fetch());
 
 Nie twórz spana dla każdego wywołania funkcji. Obejmuj spanami:
 
-- Przychodzące wywołania RPC / HTTP (podłącz `extractTraceparent(req.headers)` + `withTrace` w swoim middleware wejściowym — Netron nie wyodrębnia automatycznie `traceparent` w wersji `v0.4.49`).
+- Przychodzące wywołania RPC / HTTP (podłącz `extractTraceparent(req.headers)` + `withTrace` w swoim middleware wejściowym — Netron nie wyodrębnia automatycznie `traceparent` w wersji `v0.4.51`).
 - Wychodzące wywołania HTTP / DB / RPC (wstrzykuj jawnie `formatTraceparent(currentTrace())`).
 - Długie jednostki pracy, które mogą zakończyć się błędem.
 

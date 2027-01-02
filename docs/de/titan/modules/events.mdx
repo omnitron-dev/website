@@ -5,7 +5,7 @@ title: "titan-events – Ereignis-Bus"
 description: "Veröffentlichen und verarbeiten Sie typisierte Anwendungsereignisse mit dem Titan-Event-Bus."
 locale: "de"
 canonicalId: "titan/modules/events"
-canonicalSha256: "be8123218e085943"
+canonicalSha256: "240105125fb2bcb8"
 ---
 
 # titan-events {#titan-events}
@@ -90,11 +90,11 @@ class WelcomeMailer {
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | `wildcard`          | `boolean` — `*`- / `**`-Muster aktivieren                                                                                                                     | `true`                                  |
 | `delimiter`         | `string` — Namespace-Trennzeichen                                                                                                                             | `'.'`                                   |
-| `maxListeners`      | `number` (in den Optionen deklariert; wird in `v0.4.49` von `EnhancedEventEmitter` nicht an `setMaxListeners` weitergeleitet)                                 | `100`                                   |
-| `verboseMemoryLeak` | `boolean` (`NOT IMPLEMENTED` in `v0.4.49`)                                                                                                                    | —                                       |
+| `maxListeners`      | `number` (in den Optionen deklariert; wird in `v0.4.51` von `EnhancedEventEmitter` nicht an `setMaxListeners` weitergeleitet)                                 | `100`                                   |
+| `verboseMemoryLeak` | `boolean` (`NOT IMPLEMENTED` in `v0.4.51`)                                                                                                                    | —                                       |
 | `history`           | `{ enabled, maxSize?, ttl?, metadataOnly? }`                                                                                                                  | `maxSize: 1_000`                        |
 | `metrics`           | `{ enabled, slowThreshold?, sampleRate? }`                                                                                                                    | `slowThreshold: 100ms`, `sampleRate: 1.0` |
-| `onError`           | `(error: Error) => void` (wird in `v0.4.49` von `forRoot`/`forRootAsync` nicht verdrahtet; verwenden Sie `@OnEvent({ onError })` pro Handler oder registrieren Sie direkt am Service) | —                                       |
+| `onError`           | `(error: Error) => void` (wird in `v0.4.51` von `forRoot`/`forRootAsync` nicht verdrahtet; verwenden Sie `@OnEvent({ onError })` pro Handler oder registrieren Sie direkt am Service) | —                                       |
 | `schemas`           | `Record<string, ZodSchema>` — Schemas für Event-Payloads                                                                                                      | —                                       |
 | `concurrency`       | `number` — maximale Anzahl gleichzeitiger asynchroner Handler                                                                                                 | `10`                                    |
 | `isGlobal`          | `boolean` (nur für `forRoot`; `forRootAsync` ist nicht global)                                                                                               | `true`                                  |
@@ -322,7 +322,7 @@ bereit; der Property-Name ist Teil des Vertrags.
 
 ### `@ScheduleEvent(options)` {#scheduleeventoptions}
 
-> **Nur Metadaten in `v0.4.49`:** `@ScheduleEvent`, `@OnModuleEvent` und
+> **Nur Metadaten in `v0.4.51`:** `@ScheduleEvent`, `@OnModuleEvent` und
 > `@EventEmitter` erfassen lediglich Reflect-Metadaten und besitzen keinen
 > Runtime-Consumer in `EventDiscoveryService` oder `EventSchedulerService` —
 > dekorierte Methoden werden weder automatisch geplant noch abonniert. Verwenden Sie
@@ -338,9 +338,9 @@ Fasst viele Emits zu einer einzigen Zustellung zusammen — nützlich, wenn eine
 Schleife sonst Tausende identischer Events auslösen würde. Die Optionen `event`,
 `maxSize` und `maxWait` (ms) sind alle erforderlich.
 
-### `@OnModuleEvent({ event, filter? })` — nur Metadaten in `v0.4.49` {#onmoduleevent-event-filter---listen-to-framework-module-events}
+### `@OnModuleEvent({ event, filter? })` — nur Metadaten in `v0.4.51` {#onmoduleevent-event-filter---listen-to-framework-module-events}
 
-### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — nur Metadaten in `v0.4.49` {#eventemitternamespace--class-level-emitter-binding}
+### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — nur Metadaten in `v0.4.51` {#eventemitternamespace--class-level-emitter-binding}
 
 ## Wildcard-Semantik {#wildcard-semantics}
 

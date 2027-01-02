@@ -5,7 +5,7 @@ title: "titan-discovery — Descubrimiento de servicios"
 description: "Registra instancias de servicio y descubre endpoints disponibles a través de un registro respaldado por Redis."
 locale: "es"
 canonicalId: "titan/modules/discovery"
-canonicalSha256: "cd58db392edd8641"
+canonicalSha256: "72c840b6257220b6"
 ---
 
 # titan-discovery {#titan-discovery}
@@ -326,7 +326,7 @@ await app.netron?.peer.exposeService(usersService);
 // → other peers' findNodesByService('users','1.0.0') sees this node
 ```
 
-La integración también vuelve a registrar los servicios existentes cuando inicia (`registerExisting: true`, valor predeterminado) y expone `setEnabled()`, `isEnabled()`, `isActive()` y `resyncServices()`. (`NetronDiscoveryIntegrationOptions.includeMetadata` está declarado pero marcado como `NOT IMPLEMENTED` en `v0.4.49`.)
+La integración también vuelve a registrar los servicios existentes cuando inicia (`registerExisting: true`, valor predeterminado) y expone `setEnabled()`, `isEnabled()`, `isActive()` y `resyncServices()`. (`NetronDiscoveryIntegrationOptions.includeMetadata` está declarado pero marcado como `NOT IMPLEMENTED` en `v0.4.51`.)
 
 ## Modo cliente {#client-mode}
 

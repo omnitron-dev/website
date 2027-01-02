@@ -6,7 +6,7 @@ title: "База знаний (kb)"
 description: "Фреймворк базы знаний — анализ кода и семантический поиск."
 locale: "ru"
 canonicalId: "utilities/kb"
-canonicalSha256: "6285db4021eb5376"
+canonicalSha256: "8d7d19d59cb7d934"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -84,7 +84,7 @@ export default defineKnowledge({
 });
 ```
 
-`defineKnowledge` подставляет разумные значения по умолчанию (`symbols: true`, стандартный набор декораторов, `entryPoints: ['src/index.ts']`, `specs: './specs'`). (`relationships` присутствует в типе конфигурации, но не считывается при обнаружении или индексировании в `v0.4.49`.) Обнаружение обходит рабочую область в поисках каждого файла `kb/kb.config.ts`, а индексатор объединяет результаты в центральном хранилище.
+`defineKnowledge` подставляет разумные значения по умолчанию (`symbols: true`, стандартный набор декораторов, `entryPoints: ['src/index.ts']`, `specs: './specs'`). (`relationships` присутствует в типе конфигурации, но не считывается при обнаружении или индексировании в `v0.4.51`.) Обнаружение обходит рабочую область в поисках каждого файла `kb/kb.config.ts`, а индексатор объединяет результаты в центральном хранилище.
 
 ## CLI {#cli}
 
@@ -103,7 +103,7 @@ omnitron kb query "how do I expose a service over Netron with auth"
 omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
-*(Примечание: флаг `--watch` принимается парсером опций CLI, а `IKbModuleConfig.watchMode` присутствует в типе, однако режим отслеживания изменений не реализован в `v0.4.49` — `omnitron kb index` выполняет однократную переиндексацию и завершает работу.)*
+*(Примечание: флаг `--watch` принимается парсером опций CLI, а `IKbModuleConfig.watchMode` присутствует в типе, однако режим отслеживания изменений не реализован в `v0.4.51` — `omnitron kb index` выполняет однократную переиндексацию и завершает работу.)*
 
 → Подробное описание интеграции с агентами приведено на [странице Omnitron MCP](../omnitron/mcp.md).
 
@@ -139,7 +139,7 @@ const stats      = await kb.status();
 await kb.close();
 ```
 
-`KnowledgeBaseConfig` также принимает `builtinSpecs` и `usePrebuilt`. Обратите внимание, что `IQueryOptions.includeScores`, `IQueryResult.scores`, `IKbModuleConfig.watchMode` и `IKbModuleConfig.additionalSpecs` объявлены в типах, но помечены как `NOT IMPLEMENTED` в `v0.4.49`. Корневые экспорты также включают `SpecsManager` и `SpecsParser`.
+`KnowledgeBaseConfig` также принимает `builtinSpecs` и `usePrebuilt`. Обратите внимание, что `IQueryOptions.includeScores`, `IQueryResult.scores`, `IKbModuleConfig.watchMode` и `IKbModuleConfig.additionalSpecs` объявлены в типах, но помечены как `NOT IMPLEMENTED` в `v0.4.51`. Корневые экспорты также включают `SpecsManager` и `SpecsParser`.
 
 Форматы возвращаемых значений соответствуют ответам инструментов MCP — см. [Omnitron MCP](../omnitron/mcp.md#kb-tools).
 
@@ -203,7 +203,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="Совместимость `KnowledgeBaseModule.forRoot` в `v0.4.49`"}
+:::note{title="Совместимость `KnowledgeBaseModule.forRoot` в `v0.4.51`"}
 `@omnitron-dev/kb/titan` также экспортирует `KnowledgeBaseModule.forRoot(...)`, который устанавливает `module: 'KnowledgeBaseModule'` (строку) вместо конструктора класса. `ModuleRegistry` в Titan требует конструктор класса в `DynamicModule.module` (хотя Nexus поддерживает объекты провайдеров `{ provide, useValue }`), поэтому регистрируйте `KnowledgeBase` / `SurrealKbStore` напрямую с помощью `[TOKEN, { useValue }]`, как показано выше.
 :::
 
@@ -229,7 +229,7 @@ export class KbAppModule {}
 | **Фильтр по подстроке** | `string::contains` по `spec`, `symbol`, `gotcha`, `pattern` | Регистронезависимый поиск по ключевым словам и точные/частичные совпадения символов |
 | **Семантические эмбеддинги** | Опциональный HNSW-поиск по косинусному сходству KNN в `spec` (требует `embeddingDimension` в `SurrealKbStore`) | Открытые вопросы, перефразировки |
 
-По умолчанию `query()` выполняет регистронезависимый поиск по подстроке в `spec`, `symbol`, `gotcha` и `pattern` (но не в `chunk`), а затем при необходимости добавляет дедуплицированные совпадения HNSW по косинусному сходству из `spec` без комбинированного переранжирования по оценке (в `v0.4.49` нет полнотекстового индекса BM25). Запросы только по ключевым словам работают без эмбеддингов; для семантических совпадений требуются как провайдер эмбеддингов, так и соответствующее значение `embeddingDimension` в `SurrealKbStore`.
+По умолчанию `query()` выполняет регистронезависимый поиск по подстроке в `spec`, `symbol`, `gotcha` и `pattern` (но не в `chunk`), а затем при необходимости добавляет дедуплицированные совпадения HNSW по косинусному сходству из `spec` без комбинированного переранжирования по оценке (в `v0.4.51` нет полнотекстового индекса BM25). Запросы только по ключевым словам работают без эмбеддингов; для семантических совпадений требуются как провайдер эмбеддингов, так и соответствующее значение `embeddingDimension` в `SurrealKbStore`.
 
 ### Настройка модели эмбеддингов {#embedding-model-setup}
 

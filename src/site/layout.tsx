@@ -11,6 +11,7 @@ import { DocLayout, DocSectionNav, DocPagination } from '@omnitron-dev/lumen-ui/
 import type { LumenPageLayoutProps, LumenSidebarItem } from '@omnitron-dev/lumen';
 import { PortalIslandHost } from '@omnitron-dev/lumen-ui/runtime';
 import { highlightedVersions, versionLiterals } from './version-literals.tsx';
+import { TABLE_SCROLL_LABEL } from './island-ui-labels.ts';
 import { documentNavigation } from './document-navigation.ts';
 import { SearchTrigger } from './search-trigger.tsx';
 import { Home, serviceExample, clientExample } from './home.tsx';
@@ -279,6 +280,7 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
     </div>
   );
 
+  const sdkVersion = manifest.dependencies['@omnitron-dev/lumen'];
   const siteUrl = config.url?.replace(/\/$/, '') ?? 'https://omnitron.dev';
   const alternateUrl = (path: string) => siteUrl + path;
   const baseRoute = locale === 'en' ? doc.routePath : (doc.routePath === `/${locale}` ? '/' : doc.routePath.slice(locale.length + 1) || '/');
@@ -289,49 +291,115 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
     (typeof doc.frontmatter?.description === 'string' && doc.frontmatter.description) ||
     config.tagline ||
     '';
+  const canonicalPageUrl = alternateUrl(hrefs[locale]);
+  const orgNode = {
+    '@type': 'Organization',
+    '@id': `${siteUrl}/#organization`,
+    name: 'Omnitron',
+    url: siteUrl,
+    logo: `${siteUrl}/img/logo-mark.png`,
+    sameAs: ['https://github.com/omnitron-dev/omni'],
+  };
+  const isBlogPost =
+    baseRoute.startsWith('/blog/') &&
+    baseRoute !== '/blog/archive' &&
+    baseRoute !== '/blog/authors' &&
+    baseRoute !== '/blog/tags' &&
+    !baseRoute.startsWith('/blog/tags/') &&
+    !baseRoute.startsWith('/blog/authors/');
   const structuredData = home
     ? {
         '@context': 'https://schema.org',
-        '@type': 'WebSite',
-        name: 'Omnitron',
-        url: alternateUrl(hrefs[locale]),
-        inLanguage: LOCALE_INFO[locale].hrefLang,
-        description: pageDescription,
+        '@graph': [
+          orgNode,
+          {
+            '@type': 'WebSite',
+            '@id': `${siteUrl}/#website`,
+            name: 'Omnitron',
+            url: canonicalPageUrl,
+            inLanguage: LOCALE_INFO[locale].hrefLang,
+            description: pageDescription,
+            publisher: { '@id': `${siteUrl}/#organization` },
+            potentialAction: {
+              '@type': 'SearchAction',
+              target: {
+                '@type': 'EntryPoint',
+                urlTemplate: `${alternateUrl(pageHref(localizeRoute('/search', locale)))}?q={search_term_string}`,
+              },
+              'query-input': 'required name=search_term_string',
+            },
+          },
+          {
+            '@type': 'SoftwareApplication',
+            name: 'Omnitron',
+            applicationCategory: 'DeveloperApplication',
+            operatingSystem: 'Linux, macOS',
+            softwareVersion: sdkVersion,
+            url: canonicalPageUrl,
+            description: pageDescription,
+            license: 'https://github.com/omnitron-dev/omni/blob/main/LICENSE',
+            publisher: { '@id': `${siteUrl}/#organization` },
+          },
+        ],
       }
-    : breadcrumbLinks.length > 0 && !noindex
+    : !noindex
       ? {
           '@context': 'https://schema.org',
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            ...breadcrumbLinks.map((item, idx) => ({
-              '@type': 'ListItem',
-              position: idx + 1,
-              name: item.name,
-              item: alternateUrl(pageHref(item.href)),
-            })),
+          '@graph': [
+            ...(breadcrumbLinks.length > 0
+              ? [{
+                  '@type': 'BreadcrumbList',
+                  itemListElement: [
+                    ...breadcrumbLinks.map((item, idx) => ({
+                      '@type': 'ListItem',
+                      position: idx + 1,
+                      name: item.name,
+                      item: alternateUrl(pageHref(item.href)),
+                    })),
+                    {
+                      '@type': 'ListItem',
+                      position: breadcrumbLinks.length + 1,
+                      name: pageTitle,
+                      item: canonicalPageUrl,
+                    },
+                  ],
+                }]
+              : []),
             {
-              '@type': 'ListItem',
-              position: breadcrumbLinks.length + 1,
-              name: pageTitle,
-              item: alternateUrl(hrefs[locale]),
+              '@type': isBlogPost ? 'BlogPosting' : 'TechArticle',
+              headline: pageTitle,
+              description: pageDescription,
+              url: canonicalPageUrl,
+              inLanguage: LOCALE_INFO[locale].hrefLang,
+              image: ogImageUrl,
+              ...(isBlogPost ? { datePublished: '2026-05-15' } : {}),
+              author: { '@type': 'Organization', name: 'Omnitron', url: siteUrl },
+              publisher: orgNode,
             },
           ],
         }
       : null;
 
   return <PrismProvider modeStorageKey="omnitron-theme" themeOverrides={omnitronTheme}>
+    {home && <title>{`${config.title} — ${pageTitle}`}</title>}
     {/* Release the first paint at the article opening, even for streamed long pages. */}
     <link rel="expect" href="#content-start" blocking="render" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/img/logo.svg" />
     <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="alternate" type="application/rss+xml" title="Omnitron Engineering Notes" href={`${siteUrl}/blog/rss.xml`} />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F3F6F7" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0F12" />
     {noindex && <meta name="robots" content="noindex, follow" />}
+    {noindex && <meta property="og:type" content="website" />}
     <meta property="og:site_name" content="Omnitron" />
     <meta property="og:locale" content={OG_LOCALE_BY_LOCALE[locale]} />
-    <meta property="og:url" content={alternateUrl(hrefs[locale])} />
+    {!noindex && SUPPORTED_LOCALES.filter((loc) => loc !== locale).map((loc) => (
+      <meta key={`og-alt-${loc}`} property="og:locale:alternate" content={OG_LOCALE_BY_LOCALE[loc]} />
+    ))}
+    <meta property="og:url" content={canonicalPageUrl} />
     <meta property="og:image" content={ogImageUrl} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -371,7 +439,7 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
             <ThemeSelectorPlaceholder locale={locale} />
           </PortalIslandHost>
           <div className="mobile-nav">
-            <PortalIslandHost islandId="site-navigation" component="MobileNavigation" hydrate="visible" props={location}>
+            <PortalIslandHost islandId="site-navigation" component="MobileNavigation" hydrate="load" props={location}>
               <MobileNavigation {...location} disabled />
             </PortalIslandHost>
           </div>
@@ -403,7 +471,7 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
           </div>
           <div id="main-content" tabIndex={-1}>
             <span id="content-start" hidden />
-            {versionLiterals(children)}
+            {versionLiterals(children, TABLE_SCROLL_LABEL[locale])}
           </div>
           {(pagination.prev || pagination.next) && <div id={pagination.next ? 'next' : undefined}>
             <DocPagination className="page-pagination" {...pagination} />

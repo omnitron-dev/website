@@ -5,7 +5,7 @@ title: "Módulo titan-redis"
 description: "Configure conexões Redis e gerencie seu ciclo de vida em uma aplicação Titan."
 locale: "pt-br"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "72004c1cb056acdf"
+canonicalSha256: "d775b141a6b19b3a"
 ---
 
 # titan-redis {#titan-redis}
@@ -127,7 +127,7 @@ RedisModule.forRootAsync({
 | `onClientDestroyed` | `(namespace) => void`                                           |
 | `healthCheck`     | `{ enabled?, timeout?, interval? }`                               |
 | `scripts`         | `Array<{ name, path?, content? }>` — scripts Lua para pré-carregar |
-| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (declarado/reservado; não utilizado na `v0.4.49`) |
+| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (declarado/reservado; não utilizado na `v0.4.51`) |
 | `isGlobal`        | `boolean`                                                         |
 
 ## `IRedisClientOptions` {#iredisclientoptions}
@@ -158,7 +158,7 @@ RedisModule.forRootAsync({
 | `sentinelName`          | `string`                                                          | —             |
 | `tls`                   | `IRedisTlsOptions`                                                | —             |
 
-(`protocol?: 2 | 3` está declarado em `IRedisClientOptions`, mas está marcado como `NOT IMPLEMENTED` na `v0.4.49`.)
+(`protocol?: 2 | 3` está declarado em `IRedisClientOptions`, mas está marcado como `NOT IMPLEMENTED` na `v0.4.51`.)
 
 O encaminhamento de opções omite campos ausentes (compatível com `exactOptionalPropertyTypes`), de modo que opções omitidas nunca sobrescrevem `commonOptions` nem os padrões do driver, enquanto configurações explícitas como `false`, `0` ou `null` (por exemplo, `maxRetriesPerRequest: null`) são preservadas literalmente e os padrões dos nós de Cluster são roteados sob `redisOptions`.
 

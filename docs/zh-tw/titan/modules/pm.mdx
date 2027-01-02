@@ -5,7 +5,7 @@ title: "titan-pm 行程管理"
 description: "監管應用程式工作行程、進行跨行程通訊並管理工作行程生命週期。"
 locale: "zh-tw"
 canonicalId: "titan/modules/pm"
-canonicalSha256: "21aeb1dcb9b24edf"
+canonicalSha256: "339dfdf6f90325b8"
 ---
 
 # titan-pm {#titan-pm}
@@ -215,7 +215,7 @@ await supervisor.start();
 
 ### 方法層級 — 可觀測性（僅限中繼資料） {#method-level--observability}
 
-:::warning{title="`v0.4.49` 中僅限中繼資料的裝飾器"}
+:::warning{title="`v0.4.51` 中僅限中繼資料的裝飾器"}
 `@omnitron-dev/titan-pm` 中的 `@Trace()`、`@Metric()`、`@Validate()`、`@Cache()`、`@RateLimit()` 與 `@Actor()` 僅會記錄中繼資料（在 worker 執行時期中為 `NOT IMPLEMENTED` —— worker 僅會讀取 `@Public`、`@HealthCheck` 與 `@OnShutdown`，且 `@Metric(name?)` 會忽略 `name`）。切勿期望能強制執行而從 `@omnitron-dev/titan-pm` 匯入 `@RateLimit`；請改用 `@omnitron-dev/titan-ratelimit`。
 :::
 

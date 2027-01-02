@@ -6,7 +6,7 @@ title: "PaaS（Fly.io / Railway / Render）"
 description: "本番環境へ迅速にデプロイするためのオピニオン付き PaaS 構成です。"
 locale: "ja"
 canonicalId: "deployment/paas"
-canonicalSha256: "b039aadc4d42e8af"
+canonicalSha256: "256b0bace93c7371"
 ---
 
 # PaaS {#paas}
@@ -46,7 +46,7 @@ primary_region = "fra"
   min_machines_running = 1
   # The app transport serves /health (JSON {status:"online"}); use that for the
   # HTTP check below. There is no /healthz on this port — the daemon's /healthz
-  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.49.
+  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.51.
   [[http_service.checks]]
     method   = "GET"
     path     = "/health"
@@ -178,7 +178,7 @@ pnpm omnitron up --foreground --master --no-infra
 
 ### ヘルスチェックパス {#health-check-path}
 
-**公開されたアプリケーションポート**に対するチェックには `/health` を使用してください。Titan HTTP トランスポートはこのルートで `200` `{"status":"online"}` を返します。Prometheus 形式の `/healthz`（プレーンテキスト `200 ok`）は**デーモンのメトリクス用ポート**（`9803`）上にのみ存在し、`v0.4.49` ではループバック（`127.0.0.1`）にハードコードされているため、外部の PaaS ポートチェックからは到達できません。必ずアプリケーションの `/health` ルートを対象にしてください。`/readyz` や HTTP の readiness ルートは標準では用意されていません。`customRoutes` を使って追加する方法については、[k8s に関する注記](./kubernetes.md#per-app-deployment) を参照してください。
+**公開されたアプリケーションポート**に対するチェックには `/health` を使用してください。Titan HTTP トランスポートはこのルートで `200` `{"status":"online"}` を返します。Prometheus 形式の `/healthz`（プレーンテキスト `200 ok`）は**デーモンのメトリクス用ポート**（`9803`）上にのみ存在し、`v0.4.51` ではループバック（`127.0.0.1`）にハードコードされているため、外部の PaaS ポートチェックからは到達できません。必ずアプリケーションの `/health` ルートを対象にしてください。`/readyz` や HTTP の readiness ルートは標準では用意されていません。`customRoutes` を使って追加する方法については、[k8s に関する注記](./kubernetes.md#per-app-deployment) を参照してください。
 
 ### 永続ボリューム {#persistent-volume}
 

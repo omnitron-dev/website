@@ -6,7 +6,7 @@ title: "RPC Ara Yazılımı"
 description: "Kesişen ilgiler için çağrı başına sarmalama."
 locale: "tr"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "3a3abdba5158666a"
+canonicalSha256: "26a1d039a205535d"
 ---
 
 # RPC Ara Yazılımı {#rpc-middleware}
@@ -163,7 +163,7 @@ işlerler (`METHOD_AUTH`, `METHOD_RATE_LIMIT`, `METHOD_CACHE`).
 
 - **`@Auth` (ve `@Public({ auth })`)**, Netron'ın HTTP kimlik doğrulama ara yazılımı
   ve WebSocket / TCP / Unix üzerindeki satır içi yönlendirme yolu tarafından otomatik olarak uygulanır.
-- **`@omnitron-dev/titan/decorators` içindeki `@RateLimit` ve `@Cache`** `v0.4.49` sürümünde
+- **`@omnitron-dev/titan/decorators` içindeki `@RateLimit` ve `@Cache`** `v0.4.51` sürümünde
   yalnızca meta veri ekler — Netron yönlendiricisi bunları otomatik olarak
   **uygulamaz**. Metot bazlı hız sınırlama için [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx)
   paketindeki `@RateLimit` dekoratörünü veya `@Auth({ policies })` içinde `BuiltInPolicies.rateLimit`
@@ -204,7 +204,7 @@ ara yazılım kendi aşamasının geri kalanını kısa devre yapmak için `ctx.
 
 ## İsteği değiştirme {#modifying-the-request}
 
-`v0.4.49` sürümünde `HttpServer.invokeMethod`, `PRE_PROCESS` ve `PRE_INVOKE`
+`v0.4.51` sürümünde `HttpServer.invokeMethod`, `PRE_PROCESS` ve `PRE_INVOKE`
 aşamalarından sonra `message.input` değerini doğrular, `ctx.input` alanının üzerine yazar ve doğrulanmış
 yükü servis işleyicisine iletir — bu nedenle ara yazılımda `ctx.input` nesnesini değiştirmek
 servis metoduna **ulaşmaz**. Türetilmiş istek bazlı verileri işlem hattında aşağı taşımak için
@@ -246,7 +246,7 @@ Yanıt zarfları, sürüm damgalama ve hassas veri maskeleme (redaction) için k
 `PRE_INVOKE` yönlendirmeden önce tamamlandığı için `PRE_INVOKE` içindeki `try { await next(); } catch`
 bloğu işleyiciden fırlatılan hataları yakalamaz. Bunun yerine `HttpServer`,
 yakalanan `TitanError` hatasını `ctx.error` alanına atar ve günlükleme, metrikler
-ve uyarılar için `MiddlewareStage.ERROR` aşamasını çalıştırır (`v0.4.49` sürümünde HTTP yanıtı hâlâ
+ve uyarılar için `MiddlewareStage.ERROR` aşamasını çalıştırır (`v0.4.51` sürümünde HTTP yanıtı hâlâ
 yakalanan özgün `TitanError` üzerinden biçimlendirilir, dolayısıyla `MiddlewareStage.ERROR`
 yanıt gövdesini yeniden eşlemek yerine hataları gözlemler):
 

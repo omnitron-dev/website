@@ -6,7 +6,7 @@ title: "装饰器目录"
 description: "各模块导出的全部装饰器——它们的作用及导出位置。"
 locale: "zh"
 canonicalId: "titan/modules/decorators-catalog"
-canonicalSha256: "6d043308d5cf373c"
+canonicalSha256: "bb1a18b8bf2f0124"
 ---
 
 # 装饰器目录 {#decorators-catalog}
@@ -43,7 +43,7 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 | 为方法接入 RPC 计数器和延迟指标               | `@Metrics(metricName?)` *(titan-metrics)*               |
 | 定义工作进程类                                | `@Process()` *(titan-pm)*                                |
 | 定义受监督的进程层级                          | `@Supervisor()` + `@Child()` *(titan-pm)*                |
-| 注入 `ConfigService` 以读取配置值             | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(内置 config；在 `v0.4.49` 中 `@Configuration`/`@Config` 仅作元数据使用 / 不会自动装配)* |
+| 注入 `ConfigService` 以读取配置值             | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(内置 config；在 `v0.4.51` 中 `@Configuration`/`@Config` 仅作元数据使用 / 不会自动装配)* |
 | 为仓储应用 RLS                                | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *(titan-database)* |
 | 软删除仓储中的行                              | `@SoftDelete()` *(titan-database)*                       |
 | 自动添加 `created_at`/`updated_at`            | `@Timestamps()` *(titan-database)*                       |
@@ -126,13 +126,13 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 
 <span class="module-badge">内置 · @omnitron-dev/titan/module/config</span>
 
-在 `v0.4.49` 中，`@InjectConfig()` 用于注入 `ConfigService`，而
+在 `v0.4.51` 中，`@InjectConfig()` 用于注入 `ConfigService`，而
 `@Configuration`、`@ConfigSchema`、`@ConfigWatch`、`@ConfigDefaults` 和
 `@ConfigProvider` 仅记录元数据（且 `@Config` 不会由
 `ConfigModule.forRoot` 自动装配）；推荐优先使用 `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()`
 和 `config.onChange(...)`。
 
-| 装饰器                     | 目标                 | `v0.4.49` 中的效果                                           |
+| 装饰器                     | 目标                 | `v0.4.51` 中的效果                                           |
 | -------------------------- | -------------------- | ------------------------------------------------------------ |
 | `@InjectConfig()`          | 参数 / 属性          | 注入完整的 `ConfigService`                                   |
 | `@Config(path, default?)`  | 属性 / 参数          | 元数据 / 读取 `this.__configService` 的 getter（不会自动装配） |

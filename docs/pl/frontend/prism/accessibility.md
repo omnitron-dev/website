@@ -2,25 +2,24 @@
 id: "pl/frontend/prism/accessibility"
 slug: "/pl/docs/frontend/prism/accessibility"
 title: "Dostępność"
-description: "Symulacja widzenia, obsługa klawiatury i tworzenie dostępnych interfejsów w Prism."
+description: "Symulacja widzenia, obsługa klawiatury oraz tworzenie dostępnych interfejsów w Prism."
 locale: "pl"
 canonicalId: "frontend/prism/accessibility"
-canonicalSha256: "caa8a2526259d517"
+canonicalSha256: "5ff5bc6cf3dbbde0"
 ---
 
 # Dostępność {#accessibility}
 
-Podścieżka dostępności pakietu Prism eksportuje narzędzia do **symulacji widzenia**:
+Podścieżka dostępności w Prism eksportuje narzędzia do **symulacji widzenia**:
 `VisionModeProvider`, `useVisionMode`, `getVisionModeStyles` oraz
-`VISION_MODE_OPTIONS`. Ogólne funkcje pomocnicze ARIA, linków pomijania, fokusu
-i obsługi klawiatury znajdują się w `@omnitron-dev/prism/core` (`SkipLink`,
-`srOnly`, `focusVisibleStyles`, `announceToScreenReader`, `ARIA_LABELS`,
-`generateAriaId`, `combineAriaDescribedBy`, `getAriaExpanded`,
-`handleListKeyDown` oraz `useOverlayFocusReturn`). Dostępność komponentów
-zależy również od etykiet, semantyki i zachowania fokusu dostarczonych przez
-aplikację.
+`VISION_MODE_OPTIONS`. Ogólne funkcje pomocnicze dla ARIA, linków pomijających, fokusu
+i klawiatury znajdują się w `@omnitron-dev/prism/core` (`SkipLink`, `srOnly`,
+`focusVisibleStyles`, `announceToScreenReader`, `ARIA_LABELS`, `generateAriaId`,
+`combineAriaDescribedBy`, `getAriaExpanded`, `handleListKeyDown` oraz
+`useOverlayFocusReturn`). Dostępność komponentów zależy również od etykiet,
+semantyki i zachowania fokusu dostarczanych przez aplikację.
 
-## Symulacja postrzegania kolorów {#simulate-colour-perception}
+## Symulacja percepcji kolorów {#simulate-colour-perception}
 
 ```tsx
 import {
@@ -52,72 +51,67 @@ export function Preview() {
 }
 ```
 
-Dostępne tryby to `normal`, `protanopia`, `deuteranopia`, `tritanopia` i
-`achromatopsia`. Hook udostępnia również `toggle`, `reset` oraz `isFiltered`.
-Provider instaluje filtry SVG i stosuje wybrany tryb globalnie. Używaj go w
-środowisku deweloperskim lub podglądzie z widoczną kontrolką resetowania.
+Dostępne tryby to `normal`, `protanopia`, `deuteranopia`, `tritanopia` oraz
+`achromatopsia`. Hook udostępnia także `toggle`, `reset` i `isFiltered`.
+Provider instaluje filtry SVG i stosuje wybrany tryb globalnie.
+Używaj go w środowisku deweloperskim lub podglądzie z widoczną kontrolką resetowania.
 
 | Opcja providera | Znaczenie |
 | --- | --- |
-| `defaultMode` | Tryb początkowy, gdy nie ma zapisanej preferencji o wyższym priorytecie |
-| `storageKey` | Klucz trwałości zapisu; domyślnie `prism-vision-mode` |
+| `defaultMode` | Tryb początkowy, gdy żadne zapisane preferencje nie mają pierwszeństwa |
+| `storageKey` | Klucz trwałości; domyślnie `prism-vision-mode` |
 | `disablePersistence` | Uruchamia się bez odczytywania ani zapisywania przechowywanej preferencji |
-| `attributeName` | Atrybut używany przez filtr; domyślnie `data-vision` |
+| `attributeName` | Atrybut używany dla filtra; domyślnie `data-vision` |
 
-Symulacja pomaga wykrywać rozróżnienia oparte wyłącznie na kolorze. Nie mierzy
-kontrastu, nie potwierdza zgodności ze standardami ani nie zastępuje testów z
-użyciem klawiatury i technologii asystujących.
+Symulacja pomaga wykrywać rozróżnienia zależne od kolorów. Nie mierzy
+kontrastu, nie potwierdza zgodności ze standardami ani nie zastępuje testów
+klawiaturą oraz technologiami asystującymi.
 
 ## Tworzenie dostępnych ekranów {#compose-accessible-screens}
 
 | Obszar | Odpowiedzialność aplikacji |
 | --- | --- |
-| Akcje zawierające wyłącznie ikonę | Zapewnij czytelną nazwę dostępną, taką jak `aria-label`; użyj [`iconFocusRingProps`](./theme.md#mixins) dla zwartych, okrągłych obramowań fokusu wokół ikon |
-| Pola wprowadzania | Powiąż etykiety i opisy; połącz komunikaty błędów walidacji z odpowiednim polem |
-| Okna dialogowe i panele boczne (drawer) | Zweryfikuj fokus początkowy, obsługę klawisza Escape oraz przywracanie fokusu; tymczasowe komponenty `Drawer` automatycznie podłączają `aria-labelledby` na podstawie widocznego `title`, obsługują zlokalizowane `closeLabel`, wymuszają przycisk zamykania o wymiarach `44 × 44` px oraz przyjmują uporządkowaną tablicę `fallbackFocusRef` przez `useOverlayFocusReturn` (sprawdzając `visualViewport`, przycinające kontenery przewijane i nakładające się elementy sticky) |
-| Tabele i porównania | Zachowaj nagłówki; ujawniaj stan sortowania, lokalizuj pola wyboru `AdminDataTable` za pomocą `selectionLabels`, przekazuj `viewportRef`, gdy panel szczegółów wiersza wymaga trwałego awaryjnego celu fokusu po odświeżeniu lub w stanie pustym, dostarczaj stabilne klucze wierszy (`rowKey` lub `row.id`), aby `AdminDataTable` zachowywało fokus klawiatury podczas aktualizacji `refreshing` w tle (w tym wewnątrz rozwiniętych wierszy szczegółów z kluczami) oraz przejść paginacji (w tym stron, które stają się puste), polegaj na automatycznym poziomym odsłanianiu przyciętych kontrolek `:focus-visible` oraz zawijaniu akcji zbiorczych przy powiększeniu tekstu do 200%, a do porównań liczbowych o wspólnym zakresie używaj [`ComparisonScale`](./components.md#table) |
-| Elementy interaktywne i wyłączone kontrolki | Linki okruszków (breadcrumb) wymuszają cele o rozmiarze `24 × 24` px; przewijane `Tabs` używają wewnętrznych obrysów fokusu (`outlineOffset: -4`) i anulują odroczone przywracanie fokusu po zamknięciu, jeśli fokus przeniesie się w inne miejsce; `ConfirmDialog` przenosi fokus na `[role="dialog"]`, gdy `busy` lub `disabled` wyłącza aktywny przycisk akcji, dzięki czemu `Escape` pozostaje wewnątrz okna dialogowego; `FilterToolbar` udostępnia `aria-pressed` na chipach logicznych oraz granice `<fieldset>`/`<legend>` dla zakresów liczbowych; `DurationPicker` zgłasza nieprawidłowe wersje robocze przez `onValidityChange` i `role="alert"`; niedostępne akcje paska narzędzi `Editor` są faktycznie wyłączone i pomijane w kolejności Tab; ustaw `interactive={false}` na dekoracyjnych etykietach [`MapMarker`](./maps.md#mapmarker), aby zastosować `inert` |
-| Wyniki asynchroniczne | Zapewnij stany ładowania, pustych danych i błędów; ogłaszaj istotne zmiany |
-| Kolory statusów | Oprócz koloru dołącz tekst lub kształt ikony |
-| Ruch | Szanuj preferencje ograniczonego ruchu (`autoScroll` w `FormAlert` przełącza się na `'instant'`, a tymczasowy `Drawer` używa `transitionDuration={0}` przy `prefers-reduced-motion: reduce`) |
+| Akcje tylko z ikoną | Zapewnij czytelną nazwę dostępną, taką jak `aria-label`; użyj [`iconFocusRingProps`](./theme.md#mixins) dla kompaktowych, okrągłych obramowań fokusu ikon |
+| Pola wprowadzania | Powiąż etykiety i opisy; połącz komunikaty błędów walidacji z polem |
+| Okna dialogowe i szuflady | Zweryfikuj początkowy fokus, obsługę klawisza Escape i przywracanie fokusu; tymczasowe komponenty `Drawer` automatycznie podłączają `aria-labelledby` z widocznego `title`, obsługują zlokalizowane `closeLabel`, wymuszają przycisk zamykania o wymiarach `44 × 44` px oraz przyjmują uporządkowaną tablicę `fallbackFocusRef` przez `useOverlayFocusReturn` (sprawdzając `visualViewport`, przycinające kontenery przewijania i nakładające się elementy sticky) |
+| Tabele i porównania | Zachowaj nagłówki; ujawniaj stan sortowania, lokalizuj pola wyboru `AdminDataTable` za pomocą `selectionLabels`, przekazuj `viewportRef`, gdy szuflada szczegółów wiersza potrzebuje trwałego zapasowego fokusu między odświeżeniami/pustymi stanami, podawaj stabilne klucze wierszy (`rowKey` lub `row.id`), aby `AdminDataTable` zachowywał fokus klawiatury i niezapisane edycje komórek podczas aktualizacji `refreshing` w tle, rozwijania/sortowania wierszy (płaskie siostrzane wiersze `detail:`), wyłączonych kontrolek nagłówka, znikających akcji masowych oraz przejść paginacji (w tym stron, które stają się puste), polegaj na automatycznym poziomym odsłanianiu przyciętych kontrolek `:focus-visible` oraz `scrollMarginBlock` zawijającym akcje masowe przy rozmiarze tekstu 200%, a do porównań liczbowych ze wspólnym zakresem używaj [`ComparisonScale`](./components.md#table) |
+| Cele interaktywne i wyłączone kontrolki | Linki okruszków (breadcrumb) wymuszają cele o rozmiarze `24 × 24` px; przewijane `Tabs` używają wewnętrznych obrysów fokusu (`outlineOffset: -4`) i anulują odroczone przywracanie fokusu po zamknięciu, jeśli fokus przeniesie się gdzie indziej; `ConfirmDialog` przenosi fokus na `[role="dialog"]`, gdy `busy` lub `disabled` wyłącza sfocusowany przycisk akcji, dzięki czemu `Escape` pozostaje wewnątrz okna dialogowego; `FilterToolbar` udostępnia `aria-pressed` na chipach logicznych oraz granice `<fieldset>`/`<legend>` dla zakresów liczbowych; `DurationPicker` zawija długie przetłumaczone etykiety jednostek przy dużym powiększeniu i zgłasza nieprawidłowe wersje robocze przez `onValidityChange` oraz `role="alert"`; `CountrySelect` ogłasza każdy kraj raz, utrzymując dekoracyjne flagi poza drzewem dostępności, a samodzielny `FlagIcon` zachowuje `role="img"` + `aria-label` w zapasowych elementach błędu obrazu; niedostępne akcje paska narzędzi `Editor` są faktycznie wyłączone i pomijane w kolejności Tab; ustaw `interactive={false}` na dekoracyjnych etykietach [`MapMarker`](./maps.md#mapmarker), aby zastosować `inert` |
+| Wyniki asynchroniczne | Zapewnij stany ładowania, pusty oraz błędu; ogłaszaj istotne zmiany |
+| Kolory statusu | Oprócz koloru uwzględnij tekst lub kształt ikony |
+| Ruch | Respektuj preferencje ograniczonego ruchu (`autoScroll` w `FormAlert` przełącza się na `'instant'`, a tymczasowy `Drawer` używa `transitionDuration={0}` przy `prefers-reduced-motion: reduce`) |
 
-Zacznij od semantyki bazowej kontrolki. Unikaj zastępowania przycisku klikalnym
-elementem `div`. Niestandardowe renderery i sloty mogą usuwać semantykę
-dostarczaną przez domyślny komponent, dlatego zawsze testuj finalną kompozycję.
+Zacznij od semantyki bazowej kontrolki. Unikaj zastępowania przycisku
+klikalnym elementem `div`. Niestandardowe renderery i sloty mogą usuwać
+semantykę dostarczaną przez domyślny komponent, dlatego przetestuj finalną kompozycję.
 
 ## Menu i okna popover {#menus-and-popovers}
 
-W ramach `createPrismTheme` lub `PrismProvider` menu, listy rozwijane Select
-oraz okna popover zwalniają obsługę zdarzeń wskaźnika, gdy `open` zmienia się
-na `false`. Ich animacja zamykania może dokończyć się w drzewie DOM, ale kolejne
-kliknięcie sąsiedniej kontrolki działa natychmiast. Otwarte nakładki zachowują
-zachowanie MUI dla kliknięcia poza elementem (click-away), nawigację klawiaturą
-oraz przywracanie fokusu. Zamknięcie menu wewnątrz okna dialogowego pozostawia
-nadrzędne okno dialogowe w trybie modalnym.
+W ramach `createPrismTheme` lub `PrismProvider` menu, listy rozwijane Select oraz
+okna popover zwalniają obsługę wskaźnika, gdy `open` przyjmie wartość `false`. Ich
+animacja wyjścia może dokończyć się w DOM, ale kolejne kliknięcie sąsiedniej kontrolki
+działa natychmiast. Otwarte nakładki zachowują obsługę kliknięć poza obszarem, nawigację
+klawiaturą oraz przywracanie fokusu z MUI. Zamknięcie menu wewnątrz okna dialogowego
+pozostawia nadrzędne okno dialogowe modalnym.
 
-Utrzymuj wyzwalacz zamontowany w drzewie i nadaj mu nazwę dostępną. Korzystaj
-z natywnej obsługi klawisza Escape i przywracania fokusu; wyłączanie ich w celu
-zrekompensowania animacji może uwięzić użytkowników klawiatury. Komponenty
-`Select`, `TextField` (z `select`), `Field.Select`, selektor jednostek w
-`DurationPicker` oraz menu paginacji tabeli w Prism resetują również wędrujący
-fokus menu do wybranej opcji po szybkim naciśnięciu Escape i ponownym otwarciu
-bez ponownego montowania pola. W `AdminDataTable` każde otwarte menu liczby
-wierszy na stronę renderowane w portalu jest natychmiast zamykane, jeśli przerwie
-je operacja odczytu. Tam, gdzie interakcja wymaga natychmiastowego usunięcia
-wizualnego, komponent MUI `Menu` eksportowany z `@omnitron-dev/prism/ui`
-akceptuje `transitionDuration={{ exit: 0 }}` poprzez swoje zwykłe publiczne API.
+Utrzymuj wyzwalacz zamontowany i nadaj mu nazwę dostępną. Korzystaj z natywnego
+zachowania Escape i przywracania fokusu; wyłączanie go w celu skompensowania
+animacji może uwięzić użytkowników klawiatury. Komponenty `Select`, `TextField` (z
+`select`), `Field.Select`, selektor jednostek `DurationPicker` oraz menu paginacji
+tabeli z Prism również resetują wędrujący fokus menu do wybranej opcji przy szybkim
+użyciu Escape + ponownym otwarciu bez ponownego montowania pola. W `AdminDataTable`
+każde otwarte w portalu menu liczby wierszy na stronę jest zamykane natychmiast,
+jeśli przerwie je odczyt. Tam, gdzie interakcja wymaga natychmiastowego usunięcia
+wizualnego, komponent `Menu` z MUI eksportowany z `@omnitron-dev/prism/ui` przyjmuje
+`transitionDuration={{ exit: 0 }}` poprzez swoje zwykłe publiczne API.
 
-Przetestuj pierwsze kliknięcie po dokonaniu wyboru, natychmiastowe ponowne
-otwarcie, sekwencję Escape i Tab oraz menu wewnątrz okien dialogowych. Test,
-który ponawia zablokowane kliknięcie aż do zakończenia animacji, może ukryć
-utracone pierwsze kliknięcie.
+Przetestuj pierwsze kliknięcie po wyborze, natychmiastowe ponowne otwarcie, Escape
+po którym następuje Tab oraz menu wewnątrz okien dialogowych. Test ponawiający
+zablokowane kliknięcie aż do zakończenia animacji może ukryć utracone pierwsze kliknięcie.
 
 ## Pętla weryfikacji {#verification-loop}
 
-Przejdź przez reprezentatywny ekran, używając wyłącznie klawiszy Tab,
-Shift+Tab, Enter, Space oraz Escape. Sprawdź widoczność fokusu w obu motywach,
-a następnie przetestuj powiększenie i wąski obszar widoku (viewport). Uruchom
-zestaw testów repozytorium `pnpm -F @omnitron-dev/prism test:a11y` dla jego
-aplikacji testowej i dodaj testy dla własnych ekranów. Przeczytaj
-[Testowanie w React](../../testing/react.md), aby zobaczyć przykłady na poziomie
-komponentów.
+Przejdź po reprezentatywnym ekranie używając wyłącznie klawiszy Tab, Shift+Tab, Enter,
+Space i Escape. Sprawdź widoczny fokus w obu motywach, a następnie przetestuj
+powiększenie oraz wąski viewport. Uruchom zestaw testów `pnpm -F @omnitron-dev/prism test:a11y`
+w repozytorium dla aplikacji testowej i dodaj sprawdzenia dla własnych ekranów.
+Przeczytaj [Testowanie w React](../../testing/react.md), aby zobaczyć przykłady na poziomie komponentów.

@@ -289,8 +289,13 @@ scope in a clean Omnitron checkout, `pnpm exec xec update local-auto --status`
 inspects the current receipt and `pnpm exec xec update local-auto --commit <SHA> [--dry-run]`
 previews or applies the next qualified commit through `local-sync` (waiting for
 dirty registered consumer worktrees to become clean before preparing a pinned
-local launch and reusing the verified installed runtime and matching prepared
-plan from a preceding `--dry-run` when nothing changed). Set
+local launch, reusing the verified installed runtime and matching prepared
+plan from a preceding `--dry-run` when nothing changed, and — when an accepted
+`scopedReview` stack advances to a new clean commit — verifying an independently
+accepted `stack-reattest` handoff for that exact commit and fresh preserve
+stop/start via `omnitron --json sdk status --project-dir <root> --stack <stack>`
+before preparation and again before activation while still blocking uncommitted
+changes or unapproved restarts). Set
 `OMNITRON_DEV_BUILD_ENV` to allowlist additional compiler environment variables
 in reusable local builds.
 
@@ -385,7 +390,12 @@ emits a read-only `df` capacity and inode report for `/` and `/home` without
 scanning file trees),
 `xec host-operator <commit> ... [--user-pair] [--native-archive <file>]`
 (registers a verified user-manager archive under `$OMNITRON_HOME/user-pair-operators/<review>`
-with optional local ZIP reuse),
+with optional local ZIP reuse; writes download progress to `stderr` and the JSON
+result to `stdout`),
+`xec publish-initial-runtime <commit> (--previous <commit> --work <dir> | --source <dir> --artifact <sha256>) --reader-artifact <sha256> --linux-fs <tgz>`
+(qualifies/resumes or imports a verified Linux x64 `v24.10.0` initial-install
+distribution with pinned `@xec-sh/linux-fs` `0.13.10` into
+`$OMNITRON_HOME/initial-node-catalog/<artifact>` for Console **Install Omnitron**),
 and `xec release <version> --receive <run-id> --workspace <abs-dir> --prepared-commit <sha>`
 (resumes an interrupted GitHub release preparation with bounded range downloads).
 The worker checks the directory's
@@ -723,7 +733,13 @@ receipts or authorizes SDK selection, recovery, reconciliation or migration, and
 cannot be issued by an aborted plan, rollback, plain stop/start,
 `preservationRenewal` or changed checkout. During SDK retention, progress lines
 report completed regular files, symbolic links and logical MiB at most once
-every 2 seconds (and once at `verify`).
+every 2 seconds (and once at `verify`). Launch-review failures emit structured
+`[<code>]` diagnostics (`native-probe-failed`, `infrastructure.preservation-blocked`,
+`infrastructure-review-changed`, `infrastructure-review-unavailable`,
+`infrastructure-review-invalid`, `infrastructure-review-required`), and checkout
+verification names the affected `<project>/<stack>` while distinguishing
+`SDK consumer` vs `SDK rollback checkout (--previous)` and uncommitted changes
+vs a mismatched `scopedReview` commit.
 
 SDK watching uses Xec Loader for filesystem observation. From Omnitron 0.4.9, the watched directories and shared files follow the Turbo task graph; Turbo inputs decide whether a change requires a build. Declare build inputs in Turbo, including generators and shared configuration. Unsupported or unbounded watch roots produce an explicit error. Atomic saves are detected, changes are coalesced, and edits made during a build are processed afterward. Generated output and installed dependencies do not trigger a rebuild loop. Cancellation closes the watchers and waits for the active build to settle.
 See [local SDK development and registry deployments](./releases.md#local-sdk-development-and-registry-deployments).
@@ -766,7 +782,7 @@ infrastructure to a subset of the project's apps.
 | `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> --retained-stop <uuid> [--review <digest>]` | [Review a local gateway change after a cold start without launching applications.](#reload-local-gateway) |
 | `omnitron stack prepare-release <project> <stack> <release> [--build-run <id>] [--release-root <dir>] [--declarations <sha256>] [--file-transfer <id>]` | Fetch a missing release from the configured store, check target admission and stage archives on a local or remote stack |
 | `omnitron stack start <project> <stack> [--release <id>] [--reinstall] [--add-application <name> \| --return-expansion <digest>] [--deployment-review <digest>] [--wait-healthy <seconds>]` | Start the stack. An explicit release becomes the durable local selection. Later starts reuse it. With `--infrastructure preserve`, `--add-application` / `--return-expansion` apply or reverse a single-application expansion. |
-| `omnitron stack start <project> <stack> --working-tree` | Start a stopped local stack from its registered source and clear its release selection. Release-only stacks refuse this option. |
+| `omnitron stack start <project> <stack> --working-tree [--infrastructure preserve --review <digest> --wait-healthy <1-3600>]` | Start a stopped local stack from its registered source and clear its release selection. Release-only stacks refuse this option. After a confirmed `--keep-infrastructure` stop, passing `--infrastructure preserve --review <digest> --wait-healthy <seconds>` waits for two distinct healthy observations of the same acknowledged process generations (`stopOperationId` and `infrastructureReview` in `--json` output; incompatible with `--dry-run`, `--release`, `--prepared`, `--reinstall`, `--allow-dirty` and `--deployment-review`). On a lost reply or timeout, inspect `omnitron stack status <project> <stack> --json` before acting again. |
 | `omnitron stack resume <project> <stack>` | Resume the retained release on the nodes in a confirmed cluster stop. Partial and unconfirmed results exit nonzero. Inspect each node in `--json` output. |
 | `omnitron stack stop <project> <stack> [--keep-infrastructure] [--for-runtime <artifact> --backup-window-minutes <1-60>] [--dry-run] [--review <digest>]` | Inspect every target with `--dry-run`. The default stops applications and containers, retaining volumes. Add `--keep-infrastructure` to stop applications while preserving containers and ownership. Use the same mode and digest for execution. |
 | `omnitron stack runtime <project> <stack>` | Show runtime details (containers, ports) |
@@ -1707,7 +1723,7 @@ outcome is not a rollback. Inspect `omnitron --json webapp status` before retryi
 | Command | Effect |
 | ------- | ------ |
 | `omnitron kb mcp` | Start MCP stdio server for AI assistants |
-| `omnitron kb index [--full]` | Reindex the knowledge base (`--watch` is accepted by the parser in `v0.4.49` but performs a one-shot reindex and exits) |
+| `omnitron kb index [--full]` | Reindex the knowledge base (`--watch` is accepted by the parser in `v0.4.51` but performs a one-shot reindex and exits) |
 | `omnitron kb status` | KB index health and statistics |
 | `omnitron kb query <question>` | Test a query against the KB |
 

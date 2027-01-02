@@ -7,6 +7,7 @@ import sidebars from './src/data/sidebars.json' with { type: 'json' };
 
 export default defineLumenConfig({
   title: 'Omnitron',
+  titleTemplate: '{title} · {site}',
   tagline: 'A privacy-first, self-hosted full-stack platform. Build and operate systems on infrastructure you control.',
   url: process.env.SITE_URL || 'https://omnitron.dev',
   baseUrl: process.env.SITE_BASE_URL || '/',
@@ -18,6 +19,10 @@ export default defineLumenConfig({
   locales: {
     defaultLocale: 'en',
     locales: [...SUPPORTED_LOCALES],
+  },
+  llmsFull: {
+    mode: 'split',
+    maxBytes: 1_048_576,
   },
   gates: [translationGate],
   // The shared Prism identity is immutable for this build. Reuse its

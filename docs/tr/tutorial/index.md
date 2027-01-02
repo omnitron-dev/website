@@ -6,14 +6,14 @@ title: "Genel Bakış"
 description: "6 adımlı eğitim — boş klasörden yayına alınmış uygulamaya."
 locale: "tr"
 canonicalId: "tutorial/index"
-canonicalSha256: "e6e44bb5dcc2d578"
+canonicalSha256: "f0988cd5473ba737"
 ---
 
 # Eğitim — sıfırdan yayına {#tutorial-from-zero-to-deployed}
 
 [İlk HTTP çağrısı](../getting-started/quickstart.md#inside-the-call) üzerine inşa edin.
 Her adım bir katman ekler ve bir sonraki adıma geçmeden önce bir kontrol içerir. Çalışma alanı
-boyunca aynı Omnitron SDK sürümünü kullanın. Bu örnekler 0.4.49 sürümünü hedefler.
+boyunca aynı Omnitron SDK sürümünü kullanın. Bu örnekler 0.4.51 sürümünü hedefler.
 
 Eğitimin sonunda şunlara sahip olacaksınız:
 - Kimlik doğrulama ve veritabanı içeren bir Titan arka ucu.

@@ -1,20 +1,20 @@
 ---
 id: "id/titan/modules/database"
 slug: "/id/docs/titan/modules/database"
-title: "Modul titan-database"
+title: "Basis Data Titan (titan-database)"
 description: "Konfigurasikan akses basis data, migrasi, dan batas transaksi dalam aplikasi Titan."
 locale: "id"
 canonicalId: "titan/modules/database"
-canonicalSha256: "5bda3fb50e785dfe"
+canonicalSha256: "15e394dccd090f64"
 ---
 
-# titan-database {#titan-database}
+# Basis Data Titan (titan-database) {#titan-database}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-database</span>
 
-Query builder bertipe berbasis Kysely dengan konfigurasi repositori berbasis
-dekorator, migrasi deklaratif, row-level security, sistem plugin
-(soft-delete / timestamp / audit), multi-dialek (Postgres /
+Query builder bertipe berbasis Kysely dengan konfigurasi repositori
+berbasis dekorator, migrasi deklaratif, keamanan tingkat baris (row-level security), sistem
+plugin (soft-delete / timestamps / audit), multi-dialek (Postgres /
 MySQL / SQLite), serta konteks transaksi berbasis `AsyncLocalStorage` sehingga
 pemanggilan bersarang dapat berpartisipasi dalam transaksi aktif tanpa perlu
 meneruskan parameter secara manual.
@@ -23,7 +23,7 @@ meneruskan parameter secara manual.
 pnpm add @omnitron-dev/titan-database
 ```
 
-## Panduan Cepat {#quickstart}
+## Mulai Cepat {#quickstart}
 
 ### Koneksi tunggal {#single-connection}
 
@@ -48,10 +48,10 @@ class AppModule {}
 
 ### SQLite {#sqlite}
 
-Pasang peer dependency opsional `better-sqlite3` saat menggunakan dialek SQLite.
+Pasang dependensi peer opsional `better-sqlite3` saat menggunakan dialek SQLite.
 `DatabaseModule` membuka SQLite pada koneksi pertama. Untuk jurnal lokal
 khusus, titik masuk `@omnitron-dev/titan-database/sqlite` mengekspos driver
-terverifikasi yang sama secara langsung.
+terperiksa yang sama secara langsung.
 
 ```ts
 import { openSqliteDatabase } from '@omnitron-dev/titan-database/sqlite';
@@ -65,18 +65,17 @@ try {
 }
 ```
 
-Untuk jurnal Kysely berbasis file, impor `WorkerSqliteDialect` dari
-`@omnitron-dev/titan-database/sqlite-worker`. Teruskan nama file basis data ke
-dialek tersebut dan panggil `destroy()` pada instance Kysely saat shutdown.
-Worker memiliki koneksi tersebut dan menjalankan operasi baca, tulis, serta
-penantian lock secara native di luar event loop pemanggil. Transaksi tetap
-diserialkan pada koneksi tersebut. Gunakan driver langsung di atas untuk akses
-sinkron ke basis data lokal.
+Untuk jurnal Kysely berbasis berkas, impor `WorkerSqliteDialect` dari
+`@omnitron-dev/titan-database/sqlite-worker`. Teruskan nama berkas basis data ke
+dialek tersebut dan panggil `destroy()` pada instans Kysely saat shutdown. Worker
+memegang koneksi dan melakukan operasi baca, tulis, serta penungguan kunci (lock wait)
+secara native di luar event loop pemanggil. Transaksi tetap dijalankan secara serial pada koneksi tersebut.
+Gunakan driver langsung di atas untuk akses sinkron ke basis data lokal.
 
-Binding native memerlukan Node-API 10. Omnitron memerlukan kapabilitas ini untuk
-state persisten dan log-nya. Pada runtime Node yang tidak kompatibel, membuka
-SQLite akan memunculkan galat JavaScript sebelum memuat binding. Pengguna
-PostgreSQL dan MySQL dapat menggunakan driver masing-masing secara independen.
+Binding native memerlukan Node-API 10. Omnitron membutuhkan kemampuan ini untuk
+status tahan lama (durable state) dan log-nya. Pada runtime Node yang tidak kompatibel, membuka SQLite akan
+memicu galat JavaScript sebelum memuat binding. Pengguna PostgreSQL dan MySQL dapat
+menggunakan driver mereka sendiri secara independen.
 
 ### Beberapa koneksi bernama {#multiple-named-connections}
 
@@ -89,7 +88,7 @@ TitanDatabaseModule.forRoot({
 })
 ```
 
-### `forFeature` — registrasi repositori {#forfeature--repository-registration}
+### `forFeature` — pendaftaran repositori {#forfeature--repository-registration}
 
 ```typescript
 @Module({
@@ -102,9 +101,9 @@ TitanDatabaseModule.forRoot({
 class UsersModule {}
 ```
 
-`forFeature` mendaftarkan kelas-kelas repositori, menghubungkannya ke dalam
-container di bawah token per repositori, dan memastikan plugin berbasis
-dekorator (soft-delete, timestamp, audit) terikat dengan benar saat boot.
+`forFeature` mendaftarkan kelas repositori, menghubungkannya ke dalam
+kontainer di bawah token per-repositori, dan memastikan plugin berbasis dekorator
+(soft-delete, timestamps, audit) terikat dengan benar saat boot.
 
 ### Konfigurasi asinkron {#async-configuration}
 
@@ -125,26 +124,24 @@ TitanDatabaseModule.forRootAsync({
 })
 ```
 
-## Kesiapan skema komponen read-only {#read-only-component-schema-readiness}
+## Kesiapan skema komponen hanya-baca {#read-only-component-schema-readiness}
 
-Gunakan `@omnitron-dev/titan-database/readiness` ketika sebuah komponen harus
-memverifikasi skema PostgreSQL yang dikonsumsinya sebelum menerima trafik. Titik
-masuk opsional ini mengekspor `requirePostgresSchema`, `SchemaReadinessError`,
-`requiredColumn`, `nullableColumn`, beserta tipe kontraknya. Utilitas ini
-meminjam pool yang sudah ada, melakukan pemeriksaan katalog dalam **transaksi
-read-only dengan isolasi repeatable-read**, lalu melepaskan koneksinya.
-Mengimpornya tidak membuat pool, tidak memuat driver PostgreSQL, tidak
-membangun DI container, dan tidak menjalankan migrasi.
+Gunakan `@omnitron-dev/titan-database/readiness` ketika sebuah komponen harus memverifikasi
+skema PostgreSQL yang digunakannya sebelum menerima lalu lintas. Titik masuk opsional ini
+mengekspor `requirePostgresSchema`, `SchemaReadinessError`, `requiredColumn`,
+`nullableColumn`, beserta tipe kontraknya. Modul ini meminjam pool yang sudah ada, melakukan
+pemeriksaan katalog dalam **transaksi hanya-baca (read-only) dengan isolasi repeatable-read**, lalu melepaskan
+koneksinya. Mengimpornya tidak membuat pool, tidak memuat driver PostgreSQL, tidak membangun
+kontainer DI, maupun menjalankan migrasi.
 
 Aplikasi Omnitron dapat mengimpor API yang identik melalui
-`@omnitron-dev/omnitron/readiness`; aplikasi tidak perlu bergantung pada Kysera
-atau mengakses internal Titan. Pilih titik masuk publik sesuai lapisan yang
-digunakan aplikasi Anda.
+`@omnitron-dev/omnitron/readiness`; aplikasi tidak perlu bergantung pada Kysera atau mengakses
+internal Titan. Pilih titik masuk publik yang sesuai dengan lapisan yang digunakan aplikasi Anda.
 
 ### Deklarasikan kebutuhan komponen ini {#declare-what-this-component-requires}
 
-Aplikasi memiliki driver dan pool-nya sendiri. Contoh ini menggunakan `pg`;
-pasang driver tersebut jika belum menjadi dependensi aplikasi.
+Aplikasi memiliki driver dan pool-nya sendiri. Contoh ini menggunakan `pg`; pasang
+driver tersebut jika belum menjadi dependensi aplikasi.
 
 ```typescript
 import { Pool } from 'pg';
@@ -191,146 +188,138 @@ export async function openWorkerPool(connectionString: string): Promise<Pool> {
 }
 ```
 
-Panggil fungsi ini selama startup normal komponen, setelah
+Panggil fungsi ini selama proses startup normal komponen, setelah
 [fase migrasi milik stack](../../omnitron/migrations.md#stack-owned-migrations)
-dan sebelum melayani permintaan atau memproses pekerjaan. Terus gunakan pool
-yang dikembalikan; aplikasi akan menutupnya saat shutdown. Pemeriksa itu sendiri
-membiarkan pool yang dipinjam tetap terbuka. Hindari menjalankan salinan
-registri migrasi bersama milik komponen itu sendiri: migrasi berikutnya yang
-tidak terkait tidak boleh memaksa worker lama yang masih kompatibel berubah
-menjadi penulis skema.
+dan sebelum melayani permintaan atau memproses pekerjaan. Lanjutkan menggunakan pool yang dikembalikan;
+aplikasi akan menutupnya saat shutdown. Pemeriksa sendiri membiarkan pool yang dipinjam tetap
+terbuka. Hindari memulai salinan registri migrasi bersama milik komponen sendiri:
+migrasi lain yang tidak terkait di kemudian hari tidak boleh memaksa worker lama yang masih kompatibel menjadi
+penulis skema.
 
 ### Kontrak kompatibilitas {#compatibility-contract}
 
-`PostgresSchemaRequirement` menentukan nama komponen, skema opsional, serta
-tabel dan rutin yang dibutuhkannya. Tanpa `schema`, `current_schema()` milik
-PostgreSQL pada koneksi yang dipinjam akan memilih namespace. Deklarasikan
-subset yang dibutuhkan alih-alih seluruh snapshot basis data historis.
+`PostgresSchemaRequirement` menentukan nama komponen, skema opsional, serta tabel
+dan rutin yang dibutuhkannya. Tanpa `schema`, `current_schema()` PostgreSQL pada
+koneksi yang dipinjam akan memilih namespace. Deklarasikan subset yang diperlukan
+alih-alih seluruh snapshot historis basis data.
 
-| Kontrak | Apa yang diperiksa |
+| Kontrak | Hal yang diperiksa |
 | --- | --- |
-| `PostgresTableRequirement.columns` | Tabel fisik yang wajib ada dan bentuk kolom persis seperti yang dideklarasikan; view dan foreign table tidak memenuhinya |
+| `PostgresTableRequirement.columns` | Tabel fisik yang diperlukan dan bentuk kolom yang dideklarasikan secara persis; view dan foreign table tidak memenuhinya |
 | `PostgresColumnRequirement.type` / `nullable` | Nama tipe katalog PostgreSQL dan nullability yang persis; helper mengatur flag nullability |
-| `typeSchema` | Namespace tipe; default ke `pg_catalog`, dan dapat menyebutkan skema yang berisi enum atau domain |
-| `formattedType` | Penulisan persis `format_type` opsional, seperti `numeric(12,2)` atau `character varying(80)` |
-| `default` / `defaultExpression` | Keberadaan nilai default, atau representasi persis `pg_get_expr`-nya ketika maknanya penting |
-| `generated` | `false` mewajibkan kolom yang dapat ditulis; string mewajibkan ekspresi generated yang persis |
-| `insert: true` | Kolom yang dideklarasikan harus dapat ditulis kecuali ekspresi secara eksplisit diwajibkan; kolom non-null tambahan harus menyediakan nilai default, identity, atau generated |
-| `unique` | Kolom kunci unik seluruh tabel secara berurutan, ditegakkan secara langsung oleh indeks unik yang valid; primary/unique constraint dan indeks mandiri berbagi pemeriksaan ini |
-| `foreignKeys` | Kolom lokal/referensi secara berurutan, tabel referensi dalam skema yang diperiksa, dan aksi delete/update yang persis; default-nya adalah `no action` |
+| `typeSchema` | Namespace tipe; bawaannya adalah `pg_catalog`, dan dapat menyebut nama skema yang berisi enum atau domain |
+| `formattedType` | Ejaan `format_type` persis yang bersifat opsional, seperti `numeric(12,2)` atau `character varying(80)` |
+| `default` / `defaultExpression` | Keberadaan nilai default, atau representasi `pg_get_expr` persisnya ketika maknanya penting |
+| `generated` | `false` mensyaratkan kolom yang dapat ditulis; string mensyaratkan ekspresi generated yang persis |
+| `insert: true` | Kolom yang dideklarasikan harus dapat ditulis kecuali ekspresi disyaratkan secara eksplisit; kolom non-null tambahan harus menyediakan nilai default, identity, atau generated |
+| `unique` | Kolom kunci unik seluruh tabel yang berurutan, ditegakkan secara langsung oleh indeks unik yang valid; constraint primary/unique dan indeks mandiri berbagi pemeriksaan ini |
+| `foreignKeys` | Kolom lokal/referensi yang berurutan, tabel referensi di skema yang diperiksa, dan aksi delete/update yang persis; bawaannya adalah `no action` |
 
-Tabel tambahan yang kompatibel serta kolom nullable/bernilai default
-diperbolehkan. Proyeksi read-only dapat mengabaikan pembedaan `generated`;
-kontrak insert secara default mensyaratkan kolom yang dideklarasikan non-generated.
+Tabel tambahan dan kolom nullable/ber-default yang kompatibel tetap diizinkan. Proyeksi
+hanya-baca dapat mengabaikan pembedaan `generated`; kontrak insert secara bawaan mensyaratkan
+kolom yang dideklarasikan bukan merupakan kolom generated.
 
-`CREATE UNIQUE INDEX` mandiri dapat menegakkan kunci yang sama dengan
-primary/unique constraint dan dapat mendukung foreign key. Pemeriksaan kesiapan
-memeriksa indeks penegak tersebut di katalog PostgreSQL: indeks harus unik,
-valid, siap, aktif, dan langsung (immediate), tanpa predikat atau ekspresi.
-Kolom `INCLUDE` membawa payload dan dikecualikan dari kunci berurutan. Indeks
-parsial, tidak valid, belum selesai, sedang dihapus, atau deferrable tidak
+Pernyataan `CREATE UNIQUE INDEX` mandiri dapat menegakkan kunci yang sama seperti constraint
+primary/unique dan dapat mendukung foreign key. Pemeriksaan kesiapan menginspeksi indeks penegak tersebut
+di katalog PostgreSQL: indeks harus bersifat unik, valid, siap (ready), aktif (live), dan langsung (immediate), tanpa
+predikat atau ekspresi. Kolom `INCLUDE` membawa payload dan dikecualikan dari
+kunci berurutan. Indeks parsial, tidak valid, belum selesai, sedang dihapus (dropping), atau dapat ditunda (deferrable) tidak
 memenuhi `unique`. Foreign key diperiksa secara terpisah. Hal ini tidak
-mengharuskan perubahan migrasi untuk mengubah indeks valid yang sudah ada
-menjadi constraint. Lihat [metadata indeks PostgreSQL](https://www.postgresql.org/docs/current/catalog-pg-index.html).
+mengharuskan perubahan migrasi untuk mengubah indeks valid yang sudah ada menjadi constraint.
+Lihat [metadata indeks PostgreSQL](https://www.postgresql.org/docs/current/catalog-pg-index.html).
 
-Pemeriksaan ini tidak membuktikan check constraint sembarang, performa indeks,
-izin kueri, kebijakan row-level, atau setiap invarian PostgreSQL yang mungkin ada.
+Pemeriksaan ini tidak membuktikan check constraint sembarang, performa indeks, izin kueri,
+kebijakan tingkat baris (row-level policy), atau setiap invarian PostgreSQL yang mungkin ada.
 
 ### Rutin dan trigger {#routines-and-triggers}
 
-`routines` mengikat setiap fungsi skalar biasa ke `argumentTypes` berurutan
-yang persis (tanpa argumen secara default), SHA-256 dari `pg_proc.prosrc`,
-bahasa (`sql` atau `plpgsql`), volatilitas (`i`, `s`, atau `v`), dan keamanan
-invoker. Fungsi variadic, berargumen default, dan yang mengembalikan set tidak
-dapat memenuhi kontrak ini. Overload yang tidak terkait tidak dihitung.
-`returnType` opsional menggunakan `format_type`: misalnya `bigint`, sedangkan
-`type` katalog sebuah kolom adalah `int8`.
+`routines` mengikat setiap fungsi skalar biasa ke `argumentTypes` berurutan yang persis
+(tanpa argumen secara bawaan), SHA-256 dari `pg_proc.prosrc`, bahasa
+(`sql` atau `plpgsql`), volatilitas (`i`, `s`, atau `v`), dan keamanan invoker. Fungsi variadik,
+berargumen bawaan, dan fungsi yang mengembalikan set tidak dapat memenuhi kontrak ini.
+Overload yang tidak terkait tidak dihitung. `returnType` opsional menggunakan `format_type`:
+misalnya `bigint`, sedangkan `type` katalog sebuah kolom adalah `int8`.
 
-`triggers` tabel mengikat nama fungsi, hash isi fungsi yang telah ditinjau,
-serta bitmask `tgtype` PostgreSQL. Trigger harus diaktifkan untuk eksekusi
-biasa, berlaku tanpa klausa `WHEN` atau filter kolom, tidak memiliki argumen
-trigger, dan memanggil fungsi PL/pgSQL berkeamanan invoker dalam skema yang
-diperiksa yang mengembalikan `trigger`. Singkatan `immutable` mendeklarasikan
-bentuk trigger tingkat baris `BEFORE UPDATE OR DELETE` (`type: 27`); isi fungsi
-yang telah ditinjau menentukan perilaku penolakan yang sebenarnya.
+`triggers` tabel mengikat nama fungsi, hash isi fungsi yang telah ditinjau, dan bitmask
+`tgtype` PostgreSQL. Trigger harus diaktifkan untuk eksekusi normal, berlaku
+tanpa filter `WHEN` atau filter kolom, tidak memiliki argumen trigger, serta memanggil fungsi
+PL/pgSQL berkeamanan invoker di skema yang diperiksa yang mengembalikan `trigger`.
+Shorthand `immutable` mendeklarasikan bentuk trigger tingkat baris `BEFORE UPDATE OR DELETE`
+(`type: 27`); isi fungsi yang telah ditinjau menentukan perilaku penolakan yang sebenarnya.
 
-Turunkan `bodySha256` dari isi fungsi persis yang disediakan oleh sumber migrasi
-yang telah ditinjau. Jangan menurunkan hash yang diharapkan dari fungsi aktif
-yang sedang diperiksa: hal itu akan menerima penyimpangan (drift) yang justru
-ingin dideteksi oleh kontrak ini. Pemeriksa membandingkan properti dan byte; ia
-tidak menganalisis semantik SQL sembarang.
+Turunkan `bodySha256` dari isi fungsi persis yang disediakan oleh sumber migrasi yang telah
+ditinjau. Jangan menurunkan hash yang diharapkan dari fungsi aktif (live) yang sedang diperiksa:
+hal itu akan menerima penyimpangan (drift) yang justru ingin dideteksi oleh kontrak ini. Pemeriksa
+membandingkan properti dan byte; ia tidak menganalisis semantik SQL sembarang.
 
-Untuk rutin dan fungsi trigger, `configuration` adalah himpunan persis dari
-pengaturan `pg_proc.proconfig`, kosong secara default. `schemaSearchPath: true`
-selain itu mewajibkan `pg_catalog, <checked schema>, pg_temp` menggunakan
-pengutipan identifier PostgreSQL. Pengaturan lain yang disengaja tetap harus
-dideklarasikan. Hal ini mengikat resolusi nama ke namespace komponen tanpa
-mempercayai search path pemanggil yang dapat diubah; ini bukan pembuktian
-keamanan SQL secara umum.
+Untuk rutin dan fungsi trigger, `configuration` adalah himpunan persis dari pengaturan
+`pg_proc.proconfig`, kosong secara bawaan. `schemaSearchPath: true` sebagai tambahan
+mensyaratkan `pg_catalog, <checked schema>, pg_temp` menggunakan pengutipan pengenal (identifier quoting)
+PostgreSQL. Pengaturan disengaja lainnya harus tetap dideklarasikan. Ini mengikat resolusi nama
+ke namespace komponen tanpa memercayai search path pemanggil yang dapat diubah;
+ini bukan pembuktian keamanan SQL secara umum.
 
-### Tenggat waktu dan pelaporan kegagalan {#deadlines-and-failure-reporting}
+### Batas waktu dan pelaporan kegagalan {#deadlines-and-failure-reporting}
 
-Argumen ketiga opsional adalah `PostgresReadinessOptions`:
+Argumen ketiga yang bersifat opsional adalah `PostgresReadinessOptions`:
 
-| Opsi | Default | Batas |
+| Opsi | Bawaan | Batas |
 | --- | --- | --- |
-| `statementTimeoutMs` | 10.000 ms | Setiap pernyataan PostgreSQL |
-| `lockTimeoutMs` | 1.000 ms | Setiap penantian lock PostgreSQL |
+| `statementTimeoutMs` | 10,000 ms | Setiap pernyataan PostgreSQL |
+| `lockTimeoutMs` | 1,000 ms | Setiap penungguan kunci PostgreSQL |
 
-Keduanya menerima bilangan bulat positif dalam milidetik dalam rentang yang
-didukung PostgreSQL. Pengaturan ini bersifat lokal terhadap transaksi dan akan
-dipulihkan setelahnya. Pengaturan ini **bukan** batas waktu total operasi.
-Atur batas waktu perolehan pool yang terbatas secara terpisah, seperti
-`connectionTimeoutMillis` milik `pg`; pemilik pool mengontrol perolehan koneksi.
+Keduanya menerima bilangan bulat positif dalam milidetik sesuai rentang yang didukung PostgreSQL.
+Pengaturan ini bersifat lokal terhadap transaksi dan dipulihkan setelahnya. Keduanya **bukan**
+batas waktu total operasi. Tetapkan batas waktu akuisisi pool yang terbatas secara terpisah,
+seperti `connectionTimeoutMillis` milik `pg`; pemilik pool mengendalikan akuisisi.
 
-Ketidakcocokan skema akan melempar `SchemaReadinessError` dengan
-`code: 'database_schema_incompatible'` yang stabil, nama komponen, dan
-masing-masing `violations`. Kegagalan autentikasi, koneksi, dan timeout
-PostgreSQL tetap mempertahankan galatnya masing-masing. Laporkan kegagalan
-sebenarnya melalui jalur kesehatan/diagnostik normal aplikasi; jangan
-menerjemahkan basis data yang tidak tersedia menjadi “skema kompatibel.”
-Pemeriksaan ini tidak menerapkan DDL, tidak menulis jurnal migrasi, dan tidak
-pernah memperbaiki skema secara otomatis.
+Ketidakcocokan skema memicu `SchemaReadinessError` dengan
+`code: 'database_schema_incompatible'` yang stabil, nama komponen, serta masing-masing
+`violations`. Kegagalan autentikasi, koneksi, dan batas waktu PostgreSQL mempertahankan
+galatnya sendiri. Laporkan kegagalan aktual tersebut melalui jalur kesehatan/diagnostik normal
+aplikasi; jangan menerjemahkan basis data yang tidak tersedia menjadi “skema kompatibel.”
+Pemeriksaan ini tidak menerapkan DDL, tidak menulis jurnal migrasi, dan tidak pernah
+memperbaiki skema secara otomatis.
 
 ## `DatabaseModuleOptions` {#databasemoduleoptions}
 
-| Opsi                    | Tipe                                                                 |
-| ----------------------- | -------------------------------------------------------------------- |
-| `connection`            | `DatabaseConnection` — koneksi tunggal                               |
-| `connections`           | `Record<string, DatabaseConnection>` — beberapa koneksi bernama      |
-| `kysera`                | `{ core?, repository?, plugins? }` — konfigurasi integrasi Kysera (`kysera.repository` berstatus `NOT IMPLEMENTED` di `v0.4.49`) |
-| `plugins`               | `PluginsConfiguration` — soft-delete / timestamp / audit global      |
-| `isGlobal`              | `boolean` — daftarkan modul secara global                            |
-| `rls`                   | `{ enabled, activation?, maxBulkRowChecks? }` — integrasi Row-Level Security |
+| Opsi | Tipe |
+| --- | --- |
+| `connection` | `DatabaseConnection` — koneksi tunggal |
+| `connections` | `Record<string, DatabaseConnection>` — beberapa koneksi bernama |
+| `kysera` | `{ core?, repository?, plugins? }` — konfigurasi integrasi Kysera (`kysera.repository` berstatus `NOT IMPLEMENTED` di `v0.4.51`) |
+| `plugins` | `PluginsConfiguration` — soft-delete / timestamps / audit global |
+| `isGlobal` | `boolean` — daftarkan modul secara global |
+| `rls` | `{ enabled, activation?, maxBulkRowChecks? }` — integrasi Row-Level Security |
 | `defaultIsolationLevel` | Tingkat isolasi (juga melalui `transactionOptions.defaultIsolationLevel`) |
-| `shutdownTimeout`       | `number` (ms) — anggaran waktu penutupan koneksi                     |
-| `slowQueryThresholdMs`  | `number` (ms) — ambang batas inklusif untuk `slowQueryCount` (default `500`; `0` menghitung setiap penyelesaian; melempar `RangeError` jika negatif atau tidak hingga sebelum membuka pool) |
-| `camelCase`             | `boolean` — aktifkan `CamelCasePlugin`                               |
-| `defaultSchema`         | `string` — awalan skema default                                      |
+| `shutdownTimeout` | `number` (ms) — anggaran waktu penutupan koneksi |
+| `slowQueryThresholdMs` | `number` (ms) — ambang batas inklusif untuk `slowQueryCount` (bawaan `500`; `0` menghitung setiap penyelesaian kueri; memicu `RangeError` jika negatif atau non-finit sebelum membuka pool) |
+| `camelCase` | `boolean` — aktifkan `CamelCasePlugin` |
+| `defaultSchema` | `string` — awalan skema bawaan |
 | `circuitBreaker` / `healthCheck` / `logger` | Hook ketahanan, pemeriksaan kesehatan, dan logger opsional |
 
-:::note{title="Opsi yang dideklarasikan tetapi belum diimplementasikan di `v0.4.49`"}
+:::note{title="Opsi yang dideklarasikan tetapi belum diimplementasikan di `v0.4.51`"}
 `migrations`, `autoMigrate`, `failOnMigrationError`, `queryTimeout`,
-`statementTimeout`, seluruh field `transactionOptions` kecuali
+`statementTimeout`, semua field `transactionOptions` kecuali
 `defaultIsolationLevel`, serta field `PoolConfig` selain `max`,
 `idleTimeoutMillis`, dan `acquireTimeoutMillis` (yang dipetakan ke
-`connectionTimeoutMillis` PostgreSQL) dideklarasikan pada antarmuka TypeScript
-sebagai `NOT IMPLEMENTED` dan tidak memiliki efek saat runtime di `v0.4.49`.
+`connectionTimeoutMillis` PostgreSQL) dideklarasikan pada antarmuka TypeScript sebagai
+`NOT IMPLEMENTED` dan tidak memiliki efek saat runtime di `v0.4.51`.
 :::
 
 ## `DatabaseConnection` {#databaseconnection}
 
-| Field             | Tipe                                                              |
-| ----------------- | ----------------------------------------------------------------- |
-| `name?`           | `string`                                                          |
-| `dialect`         | `'postgres' \| 'mysql' \| 'sqlite'`                               |
-| `connection`      | `string \| ConnectionConfig` — URL atau objek konfigurasi         |
-| `pool?`           | `{ min, max, acquireTimeoutMillis, idleTimeoutMillis }`           |
-| `debug?`          | `boolean`                                                         |
-| `plugins?`        | `string[]` — nama-nama plugin                                     |
-| `migrationsPath?` | `string`                                                          |
-| `seedsPath?`      | `string`                                                          |
-| `coerceBigint?`   | `boolean` — parse `BIGINT` PG sebagai `number` JS jika aman (default `true` untuk PG) |
+| Field | Tipe |
+| --- | --- |
+| `name?` | `string` |
+| `dialect` | `'postgres' \| 'mysql' \| 'sqlite'` |
+| `connection` | `string \| ConnectionConfig` — URL atau objek konfigurasi |
+| `pool?` | `{ min, max, acquireTimeoutMillis, idleTimeoutMillis }` |
+| `debug?` | `boolean` |
+| `plugins?` | `string[]` — nama plugin |
+| `migrationsPath?` | `string` |
+| `seedsPath?` | `string` |
+| `coerceBigint?` | `boolean` — parse `BIGINT` PG sebagai `number` JS jika aman (bawaan `true` untuk PG) |
 
 ## Pola repositori — `TransactionAwareRepository<DB, Table>` {#repository-pattern--transactionawarerepositorydb-table}
 
@@ -360,18 +349,18 @@ export class UsersRepository extends TransactionAwareRepository<Database, 'users
 
 | Metode                                          | Tujuan                                        |
 | ----------------------------------------------- | --------------------------------------------- |
-| `findById(id)`                                  | Ambil berdasarkan kunci utama (`null` jika tidak ada) |
-| `findByIds(ids[])`                              | Ambil banyak baris berdasarkan kunci utama    |
-| `create(data)` / `createMany(data[])`          | Sisipkan satu / banyak baris (mengembalikan baris yang disisipkan) |
-| `update(id, data)`                              | Perbarui berdasarkan id (mengembalikan baris atau `null`) |
-| `delete(id)`                                    | Hapus permanen berdasarkan id (mengembalikan `boolean`) |
-| `softDelete(id)` / `restore(id)`               | Hapus lunak / pulihkan (memerlukan `@SoftDelete`) |
+| `findById(id)`                                  | Mengambil data berdasarkan primary key (`null` jika tidak ditemukan) |
+| `findByIds(ids[])`                              | Mengambil banyak data berdasarkan primary key |
+| `create(data)` / `createMany(data[])`          | Menyisipkan satu / banyak data (mengembalikan baris yang disisipkan) |
+| `update(id, data)`                              | Memperbarui data berdasarkan id (mengembalikan baris atau `null`) |
+| `delete(id)`                                    | Menghapus permanen berdasarkan id (mengembalikan `boolean`) |
+| `softDelete(id)` / `restore(id)`               | Soft-delete / memulihkan data (memerlukan `@SoftDelete`) |
 | `list(options?)`                                | Daftar dengan paginasi offset → `OffsetPaginatedResult` |
 | `findWhere(where, options?)`                    | `WHERE` dinamis (melalui operator `@kysera/repository`) |
-| `findOneWhere(where)` / `countWhere(where)`     | Satu kecocokan / hitung berdasarkan `WHERE`   |
+| `findOneWhere(where)` / `countWhere(where)`     | Satu kecocokan / jumlah baris berdasarkan `WHERE` |
 | `updateWhere(where, data)` / `deleteWhere(where)` | Pembaruan / penghapusan massal berdasarkan `WHERE` (mengembalikan jumlah) |
 | `exists(id)` / `count()`                        | Pemeriksaan keberadaan / jumlah baris         |
-| `upsert(data, options)` / `upsertMany(data[], options)` | Sisipkan atau perbarui                    |
+| `upsert(data, options)` / `upsertMany(data[], options)` | Sisipkan-atau-perbarui                  |
 
 ### Aksesor terproteksi {#protected-accessors}
 
@@ -380,7 +369,7 @@ export class UsersRepository extends TransactionAwareRepository<Database, 'users
 | `executor`                     | Eksekutor saat ini — sadar transaksi                   |
 | `inTransaction`                | `true` jika berjalan di dalam konteks transaksi        |
 | `transaction`                  | `Transaction<DB>` saat ini jika ada                    |
-| `hasSoftDelete`                | Penanda plugin (diatur oleh `@SoftDelete`)             |
+| `hasSoftDelete`                | Flag plugin (diatur oleh `@SoftDelete`)                |
 | `softDeleteColumn`             | Nama kolom (default `'deletedAt'`)                     |
 
 ## `DatabaseManager` {#databasemanager}
@@ -418,48 +407,52 @@ class ReportsService {
 
 | Metode                                          | Tujuan                                               |
 | ----------------------------------------------- | ---------------------------------------------------- |
-| `getConnection(name?)`                          | `async` — `Kysely<unknown>` sadar-plugin bernama atau default |
-| `getExecutor(name?, plugins?)`                  | `async` — eksekutor Kysera sadar-plugin (hanya pada `DatabaseManager` konkret; tidak ada pada `IDatabaseManager`) |
-| `getPool(name?)` / `getPoolMetrics(name?)`      | Pool driver mentah / statistik pool (`getPoolMetrics` hanya ada pada `DatabaseManager` konkret) |
-| `getMetrics(name?)`                             | Snapshot `DatabaseQueryMetrics` terpisah per pool (atau `{}` untuk nama yang tidak dikenal; tidak menjalankan SQL; hanya pada `DatabaseManager` konkret) |
-| `resetQueryMetrics(name?)`                      | Setel ulang penghitung kueri aplikasi & kesehatan dan rotasi `generation` secara independen dari `resetPoolMetrics(name?)` (hanya pada `DatabaseManager` konkret) |
-| `slowQueryThresholdMs` (readonly)               | Ambang batas inklusif kueri lambat yang diselesaikan dalam ms (default `500`; hanya pada `DatabaseManager` konkret) |
+| `getConnection(name?)`                          | `async` — `Kysely<unknown>` yang sadar plugin, bernama atau default |
+| `getExecutor(name?, plugins?)`                  | `async` — eksekutor Kysera yang sadar plugin (hanya pada `DatabaseManager` konkret; tidak ada di `IDatabaseManager`) |
+| `getPool(name?)` / `getPoolMetrics(name?)`      | Pool driver mentah / statistik pool (`getPoolMetrics` hanya ada di `DatabaseManager` konkret) |
+| `getMetrics(name?)`                             | Snapshot `DatabaseQueryMetrics` terpisah per pool (atau `{}` untuk nama yang tidak dikenal; tidak mengeluarkan SQL; hanya pada `DatabaseManager` konkret) |
+| `resetQueryMetrics(name?)`                      | Mereset penghitung kueri aplikasi & kesehatan serta merotasi `generation` secara independen dari `resetPoolMetrics(name?)` (hanya pada `DatabaseManager` konkret) |
+| `slowQueryThresholdMs` (readonly)               | Ambang batas inklusif kueri lambat yang terselesaikan dalam ms (default `500`; hanya pada `DatabaseManager` konkret) |
 | `isConnected(name?)` / `getConnectionNames()`   | Status koneksi / nama yang terdaftar                 |
 | `close(name?)` / `closeAll()`                   | Pembersihan asinkron untuk satu / semua koneksi (saat shutdown) |
 
-Transaksi dijalankan melalui fungsi pembantu mandiri `runInTransaction(conn, fn, options?)`
-(di bawah), **bukan** metode pada manager — teruskan koneksi dari
-`getConnection()`.
+Transaksi dijalankan melalui helper mandiri `runInTransaction(conn, fn, options?)`
+(di bawah ini), **bukan** metode pada manager — teruskan koneksi dari
+`getConnection()` ke dalamnya.
 
 ### Metrik kueri dan probe kesehatan {#query-metrics-and-health-probes}
 
-`DatabaseManager` menginstrumentasi `onCreateConnection` milik Kysely di seluruh PostgreSQL,
-MySQL, dan SQLite (`executeQuery` dan `streamQuery`), dengan mengekspos penghitung kueri
-yang telah selesai melalui `DatabaseQueryCounters` dan `DatabaseQueryMetrics` (keduanya
-diekspor dari `@omnitron-dev/titan-database`; `DatabaseMetrics` mewarisi
+`DatabaseManager` menginstrumentasikan `onCreateConnection` milik Kysely di PostgreSQL,
+MySQL, dan SQLite (`executeQuery` dan `streamQuery`), yang mengekspos penghitung
+kueri yang telah selesai melalui `DatabaseQueryCounters` dan `DatabaseQueryMetrics` (keduanya
+diekspor dari `@omnitron-dev/titan-database`; `DatabaseMetrics` memperluas
 `Partial<DatabaseQueryMetrics>`):
 
-- **Apa yang diukur:** setiap panggilan driver yang selesai (berhasil maupun gagal,
+- **Apa yang diukur:** setiap pemanggilan driver yang selesai (baik yang berhasil maupun gagal,
   termasuk pernyataan transaksi seperti `BEGIN`/`COMMIT`) diukur waktunya dengan
   `performance.now()` monotonik dari pengiriman hingga penyelesaian (stream dihitung
-  sekali saat selesai, melempar galat, atau `return()` lebih awal, di mana `return()` lebih awal tidak dihitung
-  sebagai galat). Penungguan akuisisi pool, panggilan pool mentah yang melewati Kysely, dan
-  kompilasi kueri dikecualikan; teks SQL, nilai parameter, baris, dan detail
+  sekali saat selesai, melempar galat, atau `return()` lebih awal, dengan `return()` lebih awal
+  tidak dihitung sebagai galat). Waktu tunggu akuisisi pool, pemanggilan pool mentah yang melewati Kysely,
+  dan kompilasi kueri dikecualikan; teks SQL, nilai parameter, baris data, dan detail
   galat tidak pernah dicatat.
-- **Pemisahan probe kesehatan:** probe startup, periodik,
+- **Pemisahan probe kesehatan & pencatatan koneksi ulang:** probe saat startup, berkala,
   `checkConnectionHealth` manual, dan `DatabaseHealthIndicator` (`check()` /
   `kyseraHealthCheck()`) berjalan di dalam konteks `AsyncLocalStorage` dan
   terakumulasi di `healthQueries` secara terpisah dari penghitung aplikasi tingkat atas
-  (SQL aplikasi yang identik tetap dihitung sebagai pekerjaan aplikasi, dan probe bersamaan
-  yang dideduplikasi dihitung sekali).
+  (SQL aplikasi yang identik tetap dihitung sebagai beban kerja aplikasi, dan probe bersamaan
+  yang dideduplikasi dihitung sekali). Ketika loop pemeriksaan kesehatan mencoba pemulihan otomatis
+  dan koneksi ulang gagal, `DatabaseManager` mencatat nama koneksi
+  (tanpa mengulang galat driver mentah) dan membedakan kegagalan permanen
+  (`'Permanent connection failure. The health check loop will not retry'`) dari
+  pemutusan sementara (`'Connection is still down. The health check loop will retry'`).
 - **Ketersediaan dan generasi:** `available` bernilai `true` hanya ketika
-  pool yang berkontribusi terhubung dan terinstrumentasi (di dalam
+  pool yang berkontribusi terhubung dan terinstrumentasi (pada
   `DatabaseHealthIndicator.check().metrics`, hanya ketika setidaknya satu pool
   terdaftar dan setiap pool melaporkan `available: true`, dengan agregat SHA-256
   `generation` dan `averageQueryTime` khusus aplikasi). Bandingkan delta hanya
-  dalam `generation` yang sama; `resetQueryMetrics(name?)`, `reconnect()`, dan
-  pembuatan ulang pool merotasi `generation`, dan kueri yang sedang berjalan selesai terhadap
-  penghitung aslinya tanpa bocor ke generasi baru.
+  di dalam `generation` yang sama; `resetQueryMetrics(name?)`, `reconnect()`, dan
+  pembuatan ulang pool akan merotasi `generation`, dan kueri yang sedang berjalan diselesaikan terhadap
+  penghitung asalnya tanpa bocor ke generasi baru.
 
 ```typescript
 import {
@@ -478,7 +471,7 @@ manager.resetQueryMetrics('default'); // rotates generation independently of res
 
 Modul ini menggunakan `AsyncLocalStorage` untuk melacak transaksi aktif
 per permintaan. Pemanggilan repositori di dalam `runInTransaction` secara otomatis
-menggunakan transaksi tersebut; tidak perlu penyambungan manual.
+menggunakan transaksi tersebut; tidak diperlukan penyambungan manual.
 
 ```typescript
 import {
@@ -494,15 +487,15 @@ await runInTransaction(db, async () => {
 }, { name: 'signup' });
 ```
 
-### Fungsi pembantu {#helpers}
+### Helper {#helpers}
 
 | Fungsi                                    | Tujuan                                                  |
 | ----------------------------------------- | ------------------------------------------------------- |
-| `runInTransaction(db, fn, options?)`      | Buka transaksi baru dan jalankan `fn` di dalamnya (kebijakan `retry` opsional dibatasi oleh batas percobaan ulang Titan) |
-| `withTransactionRetry(fn, options?)`      | Pembungkus batas percobaan ulang Titan yang mendelegasikan ke percobaan ulang transaksi `@kysera/infra` sambil membatasi transaksi bersarang/asing |
-| `getExecutor(db)`                         | Kembalikan transaksi saat ini atau koneksi dasar (memblokir percobaan ulang yang melingkupinya jika menyelesaikan koneksi root asing di luar percobaan aktif) |
-| `getCurrentTransaction(db?)`              | Transaksi saat ini atau `undefined` (memperoleh transaksi yang diwarisi di luar percobaan aktif akan memblokir percobaan ulang yang melingkupinya) |
-| `isInTransactionContext(db?)`             | Pemeriksaan boolean yang aman tanpa memperoleh handle atau memblokir percobaan ulang yang melingkupinya |
+| `runInTransaction(db, fn, options?)`      | Membuka transaksi baru dan menjalankan `fn` di dalamnya (kebijakan `retry` opsional dibatasi oleh batas percobaan ulang Titan) |
+| `withTransactionRetry(fn, options?)`      | Pembungkus batas percobaan ulang Titan yang mendelegasikan ke percobaan ulang transaksi milik `@kysera/infra` sambil membatasi transaksi bersarang/asing |
+| `getExecutor(db)`                         | Mengembalikan transaksi saat ini atau koneksi dasar (memblokir percobaan ulang yang melingkupinya jika menyelesaikan koneksi root asing di luar percobaan aktif) |
+| `getCurrentTransaction(db?)`              | Transaksi saat ini atau `undefined` (mendapatkan transaksi warisan di luar percobaan aktif akan memblokir percobaan ulang yang melingkupinya) |
+| `isInTransactionContext(db?)`             | Pemeriksaan boolean yang aman tanpa mengambil handle atau memblokir percobaan ulang yang melingkupinya |
 | `getTransactionContext()`                 | Konteks lengkap: kedalaman, waktu mulai, nama, nama koneksi |
 
 ## Dekorator {#decorators}
@@ -516,11 +509,11 @@ import { Repository, SoftDelete, Timestamps, Audit, Migration }
 
 | Dekorator                              | Efek                                                       |
 | -------------------------------------- | ---------------------------------------------------------- |
-| `@Repository(table \| config)`         | Tandai kelas sebagai repositori; config: `{ table, connection?, softDelete?, timestamps?, audit? }` (`schema?`, `createSchema?`, `updateSchema?`, `validate?`, `plugins?`, dan `mapRow?` dideklarasikan sebagai `NOT IMPLEMENTED` pada `v0.4.49`; RLS dikonfigurasi secara terpisah melalui `@Policy`) |
-| `@SoftDelete({ column?, includeDeleted?, tables? })` | Perilaku hapus lunak — kolom default ke `'deletedAt'` |
-| `@Timestamps({ createdAt?, updatedAt? })` | Kolom stempel waktu yang dikelola otomatis              |
-| `@Audit({ table?, captureOldValues?, captureNewValues? })` | Pencatatan audit tingkat baris            |
-| `@Migration({ version, description?, dependencies?, connection?, transactional?, timeout? })` | Tandai kelas sebagai migrasi |
+| `@Repository(table \| config)`         | Menandai kelas sebagai repositori; konfigurasi: `{ table, connection?, softDelete?, timestamps?, audit? }` (`schema?`, `createSchema?`, `updateSchema?`, `validate?`, `plugins?`, dan `mapRow?` dideklarasikan sebagai `NOT IMPLEMENTED` di `v0.4.51`; RLS dikonfigurasi secara terpisah melalui `@Policy`) |
+| `@SoftDelete({ column?, includeDeleted?, tables? })` | Perilaku soft-delete — kolom default ke `'deletedAt'` |
+| `@Timestamps({ createdAt?, updatedAt? })` | Kolom stempel waktu yang dikelola secara otomatis       |
+| `@Audit({ table?, captureOldValues?, captureNewValues? })` | Pencatatan audit tingkat baris           |
+| `@Migration({ version, description?, dependencies?, connection?, transactional?, timeout? })` | Menandai kelas sebagai migrasi |
 
 ### Keamanan tingkat baris {#row-level-security}
 
@@ -531,10 +524,10 @@ import { Policy, Allow, Deny, Filter, BypassRLS } from '@omnitron-dev/titan-data
 | Dekorator                                                            | Efek                                            |
 | -------------------------------------------------------------------- | ----------------------------------------------- |
 | `@Policy({ table?, skipFor?, defaultPolicy? })`                      | Konfigurasi RLS tingkat kelas                   |
-| `@Allow({ operations: [...], priority?, name? })`                    | Aturan izin untuk operasi yang tercantum        |
-| `@Deny({ operations: [...], priority?, name? })`                     | Aturan tolak (dievaluasi sebelum aturan izin)   |
+| `@Allow({ operations: [...], priority?, name? })`                    | Aturan izinkan untuk operasi yang tercantum     |
+| `@Deny({ operations: [...], priority?, name? })`                     | Aturan tolak (dievaluasi sebelum izinkan)        |
 | `@Filter({ operations?, name? })`                                    | Metode mengembalikan predikat klausa WHERE      |
-| `@BypassRLS()`                                                       | Lewati RLS (memerlukan konteks admin / sistem)  |
+| `@BypassRLS()`                                                       | Melewati RLS (memerlukan konteks admin / sistem) |
 
 Contoh:
 
@@ -558,9 +551,9 @@ class OrdersRepository extends TransactionAwareRepository<Database, 'orders'> {
 
 | Dekorator                                | Efek                                    |
 | ---------------------------------------- | --------------------------------------- |
-| `@InjectConnection(name?)`               | Suntikkan koneksi bernama               |
-| `@InjectDatabaseManager()`               | Suntikkan `DatabaseManager`             |
-| `@InjectRepository(RepoClass)`           | Suntikkan instans repositori            |
+| `@InjectConnection(name?)`               | Menginjeksikan koneksi bernama          |
+| `@InjectDatabaseManager()`               | Menginjeksikan `DatabaseManager`        |
+| `@InjectRepository(RepoClass)`           | Menginjeksikan instance repositori      |
 
 ## Migrasi {#migrations}
 
@@ -583,17 +576,17 @@ export class CreateUsersTable {
 }
 ```
 
-`@Migration` mencatat metadata kelas. Modul ini tidak menemukan atau mengeksekusi migrasi secara otomatis saat startup DI; `migrationsPath` tidak menjadwalkannya. Pilih registri dan perintah deployment secara eksplisit. Aplikasi Omnitron menggunakan [`@omnitron-dev/omnitron/migration`](../../omnitron/migrations.md); aplikasi Titan mandiri menggunakan `@omnitron-dev/titan-database/migration`.
+`@Migration` mencatat metadata kelas. Modul ini tidak menemukan atau mengeksekusi migrasi secara otomatis saat startup DI; `migrationsPath` tidak menjadwalkannya. Pilih registri eksplisit dan perintah deployment. Aplikasi Omnitron menggunakan [`@omnitron-dev/omnitron/migration`](../../omnitron/migrations.md); aplikasi Titan mandiri menggunakan `@omnitron-dev/titan-database/migration`.
 
 ### Satu mesin eksekusi {#one-execution-engine}
 
-Kysera mengelola eksekusi, pengikatan koneksi, penguncian, riwayat, dan checksum. Titik masuk migrasi Titan yang ramping mengekspor ulang mesin tersebut dan menambahkan adaptor driver. Tidak ada implementasi transaksi atau jurnal kedua.
+Kysera mengelola eksekusi, penyematan koneksi, penguncian, riwayat, dan checksum. Titik masuk migrasi Titan yang sempit mengekspor ulang mesin tersebut dan menambahkan adaptor driver. Tidak ada implementasi transaksi atau jurnal kedua.
 
-`createHardenedRunner` mempertahankan jurnal Titan asli (`migrations` ditambah `migration_checksums`), advisory lock, dan format checksum sumber fungsi. Secara default ia menggunakan transaksi per-migrasi dan langsung gagal saat terjadi perebutan kunci (*lock contention*); atur `lockTimeoutMs` untuk menunggu. Panggil `runner.upTo(target)` untuk menerapkan awalan migrasi secara inklusif sembari tetap memeriksa integritas di seluruh registri. Isi migrasi, jurnal, dan checksum di-commit secara bersamaan. Checksum lama diisi ulang (*backfill*) saat penulisan di bawah kebijakan kompatibilitasnya; inspeksi baca-saja melaporkan checksum yang hilang sebagai belum terverifikasi. Nilai `checksum` eksplisit akan menimpa hashing sumber fungsi.
+`createHardenedRunner` mempertahankan jurnal Titan asli (`migrations` beserta `migration_checksums`), advisory lock, dan format checksum sumber fungsi. Secara default ia menggunakan transaksi per-migrasi dan langsung gagal saat terjadi perebutan kunci; atur `lockTimeoutMs` untuk menunggu. Panggil `runner.upTo(target)` untuk menerapkan awalan migrasi secara inklusif sambil tetap memeriksa integritas di seluruh registri. Isi migrasi, jurnal, dan checksum di-commit bersama-sama. Checksum lama diisi ulang pada operasi tulis berdasarkan kebijakan kompatibilitasnya; inspeksi baca-saja melaporkan checksum yang hilang sebagai belum terverifikasi. Nilai `checksum` eksplisit menggantikan hashing sumber fungsi.
 
-### Pekerjaan PostgreSQL online setelah atau di antara migrasi {#online-migration-hooks}
+### Pekerjaan PostgreSQL daring setelah atau di antara migrasi {#online-migration-hooks}
 
-`runMigrationCli` menerima `afterMigration` (`MigrationCliHook`) dan `afterMigrationPrefix` (`MigrationCliPrefix`) untuk pekerjaan PostgreSQL seperti `CREATE INDEX CONCURRENTLY` yang harus dijalankan di luar transaksi migrasi sambil memegang satu session advisory lock (`context.advisoryLockKey`):
+`runMigrationCli` menerima `afterMigration` (`MigrationCliHook`) dan `afterMigrationPrefix` (`MigrationCliPrefix`) untuk pekerjaan PostgreSQL seperti `CREATE INDEX CONCURRENTLY` yang harus dieksekusi di luar transaksi migrasi sambil memegang satu session advisory lock (`context.advisoryLockKey`):
 
 ```typescript
 import {
@@ -631,22 +624,22 @@ export async function runMigrations() {
 }
 ```
 
-- Pada `up` dan `redo` yang tidak kosong, `afterMigrationPrefix` melakukan commit atas migrasi yang belum diterapkan hingga `through`, menjalankan hook-nya di luar transaksi tersebut di bawah kunci sesi yang sama, memverifikasi ulang kunci dan riwayat yang tidak berubah, lalu menerapkan migrasi yang tersisa sebelum memanggil `afterMigration`.
-- Pada `status` dan `verify`, `afterMigration` berjalan di dalam satu transaksi baca-saja *repeatable-read*; `afterMigrationPrefix`, `down`, migrasi yang gagal, dan `redo` kosong tidak pernah memanggil hook yang melakukan mutasi, dan `reset` ditolak ketika hook dikonfigurasi.
-- `context.client` dan `context.db` yang dipinjam menolak transaksi, streaming, dan kueri pasca-pengembalian (*post-return*); kegagalan hook keluar dengan kode 1 sementara migrasi yang sudah di-commit tetap diterapkan untuk inspeksi dan percobaan ulang yang idempoten.
+- Pada `up` dan `redo` yang tidak kosong, `afterMigrationPrefix` melakukan commit migrasi yang belum ada hingga `through`, menjalankan hook-nya di luar transaksi mereka di bawah kunci sesi yang sama, memverifikasi ulang kunci dan riwayat yang tidak berubah, lalu menerapkan migrasi yang tersisa sebelum memanggil `afterMigration`.
+- Pada `status` dan `verify`, `afterMigration` berjalan di dalam satu transaksi baca-saja dengan isolasi repeatable-read; `afterMigrationPrefix`, `down`, migrasi yang gagal, dan `redo` yang kosong tidak pernah memanggil hook yang memodifikasi data, dan `reset` ditolak ketika hook dikonfigurasi.
+- `context.client` dan `context.db` yang dipinjamkan menolak transaksi, streaming, dan kueri pasca-return; kegagalan hook keluar dengan kode 1 sementara migrasi yang sudah di-commit tetap diterapkan untuk inspeksi dan percobaan ulang yang idempoten.
 
-Untuk aplikasi baru, `createMigrationRunner` milik Omnitron menggunakan default eksplisit dan jurnal checksum sebaris (*inline*) dengan urutan eksekusi. `defineSqlMigration` melakukan hash terhadap konten SQL; `transactionMode: 'batch'` membuat seluruh operasi menjadi atomik jika dialek mendukungnya. Pertahankan riwayat dan identitas kunci yang ada saat mengadopsi mesin ini. Lihat [jaminan dan contoh migrasi](../../omnitron/migrations.md).
+Untuk aplikasi baru, `createMigrationRunner` milik Omnitron menggunakan nilai default eksplisit dan jurnal checksum inline dengan urutan eksekusi. `defineSqlMigration` melakukan hash terhadap isi SQL; `transactionMode: 'batch'` membuat seluruh operasi bersifat atomik jika dialek mendukungnya. Pertahankan riwayat dan identitas kunci yang ada saat mengadopsi mesin ini. Lihat [jaminan dan contoh migrasi](../../omnitron/migrations.md).
 
 ### Titik masuk subpath terfokus {#focused-subpath-entry-points}
 
-Ketika sebuah paket hanya membutuhkan migrasi, plugin, helper dialek, atau utilitas RLS tanpa menarik modul DI Titan secara penuh, impor subpath khusus berikut:
+Ketika sebuah paket hanya membutuhkan migrasi, plugin, helper dialek, atau utilitas RLS tanpa menarik seluruh modul DI Titan, impor subpath khusus tersebut:
 
 | Titik masuk | Ekspor utama |
 | --- | --- |
 | `@omnitron-dev/titan-database/migration` | `createMigrationRunner`, `createMigrationRunnerWithPlugins`, `createHardenedRunner`, `HardenedMigrationRunner`, `createPostgresMigrationDatabase`, `migrationSqlClient`, `defineSqlMigration`, `createMigrationHistory`, `createLoggingPlugin`, `createMetricsPlugin`, `loadMigrationFiles`, `migrationLockKey`, `runMigrationCli`, `MigrationLockError`, `MigrationChecksumError`, `MigrationHookError` (`resilientPgClient` diekspor dari root paket `@omnitron-dev/titan-database`) |
 | `@omnitron-dev/titan-database/transaction` | `withPostgresClientTransaction` (sesi PostgreSQL terpisah dengan `isolationLevel` dan `finish: 'commit' \| 'release-locks'`), `AutoTransactional`, `runWithTransaction`, `runInTransaction`, `getExecutor`, `getCurrentTransaction` |
 | `@omnitron-dev/titan-database/repository` | `TransactionAwareRepository` (`BaseRepository` dan `ContextAwareRepository` diekspor dari root paket `@omnitron-dev/titan-database`) |
-| `@omnitron-dev/titan-database/kysera` | Kelas error inti/repositori/infra `@kysera/*` yang diekspor ulang (`KyseraDatabaseError`, `KyseraNotFoundError`, `KyseraBadRequestError`, `CheckConstraintError`, `AuditError`), `createORM`, `detectDialect`, dan helper paginasi (helper `WHERE` seperti `applyWhereClause` diekspor dari root paket `@omnitron-dev/titan-database`) |
+| `@omnitron-dev/titan-database/kysera` | Kelas error core/repository/infra `@kysera/*` yang diekspor ulang (`KyseraDatabaseError`, `KyseraNotFoundError`, `KyseraBadRequestError`, `CheckConstraintError`, `AuditError`), `createORM`, `detectDialect`, serta helper paginasi (helper `WHERE` seperti `applyWhereClause` diekspor dari root paket `@omnitron-dev/titan-database`) |
 | `@omnitron-dev/titan-database/plugins` | `createExecutor`, `createExecutorSync`, `applyPlugins`, `resolvePluginOrder`, `validateExecutorPlugins`, `getExecutorPlugins`, `getRawDb`, `isKyseraExecutor`, `wrapTransaction`, `softDeletePlugin`, `timestampsPlugin`, `auditPlugin`, `PluginValidationError` |
 | `@omnitron-dev/titan-database/dialects` | `getAdapter`, `createDialectAdapter`, `registerAdapter`, `postgresAdapter`, `mysqlAdapter`, `sqliteAdapter`, `parseConnectionUrl`, `buildConnectionUrl`, `escapeIdentifier`, `getTables`, `getTableColumns`, `tableExists`, `truncateAllTables`, `isUniqueConstraintError`, `isForeignKeyError`, `isNotNullError` |
 | `@omnitron-dev/titan-database/rls` | `defineRLSSchema`, `rlsPlugin`, `allow`, `deny`, `filter`, `Policy`, `Allow`, `Deny`, `Filter`, `BypassRLS`, `createRLSContext`, `withRLSContext`, `withRLSContextAsync`, `mapAuthToRLSContext`, `withAuthRLSContext`, `withSystemRLSContext`, `RequireRlsContext`, `RlsGuardError` |
@@ -658,30 +651,30 @@ Untuk primary key UUIDv7 PostgreSQL, `@omnitron-dev/titan-database` juga mengeks
 
 ### Konteks transaksi {#transaction-context-1}
 
-`runInTransaction` dan `getExecutor` hanya menyebarkan transaksi yang dimiliki oleh basis data yang diminta. Pekerjaan `runInTransaction` bersarang pada basis data yang sama menggunakan savepoint Kysera DAL dan mempertahankan kelayakan percobaan ulang (*retry*) luar; basis data kedua mendapatkan transaksi independen. Percobaan ulang seluruh transaksi (`runInTransaction(..., { retry })` dan pembungkus `withTransactionRetry` milik Titan) bersifat opt-in dan menerapkan batas percobaan ulang eksplisit:
+`runInTransaction` dan `getExecutor` hanya merambatkan transaksi milik database yang diminta. Pekerjaan `runInTransaction` bersarang pada database yang sama menggunakan savepoint Kysera DAL dan mempertahankan kelayakan percobaan ulang luar; database kedua mendapatkan transaksi independen. Percobaan ulang seluruh transaksi (`runInTransaction(..., { retry })` dan wrapper `withTransactionRetry` milik Titan) bersifat opt-in dan memberlakukan batas percobaan ulang yang eksplisit:
 
-- **Transaksi independen memblokir pemutaran ulang luar:** memulai transaksi Titan independen (`runInTransaction` pada basis data lain, `withTransactionRetry`, `@AutoTransactional`, atau `withPostgresClientTransaction`) di dalam transaksi luar yang melakukan percobaan ulang akan memblokir pemutaran ulang otomatis pada tingkat luar meskipun `shouldRetry` kustom mengembalikan `true`. `withPostgresClientTransaction(..., { finish: 'release-locks' })` (atau `pool.connect()` yang gagal / `ROLLBACK` yang terkonfirmasi saat terjadi error) mengangkat pembatasnya setelah rollback dikonfirmasi.
-- **Handle asing memblokir pemutaran ulang luar:** memanggil `runWithTransaction(trx, ...)` dengan transaksi selain `trx` persis milik percobaan yang sedang aktif, atau mengambil eksekutor asing melalui `getCurrentTransaction()` / `getCurrentTransaction(db)` (transaksi yang diwariskan) atau `getExecutor(db)` (koneksi root di luar percobaan saat ini) memblokir pemutaran ulang luar — bahkan untuk kueri baca-saja. Gunakan `isInTransactionContext(db)` saat Anda hanya memerlukan pemeriksaan keberadaan tanpa menyentuh batas tersebut.
-- **Finalisasi pasca-callback PostgreSQL:** setelah callback kembali secara normal pada transaksi Kysely PostgreSQL, error finalisasi hanya dicoba ulang ketika error tersebut adalah `pg.DatabaseError` langsung dengan SQLSTATE `40001` (kegagalan serialisasi) atau `40P01` (deadlock terdeteksi); error logging/release hook atau error yang dibungkus tidak pernah memicu pemutaran ulang.
-- **Batasan cakupan:** batas ini menyebar melintasi salinan paket yang berbeda melalui simbol bersama, tetapi tidak dapat melacak handle yang sudah ditangkap sebelumnya (*pre-captured*), `getTransactionContext()`, panggilan driver/Kysera mentah, atau efek samping eksternal.
+- **Transaksi independen memblokir pengulangan luar:** memulai transaksi Titan independen (`runInTransaction` pada database lain, `withTransactionRetry`, `@AutoTransactional`, atau `withPostgresClientTransaction`) di dalam transaksi luar yang mendukung percobaan ulang akan memblokir pengulangan otomatis luar meskipun `shouldRetry` kustom mengembalikan `true`. `withPostgresClientTransaction(..., { finish: 'release-locks' })` (atau `pool.connect()` yang gagal / `ROLLBACK` yang terkonfirmasi saat error) mengangkat penghalang tersebut setelah rollback terkonfirmasi.
+- **Handle asing memblokir pengulangan luar:** memanggil `runWithTransaction(trx, ...)` dengan transaksi selain `trx` persis milik percobaan yang aktif, atau mengambil executor asing melalui `getCurrentTransaction()` / `getCurrentTransaction(db)` (transaksi yang diwarisi) atau `getExecutor(db)` (koneksi root di luar percobaan saat ini) akan memblokir pengulangan luar — bahkan untuk kueri baca-saja. Gunakan `isInTransactionContext(db)` jika Anda hanya membutuhkan pemeriksaan keberadaan tanpa menyentuh batas tersebut.
+- **Finalisasi pasca-callback PostgreSQL:** setelah callback kembali secara normal pada transaksi Kysely PostgreSQL, error finalisasi hanya memicu percobaan ulang jika error tersebut adalah `pg.DatabaseError` langsung dengan SQLSTATE `40001` (kegagalan serialisasi) atau `40P01` (deadlock terdeteksi); error hook logging/pelepasan atau error yang dibungkus tidak pernah memicu pengulangan.
+- **Batasan cakupan:** batas tersebut merambat melintasi salinan paket yang berbeda melalui simbol bersama, tetapi tidak dapat melacak handle yang sudah ditangkap sebelumnya, `getTransactionContext()`, pemanggilan driver/Kysera mentah, atau efek samping eksternal.
 
-Rollback yang gagal tetap mempertahankan kedua penyebab error. Pekerjaan lintas basis data bukanlah transaksi terdistribusi: pemanggil harus merancang kompensasi secara eksplisit.
+Rollback yang gagal mempertahankan kedua penyebab error. Pekerjaan lintas database bukanlah transaksi terdistribusi: pemanggil harus merancang kompensasi secara eksplisit.
 
 ## Yang diteruskan dari `@kysera/*` {#what-comes-through-from-kysera}
 
-Paket ini mengekspor ulang sekitar enam puluh simbol dari keluarga `@kysera`, sehingga semuanya dapat diimpor dari `@omnitron-dev/titan-database` dan pembaca tidak perlu menebak adanya keterlibatan paket kedua. Simbol-simbol tersebut dicantumkan di sini berdasarkan asalnya alih-alih dijelaskan — dokumentasi aslinya adalah sumber otoritatif, dan menyalinnya di sini hanya akan membuatnya usang.
+Paket ini mengekspor ulang sekitar enam puluh simbol dari keluarga `@kysera`, sehingga semuanya dapat diimpor dari `@omnitron-dev/titan-database` dan pembaca tidak perlu menebak adanya paket kedua yang terlibat. Simbol-simbol tersebut dicantumkan di sini berdasarkan asalnya alih-alih dijelaskan satu per satu — dokumentasi aslinya bersifat otoritatif, dan menyalinnya ke sini hanya akan membuatnya cepat usang.
 
-| Dari                  | Apa yang diekspor                                                    |
-| --------------------- | -------------------------------------------------------------------- |
-| `@kysera/core`        | pemetaan error (`parseDatabaseError`, `ErrorCodes`, `UniqueConstraintError`, `ForeignKeyError`, `NotNullError`), paginasi (`paginate`, `paginateCursor`, `applyOffset`, `applyDateRange`, `executeCount`) |
-| `@kysera/repository`  | `upsert`, `upsertMany`, `atomicStatusTransition`, `ContextAwareRepository` (juga diekspor sebagai `BaseRepository`), dan helper operator `WHERE` |
-| `@kysera/infra`       | `withRetry`, `CircuitBreaker`, `isTransientError`, `isSerializationError`, `HealthMonitor`, `checkDatabaseHealth` (catatan: `withTransactionRetry` adalah pembungkus batas percobaan ulang milik Titan yang mendelegasikan ke `@kysera/infra`) |
-| `@kysera/rls`         | `defineRLSSchema`, `allow`, `deny`, `filter`, `rlsPlugin`             |
-| `@kysera/dialects`    | `getAdapter`, `createDialectAdapter`, dan adaptor per-dialek         |
-| plugins               | `softDeletePlugin`, `timestampsPlugin`, `auditPlugin`                 |
-| `kysely`              | `Kysely`, `Transaction`, `Selectable`, `Insertable`, `Updateable` (tipe) |
+| Dari | Isi |
+| --- | --- |
+| `@kysera/core` | pemetaan error (`parseDatabaseError`, `ErrorCodes`, `UniqueConstraintError`, `ForeignKeyError`, `NotNullError`), paginasi (`paginate`, `paginateCursor`, `applyOffset`, `applyDateRange`, `executeCount`) |
+| `@kysera/repository` | `upsert`, `upsertMany`, `atomicStatusTransition`, `ContextAwareRepository` (juga diekspor sebagai `BaseRepository`), dan helper operator `WHERE` |
+| `@kysera/infra` | `withRetry`, `CircuitBreaker`, `isTransientError`, `isSerializationError`, `HealthMonitor`, `checkDatabaseHealth` (catatan: `withTransactionRetry` adalah wrapper batas percobaan ulang Titan yang mendelegasikan ke `@kysera/infra`) |
+| `@kysera/rls` | `defineRLSSchema`, `allow`, `deny`, `filter`, `rlsPlugin` |
+| `@kysera/dialects` | `getAdapter`, `createDialectAdapter`, dan adaptor per-dialek |
+| plugin | `softDeletePlugin`, `timestampsPlugin`, `auditPlugin` |
+| `kysely` | `Kysely`, `Transaction`, `Selectable`, `Insertable`, `Updateable` (tipe) |
 
-Tiga kelas error milik kysera diganti namanya saat diteruskan: `DatabaseError`, `NotFoundError`, dan `BadRequestError` diekspor sebagai `KyseraDatabaseError`, `KyseraNotFoundError`, dan `KyseraBadRequestError`. Nama tanpa awalan TIDAK diekspor sama sekali dari paket ini — jika Anda mencoba mengimpor `NotFoundError` di sini, impor akan gagal alih-alih mengarah ke sesuatu yang sekadar tampak benar, dan itulah hasil yang memang diharapkan: nama-nama tersebut adalah milik hierarki error aplikasi Anda sendiri atau milik Titan, sedangkan versi dari driver basis data merupakan tipe yang berbeda.
+Tiga kelas error kysera diganti namanya saat diteruskan: `DatabaseError`, `NotFoundError`, dan `BadRequestError` diekspor sebagai `KyseraDatabaseError`, `KyseraNotFoundError`, dan `KyseraBadRequestError`. Nama tanpa awalan TIDAK diekspor sama sekali dari paket ini — jika Anda mencoba mengimpor `NotFoundError` di sini, impor akan gagal alih-alih mengarah ke sesuatu yang hanya tampak benar, yang memang merupakan perilaku yang diinginkan: nama-nama tersebut milik hierarki error aplikasi Anda sendiri atau milik Titan, dan versi dari driver database adalah tipe yang berbeda.
 
 ## Urutan siklus hidup plugin {#plugin-lifecycle-ordering}
 
@@ -695,28 +688,32 @@ flowchart LR
   SQL --> Done[Return inserted row]
 ```
 
-Untuk operasi hapus (*delete*), soft-delete mencegat terlebih dahulu: ia menjalankan UPDATE yang mengatur `deleted_at` alih-alih DELETE; plugin audit menangkap kondisi sebelum/sesudah (*before/after*).
+Untuk penghapusan, soft-delete mencegat terlebih dahulu: ia menjalankan UPDATE yang mengatur `deleted_at` alih-alih DELETE; plugin audit menangkap kondisi sebelum/sesudah.
 
 ## Token {#tokens}
 
-| Token                                  | Kegunaan                                               |
-| -------------------------------------- | ------------------------------------------------------ |
-| `DATABASE_MANAGER`                     | `DatabaseManager`                                      |
-| `DATABASE_MODULE_OPTIONS`              | Bundel opsi yang telah diselesaikan                    |
-| `DATABASE_CONNECTION`                  | `Kysely<unknown>` default                              |
-| `DATABASE_HEALTH_INDICATOR`            | Indikator kesehatan untuk `titan-health`               |
-| `getDatabaseConnectionToken(name?)`    | Token untuk koneksi bernama                            |
-| `getRepositoryToken(RepoClass)`        | Token untuk instance repositori tertentu               |
+| Token | Tujuan |
+| --- | --- |
+| `DATABASE_MANAGER` | `DatabaseManager` |
+| `DATABASE_MODULE_OPTIONS` | Bundel opsi yang telah diselesaikan |
+| `DATABASE_CONNECTION` | `Kysely<unknown>` default |
+| `DATABASE_HEALTH_INDICATOR` | Indikator kesehatan untuk `titan-health` |
+| `getDatabaseConnectionToken(name?)` | Token untuk koneksi bernama |
+| `getRepositoryToken(RepoClass)` | Token untuk instance repositori tertentu |
 
 ## Siklus hidup {#lifecycle}
 
 `TitanDatabaseModule` mengimplementasikan:
 
-- `async onStop(app)` — `manager.closeAll()` untuk melepaskan setiap koneksi. Sangat penting selama pengembangan dengan file watcher — tanpa ini, restart yang cepat akan menghabiskan slot koneksi PG.
+- `async onStop(app)` — `manager.closeAll()` untuk melepaskan setiap koneksi. Sangat penting selama pengembangan dengan file watcher — tanpa ini, restart cepat akan menghabiskan slot koneksi PG.
 
 ## Menambahkan plugin kysera Anda sendiri {#adding-your-own-kysera-plugins}
 
-Plugin dipasang pada CONNECTION, melalui `kysera.plugins`. Plugin diterapkan saat executor dibangun, sehingga setiap kueri pada koneksi tersebut melewatinya — termasuk Kysely yang ditulis manual, yang menjadi cara bagi aplikasi yang tidak menggunakan kelas base repository untuk tetap tercakup:
+Plugin dipasang pada CONNECTION, melalui `kysera.plugins`. Plugin
+diterapkan saat executor dibangun, sehingga setiap kueri pada koneksi
+tersebut melewatinya — termasuk Kysely yang ditulis secara manual, yang
+merupakan cara aplikasi yang tidak menggunakan kelas repositori dasar
+ikut tercakup:
 
 ```typescript
 TitanDatabaseModule.forRootAsync({
@@ -729,29 +726,56 @@ TitanDatabaseModule.forRootAsync({
 });
 ```
 
-`kysera.plugins` dan blok `plugins` bawaan DIGABUNGKAN, bukan merupakan alternatif — mengonfigurasi salah satunya tidak akan menghilangkan yang lain secara diam-diam.
+`kysera.plugins` dan blok `plugins` bawaan DIGABUNGKAN, bukan saling
+menggantikan — mengonfigurasi salah satunya tidak akan secara diam-diam
+menghapus yang lain.
 
 :::warning{title="Dihapus: registerTablePlugins"}
-Sebelumnya ada registri per-tabel yang didokumentasikan di sini, yang direkomendasikan khusus untuk kasus di atas. Plugin yang didaftarkan melaluinya selalu dilewati: `DATABASE_CONNECTION` sudah mengarah ke executor kysera, dan reader-nya dengan tepat menolak membungkus koneksi yang sudah plugin-aware — sehingga reader milik registri itu sendiri secara struktural tidak dapat dijangkau. Fitur tersebut dihapus alih-alih diperbaiki, karena `kysera.plugins` adalah jalur yang memang berfungsi. Jika Anda mengikuti salinan lama halaman ini, pindahkan daftar plugin ke opsi modul seperti di atas.
+Sebelumnya ada registri per-tabel yang didokumentasikan di sini, yang
+direkomendasikan persis untuk kasus di atas. Plugin yang didaftarkan
+melaluinya selalu dilewati: `DATABASE_CONNECTION` sudah di-resolve
+menjadi executor kysera, dan reader dengan tepat menolak untuk
+membungkus koneksi yang sudah sadar-plugin — sehingga reader milik
+registri itu sendiri secara desain tidak pernah bisa dijangkau. Fitur
+ini dihapus alih-alih diperbaiki, karena `kysera.plugins` adalah jalur
+yang berfungsi. Jika Anda mengikuti salinan halaman ini yang lebih lama,
+pindahkan daftar plugin ke opsi modul seperti di atas.
 :::
 
-## Anti-pattern {#anti-patterns}
+## Anti-pola {#anti-patterns}
 
-- **Meneruskan transaksi secara manual.** Jangan teruskan `tx` sebagai parameter ke setiap lapisan. Gunakan `runInTransaction`; pemanggilan repository akan mengambil transaksi dari konteks asinkron secara otomatis.
-- **DELETE langsung atau `repo.delete()` pada tabel soft-delete.** `repo.delete(id)` secara eksplisit melewati plugin soft-delete dan mengeksekusi `DELETE` SQL permanen — selalu panggil `repo.softDelete(id)` pada repository soft-delete.
-- **Mengandalkan `migrationsPath` atau `autoMigrate` untuk menjalankan migrasi saat boot.** Kedua field tersebut belum diimplementasikan pada `DatabaseConnection` / `DatabaseModuleOptions` — daftarkan migrasi secara eksplisit dan jalankan melalui `@omnitron-dev/omnitron/migration` atau `@omnitron-dev/titan-database/migration`.
-- **Menggunakan `@BypassRLS` sembarangan.** Dekorator ini ada untuk alur sistem (pembersihan berbasis cron, skrip admin) — setiap penggunaannya memerlukan justifikasi tertulis.
-- **Berbagi satu koneksi untuk beban kerja yang sangat berbeda.** Trafik OLTP dan analitik pada satu pool akan saling menghabiskan sumber daya. Gunakan beberapa koneksi bernama.
+- **Penerusan transaksi secara manual.** Jangan oper `tx` sebagai parameter
+  ke setiap lapisan. Gunakan `runInTransaction`; pemanggilan repositori
+  akan mengambil transaksi dari konteks asinkron secara otomatis.
+- **DELETE langsung atau `repo.delete()` pada tabel soft-delete.** `repo.delete(id)`
+  secara eksplisit melewati plugin soft-delete dan mengeksekusi SQL
+  `DELETE` permanen — selalu panggil `repo.softDelete(id)` pada repositori soft-delete.
+- **Mengandalkan `migrationsPath` atau `autoMigrate` untuk menjalankan migrasi saat boot.**
+  Kedua field tersebut tidak diimplementasikan pada `DatabaseConnection` / `DatabaseModuleOptions` —
+  daftarkan migrasi secara eksplisit dan jalankan melalui `@omnitron-dev/omnitron/migration`
+  atau `@omnitron-dev/titan-database/migration`.
+- **Menggunakan `@BypassRLS` secara sembarangan.** Anotasi ini ada untuk alur sistem
+  (pembersihan berbasis cron, skrip admin) — setiap kasus penggunaan memerlukan
+  justifikasi tertulis.
+- **Berbagi satu koneksi di berbagai beban kerja yang sangat berbeda.** Lalu lintas
+  OLTP dan analitik pada satu pool akan saling memperebutkan sumber daya. Gunakan
+  beberapa koneksi bernama.
 
 ## Dependensi antar-modul {#inter-module-dependencies}
 
-- Menggunakan [`@kysera/*`](https://github.com/kysera) — core / repository / rls / soft-delete / timestamps / audit / executor / infra / migrations.
-- Peer dependency pada driver yang Anda gunakan: `pg`, `mysql2`, `better-sqlite3`.
-- Health indicator opsional terintegrasi dengan [`titan-health`](./health.mdx).
+- Menggunakan [`@kysera/*`](https://github.com/kysera) — core / repository
+  / rls / soft-delete / timestamps / audit / executor / infra /
+  migrations.
+- Peer dependency untuk driver yang Anda gunakan: `pg`, `mysql2`, `better-sqlite3`.
+- Indikator kesehatan opsional terintegrasi dengan [`titan-health`](./health.mdx).
 
 ## Lease koordinasi PostgreSQL {#postgresql-coordination-leases}
 
-Entry point opsional `@omnitron-dev/titan-database/coordination` mengekspor `PostgresLeaseStore`, `LeaseLostError`, `POSTGRES_LEASE_SCHEMA_V1`, `LeaseIdentity`, `LeaseGrant`, dan `LeaseStore`. Modul ini mengimpor Kysely tanpa menjalankan Titan DI, Redis, maupun layanan pemilihan (election service). Terapkan skemanya melalui facade migrasi milik aplikasi Anda; mengonstruksi store tidak pernah mengubah skema.
+Entry point opsional `@omnitron-dev/titan-database/coordination` mengekspor
+`PostgresLeaseStore`, `LeaseLostError`, `POSTGRES_LEASE_SCHEMA_V1`, `LeaseIdentity`,
+`LeaseGrant`, dan `LeaseStore`. Entry point ini mengimpor Kysely tanpa menjalankan Titan DI, Redis, atau
+layanan pemilihan (election service). Terapkan skemanya melalui fasad migrasi yang dimiliki
+aplikasi Anda; mengonstruksi store tidak pernah memodifikasi skema.
 
 ```typescript
 import { randomUUID } from 'node:crypto';
@@ -785,9 +809,18 @@ async function claimJob(db: Kysely<BillingDatabase>, instanceId: string, jobId: 
 }
 ```
 
-Gunakan satu inkarnasi sepanjang masa hidup controller. Mengulangi akuisisi dengan identitas yang sama akan merekonsiliasi balasan yang hilang selama epoch masih valid. `renew` mengembalikan `null` setelah masa berlaku habis atau tergantikan; metode ini tidak pernah memberikan epoch baru. `read` hanya melaporkan observasi basis data yang belum kedaluwarsa. Pelepasan (release) tetap mempertahankan baris dan epoch.
+Gunakan satu inkarnasi untuk sepanjang masa hidup controller. Mengulangi akuisisi dengan
+identitas yang sama akan merekonsiliasi balasan yang hilang selama epoch masih valid. `renew` mengembalikan
+`null` setelah kedaluwarsa atau tergantikan; metode ini tidak pernah memberikan epoch baru. `read` hanya melaporkan
+hasil observasi basis data yang belum kedaluwarsa. Pelepasan (release) tetap mempertahankan baris dan epoch-nya.
 
-Semua pesaing membutuhkan otoritas PostgreSQL yang sama dan dapat ditulisi; failover-nya harus mempertahankan epoch yang sudah di-commit. Mutasi meminta synchronous commit. Waktu tunggu kunci (lock wait) dibatasi hingga dua detik dan pernyataan SQL hingga lima detik; konfigurasikan juga batas waktu akuisisi koneksi yang terbatas pada pool. Callback yang dipagari (fenced callback) harus dibatasi waktunya dan melakukan pekerjaan basis data melalui transaksi yang disediakan. I/O eksternal tidak di-rollback atau dipagari oleh transaksi SQL: penerimanya memerlukan kontrak admisi yang sadar-epoch. Jangan pernah menghapus baris lease untuk mereset kepemilikan.
+Semua kontender memerlukan otoritas PostgreSQL yang dapat ditulis (writable) yang sama; failover-nya harus
+menjaga epoch yang telah di-commit. Mutasi meminta synchronous commit. Waktu tunggu lock dibatasi
+hingga dua detik dan pernyataan SQL hingga lima detik; konfigurasikan juga batas waktu
+akuisisi koneksi yang terbatas pada pool. Callback yang dipagari (fenced) harus memiliki batas waktu
+dan menjalankan pekerjaan basis data melalui transaksi yang disediakan. I/O eksternal tidak
+di-rollback atau dipagari oleh transaksi SQL: penerimanya memerlukan kontrak
+penerimaan yang sadar-epoch (epoch-aware). Jangan pernah menghapus baris lease untuk mereset kepemilikan.
 
 ## Lihat juga {#see-also}
 

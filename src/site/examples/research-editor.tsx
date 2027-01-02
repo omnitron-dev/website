@@ -11,6 +11,6 @@ export default function ResearchEditorExample() {
   return <Stack spacing={2}>
     <ResearchEditor initialSource={initialSource} onChange={snapshot => setDraft(snapshot.getSource())} />
     <Button onClick={() => setSaved(draft)} disabled={draft === saved}>Save snapshot</Button>
-    <details><summary>Saved Markdown</summary><pre><code>{saved}</code></pre></details>
+    <details><summary>Saved Markdown</summary><pre tabIndex={0}><code>{saved}</code></pre></details>
   </Stack>;
 }
